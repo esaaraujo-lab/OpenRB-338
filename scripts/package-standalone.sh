@@ -29,7 +29,7 @@ case "$target" in
 esac
 
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
-version=$(date -u -r "$SOURCE_DATE_EPOCH" "+%Y.%m%d.%HMM" 2>/dev/null || date -u -d "@$SOURCE_DATE_EPOCH" "+%Y.%m%d.%HMM")
+version=$(date -u -r "$SOURCE_DATE_EPOCH" "+%Y.%m%d.%H%M" 2>/dev/null || date -u -d "@$SOURCE_DATE_EPOCH" "+%Y.%m%d.%H%M")
 name=Rebirth-$version-$target
 bin_dir=$root/target/$target/$profile
 
