@@ -39,7 +39,7 @@ jobs:
         include:
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
           - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-apple-darwin, os: macos-13 }
+          - { target: x86_64-apple-darwin, os: macos-latest }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,6 +66,7 @@ jobs:
   release:
     name: rolling release
     needs: build
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -86,9 +87,14 @@ jobs:
               --notes "Rebirth — the standalone build (Rebirth, orb, orb-play) for Windows and macOS, rebuilt on every push to main. A rebranded fork of OpenRB-338 by pingw33n with MIDI Clock sync and the Standard Mapping (Black Tie). No VST3 plugin. See README.txt in each archive." \
               --latest=false
           fi
-          # replace the assets of the previous build
+          # replace the assets of the previous build (whatever built: a failed/skipped target
+          # does not block the others' release)
           shopt -s nullglob
           files=(release-out/*)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no build artifacts uploaded; skipping release"
+            exit 0
+          fi
           gh release upload "$tag" "${files[@]}" --clobber
           echo "published ${#files[@]} assets to $tag:"
           ls -la "${files[@]}"
