@@ -98,6 +98,15 @@ pub enum Cmd {
     KeyHelp,
     /// Options > Audio Output... (the standalone app only, task-191).
     AudioOutput,
+    /// Options > Sync to MIDI Clock (the standalone app only, task-184): the engine follows an
+    /// external MIDI Clock; the tempo knob locks and the Sync LED lights while on.
+    ToggleMidiSync,
+    /// Options > Remote MIDI Control (the standalone app only, task-188): the Standard Mapping is
+    /// on — MIDI control changes and notes move the panel.
+    ToggleMidiRemote,
+    /// Options > Send MIDI Clock (the standalone app only, task-184): the app is a MIDI Clock
+    /// master, emitting 0xF8 pulses and Start/Stop so other instances follow this one's tempo.
+    ToggleSendClock,
     /// Help > Plugin Usage (a plugin's editor only, task-221).
     PluginUsage,
     /// Options > Output Routing... (a plugin's editor only, task-300).
@@ -1367,6 +1376,26 @@ impl App {
             Cmd::AudioOutput => self.show_audio(),
             #[cfg(target_arch = "wasm32")]
             Cmd::AudioOutput => {}
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::ToggleMidiSync => {
+                let mut m = self.settings.midi.clone();
+                m.sync_to_clock = !m.sync_to_clock;
+                self.set_midi_settings(m);
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::ToggleMidiRemote => {
+                let mut m = self.settings.midi.clone();
+                m.remote_control = !m.remote_control;
+                self.set_midi_settings(m);
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::ToggleSendClock => {
+                let mut m = self.settings.midi.clone();
+                m.send_clock = !m.send_clock;
+                self.set_midi_settings(m);
+            }
+            #[cfg(target_arch = "wasm32")]
+            Cmd::ToggleMidiSync | Cmd::ToggleMidiRemote | Cmd::ToggleSendClock => {}
             Cmd::PluginUsage => {
                 if self.is_plugin() {
                     self.show_plugin_usage();
@@ -2455,6 +2484,26 @@ impl App {
             // the web page plays through the browser's default output: nothing to choose
             if !cfg!(target_arch = "wasm32") && item(ui, "Audio Output...", None) {
                 *cmd = Some(Cmd::AudioOutput);
+            }
+            // MIDI (the standalone app only, task-188/184): three live toggles. The port and
+            // channel are set in the settings file's [midi] table (or aconnect for virtual ports).
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let mut sync = self.settings.midi.sync_to_clock;
+                if ui.checkbox(&mut sync, "Sync to MIDI Clock").changed() {
+                    *cmd = Some(Cmd::ToggleMidiSync);
+                    ui.close();
+                }
+                let mut remote = self.settings.midi.remote_control;
+                if ui.checkbox(&mut remote, "Remote MIDI Control").changed() {
+                    *cmd = Some(Cmd::ToggleMidiRemote);
+                    ui.close();
+                }
+                let mut send = self.settings.midi.send_clock;
+                if ui.checkbox(&mut send, "Send MIDI Clock").changed() {
+                    *cmd = Some(Cmd::ToggleSendClock);
+                    ui.close();
+                }
             }
             ui.separator();
             let ctx = ui.ctx().clone();

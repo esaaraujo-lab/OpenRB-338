@@ -132,6 +132,10 @@ pub struct App {
     /// and in the demo): the Audio Output window drives it and `App::check_audio` polls it.
     #[cfg(not(target_arch = "wasm32"))]
     pub audio: Option<orb_player::control::Controller>,
+    /// The MIDI runtime: input/output ports and the router (Standard Mapping + MIDI Clock). The
+    /// standalone app configures it from `settings.midi`; `None` in the demo and the tests.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub midi: Option<crate::midi::MidiRuntime>,
     audio_reported: bool,
     /// Where the box's OK button was drawn last (`App::error_ok_rect`).
     pub(crate) error_ok: Option<Rect>,
@@ -303,6 +307,8 @@ impl App {
             audio_health: None,
             #[cfg(not(target_arch = "wasm32"))]
             audio: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            midi: None,
             audio_reported: false,
             error_ok: None,
             batch: None,
@@ -1354,8 +1360,25 @@ impl App {
 
         // Send what was done, take what the engine did (the panel follows playback).
         self.note_edits();
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut midi_err: Option<String> = None;
         if let Some(link) = &mut self.link {
             let before = link.recorded_revision();
+            // MIDI input (task-188, task-184): drain the port, run the router (Standard Mapping
+            // and/or MIDI Clock) against the snapshot, and send the resulting Commands to the
+            // engine as the panel's own. The master clock bytes go out over the output port
+            // inside `tick`. Applied before `sync` so the panel follows this frame's moves.
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(midi) = self.midi.as_mut() {
+                let snap = *link.player().snapshot();
+                let cmds = midi.tick(&snap);
+                if !cmds.is_empty() {
+                    link.send(cmds);
+                }
+                if let Some(e) = midi.error.take() {
+                    midi_err = Some(e);
+                }
+            }
             link.sync(&mut self.panel);
             // a plugin's Play light is its preview, not the engine's play state: the host's
             // transport does not light it (task-217)
@@ -1378,6 +1401,12 @@ impl App {
             if sound && link.moving(&self.panel) {
                 ui.ctx().request_repaint_after(METER_FRAME);
             }
+        }
+        // a MIDI port error from this frame's tick, shown once (deferred so it does not borrow
+        // self while the link is held above)
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(e) = midi_err {
+            self.fail(e);
         }
         // the 303's lit note in pitch mode goes out by itself
         if let Some(t) = self.panel.next_change(now) {

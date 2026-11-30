@@ -1,0 +1,94 @@
+# Builds the three standalone binaries (orb, orb-play, OpenRB-338) for Windows and macOS — the
+# standalone-only package, no VST3 plugin — and publishes them to a rolling release
+# `standalone-latest` on every push to main. The MIDI Clock sync / Standard Mapping code in
+# the standalone is exercised: orb-ui pulls orb-player's `midi` feature (midir uses WinMM on
+# Windows and CoreMIDI on macOS, so no extra system library is needed on either).
+#
+# Windows x86_64 builds cpal with its `asio` feature (Cargo.toml forces it on that target):
+# asio-sys runs bindgen, so LLVM is installed (scripts/install-llvm-windows.sh) and the ASIO SDK
+# is vendored in third_party/asiosdk (CPAL_ASIO_DIR, set by .cargo/config.toml). macOS and
+# Windows arm64 need nothing of this (cpal uses CoreAudio / WASAPI without ASIO).
+#
+# The full release (all six targets, the plugin, the .dmg and the NSIS installer) is still
+# release.yml on a `v*` tag; this workflow is the lighter standalone-only deploy.
+name: standalone
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-apple-darwin, os: macos-13 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install LLVM (bindgen of asio-sys, the Windows x64 ASIO build)
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        run: scripts/install-llvm-windows.sh
+      - run: rustup target add "${{ matrix.target }}"
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: standalone-${{ matrix.target }}
+      - name: Build the standalone binaries
+        run: cargo build --release --locked --target "${{ matrix.target }}" --bin orb --bin orb-play --bin OpenRB-338
+      - name: Package
+        run: scripts/package-standalone.sh "${{ matrix.target }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-${{ matrix.target }}
+          path: |
+            dist/${{ matrix.target }}/OpenRB-338-*.zip
+            dist/${{ matrix.target }}/OpenRB-338-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: rolling release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: standalone-*
+          path: release-out
+          merge-multiple: true
+      - name: Publish the standalone-latest rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=standalone-latest
+          # create the rolling release if it does not exist yet (never the "latest" release,
+          # so a future v* release can take that slot)
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target main --title "OpenRB-338 standalone (continuous)" \
+              --notes "The standalone build (orb, orb-play, OpenRB-338) for Windows and macOS, rebuilt on every push to main. No VST3 plugin. See README.txt in each archive for MIDI Clock sync / Standard Mapping usage." \
+              --latest=false
+          fi
+          # replace the assets of the previous build
+          shopt -s nullglob
+          files=(release-out/*)
+          gh release upload "$tag" "${files[@]}" --clobber
+          echo "published ${#files[@]} assets to $tag:"
+          ls -la "${files[@]}"

@@ -66,6 +66,11 @@ rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] 
 # default features: the image support is not needed. On Linux it speaks X11 only (a pure
 # Wayland session without XWayland reads nothing, and Paste shows "holds no pattern").
 arboard = { version = "3.7", default-features = false }
+# The standalone app's MIDI input/output (task-188, task-184): the Standard Mapping's source and
+# the MIDI Clock sync master/slave. Native only (the web build keeps orb-player's `web` feature
+# instead, line below); merges with the base orb-player dep above, so the plugin (which takes
+# orb-ui without the `app` feature) does not pull it unless it builds orb-player itself.
+orb-player = { path = "../orb-player", features = ["midi"] }
 
 # The web build (task-172, docs/web.md): the AudioWorklet output of orb-player, the browser
 # glue (file pickers, downloads, localStorage, the error box) and `Instant` (std's panics on

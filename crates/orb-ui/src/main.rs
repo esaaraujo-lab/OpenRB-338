@@ -334,6 +334,14 @@ fn main() -> eframe::Result {
             app.menu = true;
             app.enable_logo_anim();
             app.settings = settings;
+            // The MIDI runtime (task-188, task-184): configured from the saved MIDI settings so
+            // the Standard Mapping and MIDI Clock sync are on at start if the user left them on.
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let mut midi = orb_ui::midi::MidiRuntime::new();
+                midi.configure(&app.settings.midi);
+                app.midi = Some(midi);
+            }
             if let Some(n) = start_notes.pop() {
                 app.status = Some(n);
             }

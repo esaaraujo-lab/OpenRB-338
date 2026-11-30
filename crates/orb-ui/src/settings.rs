@@ -204,6 +204,50 @@ mod skin_query_tests {
     }
 }
 
+/// The standalone app's MIDI settings (Options > MIDI, task-188 and task-184), stored as the
+/// `[midi]` table of the settings file. All off by default, as the original's Remote MIDI Control
+/// and Sync to MIDI Clock are off by default (`docs/midi.md` §2).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct MidiSettings {
+    /// The input port name to open (`None`: a virtual port the app creates, "OpenRB-338 Virtual
+    /// In" on macOS/Linux; on Windows choose a loopback port such as loopMIDI).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input_port: Option<String>,
+    /// Whether the engine follows an external MIDI Clock (the slave): the tempo knob locks and
+    /// the Sync LED lights while on.
+    pub sync_to_clock: bool,
+    /// Whether the Standard Mapping is on (channel-voice messages move the panel).
+    pub remote_control: bool,
+    /// The Standard Mapping's channel, 1..=16 (the mapping uses 0..=15 internally).
+    pub channel: u8,
+    /// Whether the app emits MIDI Clock (the master): other instances follow this one's tempo.
+    pub send_clock: bool,
+    /// The output port name for the master clock (`None`: a virtual port "OpenRB-338 Virtual
+    /// Out").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub output_port: Option<String>,
+}
+
+impl Default for MidiSettings {
+    fn default() -> Self {
+        Self {
+            input_port: None,
+            sync_to_clock: false,
+            remote_control: false,
+            channel: 1,
+            send_clock: false,
+            output_port: None,
+        }
+    }
+}
+
+impl MidiSettings {
+    /// The channel as 0..=15 (what `orb_player::midi::StandardMapping` takes).
+    pub fn channel0(&self) -> u8 {
+        self.channel.saturating_sub(1).min(15)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Settings {
     /// The original's preference "Play Mod Startup Sound" (on by default: the preferences'
@@ -241,6 +285,9 @@ pub struct Settings {
     pub pattern_editor_909_pos: Option<[i32; 2]>,
     /// The audio output (Options > Audio Output, task-191).
     pub audio: AudioChoice,
+    /// The MIDI input/output and the Standard Mapping / MIDI Clock settings (Options > MIDI,
+    /// task-188 and task-184).
+    pub midi: MidiSettings,
     /// Where this was read from and is written to (`None`: never persisted, as in tests).
     pub file: Option<PathBuf>,
     /// Whether `file` is the portable `OpenRB-338.toml` next to the program (task-289): a
@@ -289,6 +336,7 @@ pub struct Values {
     pattern_editor_808_pos: Option<[i32; 2]>,
     pattern_editor_909_pos: Option<[i32; 2]>,
     audio: AudioChoice,
+    midi: MidiSettings,
 }
 
 /// Equal when the public fields are (the save bookkeeping is not compared).
@@ -316,6 +364,7 @@ impl Default for Settings {
             pattern_editor_808_pos: None,
             pattern_editor_909_pos: None,
             audio: AudioChoice::default(),
+            midi: MidiSettings::default(),
             file: None,
             portable: false,
             warned: false,
@@ -419,6 +468,8 @@ struct Stored<'a> {
     // a table, so last
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     preferred_mods: BTreeMap<&'a str, &'a str>,
+    /// The MIDI settings (Options > MIDI), a `[midi]` table.
+    midi: &'a MidiSettings,
 }
 
 /// The path when TOML can hold it (valid UTF-8). A lossy string would name another folder, so
@@ -610,6 +661,34 @@ impl Settings {
                 }
             }
         }
+        if let Some(t) = table.get("midi").and_then(|v| v.as_table()) {
+            let text = |k: &str| {
+                t.get(k)
+                    .and_then(|v| v.as_str())
+                    .filter(|v| !v.is_empty())
+                    .map(str::to_string)
+            };
+            s.midi.input_port = text("input_port");
+            s.midi.output_port = text("output_port");
+            s.midi.sync_to_clock = t
+                .get("sync_to_clock")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            s.midi.remote_control = t
+                .get("remote_control")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            s.midi.send_clock = t
+                .get("send_clock")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            s.midi.channel = t
+                .get("channel")
+                .and_then(|v| v.as_integer())
+                .filter(|n| (1..=16).contains(n))
+                .map(|n| n as u8)
+                .unwrap_or(1);
+        }
         Ok(Some(s))
     }
 
@@ -628,6 +707,7 @@ impl Settings {
             pattern_editor_808_pos: self.pattern_editor_808_pos,
             pattern_editor_909_pos: self.pattern_editor_909_pos,
             audio: self.audio.clone(),
+            midi: self.midi.clone(),
         }
     }
 
@@ -680,6 +760,9 @@ impl Settings {
         }
         if set("audio") || v.audio != b.audio {
             m.audio = v.audio;
+        }
+        if set("midi") || v.midi != b.midi {
+            m.midi = v.midi.clone();
         }
         if self.noted.is_empty() && v.recent != b.recent {
             // The list was assigned as a whole.
@@ -768,6 +851,12 @@ impl Settings {
     pub fn set_audio(&mut self, audio: AudioChoice) {
         self.audio = audio;
         self.dirty.insert("audio".into());
+    }
+
+    /// Sets the MIDI settings (Options > MIDI); the next save writes them whatever the file holds.
+    pub fn set_midi(&mut self, midi: MidiSettings) {
+        self.midi = midi;
+        self.dirty.insert("midi".into());
     }
 
     /// Sets the 303-1 pattern editor window's place (`pattern_editor_303_1_pos`, task-290); the
@@ -869,6 +958,7 @@ impl Settings {
                 .iter()
                 .map(|(n, f)| (n.as_str(), f.as_str()))
                 .collect(),
+            midi: &m.midi,
         })
         .map_err(|e| format!("cannot encode: {e}"))?;
         #[cfg(not(target_arch = "wasm32"))]
@@ -890,6 +980,7 @@ impl Settings {
         self.pattern_editor_808_pos = m.pattern_editor_808_pos;
         self.pattern_editor_909_pos = m.pattern_editor_909_pos;
         self.audio = m.audio.clone();
+        self.midi = m.midi.clone();
         *self.base = m;
         self.noted.clear();
         self.dirty.clear();

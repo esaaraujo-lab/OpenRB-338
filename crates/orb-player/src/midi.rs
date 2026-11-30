@@ -1185,3 +1185,675 @@ mod tests {
         }
     }
 }
+
+// =========================================================================
+// MIDI Clock sync (task-184): a slave that follows an external MIDI Clock.
+// =========================================================================
+
+/// The engine's resolution: 192 ticks per quarter note (`seq::TICKS_PER_BEAT`).
+pub const TICKS_PER_BEAT: u32 = 192;
+/// MIDI Clock pulses per quarter note.
+pub const PULSES_PER_BEAT: u32 = 24;
+/// Ticks per MIDI Clock pulse: `192 / 24 = 8`.
+pub const TICKS_PER_PULSE: u32 = TICKS_PER_BEAT / PULSES_PER_BEAT;
+/// A MIDI beat (the unit of the Song Position Pointer) is a 1/16 note: `192 / 4 = 48` ticks.
+pub const TICKS_PER_MIDI_BEAT: u32 = TICKS_PER_BEAT / 4;
+/// The largest bar start in ticks (the locate clamp, [`MAX_POSITION`]).
+const MAX_TICK: u32 = MAX_POSITION;
+
+/// Re-chase with [`Command::Locate`] when the engine's tick drifts this far from the clock's.
+/// Mirrors `orb_plugin::core::sync`, which chases at a drift of one tick; we allow a few so a
+/// 60 Hz UI-time dispatch (the original applied MIDI at idle) does not fight the engine.
+const CHASE_TICKS: f64 = 4.0;
+/// How many pulse intervals the tempo is smoothed over (one beat's worth of pulses).
+const SMOOTH: usize = 24;
+/// A tempo floor of 34 BPM (the delay's `length` guard, `delay.rs`): below it the engine faults.
+const MIN_TEMPO: u32 = 34_000;
+/// A tempo ceiling of 300 BPM (well past anything musical).
+const MAX_TEMPO: u32 = 300_000;
+
+/// MIDI Clock sync slave (task-184): turns MIDI real-time messages into the player's transport
+/// and tempo [`Command`]s, the way `orb_plugin::core` follows the host's transport.
+///
+/// The caller feeds it the parsed MIDI messages (the [`Parser`] output) with their timestamps in
+/// **microseconds** via [`ClockSync::message`], and before each engine block — or each UI idle
+/// tick, as the original applied its MIDI input at the window's idle time (`docs/midi.md` §1) —
+/// calls [`ClockSync::tick`] with the current [`Snapshot`] to emit the [`Command`]s that keep the
+/// engine locked to the clock:
+///
+/// - a smoothed [`Command::Tempo`] (BPM*1000) derived from the intervals between 0xF8 pulses;
+/// - a [`Command::Position`] at each pulse, chased with [`Command::Locate`] when the engine drifts,
+///   so the position does not accumulate error (the original re-anchors on Start and on the Song
+///   Position Pointer);
+/// - the transport [`Command`]s of Start (0xFA), Continue (0xFB), Stop (0xFC) and Song Position
+///   Pointer (0xF2).
+///
+/// While [`ClockSync::following`] is true the panel's tempo knob should be locked and the Sync
+/// LED lit, as in the original (`sub_4094D4` ignores the manual tempo while synced).
+///
+/// `time` may be any monotonic unit, but the tempo is BPM*1000 only when it is microseconds
+/// (the unit midir's input callback reports). Only differences matter.
+pub struct ClockSync {
+    /// A Start or Continue was seen and not yet stopped: we are following the clock.
+    following: bool,
+    /// The timestamp of the previous 0xF8 pulse, to measure the interval.
+    last_pulse: Option<u64>,
+    /// The last `SMOOTH` pulse intervals, in `time` units, for a running mean.
+    intervals: std::collections::VecDeque<u64>,
+    /// The smoothed tempo, BPM*1000.
+    tempo: u32,
+    /// The tempo last sent to the engine (to skip a resend).
+    sent_tempo: Option<u32>,
+    /// The tick the current run's pulse 0 maps to: 0 after Start, `value*48` after a Song
+    /// Position Pointer.
+    anchor_tick: u32,
+    /// 0xF8 pulses counted since the anchor.
+    pulses: u64,
+    /// The clock's tick at the last pulse (cached; the engine free-runs between pulses).
+    clock_tick: f64,
+    /// A new pulse arrived: the next [`ClockSync::tick`] sends [`Command::Position`].
+    pos_dirty: bool,
+    /// Transport [`Command`]s queued by Start/Stop/Continue/SPP, drained by [`ClockSync::tick`].
+    pending: Vec<Command>,
+}
+
+impl Default for ClockSync {
+    fn default() -> Self {
+        Self {
+            following: false,
+            last_pulse: None,
+            intervals: std::collections::VecDeque::with_capacity(SMOOTH),
+            tempo: 120_000,
+            sent_tempo: None,
+            anchor_tick: 0,
+            pulses: 0,
+            clock_tick: 0.0,
+            pos_dirty: false,
+            pending: Vec::new(),
+        }
+    }
+}
+
+impl ClockSync {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Whether a Start or Continue was seen and not yet stopped.
+    pub fn following(&self) -> bool {
+        self.following
+    }
+
+    /// The smoothed tempo, BPM*1000.
+    pub fn tempo(&self) -> u32 {
+        self.tempo
+    }
+
+    /// Forget everything (the user turned sync off): no Commands are emitted afterwards until a
+    /// new Start/Continue.
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// One parsed MIDI message at `time` (microseconds). Real-time and Song Position Pointer
+    /// messages drive the clock; everything else is ignored (channel-voice messages go to the
+    /// [`StandardMapping`] by the caller).
+    pub fn message(&mut self, time: u64, m: &Message) {
+        match *m {
+            Message::RealTime(0xF8) => self.pulse(time),
+            Message::RealTime(0xFA) => self.start(time),
+            Message::RealTime(0xFB) => self.continue_(time),
+            Message::RealTime(0xFC) => self.stop(),
+            Message::System { status: 0xF2, data } => self.song_position(data),
+            _ => {}
+        }
+    }
+
+    /// 0xF8 Clock: measure the interval, smooth the tempo, count the pulse.
+    fn pulse(&mut self, time: u64) {
+        if let Some(prev) = self.last_pulse {
+            let dt = time.saturating_sub(prev);
+            if dt > 0 {
+                if self.intervals.len() >= SMOOTH {
+                    self.intervals.pop_front();
+                }
+                self.intervals.push_back(dt);
+                // BPM*1000 = 60e6 / (24 * dt) = 2_500_000_000 / dt (dt in microseconds).
+                let mean = self.intervals.iter().sum::<u64>() / self.intervals.len() as u64;
+                if let Some(q) = 2_500_000_000u64.checked_div(mean) {
+                    self.tempo = (q as u32).clamp(MIN_TEMPO, MAX_TEMPO);
+                }
+            }
+        }
+        self.last_pulse = Some(time);
+        if self.following {
+            self.pulses = self.pulses.saturating_add(1);
+            self.clock_tick = self.anchor_tick as f64 + self.pulses as f64 * TICKS_PER_PULSE as f64;
+            self.pos_dirty = true;
+        }
+    }
+
+    /// 0xFA Start: anchor at 0, relocate and play.
+    fn start(&mut self, time: u64) {
+        self.following = true;
+        self.anchor_tick = 0;
+        self.pulses = 0;
+        self.clock_tick = 0.0;
+        self.pos_dirty = true;
+        self.last_pulse = None;
+        self.intervals.clear();
+        self.sent_tempo = None;
+        let _ = time;
+        self.pending.clear();
+        self.pending.push(Command::Stop);
+        self.pending.push(Command::Locate(0));
+        self.pending.push(Command::Play);
+    }
+
+    /// 0xFB Continue: resume from where the engine is, without relocating.
+    fn continue_(&mut self, _time: u64) {
+        self.following = true;
+        // the gap since Stop makes the next interval meaningless: start a fresh one
+        self.last_pulse = None;
+        self.pending.push(Command::Play);
+    }
+
+    /// 0xFC Stop: stop following; the engine stops without relocating to the bar (the
+    /// no-sync behaviour the original's `transport+0x160` gives).
+    fn stop(&mut self) {
+        self.following = false;
+        self.pending.push(Command::Stop);
+    }
+
+    /// 0xF2 Song Position Pointer: `data` is `[lsb, msb]`; the value is `msb<<7 | lsb`, in MIDI
+    /// beats (1/16 notes). Locate to `value * 48` ticks and re-anchor there.
+    fn song_position(&mut self, data: [u8; 2]) {
+        let value = ((data[1] as u32) << 7) | data[0] as u32;
+        let tick = value.saturating_mul(TICKS_PER_MIDI_BEAT).min(MAX_TICK);
+        self.anchor_tick = tick;
+        self.pulses = 0;
+        self.clock_tick = tick as f64;
+        self.pos_dirty = true;
+        self.pending.push(Command::Locate(tick));
+    }
+
+    /// Before each engine block (or UI idle tick): emit the pending transport Commands, then the
+    /// tempo and position that keep the engine locked to the clock. `snap` is the player's
+    /// current [`Snapshot`] (for the chase).
+    pub fn tick(&mut self, snap: &Snapshot, out: &mut Vec<Command>) {
+        out.append(&mut self.pending);
+        if !self.following {
+            return;
+        }
+        if self.sent_tempo != Some(self.tempo) {
+            out.push(Command::Tempo(self.tempo));
+            self.sent_tempo = Some(self.tempo);
+        }
+        if self.pos_dirty {
+            out.push(Command::Position(self.clock_tick));
+            self.pos_dirty = false;
+        }
+        // chase: if the engine's own tick drifted from the clock's, relocate it back
+        let engine = snap.tick.max(0) as f64;
+        if (engine - self.clock_tick).abs() >= CHASE_TICKS {
+            out.push(Command::Locate(self.clock_tick.round() as u32));
+        }
+    }
+}
+
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+
+    /// Parse `bytes` at `time` into messages and feed the clock with each.
+    fn feed(clock: &mut ClockSync, parser: &mut Parser, time: u64, bytes: &[u8]) {
+        let mut msgs = Vec::new();
+        parser.feed(time, bytes, &mut msgs);
+        for m in &msgs {
+            clock.message(m.time, &m.event);
+        }
+    }
+
+    #[test]
+    fn ignores_clock_until_start() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        // 24 pulses at 120 BPM (each 20_833 us apart) before any Start: nothing follows.
+        for i in 0..24 {
+            feed(&mut c, &mut p, i * 20_833, &[0xF8]);
+        }
+        let mut out = Vec::new();
+        c.tick(&Snapshot::default(), &mut out);
+        assert!(!c.following());
+        assert!(out.is_empty(), "expected no commands before Start");
+    }
+
+    #[test]
+    fn start_then_pulses_follow_at_120_bpm() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        feed(&mut c, &mut p, 0, &[0xF8, 0xFA]); // a stray pulse then Start
+        // 120 BPM: 60_000_000 us per beat / 24 = 2_500_000 us per beat, /24 pulses = 20_833 us each
+        for i in 1..=24 {
+            feed(&mut c, &mut p, i * 20_833, &[0xF8]);
+        }
+        assert!(c.following());
+        // 120 BPM -> 120_000 (2_500_000_000 / 20_833 = 120_001, the integer rounding)
+        assert!((120_000..=121_000).contains(&c.tempo()), "{}", c.tempo());
+        let mut out = Vec::new();
+        c.tick(&Snapshot::default(), &mut out);
+        // Start queued Stop, Locate(0), Play; tick emits them then Tempo + Position
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Stop)));
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Locate(0))));
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Play)));
+        assert!(
+            out.iter()
+                .any(|cmd| matches!(cmd, Command::Tempo(t) if *t == c.tempo()))
+        );
+        // 24 pulses after the anchor at 0 -> tick 24*8 = 192
+        assert!(
+            out.iter()
+                .any(|cmd| matches!(cmd, Command::Position(p) if (p - 192.0).abs() < 0.5))
+        );
+    }
+
+    #[test]
+    fn stop_then_continue_resumes() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        feed(&mut c, &mut p, 0, &[0xFA]);
+        for i in 1..=12 {
+            feed(&mut c, &mut p, i * 20_833, &[0xF8]);
+        }
+        let mut out = Vec::new();
+        c.tick(&Snapshot::default(), &mut out);
+        out.clear();
+        feed(&mut c, &mut p, 99_999_999, &[0xFC]); // Stop
+        c.tick(&Snapshot::default(), &mut out);
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Stop)));
+        assert!(!c.following());
+        out.clear();
+        feed(&mut c, &mut p, 100_000_000, &[0xFB]); // Continue
+        c.tick(&Snapshot::default(), &mut out);
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Play)));
+        assert!(c.following());
+        // no Locate on Continue
+        assert!(!out.iter().any(|cmd| matches!(cmd, Command::Locate(0))));
+    }
+
+    #[test]
+    fn song_position_pointer_locates() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        feed(&mut c, &mut p, 0, &[0xFA]);
+        // SPP value 4 -> 4 * 48 = 192 ticks (one beat)
+        feed(&mut c, &mut p, 1, &[0xF2, 4, 0]);
+        let mut out = Vec::new();
+        c.tick(&Snapshot::default(), &mut out);
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Locate(192))));
+    }
+
+    #[test]
+    fn chase_relocates_when_engine_drifts() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        feed(&mut c, &mut p, 0, &[0xFA]);
+        for i in 1..=24 {
+            feed(&mut c, &mut p, i * 20_833, &[0xF8]);
+        }
+        // the engine is way ahead of the clock's 192
+        let snap = Snapshot {
+            tick: 1000,
+            ..Snapshot::default()
+        };
+        let mut out = Vec::new();
+        c.tick(&snap, &mut out);
+        // a Locate back to the clock's tick (192) is emitted
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Locate(192))));
+    }
+
+    #[test]
+    fn tempo_tracks_a_changing_clock() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        feed(&mut c, &mut p, 0, &[0xFA]);
+        // 90 BPM: 60_000_000 / 90 / 24 = 27_777 us per pulse
+        for i in 1..=48 {
+            feed(&mut c, &mut p, i * 27_777, &[0xF8]);
+        }
+        assert!(
+            (89_000..=91_000).contains(&c.tempo()),
+            "90 BPM zone, got {}",
+            c.tempo()
+        );
+    }
+}
+
+// =========================================================================
+// MidiRouter: feeds the clock and the Standard Mapping from one byte stream
+// =========================================================================
+
+/// The standalone app's MIDI dispatcher (task-188, task-184): owns the [`Parser`], the
+/// [`ClockSync`] slave and the [`StandardMapping`], so the UI thread only feeds it received
+/// packets and reads the [`Snapshot`] back.
+///
+/// [`MidiRouter::feed`] parses each packet's bytes once and routes them: real-time messages and
+/// the Song Position Pointer go to [`ClockSync`]; channel-voice messages (notes, control changes)
+/// go to [`StandardMapping`] when remote control is on. [`MidiRouter::tick`] then emits the
+/// [`Command`]s the engine needs — the clock's transport, tempo and position, and the mapping's
+/// knob/switch/mixer commands — and leaves the mapping's *view* [`Action`]s (bank, focus,
+/// instrument, keyboard mode) in [`MidiRouter::take_actions`] for the panel.
+///
+/// When sync is on, the clock owns the transport, so the mapping's transport actions (Play, Stop,
+/// Record, Locate, sent by the Standard Mapping's transport notes 69–73) are dropped — mirroring
+/// the plugin, where the host owns the transport and the remote mapping's transport actions are
+/// skipped (`orb_plugin::core`). When sync is off, those notes work as in the original.
+pub struct MidiRouter {
+    parser: Parser,
+    /// The MIDI Clock slave. [`MidiRouter::tick`] calls it only while `sync` is on.
+    pub clock: ClockSync,
+    /// The Standard Mapping. [`MidiRouter::tick`] calls it only while `remote` is on.
+    pub mapping: StandardMapping,
+    messages: Vec<Timed<Message>>,
+    actions: Vec<Timed<Action>>,
+    /// Whether the engine follows a MIDI Clock (the clock owns the transport).
+    sync: bool,
+    /// Whether the Standard Mapping is on (channel-voice messages move the panel).
+    remote: bool,
+}
+
+impl Default for MidiRouter {
+    fn default() -> Self {
+        Self {
+            parser: Parser::default(),
+            clock: ClockSync::new(),
+            mapping: StandardMapping::new(),
+            messages: Vec::new(),
+            actions: Vec::new(),
+            sync: false,
+            remote: false,
+        }
+    }
+}
+
+impl MidiRouter {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Configure from the user's settings: whether the engine follows a MIDI Clock, whether the
+    /// Standard Mapping is on, and which channel (0..=15) it listens to.
+    pub fn configure(&mut self, sync: bool, remote: bool, channel: u8) {
+        let was = self.sync;
+        self.sync = sync;
+        self.remote = remote;
+        self.mapping.channel = channel.min(15);
+        if !sync {
+            self.clock.reset();
+        } else if !was {
+            // a fresh enable: forget a half-followed clock
+            self.clock.reset();
+        }
+    }
+
+    /// Whether the engine is following a MIDI Clock.
+    pub fn syncing(&self) -> bool {
+        self.sync
+    }
+
+    /// Whether the Standard Mapping is on (channel-voice messages move the panel).
+    pub fn remote(&self) -> bool {
+        self.remote
+    }
+
+    /// Feed one received packet: `time` in microseconds, `bytes` the raw MIDI. Routes real-time
+    /// and SPP to the clock (always, so a Start begins a run even before the first knob move) and
+    /// channel-voice to the mapping when remote is on. The [`Parser`] keeps running status across
+    /// calls, as MIDI requires.
+    pub fn feed(&mut self, time: u64, bytes: &[u8]) {
+        self.messages.clear();
+        self.parser.feed(time, bytes, &mut self.messages);
+        for m in &self.messages {
+            self.clock.message(m.time, &m.event);
+            if self.remote {
+                self.mapping.message(m.time, &m.event, &mut self.actions);
+            }
+        }
+    }
+
+    /// Before each engine block (or UI idle tick): emit the clock's and the mapping's [`Command`]s
+    /// into `out`. `snap` is the player's current [`Snapshot`] (the clock chases against it).
+    pub fn tick(&mut self, snap: &Snapshot, out: &mut Vec<Command>) {
+        if self.sync {
+            self.clock.tick(snap, out);
+        }
+        if self.remote {
+            let mut kept = Vec::new();
+            for a in self.actions.drain(..) {
+                // while synced, the clock owns the transport: drop the mapping's transport actions
+                if self.sync
+                    && matches!(
+                        a.event,
+                        Action::Play | Action::Stop | Action::Record(_) | Action::Locate(_)
+                    )
+                {
+                    continue;
+                }
+                match a.event.command() {
+                    Some(c) => out.push(c),
+                    // a view Action (Bank, Focus, Instrument, KeyMode): keep for the panel
+                    None => kept.push(a),
+                }
+            }
+            self.actions = kept;
+        }
+    }
+
+    /// The view [`Action`]s the mapping produced (Bank, Focus, Instrument, KeyMode) that the panel
+    /// applies itself — none carries a [`Command`]. Cleared by the caller after it applies them.
+    pub fn take_actions(&mut self) -> Vec<Timed<Action>> {
+        std::mem::take(&mut self.actions)
+    }
+}
+
+// =========================================================================
+// ClockMaster: the master side of MIDI Clock sync (the analysis's section 9)
+// =========================================================================
+
+/// The tempo a 120 BPM song reports, in BPM*1000.
+#[cfg(test)]
+const TEMPO_120: u32 = 120_000;
+
+/// Microseconds per MIDI Clock pulse at `tempo` (BPM*1000): `60_000_000_000 / (tempo * 24)` =
+/// `2_500_000_000 / tempo` (the reciprocal of [`ClockSync`]'s tempo derivation).
+fn pulse_interval_us(tempo: u32) -> u64 {
+    if tempo == 0 {
+        return u64::MAX;
+    }
+    2_500_000_000 / tempo as u64
+}
+
+/// The master side of MIDI Clock sync: schedules 0xF8 pulses (24 per quarter note) at the
+/// engine's own tempo, and Start (0xFA) / Continue (0xFB) / Stop (0xFC) on transport changes, so
+/// other OpenRB-338 instances (or any MIDI Clock slave) follow this one.
+///
+/// Pure: [`ClockMaster::tick`] takes the caller's monotonic `now` (microseconds), the engine's
+/// tempo (BPM*1000) and whether it plays, and returns the raw MIDI bytes to send over the output
+/// port. The caller sends them and discards them; nothing is kept across calls but the schedule.
+#[derive(Default)]
+pub struct ClockMaster {
+    /// The microsecond of the next 0xF8 pulse, in the caller's clock.
+    next_pulse: u64,
+    /// Whether a Start or Continue has been sent (a pause-then-resume sends Continue, not Start).
+    started: bool,
+    /// The tempo last seen, to recompute the interval when it changes.
+    last_tempo: Option<u32>,
+    /// The play state last seen, to catch transitions.
+    last_playing: Option<bool>,
+}
+
+impl ClockMaster {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Forget the schedule (the user turned master mode off).
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// `now` is the caller's monotonic microsecond clock; `tempo` is BPM*1000; `playing` is the
+    /// engine's play state. Returns the MIDI bytes to send: 0xFA on the first play, 0xFB on a
+    /// resume after a stop, 0xFC on a stop, and the 0xF8 pulses that fell due since the last call
+    /// (clamped to a sane maximum so a long pause does not dump thousands of pulses at once).
+    pub fn tick(&mut self, now: u64, tempo: u32, playing: bool) -> Vec<u8> {
+        let mut out = Vec::new();
+        let interval = pulse_interval_us(tempo);
+        // a tempo change re-anchors the next pulse to now, so the new rate applies at once
+        if self.last_tempo != Some(tempo) || self.next_pulse == 0 {
+            self.next_pulse = now;
+        }
+        match (playing, self.last_playing) {
+            (true, Some(true)) => {} // still playing: emit pulses below
+            (true, _) => {
+                // a play start (or resume)
+                out.push(if self.started { 0xFB } else { 0xFA }); // Continue or Start
+                self.started = true;
+                self.next_pulse = now;
+            }
+            (false, Some(true)) => {
+                // a stop
+                out.push(0xFC);
+            }
+            (false, _) => {} // still stopped
+        }
+        if playing {
+            // emit every pulse that fell due, capped at 96 (one bar) so a stall does not flood
+            let mut n = 0;
+            while self.next_pulse <= now && n < 96 {
+                out.push(0xF8);
+                self.next_pulse = self.next_pulse.saturating_add(interval);
+                n += 1;
+            }
+            // if we hit the cap, jump the schedule forward to avoid a backlog
+            if n == 96 && self.next_pulse <= now {
+                self.next_pulse = now.saturating_add(interval);
+            }
+        }
+        self.last_tempo = Some(tempo);
+        self.last_playing = Some(playing);
+        out
+    }
+}
+
+#[cfg(test)]
+mod router_tests {
+    use super::*;
+
+    fn router(sync: bool, remote: bool) -> MidiRouter {
+        let mut r = MidiRouter::new();
+        r.configure(sync, remote, 0);
+        r
+    }
+
+    #[test]
+    fn remote_off_drops_channel_voice() {
+        let mut r = router(false, false);
+        // CC 7 value 64 (master level) on channel 1
+        r.feed(0, &[0xB0, 7, 64]);
+        let mut out = Vec::new();
+        r.tick(&Snapshot::default(), &mut out);
+        assert!(out.is_empty(), "remote off -> no commands");
+    }
+
+    #[test]
+    fn remote_on_master_level_cc_becomes_mixer_command() {
+        let mut r = router(false, true);
+        r.feed(0, &[0xB0, 7, 100]);
+        let mut out = Vec::new();
+        r.tick(&Snapshot::default(), &mut out);
+        assert!(
+            out.iter()
+                .any(|c| matches!(c, Command::MixerGlobal { id: 0, value: 100 }))
+        );
+    }
+
+    #[test]
+    fn sync_on_drops_mapping_transport_actions() {
+        let mut r = router(true, true);
+        // note 69 (Play) on channel 1, then a Start from the clock
+        r.feed(0, &[0x90, 69, 100, 0xFA]);
+        let mut out = Vec::new();
+        r.tick(&Snapshot::default(), &mut out);
+        // the clock's Play is there, the mapping's Play (note 69) is not (no double Play)
+        let plays = out.iter().filter(|c| matches!(c, Command::Play)).count();
+        assert_eq!(plays, 1, "exactly one Play (the clock's)");
+    }
+
+    #[test]
+    fn sync_off_keeps_mapping_transport_actions() {
+        let mut r = router(false, true);
+        r.feed(0, &[0x90, 69, 100]); // note 69 = Play
+        let mut out = Vec::new();
+        r.tick(&Snapshot::default(), &mut out);
+        assert!(out.iter().any(|c| matches!(c, Command::Play)));
+    }
+
+    #[test]
+    fn view_actions_are_kept_for_the_panel() {
+        let mut r = router(false, true);
+        // note 65 on channel 1 -> Focus(0) (no command, a view action)
+        r.feed(0, &[0x90, 65, 100]);
+        r.tick(&Snapshot::default(), &mut Vec::new());
+        let acts = r.take_actions();
+        assert!(acts.iter().any(|a| matches!(a.event, Action::Focus(0))));
+        assert!(acts.iter().all(|a| a.event.command().is_none()));
+    }
+}
+
+#[cfg(test)]
+mod master_tests {
+    use super::*;
+
+    #[test]
+    fn start_then_pulses_at_120_bpm() {
+        let mut m = ClockMaster::new();
+        let out0 = m.tick(0, TEMPO_120, true);
+        // a play start: 0xFA then pulses due at now=0 (one)
+        assert!(out0.first().is_some_and(|&b| b == 0xFA));
+        assert!(out0.contains(&0xF8));
+        // 20_833 us later, one more pulse is due
+        let out1 = m.tick(20_833, TEMPO_120, true);
+        assert_eq!(out1.iter().filter(|&&b| b == 0xF8).count(), 1);
+        // 100_000 us after the first call (≈4.8 pulses): cumulatively ~5 pulses by then
+        let out2 = m.tick(100_000, TEMPO_120, true);
+        assert!(out2.iter().filter(|&&b| b == 0xF8).count() >= 3);
+    }
+
+    #[test]
+    fn stop_sends_0xfc() {
+        let mut m = ClockMaster::new();
+        m.tick(0, TEMPO_120, true);
+        let out = m.tick(1_000, TEMPO_120, false);
+        assert!(out.contains(&0xFC));
+    }
+
+    #[test]
+    fn resume_after_stop_sends_continue_not_start() {
+        let mut m = ClockMaster::new();
+        m.tick(0, TEMPO_120, true);
+        m.tick(1_000, TEMPO_120, false);
+        let out = m.tick(2_000, TEMPO_120, true);
+        assert!(out.contains(&0xFB));
+        assert!(!out.contains(&0xFA));
+    }
+
+    #[test]
+    fn no_pulses_when_stopped() {
+        let mut m = ClockMaster::new();
+        m.tick(0, TEMPO_120, true);
+        m.tick(1_000, TEMPO_120, false);
+        let out = m.tick(1_000_000, TEMPO_120, false);
+        assert!(out.iter().all(|&b| b != 0xF8));
+    }
+}

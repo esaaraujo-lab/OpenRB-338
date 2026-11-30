@@ -1,0 +1,173 @@
+//! The standalone app's MIDI runtime (task-188, task-184): owns the MIDI input/output ports and
+//! the [`orb_player::midi::MidiRouter`], and is driven by the App's update loop.
+//!
+//! [`MidiRuntime::configure`] opens or closes the input port (real or virtual) and the master
+//! output port from the user's [`MidiSettings`], and configures the router (sync on/off, remote
+//! on/off, channel). [`MidiRuntime::tick`], called each App idle, drains the input that arrived
+//! since the last call, runs the router against the latest [`Snapshot`] (the clock chases against
+//! it), and returns the [`Command`]s to send to the engine; if the app is a MIDI Clock master it
+//! also sends the 0xF8 pulses and Start/Stop/Continue over the output port itself.
+//!
+//! The view [`Action`]s the Standard Mapping produces (Bank, Focus, Instrument, KeyMode) are kept
+//! in the router's own state — the mapping updates its bank and keyboard mode internally, so
+//! pattern selection and the Program/Select switch work — but are not yet reflected onto the
+//! panel (a cosmetic follow-up; the plugin does not reflect them either). Everything that carries
+//! a [`Command`] (knobs, switches, the mixer, transport, pattern selection) is sent.
+//!
+//! A local `led` counter bumps on every message received, for the panel's MIDI LED (the
+//! [`Snapshot::midi_in`] counter is owned by the audio callback; on the UI thread we keep ours).
+
+use std::time::Instant;
+
+use orb_player::midi::{ClockMaster, MidiRouter};
+use orb_player::midi_io::{MidiInputPort, MidiOutputPort};
+use orb_player::{Command, Snapshot};
+
+use crate::settings::MidiSettings;
+
+/// The names of the virtual ports the app creates when no real port is chosen.
+pub const VIRTUAL_IN: &str = "OpenRB-338 Virtual In";
+pub const VIRTUAL_OUT: &str = "OpenRB-338 Virtual Out";
+
+/// The standalone app's MIDI subsystem: input port + output port (master clock) + router.
+pub struct MidiRuntime {
+    input: Option<MidiInputPort>,
+    output: Option<MidiOutputPort>,
+    router: MidiRouter,
+    master: ClockMaster,
+    start: Instant,
+    /// Bumped on every MIDI message received, for the LED.
+    pub led: u64,
+    /// The last port error (shown once in an error box by the App).
+    pub error: Option<String>,
+    /// Whether the master output is on (Send MIDI Clock).
+    send_clock: bool,
+}
+
+impl Default for MidiRuntime {
+    fn default() -> Self {
+        Self {
+            input: None,
+            output: None,
+            router: MidiRouter::new(),
+            master: ClockMaster::new(),
+            start: Instant::now(),
+            led: 0,
+            error: None,
+            send_clock: false,
+        }
+    }
+}
+
+impl MidiRuntime {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The MIDI input ports the system has, by name (for the Options > MIDI list).
+    pub fn input_ports() -> Vec<String> {
+        MidiInputPort::list()
+    }
+
+    /// The MIDI output ports the system has, by name.
+    pub fn output_ports() -> Vec<String> {
+        MidiOutputPort::list()
+    }
+
+    /// Whether the engine is following a MIDI Clock (the Sync LED).
+    pub fn syncing(&self) -> bool {
+        self.router.syncing()
+    }
+
+    /// Whether the Standard Mapping is on.
+    pub fn remote(&self) -> bool {
+        self.router.remote()
+    }
+
+    /// Apply the user's MIDI settings: open or close the input and output ports and reconfigure
+    /// the router. Port errors are kept in [`MidiRuntime::error`] for the App to show once.
+    pub fn configure(&mut self, s: &MidiSettings) {
+        self.error = None;
+        // input port: open unless remote and sync are both off and no port is wanted
+        let want_input = s.remote_control || s.sync_to_clock || s.input_port.is_some();
+        let input_name = s.input_port.as_deref();
+        let desired = if want_input { Some(input_name) } else { None };
+        let have = self.input.is_some();
+        match (desired, have) {
+            (Some(name), false) => match MidiInputPort::open(name, VIRTUAL_IN) {
+                Ok(p) => self.input = Some(p),
+                Err(e) => self.error = Some(format!("MIDI input: {e}")),
+            },
+            (None, true) => self.input = None, // closes (drops the connection)
+            _ => {}
+        }
+        // output port (master clock)
+        self.send_clock = s.send_clock;
+        let want_out = s.send_clock;
+        let have_out = self.output.is_some();
+        match (want_out, have_out) {
+            (true, false) => match MidiOutputPort::open(s.output_port.as_deref(), VIRTUAL_OUT) {
+                Ok(p) => self.output = Some(p),
+                Err(e) => {
+                    if self.error.is_none() {
+                        self.error = Some(format!("MIDI output: {e}"));
+                    }
+                }
+            },
+            (false, true) => {
+                self.output = None;
+                self.master.reset();
+            }
+            _ => {}
+        }
+        self.router
+            .configure(s.sync_to_clock, s.remote_control, s.channel0());
+    }
+
+    /// Drain the input, run the router against `snap`, send the master clock bytes if on, and
+    /// return the [`Command`]s the App should send to the engine via the link.
+    pub fn tick(&mut self, snap: &Snapshot) -> Vec<Command> {
+        if let Some(input) = &self.input {
+            let mut packets = Vec::new();
+            input.drain(&mut packets);
+            for p in &packets {
+                self.router.feed(p.time, &p.bytes);
+            }
+            self.led = self.led.wrapping_add(packets.len() as u64);
+        }
+        let mut commands = Vec::new();
+        self.router.tick(snap, &mut commands);
+        // the master side: emit clock pulses and transport at the engine's own tempo
+        if self.send_clock
+            && let Some(out) = &mut self.output
+        {
+            let now = self.start.elapsed().as_micros() as u64;
+            let bytes = self.master.tick(now, snap.tempo, snap.playing);
+            if !bytes.is_empty()
+                && let Err(e) = out.send(&bytes)
+                && self.error.is_none()
+            {
+                self.error = Some(format!("MIDI output: {e}"));
+            }
+        }
+        commands
+    }
+}
+
+impl crate::app::App {
+    /// Apply new MIDI settings (from the Options menu's toggles): store them, mark the file dirty,
+    /// reconfigure the runtime, surface any port error once, and save. The runtime opens or
+    /// closes its ports and the router's sync/remote/channel as needed.
+    pub fn set_midi_settings(&mut self, midi: crate::settings::MidiSettings) {
+        self.settings.set_midi(midi.clone());
+        let mut err = None;
+        if let Some(m) = self.midi.as_mut() {
+            m.configure(&midi);
+            err = m.error.take();
+        }
+        if let Some(e) = err {
+            self.fail(e);
+        }
+        let _ = self.settings.save();
+    }
+}
