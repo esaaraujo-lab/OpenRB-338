@@ -18,8 +18,6 @@ const ICON_SIZE: f32 = 64.0;
 /// Widened from 380 to 450 (task-138): "Song collection: <link>" ends at about 434 pt (x 108 + 326)
 /// and with 380 the line grew the window or touched its edge.
 const CONTENT_W: f32 = 450.0;
-/// The width of the label column of the collection lines (the links start at TEXT_X + this).
-const LABEL_W: f32 = 100.0;
 /// 156 with one link line (task-115), plus two lines at the same 22 pt spacing (task-138),
 /// plus 6 since the text rows moved down to clear the wordmark's plate (task-179).
 const CONTENT_H: f32 = 206.0;
@@ -33,19 +31,12 @@ const ICON_Y: f32 = 28.0;
 const ROW0: f32 = 110.0;
 
 /// The name of the app.
-pub const NAME: &str = "OpenRB-338";
-/// The project page.
-pub const URL: &str = "https://pingw33n.github.io/OpenRB-338/";
-/// The user's public collections, shown under the project page as `label url` (task-138).
-/// The user's song collection.
-pub const SONGS_URL: &str = "https://github.com/pingw33n/rb-songs";
-/// The user's mod collection.
-pub const MODS_URL: &str = "https://github.com/pingw33n/rb-mods";
-/// The label and the link of each collection line.
-pub const COLLECTIONS: [(&str, &str); 2] = [
-    ("Song collection:", SONGS_URL),
-    ("Mod collection:", MODS_URL),
-];
+pub const NAME: &str = "Rebirth";
+/// Attribution: this fork keeps the original authors credited while the MIDI work is Black
+/// Tie's (Options > MIDI: Clock sync and the Standard Mapping).
+pub const BASED_ON: &str = "Based on OpenRB-338 by pingw33n";
+/// The MIDI improvements' copyright holder.
+pub const MIDI_CREDIT: &str = "MIDI Clock sync & Standard Mapping  © 2026 Black Tie";
 /// The version: `YYYY.MMDD.HHMM (<[dev-]hash[-dirty]>)` (`src/version.rs`).
 pub const VERSION: &str = env!("ORB_UI_VERSION");
 
@@ -218,19 +209,11 @@ impl App {
                     });
                 });
                 line(ui, ROW0 + 22.0, &|ui| {
-                    ui.hyperlink_to(URL, URL);
+                    ui.label(RichText::new(BASED_ON).color(INK_DIM));
                 });
-                for (i, (label, url)) in COLLECTIONS.into_iter().enumerate() {
-                    // the label and the link each in a rect of their own, so the links start at
-                    // exactly the same x whatever the width of the label
-                    let y = ROW0 + 44.0 + 22.0 * i as f32;
-                    line(ui, y, &|ui| {
-                        ui.label(RichText::new(label).color(INK_DIM));
-                    });
-                    line_at(ui, TEXT_X + LABEL_W, y, &|ui| {
-                        ui.hyperlink_to(url, url);
-                    });
-                }
+                line(ui, ROW0 + 44.0, &|ui| {
+                    ui.label(RichText::new(MIDI_CREDIT).color(INK_DIM));
+                });
             });
         if !open {
             self.about_open = false;

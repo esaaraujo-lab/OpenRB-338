@@ -1,25 +1,22 @@
 <p align="center">
-  <img src="assets/readme/logo.webp" alt="OpenRB-338" width="378">
+  <img src="assets/readme/logo.webp" alt="Rebirth" width="378">
 </p>
 
 <div align="center">
 
-# OpenRB-338
+# Rebirth
 
 </div>
 
 <p align="center">
-  <a href="https://pingw33n.github.io/OpenRB-338/"><b>Website</b></a> ·
-  <a href="https://pingw33n.github.io/OpenRB-338/web/" target="_blank" rel="noopener"><b>Web App</b></a> ·
-  <a href="https://github.com/pingw33n/OpenRB-338/releases"><b>Download</b></a> ·
-  <a href="https://raw.githubusercontent.com/pingw33n/OpenRB-338/main/assets/readme/screenshot.png"><b>Screenshot</b></a> ·
-  <a href="https://github.com/pingw33n/rb-songs"><b>Song collection</b></a> ·
-  <a href="https://github.com/pingw33n/rb-mods"><b>Mod collection</b></a>
+  <a href="https://github.com/esaaraujo-lab/OpenRB-338/releases"><b>Download</b></a>
 </p>
 
-OpenRB-338 is a reimplementation of [ReBirth RB-338](https://en.wikipedia.org/wiki/ReBirth_RB-338),
-the 1997 software synth of two 303 bass lines, an 808 and a 909, for today's macOS, Linux
-and Windows.
+Rebirth is a rebranded fork of OpenRB-338 (by pingw33n) — a reimplementation of
+[ReBirth RB-338](https://en.wikipedia.org/wiki/ReBirth_RB-338), the 1997 software synth of two
+303 bass lines, an 808 and a 909, for today's macOS, Linux and Windows — with MIDI Clock sync
+(master/slave) and the Standard Mapping (MIDI control of the panel) added to the standalone app
+by Black Tie.
 
 ## Features
 
@@ -42,6 +39,11 @@ and Windows.
   (Help > Keyboard Shortcuts).
 - **Pattern commands:** cut, copy, paste and duplicate a pattern, with one level of undo (the
   Edit menu).
+- **MIDI Clock sync and the Standard Mapping** (added by Black Tie): the standalone follows an
+  external MIDI Clock (slave) or sends one (master), and CC 7-127 plus notes drive the whole
+  panel — the two 303s, the 808, the 909, the mixer and the effects — exactly as ReBirth's
+  Standard MIDI Mapping (see [docs/standard_midi_mapping.md](docs/standard_midi_mapping.md)). Two
+  Rebirth instances sync over MIDI: one sends clock, the other follows.
 - **A VST 3 instrument plugin** with the same engine and panel (see The plugin below).
   Besides the Mix it has outputs for the 303-1, 303-2, 808 and 909, tapped like ReBirth's
   ReWire channels, after each channel's effects and before its level and pan.
@@ -59,8 +61,7 @@ and Windows.
 
 ## Not implemented
 
-- ReWire, and MIDI input or sync in the standalone application (the VST 3 plugin below takes
-  the MIDI of its host).
+- ReWire.
 - Mod themes other than the classic panel: a mod's panel art is drawn as it is, with no
   higher-resolution sets.
 - The original's other Edit menu functions on patterns (clear, shift, randomize and the like).
@@ -76,64 +77,33 @@ in the plugin: Help > Plugin Usage), and docs/plugin.md describes how it works.
 
 ## Quick start
 
-1. **Download** the package for your system and CPU from
-   [Releases](https://github.com/pingw33n/OpenRB-338/releases):
+1. **Download** the standalone archive for your system from
+   [Releases](https://github.com/esaaraujo-lab/OpenRB-338/releases):
 
    | System | File |
    |---|---|
-   | macOS, Apple silicon | `OpenRB-338-<version>-aarch64-apple-darwin.dmg` |
-   | macOS, Intel | `OpenRB-338-<version>-x86_64-apple-darwin.dmg` |
-   | Windows, x64 | `OpenRB-338-<version>-x64-setup.exe` |
-   | Windows, ARM64 | `OpenRB-338-<version>-arm64-setup.exe` |
-   | Linux, x86_64 | `OpenRB-338-<version>-x86_64.AppImage` |
-   | Linux, ARM64 | `OpenRB-338-<version>-aarch64.AppImage` |
+   | Windows, x64 | `Rebirth-<version>-x86_64-pc-windows-msvc.zip` |
+   | macOS, Apple silicon | `Rebirth-<version>-aarch64-apple-darwin.tar.gz` |
+   | macOS, Intel | `Rebirth-<version>-x86_64-apple-darwin.tar.gz` |
 
-   Plain archives (`.tar.gz`, or `.zip` on Windows) with the two binaries are there too.
-   The Linux `.tar.gz` also holds an icon and a `.desktop` file; its `README.txt` shows how to add
-   a menu entry.
+   Each archive holds Rebirth (the app — `OpenRB-338.exe` on Windows, `Rebirth.app` on macOS),
+   `orb` (the command line) and `orb-play` (its player), plus `LICENSE` and `README.txt`. It is
+   the standalone-only build — no VST3 plugin. The standard drum kit is built in, so no file of
+   the original program is needed.
 
-2. **Install it.**
-   - macOS: open the `.dmg` and drag OpenRB-338 to Applications. The image opens normally;
-     macOS refuses the unsigned app the first time you start it (Open Anyway in System Settings >
-     Privacy & Security on macOS 15, or right-click > Open on macOS 14 and older).
-     The plugin (a VST3 instrument) is a separate download,
-     `OpenRB-338-Plugins-<version>-<target>.pkg`: open it (it is unsigned, so right-click >
-     Open, or Open Anyway in System Settings > Privacy & Security on macOS 15). It installs
-     for all users (asks for an admin password) `OpenRB-338.vst3` into
-     `/Library/Audio/Plug-Ins/VST3`; to remove the plugin, delete that bundle. The Linux and macOS
-     archives hold the bundle in `plugins/`, and their `README.txt` lists the plugin folders.
-   - Windows: run the installer. It can add `orb` to the PATH.
-   - Linux: make the AppImage executable (`chmod +x OpenRB-338-*.AppImage`).
-     It holds its own icon and menu entry: for a menu item, open it with an AppImage tool such
-     as Gear Lever or AppImageLauncher.
+2. **Run it.** The binaries are not signed, so the first start needs your permission:
+   - **macOS:** open the `.tar.gz` and drag `Rebirth.app` to Applications (or run it in place).
+     macOS refuses the unsigned app the first time: System Settings > Privacy & Security > Open
+     Anyway, or `xattr -dr com.apple.quarantine /path/to/Rebirth.app`.
+   - **Windows:** unzip and run `OpenRB-338.exe`. SmartScreen says "Windows protected your PC" —
+     More info > Run anyway. If it exits silently on a PC with an Intel GPU (a crash in Intel's
+     Vulkan driver), set `WGPU_BACKEND=dx12` (e.g. `set WGPU_BACKEND=dx12` in `cmd`, then start
+     `OpenRB-338.exe`); the build uses DX12 on Windows by default.
 
-   Or skip the download and
-   [play it in the browser](https://pingw33n.github.io/OpenRB-338/web/).
-
-3. **Optionally, get songs and mods:** download the
-   [song collection](https://github.com/pingw33n/rb-songs) and the
-   [mod collection](https://github.com/pingw33n/rb-mods), and unpack them anywhere.
-
-4. **Run OpenRB-338.** The binaries are not signed, so the first start needs your permission:
-   - **macOS:** the first launch is refused. Open System Settings > Privacy & Security, click
-     "Open Anyway" next to OpenRB-338, and confirm. On macOS 14 and older, right-click the app >
-     Open > Open works too. Or, in Terminal: `xattr -dr com.apple.quarantine
-     /Applications/OpenRB-338.app`.
-   - **Windows:** SmartScreen says "Windows protected your PC". Click "More info", then
-     "Run anyway". If v2026.1103.0917 exits silently at start on a PC with an Intel GPU (a
-     crash in Intel's Vulkan driver), set the environment variable `WGPU_BACKEND=dx12` (for
-     example `set WGPU_BACKEND=dx12` in `cmd`, then start `OpenRB-338.exe`); newer releases
-     use DX12 on Windows by default.
-   - **Linux:** nothing more. If the AppImage does not start because FUSE is missing, install
-     `libfuse2` or run it with `--appimage-extract-and-run`.
-
-5. **Point it at your songs and mods.**
-   - **Songs:** File > Open... opens the file browser. Go to the folder of your songs and click
-     "Use as songs folder", so the browser starts there next time. Then open a song (`.rbs`).
-   - **Mods:** Mods > Choose File... opens the browser on mods. Go to your mods folder and click
-     "Use as mods folder". The Mods menu then lists every mod in it, and a song finds its mod
-     there by name. Mods must be recrypted to load (see below); the mods of the mod collection
-     already are.
+3. **Point it at your songs and mods.** ReBirth songs (`.rbs`) and mods (`.rbm`) from the
+   community work as they are. File > Open... opens the file browser; Mods > Choose File...
+   picks a mod. Mods must be recrypted to load (see `orb mod recrypt` below); the mods of the
+   community collections already are.
 
 6. **Play:** press Play, or Space.
 
@@ -169,14 +139,18 @@ See [docs/building.md](docs/building.md).
 
 ## License
 
-OpenRB-338 is free software under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
-Copyright (C) 2026 the OpenRB-338 authors.
+Rebirth is free software under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+
+Copyright (C) 2026 Black Tie. Rebirth is a rebranded fork of OpenRB-338, Copyright (C) 2026 the
+OpenRB-338 authors (pingw33n), on which it is based and to which it owes its audio engine, UI and
+file formats. The MIDI Clock sync (master/slave) and the Standard Mapping in the standalone app
+are © 2026 Black Tie.
 
 The Windows x86_64 build can play through ASIO drivers, with Steinberg's ASIO SDK under the GPL
 Version 3 option of its license ([third_party/asiosdk](third_party/asiosdk/README.md)).
 ASIO is a trademark and software of Steinberg Media Technologies GmbH.
 
-ReBirth RB-338 is a trademark of Propellerhead Software (now Reason Studios). OpenRB-338 is not
+ReBirth RB-338 is a trademark of Propellerhead Software (now Reason Studios). Rebirth is not
 affiliated with or endorsed by them. The built-in standard kit (`assets/Standard.rbm`) holds
 ReBirth's own drum samples and panel pictures. See [assets/README.md](assets/README.md). The
 panel's labels are outlines of the Inter typeface (SIL Open Font License 1.1,

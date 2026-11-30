@@ -33,3 +33,6 @@ __pycache__/
 
 # The Pages site built by tools/build_site.py (task-212)
 /_site/
+/core
+core.*
+*.core

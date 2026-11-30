@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=OpenRB-338
+Name=Rebirth
 GenericName=Bass line and drum machine
-Comment=A reimplementation of the audio engine of Propellerhead ReBirth RB-338
+Comment=A rebranded fork of OpenRB-338: a reimplementation of the audio engine of Propellerhead ReBirth RB-338, with MIDI Clock sync and the Standard Mapping
 Exec=@EXEC@ %f
 Icon=@ICON@
 Terminal=false
 Categories=AudioVideo;Audio;Music;
-StartupWMClass=OpenRB-338
+StartupWMClass=Rebirth

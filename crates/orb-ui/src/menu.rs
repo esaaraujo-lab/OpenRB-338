@@ -2104,17 +2104,17 @@ impl App {
     /// The text of the window's title: the song's name, marked when modified.
     pub fn title_text(&self) -> String {
         format!(
-            "OpenRB-338 - {}{}",
+            "Rebirth - {}{}",
             self.doc.name(),
             if self.doc.modified { " *" } else { "" }
         )
     }
 
-    /// The web page's title (task-326): the song first, `<song> - OpenRB-338`, or
-    /// `<song>* - OpenRB-338` when modified. The native window's is [`App::title_text`].
+    /// The web page's title (task-326): the song first, `<song> - Rebirth`, or
+    /// `<song>* - Rebirth` when modified. The native window's is [`App::title_text`].
     pub fn page_title_text(&self) -> String {
         format!(
-            "{}{} - OpenRB-338",
+            "{}{} - Rebirth",
             self.doc.name(),
             if self.doc.modified { "*" } else { "" }
         )
@@ -2573,7 +2573,7 @@ pub const INIT_SONG_TEXT: &str =
 /// The items of the Help menu, in order.
 const HELP_ITEMS: &[(&str, Cmd)] = &[
     ("Keyboard Shortcuts...", Cmd::KeyHelp),
-    ("About OpenRB-338...", Cmd::About),
+    ("About Rebirth...", Cmd::About),
 ];
 
 /// A menu item with its shortcut; true when clicked (the menu closes).

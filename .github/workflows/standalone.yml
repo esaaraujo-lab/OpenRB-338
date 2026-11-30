@@ -59,8 +59,8 @@ jobs:
         with:
           name: standalone-${{ matrix.target }}
           path: |
-            dist/${{ matrix.target }}/OpenRB-338-*.zip
-            dist/${{ matrix.target }}/OpenRB-338-*.tar.gz
+            dist/${{ matrix.target }}/Rebirth-*.zip
+            dist/${{ matrix.target }}/Rebirth-*.tar.gz
           if-no-files-found: error
 
   release:
@@ -82,8 +82,8 @@ jobs:
           # create the rolling release if it does not exist yet (never the "latest" release,
           # so a future v* release can take that slot)
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target main --title "OpenRB-338 standalone (continuous)" \
-              --notes "The standalone build (orb, orb-play, OpenRB-338) for Windows and macOS, rebuilt on every push to main. No VST3 plugin. See README.txt in each archive for MIDI Clock sync / Standard Mapping usage." \
+            gh release create "$tag" --target main --title "Rebirth standalone (continuous)" \
+              --notes "Rebirth — the standalone build (Rebirth, orb, orb-play) for Windows and macOS, rebuilt on every push to main. A rebranded fork of OpenRB-338 by pingw33n with MIDI Clock sync and the Standard Mapping (Black Tie). No VST3 plugin. See README.txt in each archive." \
               --latest=false
           fi
           # replace the assets of the previous build

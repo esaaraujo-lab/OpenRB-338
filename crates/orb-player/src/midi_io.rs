@@ -1,25 +1,30 @@
-//! Native MIDI input/output for the standalone app (task-188, task-184), behind the `midi`
-//! feature. A thin wrapper over [`midir`] that the [`crate::midi`] layer is fed from.
+//! Native MIDI input/output for the standalone app, behind the `midi` feature. A thin wrapper
+//! over [`midir`] that the [`crate::midi`] layer is fed from.
 //!
 //! [`MidiInputPort`] owns a midir input connection — a real port chosen by name, or a virtual
 //! port the app creates (macOS CoreMIDI and Linux ALSA support virtual ports natively; on Windows
-//! use a loopback driver such as loopMIDI, since WinMM has none). midir's input callback runs on
-//! its own thread and pushes each packet into a [`crossbeam_channel`] the UI thread drains with
-//! [`MidiInputPort::drain`], so no MIDI parsing touches the audio thread. The packet's timestamp
-//! is midir's, in microseconds since the connection opened — the unit [`crate::midi::ClockSync`]
-//! expects. midir's default is to ignore nothing, so the real-time bytes MIDI Clock needs
-//! (0xF8/0xFA/0xFB/0xFC) and Song Position Pointer (0xF2) come through.
+//! WinMM has none — name a real port in Options > MIDI, e.g. a loopMIDI loopback). midir's input
+//! callback runs on its own thread and pushes each packet into a [`crossbeam_channel`] the UI
+//! thread drains with [`MidiInputPort::drain`], so no MIDI parsing touches the audio thread. The
+//! packet's timestamp is midir's, in microseconds since the connection opened — the unit
+//! [`crate::midi::ClockSync`] expects. midir's default is to ignore nothing, so the real-time
+//! bytes MIDI Clock needs (0xF8/0xFA/0xFB/0xFC) and Song Position Pointer (0xF2) come through.
 //!
-//! [`MidiOutputPort`] is the master side of MIDI Clock sync (the analysis's section 9): a real or
-//! virtual output port the app sends 0xF8 pulses and Start/Stop/Continue to, so other
-//! OpenRB-338 instances (or any MIDI Clock slave) follow this one's tempo and transport.
+//! [`MidiOutputPort`] is the master side of MIDI Clock sync: a real or virtual output port the
+//! app sends 0xF8 pulses and Start/Stop/Continue to, so other Rebirth instances (or any MIDI
+//! Clock slave) follow this one's tempo and transport.
 //!
 //! Errors are strings an error box can show (no panic): a missing port, a failed open, a port
 //! that disappears. Development without MIDI hardware: virtual ports and `sendmidi`/`receivemidi`.
 
 use crossbeam_channel::{Receiver, Sender, bounded};
-use midir::ext::{VirtualInput, VirtualOutput};
 use midir::{MidiInput, MidiInputConnection, MidiOutput, MidiOutputConnection};
+// Virtual ports: midir's `ext::VirtualInput`/`VirtualOutput` are implemented only by the CoreMIDI
+// (macOS) and ALSA (Linux) backends. WinMM (Windows) has no virtual ports, so on Windows the user
+// must name a real port (a loopback driver such as loopMIDI); the helpers below return an error
+// there rather than fail to compile.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+use midir::ext::{VirtualInput, VirtualOutput};
 
 /// One received MIDI packet: midir's timestamp (microseconds since the connection opened) and the
 /// raw bytes of the message (a status byte and its data, a system real-time byte, or a system
@@ -43,9 +48,9 @@ pub struct MidiInputPort {
 
 impl MidiInputPort {
     /// The MIDI input ports the system has, by name (the order midir reports them). Empty if
-    /// MIDI is not available on this platform/build.
+    /// MIDI is not available on the platform/build.
     pub fn list() -> Vec<String> {
-        let Ok(input) = MidiInput::new("OpenRB-338 (probe)") else {
+        let Ok(input) = MidiInput::new("Rebirth (probe)") else {
             return Vec::new();
         };
         input
@@ -58,7 +63,7 @@ impl MidiInputPort {
     /// Open `name` if given, else create a virtual port named `virtual_name`. The packets that
     /// arrive are drained with [`MidiInputPort::drain`].
     pub fn open(name: Option<&str>, virtual_name: &str) -> Result<Self, String> {
-        let input = MidiInput::new("OpenRB-338").map_err(|e| e.to_string())?;
+        let input = MidiInput::new("Rebirth").map_err(|e| e.to_string())?;
         let (tx, rx) = bounded::<MidiPacket>(CHANNEL);
         let conn = match name {
             Some(wanted) => {
@@ -71,9 +76,7 @@ impl MidiInputPort {
                     .connect(&port, virtual_name, mk_cb(tx), ())
                     .map_err(|e| e.to_string())?
             }
-            None => input
-                .create_virtual(virtual_name, mk_cb(tx), ())
-                .map_err(|e| e.to_string())?,
+            None => open_virtual_input(input, virtual_name, tx)?,
         };
         Ok(Self { _conn: conn, rx })
     }
@@ -97,6 +100,33 @@ fn mk_cb(tx: Sender<MidiPacket>) -> impl FnMut(u64, &[u8], &mut ()) + Send + 'st
     }
 }
 
+/// Create a virtual input port (macOS CoreMIDI, Linux ALSA).
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn open_virtual_input(
+    input: MidiInput,
+    virtual_name: &str,
+    tx: Sender<MidiPacket>,
+) -> Result<MidiInputConnection<()>, String> {
+    input
+        .create_virtual(virtual_name, mk_cb(tx), ())
+        .map_err(|e| e.to_string())
+}
+
+/// Backends without virtual ports (Windows WinMM): no virtual input can be created. The user
+/// must name a real port — a loopback driver such as loopMIDI on Windows.
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn open_virtual_input(
+    _input: MidiInput,
+    _virtual_name: &str,
+    _tx: Sender<MidiPacket>,
+) -> Result<MidiInputConnection<()>, String> {
+    Err(
+        "virtual MIDI input ports are not supported on this platform (on Windows install a \
+         loopback driver such as loopMIDI and set Options > MIDI > Input Port to its name)"
+            .to_string(),
+    )
+}
+
 /// Owns a midir output connection for sending MIDI Clock (master) or any MIDI the app emits.
 pub struct MidiOutputPort {
     conn: MidiOutputConnection,
@@ -105,7 +135,7 @@ pub struct MidiOutputPort {
 impl MidiOutputPort {
     /// The MIDI output ports the system has, by name.
     pub fn list() -> Vec<String> {
-        let Ok(output) = MidiOutput::new("OpenRB-338 (probe)") else {
+        let Ok(output) = MidiOutput::new("Rebirth (probe)") else {
             return Vec::new();
         };
         output
@@ -117,7 +147,7 @@ impl MidiOutputPort {
 
     /// Open `name` if given, else create a virtual port named `virtual_name`.
     pub fn open(name: Option<&str>, virtual_name: &str) -> Result<Self, String> {
-        let output = MidiOutput::new("OpenRB-338").map_err(|e| e.to_string())?;
+        let output = MidiOutput::new("Rebirth").map_err(|e| e.to_string())?;
         let conn = match name {
             Some(wanted) => {
                 let port = output
@@ -129,9 +159,7 @@ impl MidiOutputPort {
                     .connect(&port, virtual_name)
                     .map_err(|e| e.to_string())?
             }
-            None => output
-                .create_virtual(virtual_name)
-                .map_err(|e| e.to_string())?,
+            None => open_virtual_output(output, virtual_name)?,
         };
         Ok(Self { conn })
     }
@@ -140,4 +168,28 @@ impl MidiOutputPort {
     pub fn send(&mut self, bytes: &[u8]) -> Result<(), String> {
         self.conn.send(bytes).map_err(|e| e.to_string())
     }
+}
+
+/// Create a virtual output port (macOS CoreMIDI, Linux ALSA).
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn open_virtual_output(
+    output: MidiOutput,
+    virtual_name: &str,
+) -> Result<MidiOutputConnection, String> {
+    output
+        .create_virtual(virtual_name)
+        .map_err(|e| e.to_string())
+}
+
+/// Backends without virtual ports (Windows WinMM): no virtual output can be created.
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+fn open_virtual_output(
+    _output: MidiOutput,
+    _virtual_name: &str,
+) -> Result<MidiOutputConnection, String> {
+    Err(
+        "virtual MIDI output ports are not supported on this platform (on Windows install a \
+         loopback driver such as loopMIDI and set Options > MIDI > Output Port to its name)"
+            .to_string(),
+    )
 }
