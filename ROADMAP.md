@@ -114,6 +114,15 @@ The owner's requests, verbatim (PT-BR), with the task that delivers each:
 > para o formato oadrao do rebirth e trocar a skin" → **T5 IPA skin**.
 > "analizar o repo original para criar os instaladores de cada versão" → **T6 installers**.
 > "prosseguir com o deploy" → **T7 deploy discipline**.
+> "pegue o sampler do repositorio acid e adicione logo em baixo do 909 ... o nome do Sampler é
+> 3-M4T1C ... janela que mostra o sample para cortar editar com os slices 8 16 32 64" →
+> **T8 3-M4T1C**, delivered in stages (2026-12-01): the ACID RECALL studio engine ported
+> (commits 051ed06..441f1bd, a67faa0), the full machine-width row in the 909's look with the
+> wave screen, the MODE and CHOP (8/16/32/64) stacks, the lane pads, the sixteen step keys,
+> the working LOAD, the trim drag and the real settings path (ef6a230). Still open in T8:
+> the lane sequence's bar pages beyond one bar (the engine takes up to 64 bars), the
+> mixer5 meter's feed, the RBS persistence of the 3-M4T1C state (T3 covers it), and the
+> user's Windows smoke test of the standalone build.
 
 Notes the next agent needs:
 - The IPA file itself is the owner's; the tooling must be built so the owner can drop an IPA in
@@ -121,6 +130,10 @@ Notes the next agent needs:
 - "Repo original" (T6) = upstream `pingw33n/OpenRB-338`, whose `release.yml` already builds the
   NSIS installer, AppImage and DMG. The fork inherits them; T6 is mostly re-enabling/verifying
   them for the fork's releases, not writing from scratch.
+- The 3-M4T1C's engine module is `orb-engine::studio` (ported from `smldms/Acid-Recall`'s
+  studio); its UI section key stays `ondamoler` as the codename — every user-visible surface
+  says 3-M4T1C. The UI's state is the source of truth: `Panel::sampler_settings()` builds the
+  whole `studio::Settings` box on every Edit and the audio side swaps it whole.
 
 ## 5. Architecture decisions (agreed design)
 
