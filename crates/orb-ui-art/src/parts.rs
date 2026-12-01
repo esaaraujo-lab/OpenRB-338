@@ -2478,8 +2478,133 @@ fn tr909_controls(out: &mut Vec<Part>) {
 
 // ---------------------------------------------------------------- the mixer and the master
 
+fn ondamoler_bg(out: &mut Vec<Part>) {
+    out.push(Part::new("bg_ondamoler", 366.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#g909)", "");
+        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 510.0, &GRAIN_909);
+        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.95""#);
+        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
+        let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
+        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
+        // the name plate, the 909's chip language, wider
+        header(
+            s,
+            6.4,
+            4.6,
+            64.0,
+            9.2,
+            "g909hdr",
+            "ONDAMOLER",
+            10.4,
+            5.4,
+            0.5,
+        );
+        // the wave screen: a dark inset with the 909's screen bezel and its orange center
+        rect(
+            s,
+            290.0,
+            29.0,
+            74.0,
+            70.0,
+            1.0,
+            "#14181b",
+            &sk("#1e1e1e", 0.6),
+        );
+        rect(
+            s,
+            290.8,
+            29.8,
+            72.4,
+            68.4,
+            0.8,
+            "none",
+            r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
+        );
+        rect(s, 293.0, 39.0, 68.0, 56.0, 0.6, "#0b0b0b", "");
+        rect(
+            s,
+            293.0,
+            66.6,
+            68.0,
+            0.5,
+            0.0,
+            "#f0732a",
+            r#"opacity="0.55""#,
+        );
+        text(
+            s,
+            293.5,
+            36.2,
+            "ONDAMOLER",
+            3.6,
+            St::plain("#777772").ls(0.3),
+            "",
+        );
+        // the knob labels, in the 909's label rows (the knobs sit at the grid)
+        let lab = St::plain(INK_909).ls(0.1);
+        for (name, x, ly) in [
+            ("PITCH", 30.0, 24.2),
+            ("LEVEL", 50.0, 24.2),
+            ("PAN", 72.0, 24.2),
+            ("ATTACK", 112.0, 24.2),
+            ("RELEASE", 136.0, 24.2),
+            ("START", 160.0, 24.2),
+            ("END", 184.0, 24.2),
+            ("WARP BPM", 112.0, 50.4),
+            ("BEATS", 136.0, 50.4),
+        ] {
+            text(s, x + 6.0, ly, name, 4.6, lab, "");
+        }
+        // the lanes: numbers in the 909's orange over the eight pads, then the strip under
+        for i in 0..8 {
+            let x = 29.0 + 21.0 * i as f32;
+            text(
+                s,
+                x + 8.2,
+                81.6,
+                &(i + 1).to_string(),
+                5.2,
+                St::plain("#f0732a"),
+                "",
+            );
+        }
+        text(
+            s,
+            196.0,
+            81.6,
+            "LANES",
+            5.2,
+            St::plain("#f0732a").ls(0.3),
+            "",
+        );
+        rect(s, 26.6, 103.6, 170.0, 7.6, 0.6, "url(#g909hdr)", "");
+        // the mode column, beside its four switches
+        text(
+            s,
+            226.0,
+            20.6,
+            "MODE",
+            5.4,
+            St::plain("#f0732a").ls(0.5),
+            "",
+        );
+        for (name, y) in [
+            ("ONE SHOT", 31.8),
+            ("AUTO CUT", 49.8),
+            ("GATE", 67.8),
+            ("LOOP", 85.8),
+        ] {
+            text(s, 262.0, y, name, 5.0, lab, "");
+        }
+        // LOAD under its pill button, WARP under its switch
+        text(s, 327.5, 111.5, "LOAD", 5.0, lab, "");
+        text(s, 15.0, 112.4, "WARP", 5.0, lab, "");
+    }));
+}
+
 fn mixer_bg(out: &mut Vec<Part>) {
-    for c in 0..4 {
+    for c in 0..5 {
         let oy = 50.0 + 115.0 * c as f32;
         out.push(Part::new(format!("bg_mixer_{}", c + 1), 70.0, 115.0, |s| {
             gray_plate(s, 70.0, 115.0, 456.0, oy);
@@ -2786,6 +2911,7 @@ pub fn all_parts() -> Vec<Part> {
     tb303_bg(&mut v);
     tr808_bg(&mut v);
     tr909_bg(&mut v);
+    ondamoler_bg(&mut v);
     mixer_bg(&mut v);
     master_bg(&mut v);
     fx_bg(&mut v);

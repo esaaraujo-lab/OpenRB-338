@@ -14,7 +14,7 @@ use crate::parts::{
 use crate::svg::{Part, Svg, defs_for, n};
 
 pub const PANEL_W: f32 = 624.0;
-pub const PANEL_H: f32 = 510.0;
+pub const PANEL_H: f32 = 625.0;
 
 /// How a control is composed from parts.
 pub enum Extra {
@@ -174,6 +174,7 @@ pub fn knob_span(section: &str) -> f32 {
         "tb303_1" | "tb303_2" => 62.0,
         "tr808" => 36.0,
         "tr909" => 41.0,
+        "ondamoler" => 41.0,
         _ => 64.0,
     }
 }
@@ -226,7 +227,8 @@ pub fn layout(parts: &[Part]) -> Layout {
     tb303(&mut b, 1);
     tr808(&mut b);
     tr909(&mut b);
-    for c in 0..4 {
+    ondamoler(&mut b);
+    for c in 0..5 {
         mixer(&mut b, c);
     }
     master(&mut b);
@@ -572,6 +574,35 @@ fn tr909(b: &mut Builder) {
     }
 }
 
+fn ondamoler(b: &mut Builder) {
+    b.section("ondamoler", "bg_ondamoler", 90.0, 510.0);
+    for i in 0..8 {
+        b.part(
+            &format!("lane{}", i + 1),
+            "toggle",
+            "step909_0",
+            29.0 + 21.0 * i as f32,
+            85.4,
+        );
+        b.params("on=step909_1 off=step909_0".to_string());
+    }
+    b.knob("pitch", KNOB_909, 30.0, 28.0, 0.5);
+    b.knob("level", KNOB_909, 50.0, 28.0, 0.4);
+    b.knob("pan", KNOB_909, 72.0, 28.0, 0.5);
+    b.knob("attack", KNOB_909, 112.0, 28.0, 0.2);
+    b.knob("release", KNOB_909, 136.0, 28.0, 0.2);
+    b.knob("start", KNOB_909, 160.0, 28.0, 0.05);
+    b.knob("end", KNOB_909, 184.0, 28.0, 0.95);
+    b.knob("warp_bpm", KNOB_909, 112.0, 54.0, 0.43);
+    b.knob("warp_beats", KNOB_909, 136.0, 54.0, 0.2);
+    b.part("warp", "toggle", "toggle_flam_on", 7.6, 92.6);
+    b.part("mode_oneshot", "radio", "mixsw_on", 226.0, 23.0);
+    b.part("mode_autocut", "radio", "mixsw_off", 226.0, 41.0);
+    b.part("mode_gate", "radio", "mixsw_off", 226.0, 59.0);
+    b.part("mode_loop", "radio", "mixsw_off", 226.0, 77.0);
+    b.part("load", "trigger", "btn_pill_17x10_rest", 302.0, 103.5);
+}
+
 fn mixer(b: &mut Builder, c: usize) {
     b.section(
         &format!("mixer{}", c + 1),
@@ -583,7 +614,7 @@ fn mixer(b: &mut Builder, c: usize) {
     b.part(
         "meter",
         "meter",
-        &format!("meter_14x14_{}", [2, 2, 3, 1][c]),
+        &format!("meter_14x14_{}", [2, 2, 3, 1, 2][c]),
         51.0,
         4.0,
     );
@@ -735,7 +766,15 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     for r in &rows {
         order.extend(r.iter().map(String::as_str));
     }
-    order.extend(["master", "pcf", "delay", "dist", "comp"]);
+    order.extend([
+        "ondamoler",
+        "mixer5",
+        "master",
+        "pcf",
+        "delay",
+        "dist",
+        "comp",
+    ]);
     for sec in order {
         let i = l
             .sections
@@ -785,6 +824,32 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
             &format!("row={r}"),
         );
     }
+    // the ONDAMOLER row's focus bar and row area (no pattern section of its own), and its
+    // wave screen (no part: the app paints the lane's envelope into it)
+    row(
+        "ondamoler.focus",
+        "ondamoler",
+        "focus",
+        "focus_off",
+        (86.0, 510.0, fw, fh),
+        "row=4 on=focus_on",
+    );
+    row(
+        "ondamoler.row",
+        "ondamoler",
+        "row",
+        "-",
+        (ax, ay + ah * 4.0, aw, ah),
+        "row=4",
+    );
+    row(
+        "ondamoler.wave",
+        "ondamoler",
+        "wave",
+        "-",
+        (383.0, 549.0, 68.0, 56.0),
+        "",
+    );
     for c in &l.ctls {
         row(
             &c.id,
