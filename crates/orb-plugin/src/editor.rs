@@ -49,7 +49,7 @@ use crate::plugin_log;
 
 /// The editor's size before the state has one, in logical points: the panel at its native
 /// size, the margins of desk beside it (`orb_ui::embed::MARGIN_X`, `MARGIN_Y`) and the menu bar
-/// above: 656 x 532.
+/// above: 656 x 647.
 pub const DEFAULT_SIZE: (u32, u32) = (
     PANEL_W as u32 + 2 * MARGIN_X as u32,
     PANEL_H as u32 + MENU_H as u32 + 2 * MARGIN_Y as u32,
