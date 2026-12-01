@@ -1041,7 +1041,7 @@ pub struct Frame {
     pub state: MixerState,
     /// `song+0x16D`, the sound-model byte non-zero: the pan-dependent send.
     pub vintage: bool,
-    /// Optional Studio instruments (the ONDAMOLER sampler); `None` keeps the original
+    /// Optional Studio instruments (the 3-M4T1C sampler); `None` keeps the original
     /// rendering exactly. Prepared outside the audio callback and swapped in whole.
     pub studio: Option<Box<crate::studio::Studio>>,
     /// Optional TR-triggered ducking (the sampler's sidechain tool); the default state is

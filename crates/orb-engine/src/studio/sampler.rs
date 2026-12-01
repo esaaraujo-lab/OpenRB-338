@@ -347,7 +347,10 @@ impl Sampler {
         }
         let setting = &lanes[lane];
         // The AutoCut chop: step n plays slice n % slices of the region, from its start.
-        let frames = self.waves[lane].as_ref().map(|w| w.frames.len()).unwrap_or(0);
+        let frames = self.waves[lane]
+            .as_ref()
+            .map(|w| w.frames.len())
+            .unwrap_or(0);
         let start = (setting.start * frames as f64) as usize;
         let end = ((setting.end * frames as f64) as usize).min(frames);
         let length = end.saturating_sub(start);

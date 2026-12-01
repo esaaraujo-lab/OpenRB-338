@@ -47,12 +47,12 @@ pub enum Event {
     },
     /// The Clear button emptied a 303 pattern (sent whole, msg 41 sub 44).
     Clear303 { synth: usize, pattern: u8 },
-    /// The ONDAMOLER sampler's panel changed (not a message of the original's): the app
+    /// The 3-M4T1C sampler's panel changed (not a message of the original's): the app
     /// drives the player's studio commands from its own state.
     Studio(StudioUiEvent),
 }
 
-/// What the ONDAMOLER row did (the fork's own instrument).
+/// What the 3-M4T1C row did (the fork's own instrument).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StudioUiEvent {
     /// A knob, a switch or the bus changed: send the whole settings box again.
@@ -296,10 +296,16 @@ pub struct Panel {
     /// The global PCF and Comp routing ids: 0 none, PCF `c + 1`, Comp `c + 2` (master 1).
     pub pcf_id: u8,
     pub comp_id: u8,
-    /// The ONDAMOLER row's selected lane (0..=7).
+    /// The 3-M4T1C row's selected lane (0..=7).
     pub sampler_lane: usize,
     /// Per lane, the selected mode (0 One Shot, 1 Auto Cut, 2 Gate, 3 Loop).
     pub sampler_modes: [u8; 8],
+    /// Per lane, the AutoCut chop (0 whole region, 8/16/32/64 slices).
+    pub sampler_slices: [u8; 8],
+    /// Per lane, the sixteen step keys of its one-bar sequence (0 off, else the velocity).
+    pub sampler_steps: [[u8; 16]; 8],
+    /// The wave screen's held trim edge while a drag moves it (true: the region's entry).
+    pub wave_edge: Option<bool>,
     pub meters: HashMap<String, u8>,
     /// The compressor's gain byte (its live byte 3, `trunc(min(G*18, 127))`, 18 at unity
     /// gain, 0 while the compressor gets no audio); [`gr_lit`] gives the LEDs it lights.
@@ -425,6 +431,9 @@ impl Panel {
             comp_id: 0,
             sampler_lane: 0,
             sampler_modes: [0; 8],
+            sampler_slices: [0; 8],
+            sampler_steps: [[0; 16]; 8],
+            wave_edge: None,
             meters: HashMap::new(),
             gr_byte: 0,
             vintage: false,
@@ -640,6 +649,16 @@ impl Panel {
         self.faders.get(id).copied().unwrap_or(0)
     }
 
+    /// A stored fader position, `d` where it was never touched.
+    pub fn stored_fader(&self, id: &str, d: i32) -> i32 {
+        self.faders.get(id).copied().unwrap_or(d)
+    }
+
+    /// A stored knob position, `d` where it was never touched.
+    pub fn stored_knob(&self, id: &str, d: i32) -> i32 {
+        self.knobs.get(id).copied().unwrap_or(d)
+    }
+
     pub fn set_fader(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, behavior::FADER_MAX);
         if id == "mixer5.level" {
@@ -685,12 +704,24 @@ impl Panel {
         self.set_event(id, v as i32);
     }
 
-    /// A lane's stored knob value (500 where nothing was touched yet).
+    /// A lane's stored knob value: 500 where nothing was touched yet, except the region
+    /// (the whole sample) and the trim the machine's voice defaults come from.
     pub fn sampler_lane_value(&self, lane: usize, name: &str) -> i32 {
+        let default = match name {
+            "start" => 0,
+            "end" => 1000,
+            "level" => 560,
+            "attack" => 900,
+            "release" => 14,
+            "gate" => 800,
+            "warp_bpm" => 430,
+            "warp_beats" => 200,
+            _ => 500,
+        };
         self.knobs
             .get(&format!("lane{lane}.{name}"))
             .copied()
-            .unwrap_or(500)
+            .unwrap_or(default)
     }
 
     /// A lane's stored flag.
@@ -700,6 +731,55 @@ impl Panel {
             .copied()
             .unwrap_or(0)
             != 0
+    }
+
+    /// The selected lane's chop for the wave screen.
+    pub fn sampler_wave_slices(&self) -> u8 {
+        self.sampler_slices[self.sampler_lane]
+    }
+
+    /// The selected lane's played region, as (start, end) fractions of the sample.
+    pub fn sampler_wave_region(&self) -> (f32, f32) {
+        (
+            self.sampler_lane_value(self.sampler_lane, "start") as f32 / 1000.0,
+            self.sampler_lane_value(self.sampler_lane, "end") as f32 / 1000.0,
+        )
+    }
+
+    /// A click or drag on the wave screen trims the selected lane's region: the edge the
+    /// pointer is nearer moves to `frac` (the acid's trim; the gap never closes). `fresh`
+    /// picks the edge again; a drag keeps the edge it started with.
+    pub fn wave_drag(&mut self, frac: f32, fresh: bool) {
+        let frac = (frac.clamp(0.0, 1.0) * 1000.0).round() as i32;
+        let lane = self.sampler_lane;
+        let start = self.sampler_lane_value(lane, "start");
+        let end = self.sampler_lane_value(lane, "end");
+        let entry = if fresh {
+            let e = (frac - start).abs() <= (frac - end).abs();
+            self.wave_edge = Some(e);
+            e
+        } else {
+            self.wave_edge.unwrap_or(true)
+        };
+        let (a, b) = if entry {
+            (frac.min(end - 1), end)
+        } else {
+            (start, frac.max(start + 1))
+        };
+        self.knobs
+            .insert(format!("lane{lane}.start"), a.clamp(0, 999));
+        self.knobs
+            .insert(format!("lane{lane}.end"), b.clamp(1, 1000));
+        self.emit(Event::Studio(StudioUiEvent::Edit));
+    }
+
+    /// A double click on the wave screen resets the selected lane's region to the sample.
+    pub fn wave_reset(&mut self) {
+        let lane = self.sampler_lane;
+        self.knobs.insert(format!("lane{lane}.start"), 0);
+        self.knobs.insert(format!("lane{lane}.end"), 1000);
+        self.wave_edge = None;
+        self.emit(Event::Studio(StudioUiEvent::Edit));
     }
 
     /// Selects a TR-808 / TR-909 instrument from a legend click.
@@ -764,11 +844,24 @@ impl Panel {
     pub fn toggle_on(&self, id: &str) -> bool {
         let (sec, name) = id.split_once('.').unwrap_or((id, ""));
         match (sec, name) {
+            ("ondamoler", n) if n.starts_with("lane") => {
+                let i: usize = n["lane".len()..].parse().unwrap_or(1);
+                self.sampler_lane == (i - 1).clamp(0, 7)
+            }
             ("ondamoler", "warp") => self
                 .toggles
                 .get(&format!("lane{}.warp", self.sampler_lane))
                 .copied()
                 .unwrap_or(false),
+            ("ondamoler", "reverse") => self
+                .toggles
+                .get(&format!("lane{}.reverse", self.sampler_lane))
+                .copied()
+                .unwrap_or(false),
+            ("ondamoler", n) if n.starts_with("slice_") => {
+                self.sampler_slices[self.sampler_lane]
+                    == n.trim_start_matches("slice_").parse().unwrap_or(0)
+            }
             ("ondamoler", n) if n.starts_with("mode_") => {
                 self.sampler_modes[self.sampler_lane]
                     == match n.trim_start_matches("mode_") {
@@ -843,13 +936,31 @@ impl Panel {
                     self.toggles.insert(key, v);
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
+                "reverse" => {
+                    let key = format!("lane{}.reverse", self.sampler_lane);
+                    let v = !self.toggles.get(&key).copied().unwrap_or(false);
+                    self.toggles.insert(key, v);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                n if n.starts_with("slice_") => {
+                    self.sampler_slices[self.sampler_lane] =
+                        n.trim_start_matches("slice_").parse().unwrap_or(0);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                n if n.starts_with("step") => {
+                    let i: usize = n["step".len()..].parse().unwrap_or(1);
+                    let i = (i - 1).clamp(0, 15);
+                    let step = &mut self.sampler_steps[self.sampler_lane][i];
+                    *step = if *step == 0 { 100 } else { 0 };
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
                 "load" => {
                     let lane = self.sampler_lane;
                     self.emit(Event::Studio(StudioUiEvent::Load { lane }));
                 }
                 _ => {}
             },
-            // The ONDAMOLER bus's switches are its own flags (the engine's mixer has four
+            // The 3-M4T1C bus's switches are its own flags (the engine's mixer has four
             // channels; a fifth's message would be out of range), so they never reach the
             // original's protocol either.
             "mixer5" => match name {
@@ -1259,6 +1370,10 @@ impl Panel {
             }
             "trigger" | "wind" | "repeat" => Look::Push,
             "led" => Look::OnOff(self.led_lit(&c.id, now)),
+            "grid" if sec == "ondamoler" => {
+                let i: usize = name["step".len()..].parse().unwrap_or(1);
+                Look::OnOff(self.sampler_steps[self.sampler_lane][(i - 1).clamp(0, 15)] != 0)
+            }
             "grid" => {
                 let r = index_of(sec, "pattern").unwrap_or(0).min(3);
                 if let Some(n) = name.strip_prefix("pattern") {

@@ -232,6 +232,8 @@ impl ClassicSkin {
             logo_t: None,
             mod_name: "",
             splash: None,
+            wave_slices: 0,
+            wave_region: (0.0, 1.0),
         })
     }
 }

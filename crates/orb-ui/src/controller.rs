@@ -239,6 +239,20 @@ impl App {
                 self.fader(ui, view, p);
                 false
             }
+            // The 3-M4T1C's wave screen: a click or drag trims the lane's region (the
+            // pointer's nearer edge moves), a double click resets it to the sample.
+            "wave" => {
+                let r = hit(ui, p, view);
+                if r.double_clicked() {
+                    self.panel.wave_reset();
+                } else if (r.clicked() || r.drag_started() || r.dragged())
+                    && let Some(pos) = r.interact_pointer_pos()
+                {
+                    let frac = ((pos.x - r.rect.left()) / r.rect.width()).clamp(0.0, 1.0);
+                    self.panel.wave_drag(frac, r.clicked() || r.drag_started());
+                }
+                false
+            }
             kind => {
                 let r = hit(ui, p, view);
                 let down = r.is_pointer_button_down_on() || self.key_held(&c.id);

@@ -1213,7 +1213,7 @@ impl Link {
     /// Sends the panel's pending events to the player.
     pub fn forward(&mut self, panel: &mut Panel) {
         let mut events = std::mem::take(&mut panel.events);
-        // The ONDAMOLER row's events are the app's (its dialog, its decode thread and its
+        // The 3-M4T1C row's events are the app's (its dialog, its decode thread and its
         // envelopes): hand them back for the frame to drain.
         for e in events.iter() {
             if matches!(e, Event::Studio(_)) {
@@ -1248,7 +1248,7 @@ impl Link {
         self.flush_marked();
     }
 
-    /// Queues one of the fork's own player commands (the ONDAMOLER sampler), behind the
+    /// Queues one of the fork's own player commands (the 3-M4T1C sampler), behind the
     /// backlog. Not a message of the original's, so it takes no log line.
     pub fn send_extension(&mut self, c: Command) {
         self.backlog.push_back(c);

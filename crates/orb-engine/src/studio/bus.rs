@@ -16,7 +16,7 @@ pub struct SamplerBusSettings {
     pub pan: f64,
     pub dist: bool,
     /// The shared PCF and compressor inserts, the mixer rows' routing buttons of the
-    /// ONDAMOLER row. The machines route through them inside the channel loop; the bus
+    /// 3-M4T1C row. The machines route through them inside the channel loop; the bus
     /// mirrors them after it, before the shared delay.
     pub pcf: bool,
     pub comp: bool,

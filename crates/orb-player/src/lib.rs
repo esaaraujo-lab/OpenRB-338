@@ -309,7 +309,7 @@ pub enum Command {
     /// [`Engine::set_samples`]). Built by [`Player::set_mod`]; the box goes back through the
     /// garbage queue with what the change let go of.
     Mod(Box<ModSwap>),
-    /// The ONDAMOLER sampler's whole settings box (not a message of the original's): the
+    /// The 3-M4T1C sampler's whole settings box (not a message of the original's): the
     /// callback swaps it into the frame's Studio — creating the Studio, with a synthetic
     /// room as its reverb, when the frame has none — and the box it replaces goes back
     /// through the garbage queue. [`orb_engine::studio::Settings::sanitize`] runs on the
@@ -396,7 +396,7 @@ pub enum Garbage {
     Preview(Box<Preview>),
     /// A song's track lists: an Undo snapshot replaced, or the lists an Undo let go of.
     Pool(Box<Pool>),
-    /// The ONDAMOLER sampler's settings box a swap replaced.
+    /// The 3-M4T1C sampler's settings box a swap replaced.
     Settings(Box<studio::Settings>),
     /// A lane's wave a load or unload replaced.
     Wave(Box<Wave>),
@@ -1113,7 +1113,7 @@ impl Audio {
     }
 
     fn make_current(&mut self, mut new: Box<Engine>) {
-        // The ONDAMOLER sampler is app state, not song state: it rides across loads, and
+        // The 3-M4T1C sampler is app state, not song state: it rides across loads, and
         // the engine it leaves behind carries no Studio (its garbage stays cheap).
         if new.frame.studio.is_none() {
             new.frame.studio = self.current.frame.studio.take();

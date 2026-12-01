@@ -333,7 +333,7 @@ impl Player {
             return Err(c);
         }
         match c {
-            // The web player carries no ONDAMOLER sampler yet: the studio commands are
+            // The web player carries no 3-M4T1C sampler yet: the studio commands are
             // refused, given back as natively a wrong-length block is.
             Command::StudioSettings(_)
             | Command::StudioSample { .. }

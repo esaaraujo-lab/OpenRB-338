@@ -5,7 +5,7 @@
 //! Rendering follows decision task-040: every part is an `egui::Image` of its SVG, rasterized as
 //! egui_extras' SVG loader does it (usvg + resvg) at the displayed size in physical pixels; a
 //! scale change gives a new, crisp raster. The panel keeps its aspect ratio (the original's
-//! 624 x 510 plus the fork's ONDAMOLER row, 624 x 625); the
+//! 624 x 510 plus the fork's 3-M4T1C row, 624 x 625); the
 //! space around it is the desk of `backdrop` (task-179).
 
 use std::path::PathBuf;
@@ -285,7 +285,7 @@ pub struct App {
     /// again only for that document at that path (task-172).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_nav: crate::web::WebNav,
-    /// The ONDAMOLER lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
+    /// The 3-M4T1C lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
     pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 8],
     /// The lane a LOAD dialog is open for, and its decode worker's answer.
     pub(crate) sampler_decode: Option<(
@@ -594,7 +594,7 @@ impl App {
         }
     }
 
-    /// The ONDAMOLER frame: drains the row's events back from the link, polls the decode
+    /// The 3-M4T1C frame: drains the row's events back from the link, polls the decode
     /// worker, and sends the settings box when the row's state changed.
     pub fn studio_frame(&mut self) {
         let mut edits = false;
@@ -699,7 +699,7 @@ impl App {
 
     /// The whole settings box the row's state builds.
     pub fn sampler_settings(&self) -> orb_engine::studio::Settings {
-        use orb_engine::studio::sampler::{Lane, Mode};
+        use orb_engine::studio::sampler::{Lane, Mode, STEPS};
         let p = &self.panel;
         let mode_of = |m: u8| match m {
             1 => Mode::AutoCut,
@@ -707,26 +707,37 @@ impl App {
             3 => Mode::Loop,
             _ => Mode::OneShot,
         };
-        let lanes = std::array::from_fn(|i| Lane {
-            pitch: ((p.sampler_lane_value(i, "pitch") as f64 / 1000.0 * 48.0 - 24.0).round() as i8)
-                .clamp(-24, 24),
-            gain: p.sampler_lane_value(i, "level") as f64 / 1000.0 * 1.25,
-            pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
-            attack_ms: 0.1 + p.sampler_lane_value(i, "attack") as f64 * 0.999_9,
-            release_ms: 1.0 + p.sampler_lane_value(i, "release") as f64 * 0.499,
-            start: (p.sampler_lane_value(i, "start") as f64 / 1000.0).min(0.999),
-            end: (p.sampler_lane_value(i, "end") as f64 / 1000.0).max(0.001),
-            warp: p.sampler_lane_flag(i, "warp"),
-            warp_bpm: 60.0 + p.sampler_lane_value(i, "warp_bpm") as f64 * 0.14,
-            warp_beats: 1 + (p.sampler_lane_value(i, "warp_beats") * 15 / 1000) as u16,
-            mode: mode_of(p.sampler_modes[i]),
-            ..Lane::default()
+        let lanes = std::array::from_fn(|i| {
+            let mut steps = vec![0u8; STEPS];
+            steps[..16].copy_from_slice(&p.sampler_steps[i]);
+            Lane {
+                steps,
+                bars: 1,
+                mode: mode_of(p.sampler_modes[i]),
+                slices: p.sampler_slices[i],
+                pitch: ((p.sampler_lane_value(i, "pitch") as f64 / 1000.0 * 48.0 - 24.0).round()
+                    as i8)
+                    .clamp(-24, 24),
+                gain: p.sampler_lane_value(i, "level") as f64 / 1000.0 * 1.25,
+                pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
+                attack_ms: 0.1 + p.sampler_lane_value(i, "attack") as f64 * 0.999_9,
+                release_ms: 1.0 + p.sampler_lane_value(i, "release") as f64 * 0.499,
+                gate: p.sampler_lane_value(i, "gate") as f64 / 1000.0,
+                start: (p.sampler_lane_value(i, "start") as f64 / 1000.0).min(0.999),
+                end: (p.sampler_lane_value(i, "end") as f64 / 1000.0).max(0.001),
+                reverse: p.sampler_lane_flag(i, "reverse"),
+                warp: p.sampler_lane_flag(i, "warp"),
+                warp_bpm: 60.0 + p.sampler_lane_value(i, "warp_bpm") as f64 * 0.14,
+                warp_beats: 1 + (p.sampler_lane_value(i, "warp_beats") * 15 / 1000) as u16,
+                ..Lane::default()
+            }
         });
         orb_engine::studio::Settings {
             sampler_bus: orb_engine::studio::SamplerBusSettings {
-                enabled: p.toggle_on("mixer5.mute"),
-                gain: p.fader("mixer5.level") as f64 / 1000.0 * 1.25,
-                pan: p.knob("mixer5.pan") as f64 / 500.0 - 1.0,
+                enabled: !p.toggle_on("mixer5.mute"),
+                // unset fader and pan keep the bus's unity defaults (800: 1.0, 500: center)
+                gain: p.stored_fader("mixer5.level", 800) as f64 / 1000.0 * 1.25,
+                pan: p.stored_knob("mixer5.pan", 500) as f64 / 500.0 - 1.0,
                 dist: p.toggle_on("mixer5.dist"),
                 pcf: p.toggle_on("mixer5.pcf"),
                 comp: p.toggle_on("mixer5.comp"),
@@ -1469,7 +1480,7 @@ impl App {
         }
 
         // All the panel's input first, through the one controller on the skin's layout, then
-        // The ONDAMOLER row: its events (the link hands them back), the decode worker's
+        // The 3-M4T1C row: its events (the link hands them back), the decode worker's
         // answer, then the settings box the row's state builds.
         self.studio_frame();
         // the skin draws the state (task-266).
@@ -1506,6 +1517,8 @@ impl App {
                 mod_name: &self.doc.mod_name,
                 splash: splash.as_ref(),
                 wave: self.wave_for_paint(),
+                wave_slices: self.panel.sampler_wave_slices(),
+                wave_region: self.panel.sampler_wave_region(),
             };
             if let Some((alpha, classic)) = &fading {
                 // The crossfade (task-268): the modern skin, then the classic image over it.

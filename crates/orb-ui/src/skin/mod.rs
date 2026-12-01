@@ -33,7 +33,7 @@ use crate::model::Panel;
 /// What a skin gives the controller: everything in the skin's units.
 #[derive(Clone, Debug, Default)]
 pub struct Layout {
-    /// The panel's size (the original's 624:510 plus the fork's ONDAMOLER row, 624:625).
+    /// The panel's size (the original's 624:510 plus the fork's 3-M4T1C row, 624:625).
     pub size: Vec2,
     /// The controls, in the order they take input and are drawn.
     pub controls: Vec<Ctl>,
@@ -116,9 +116,13 @@ pub struct Frame<'a> {
     pub logo_t: Option<f32>,
     /// The kit's name and splash picture (the 808's mod window).
     pub mod_name: &'a str,
-    /// The ONDAMOLER row's selected lane's peak envelope (256 buckets, 0..=1), for the
+    /// The 3-M4T1C row's selected lane's peak envelope (256 buckets, 0..=1), for the
     /// wave screen; None without a sample.
     pub wave: Option<&'a [f32]>,
+    /// The wave screen's chop: the selected lane's slice count (0: none) and the region
+    /// the lane plays, as (start, end) fractions of the sample.
+    pub wave_slices: u8,
+    pub wave_region: (f32, f32),
     pub splash: Option<&'a egui::TextureHandle>,
 }
 

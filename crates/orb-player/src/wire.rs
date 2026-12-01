@@ -579,7 +579,7 @@ fn write_command(w: &mut W, cmd: &Command) -> bool {
             w.0.extend_from_slice(bytes);
         }
         Command::PreviewStop => w.u8(c::PREVIEW_STOP),
-        // The web player refuses the ONDAMOLER studio commands before the worklet: nothing
+        // The web player refuses the 3-M4T1C studio commands before the worklet: nothing
         // is written, as for the box commands the caller sends as their own messages.
         Command::StudioSettings(_)
         | Command::StudioSample { .. }

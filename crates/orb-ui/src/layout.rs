@@ -52,7 +52,7 @@ mod tests {
     #[test]
     fn layout_has_every_control() {
         let c = controls();
-        // 348 before task-179, which added each 303's rest LED; the fork's ONDAMOLER row
+        // 348 before task-179, which added each 303's rest LED; the fork's 3-M4T1C row
         // adds 32 (8 lane pads, 9 knobs, WARP, 4 modes, LOAD, the wave screen, 8 mixer5)
         assert_eq!(c.len(), 382);
         assert!(c.iter().all(|c| c.w > 0.0 && c.h > 0.0));
@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(at(100.0, 164.9), Some(0));
         assert_eq!(at(100.0, 165.0), Some(1));
         assert_eq!(at(100.0, 509.0), Some(3));
-        // the ONDAMOLER row is the fifth, then the panel ends
+        // the 3-M4T1C row is the fifth, then the panel ends
         assert_eq!(at(100.0, 510.0), Some(4));
         assert_eq!(at(100.0, 624.9), Some(4));
         assert_eq!(at(100.0, 625.0), None);
