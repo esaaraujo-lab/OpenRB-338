@@ -33,6 +33,9 @@ pub struct Lane {
     pub steps: Vec<u8>,
     pub bars: u8,
     pub mode: Mode,
+    /// AutoCut's chop: 0 plays the whole region on every step, 8/16/32/64 cut it into that
+    /// many equal slices, and step n plays slice n % slices.
+    pub slices: u8,
     pub muted: bool,
     pub solo: bool,
     pub gain: f64,
@@ -73,6 +76,7 @@ impl Default for Lane {
             steps: vec![0; STEPS],
             bars: 1,
             mode: Mode::OneShot,
+            slices: 0,
             muted: false,
             solo: false,
             gain: 0.7,
@@ -124,6 +128,7 @@ impl Lane {
     pub fn sanitize(&mut self) {
         // Size is validated before settings enter the callback; this does not allocate.
         self.bars = self.bars.clamp(1, 64);
+        self.slices = self.slices.min(64);
         self.pitch = self.pitch.clamp(-24, 24);
         self.choke = self.choke.min(8);
         fn finite(x: f64, fallback: f64, lo: f64, hi: f64) -> f64 {
@@ -334,11 +339,24 @@ impl Sampler {
         })
     }
 
-    fn trigger(&mut self, lane: usize, velocity: u8, lanes: &[Lane; LANES]) {
+    /// Triggers lane `lane`; `step` is the lane's step within its pattern (the AutoCut
+    /// slice index), 0 for an audition.
+    fn trigger(&mut self, lane: usize, velocity: u8, lanes: &[Lane; LANES], step: usize) {
         if self.waves[lane].is_none() {
             return;
         }
         let setting = &lanes[lane];
+        // The AutoCut chop: step n plays slice n % slices of the region, from its start.
+        let frames = self.waves[lane].as_ref().map(|w| w.frames.len()).unwrap_or(0);
+        let start = (setting.start * frames as f64) as usize;
+        let end = ((setting.end * frames as f64) as usize).min(frames);
+        let length = end.saturating_sub(start);
+        let slices = usize::from(setting.slices);
+        let position = if setting.mode == Mode::AutoCut && slices > 0 && length > 1 {
+            (step % slices) as f64 / slices as f64 * length as f64
+        } else {
+            0.0
+        };
         if setting.choke > 0 {
             for (i, other) in lanes.iter().enumerate() {
                 if i != lane && other.choke == setting.choke {
@@ -373,6 +391,7 @@ impl Sampler {
             active: true,
             velocity: f64::from(velocity) / 127.0,
             until: 48.0 * setting.gate,
+            position,
             ..Voice::default()
         };
     }
@@ -437,7 +456,7 @@ impl Sampler {
                         let position = step.rem_euclid(i64::from(lane.bars) * 16) as usize;
                         let velocity = lane.steps.get(position).copied().unwrap_or(0);
                         if velocity > 0 && !lane.muted && (!solo || lane.solo) {
-                            self.trigger(i, velocity, lanes);
+                            self.trigger(i, velocity, lanes, position);
                         }
                     }
                     self.last_step = Some(step);
@@ -446,7 +465,7 @@ impl Sampler {
             for (i, lane) in lanes.iter().enumerate() {
                 if self.audition[i] {
                     self.audition[i] = false;
-                    self.trigger(i, 127, lanes);
+                    self.trigger(i, 127, lanes, 0);
                 }
                 let mut sample = self.tails[i];
                 for x in &mut self.tails[i] {

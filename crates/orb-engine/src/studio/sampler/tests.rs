@@ -53,6 +53,27 @@ fn playheads_follow_the_latest_voice_reverse_warp_loop_and_stop() {
 }
 
 #[test]
+fn autocut_slices_start_each_step_at_its_slice_of_the_region() {
+    let (mut sampler, mut lanes) = setup(Mode::AutoCut);
+    lanes[0].slices = 8;
+    // Sequencer step 3 with 8 slices starts at 3/8 of the region (50000 frames).
+    sampler.trigger(0, 100, &lanes, 3);
+    let voice = sampler.voices[0].iter().find(|v| v.active).unwrap();
+    assert!((voice.position - 3.0 / 8.0 * 50000.0).abs() < 1.0);
+    // Step 11 wraps to slice 3 again.
+    sampler.voices[0] = std::array::from_fn(|_| Voice::default());
+    sampler.trigger(0, 100, &lanes, 11);
+    let voice = sampler.voices[0].iter().find(|v| v.active).unwrap();
+    assert!((voice.position - 3.0 / 8.0 * 50000.0).abs() < 1.0);
+    // A One Shot ignores the slice and starts at the region's head.
+    lanes[0].mode = Mode::OneShot;
+    sampler.voices[0] = std::array::from_fn(|_| Voice::default());
+    sampler.trigger(0, 100, &lanes, 5);
+    let voice = sampler.voices[0].iter().find(|v| v.active).unwrap();
+    assert!(voice.position < 1.0);
+}
+
+#[test]
 fn warp_markers_keep_order_endpoints_and_survive_serialization() {
     let mut map = WarpMarkers::default();
     assert_eq!(map.insert(0.4, 0.6, 0.1, 0.9), Some(0));
