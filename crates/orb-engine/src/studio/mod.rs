@@ -2,7 +2,7 @@
 
 pub mod audio_file;
 mod bus;
-pub use bus::SamplerBusSettings;
+pub use bus::{Effects, SamplerBusSettings};
 pub mod convolution;
 pub mod drums;
 mod fft;
@@ -272,14 +272,11 @@ impl Studio {
 
     pub fn route_sampler(
         &mut self,
-        distortion: Option<(
-            &dyn crate::frame::InsertEffect,
-            &crate::frame::BlockContext<'_>,
-        )>,
+        effects: Option<Effects<'_>>,
         delay: &mut crate::frame::Block,
     ) {
         self.sampler_bus
-            .route(self.settings.sampler_bus, distortion, delay, &mut self.send);
+            .route(self.settings.sampler_bus, effects, delay, &mut self.send);
     }
 
     pub fn sampler_meter(&self) -> [u8; 2] {

@@ -1458,7 +1458,14 @@ impl Frame {
             });
             studio.prepare_sampler(self.seq.pos, advance, self.seq.globals.play != 0);
             ctx.stack_word = None;
-            studio.route_sampler(Some((&*self.devices.dist, &ctx)), &mut self.state.send);
+            studio.route_sampler(
+                Some(crate::studio::Effects {
+                    dist: (&*self.devices.dist, &ctx),
+                    pcf: (&*self.devices.pcf, &ctx),
+                    comp: (&*self.devices.comp, &ctx),
+                }),
+                &mut self.state.send,
+            );
         }
         // 0x10013844: the send effect
         ctx.stack_word = None;

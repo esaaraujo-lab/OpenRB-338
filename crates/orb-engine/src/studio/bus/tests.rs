@@ -41,13 +41,21 @@ fn global_zero_cuts_dry_delay_and_both_kinds_of_space_send() {
         bus.reverb = [[0.125; 64]; 2];
         let mut delay = [0.0; 64];
         let mut space = [[0.0; 64]; 2];
-        bus.route(settings, Some((&global, &ctx)), &mut delay, &mut space);
+        bus.route(settings, Some(Effects {
+        dist: (&global, &ctx),
+        pcf: (&global, &ctx),
+        comp: (&global, &ctx),
+    }), &mut delay, &mut space);
     }
     bus.dry = [[0.25; 64]; 2];
     bus.reverb = [[0.125; 64]; 2];
     let mut delay = [0.0; 64];
     let mut space = [[0.0; 64]; 2];
-    bus.route(settings, Some((&global, &ctx)), &mut delay, &mut space);
+    bus.route(settings, Some(Effects {
+        dist: (&global, &ctx),
+        pcf: (&global, &ctx),
+        comp: (&global, &ctx),
+    }), &mut delay, &mut space);
     assert_eq!(bus.dry, [[0.0; 64]; 2]);
     assert_eq!(delay, [0.0; 64]);
     assert_eq!(space, [[0.0; 64]; 2]);
@@ -155,7 +163,11 @@ fn distortion_is_stereo_symmetric_and_never_advances_the_legacy_processor() {
                 dist: true,
                 ..SamplerBusSettings::default()
             },
-            Some((&global, &ctx)),
+            Some(Effects {
+        dist: (&global, &ctx),
+        pcf: (&global, &ctx),
+        comp: (&global, &ctx),
+    }),
             &mut [0.0; 64],
             &mut [[0.0; 64]; 2],
         );
@@ -178,7 +190,11 @@ fn distortion_is_stereo_symmetric_and_never_advances_the_legacy_processor() {
             dist: true,
             ..SamplerBusSettings::default()
         },
-        Some((&global, &ctx)),
+        Some(Effects {
+        dist: (&global, &ctx),
+        pcf: (&global, &ctx),
+        comp: (&global, &ctx),
+    }),
         &mut [0.0; 64],
         &mut [[0.0; 64]; 2],
     );
