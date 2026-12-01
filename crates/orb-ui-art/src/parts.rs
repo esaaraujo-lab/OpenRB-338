@@ -2488,7 +2488,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
         rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
         // the name plate, the 909's chip language
-        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 10.4, 5.4, 0.5);
+        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 5.4, 0.5);
         // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
         for i in 0..8 {
             let x = 76.0 + 20.0 * i as f32;
@@ -2503,7 +2503,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             );
         }
         // the load pill's label, at its right
-        text(s, 241.5, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
+        text(s, 250.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
         // the wave screen: a dark inset with the 909's screen bezel and its orange center
         rect(
             s,
@@ -2538,7 +2538,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         );
         text(
             s,
-            9.5,
+            16.0,
             27.4,
             "3-M4T1C",
             3.6,
@@ -2549,7 +2549,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         let lab = St::plain(INK_909).ls(0.1);
         text(
             s,
-            240.0,
+            262.0,
             24.5,
             "MODE",
             4.6,
@@ -2562,11 +2562,11 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             ("GATE", 58.2),
             ("LOOP", 70.7),
         ] {
-            text(s, 266.5, y, name, 4.6, lab, "");
+            text(s, 275.5, y, name, 4.6, lab, "");
         }
         text(
             s,
-            302.0,
+            316.0,
             24.5,
             "CHOP",
             4.6,
@@ -2590,8 +2590,8 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             text(s, x + 6.0, 78.5, name, 4.2, lab, "");
         }
         // reverse and warp, at the knob row's right
-        text(s, 233.8, 89.0, "REV", 3.4, lab, "");
-        text(s, 267.8, 89.0, "WARP", 3.4, lab, "");
+        text(s, 240.5, 89.0, "REV", 3.4, lab, "");
+        text(s, 274.5, 89.0, "WARP", 3.4, lab, "");
         // the step keys' numbers, in the 909's key ink, over each key's light bar
         for i in 0..16 {
             let x = 6.0 + 21.0 * i as f32;
