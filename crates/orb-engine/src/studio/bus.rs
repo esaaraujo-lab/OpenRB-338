@@ -5,7 +5,7 @@ mod tests;
 
 use crate::comp::Compressor;
 use crate::dist::Distortion;
-use crate::frame::{Block, BlockContext, InsertEffect, SongDevice};
+use crate::frame::{Block, BlockContext, InsertEffect};
 use crate::pcf::Pcf;
 
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]

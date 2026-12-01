@@ -1,4 +1,5 @@
 use super::*;
+use crate::frame::SongDevice;
 
 #[test]
 fn default_bus_is_exact_unity_and_preserves_lane_sends() {
