@@ -2487,46 +2487,50 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
         rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
-        // the name plate, the 909's chip language, wider
-        header(
-            s,
-            6.4,
-            4.6,
-            64.0,
-            9.2,
-            "g909hdr",
-            "ONDAMOLER",
-            10.4,
-            5.4,
-            0.5,
-        );
+        // the name plate, the 909's chip language
+        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 10.4, 5.4, 0.5);
+        // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
+        for i in 0..8 {
+            let x = 76.0 + 20.0 * i as f32;
+            text(
+                s,
+                x + 8.2,
+                12.9,
+                &(i + 1).to_string(),
+                5.2,
+                St::plain("#3a3a38"),
+                "",
+            );
+        }
+        // the load pill's label, at its right
+        text(s, 241.5, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
         // the wave screen: a dark inset with the 909's screen bezel and its orange center
         rect(
             s,
-            290.0,
-            29.0,
-            74.0,
-            70.0,
+            6.0,
+            20.0,
+            228.0,
+            54.0,
             1.0,
             "#14181b",
             &sk("#1e1e1e", 0.6),
         );
         rect(
             s,
-            290.8,
-            29.8,
-            72.4,
-            68.4,
+            6.8,
+            20.8,
+            226.4,
+            52.4,
             0.8,
             "none",
             r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
         );
-        rect(s, 293.0, 39.0, 68.0, 56.0, 0.6, "#0b0b0b", "");
+        rect(s, 9.0, 30.0, 222.0, 41.0, 0.6, "#0b0b0b", "");
         rect(
             s,
-            293.0,
-            66.6,
-            68.0,
+            9.0,
+            50.4,
+            222.0,
             0.5,
             0.0,
             "#f0732a",
@@ -2534,72 +2538,73 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         );
         text(
             s,
-            293.5,
-            36.2,
-            "ONDAMOLER",
+            9.5,
+            27.4,
+            "3-M4T1C",
             3.6,
             St::plain("#777772").ls(0.3),
             "",
         );
-        // the knob labels, in the 909's label rows (the knobs sit at the grid)
+        // the mode and chop stacks, beside the wave screen
         let lab = St::plain(INK_909).ls(0.1);
-        for (name, x, ly) in [
-            ("PITCH", 30.0, 24.2),
-            ("LEVEL", 50.0, 24.2),
-            ("PAN", 72.0, 24.2),
-            ("ATTACK", 112.0, 24.2),
-            ("RELEASE", 136.0, 24.2),
-            ("START", 160.0, 24.2),
-            ("END", 184.0, 24.2),
-            ("WARP BPM", 112.0, 50.4),
-            ("BEATS", 136.0, 50.4),
-        ] {
-            text(s, x + 6.0, ly, name, 4.6, lab, "");
-        }
-        // the lanes: numbers in the 909's orange over the eight pads, then the strip under
-        for i in 0..8 {
-            let x = 29.0 + 21.0 * i as f32;
-            text(
-                s,
-                x + 8.2,
-                81.6,
-                &(i + 1).to_string(),
-                5.2,
-                St::plain("#f0732a"),
-                "",
-            );
-        }
         text(
             s,
-            196.0,
-            81.6,
-            "LANES",
-            5.2,
-            St::plain("#f0732a").ls(0.3),
-            "",
-        );
-        rect(s, 26.6, 103.6, 170.0, 7.6, 0.6, "url(#g909hdr)", "");
-        // the mode column, beside its four switches
-        text(
-            s,
-            226.0,
-            20.6,
+            240.0,
+            24.5,
             "MODE",
-            5.4,
+            4.6,
             St::plain("#f0732a").ls(0.5),
             "",
         );
         for (name, y) in [
-            ("ONE SHOT", 31.8),
-            ("AUTO CUT", 49.8),
-            ("GATE", 67.8),
-            ("LOOP", 85.8),
+            ("ONE SHOT", 33.2),
+            ("AUTO CUT", 45.7),
+            ("GATE", 58.2),
+            ("LOOP", 70.7),
         ] {
-            text(s, 262.0, y, name, 5.0, lab, "");
+            text(s, 266.5, y, name, 4.6, lab, "");
         }
-        // LOAD under its pill button, WARP under its switch
-        text(s, 327.5, 111.5, "LOAD", 5.0, lab, "");
-        text(s, 15.0, 112.4, "WARP", 5.0, lab, "");
+        text(
+            s,
+            302.0,
+            24.5,
+            "CHOP",
+            4.6,
+            St::plain("#f0732a").ls(0.5),
+            "",
+        );
+        for (name, y) in [("8", 33.2), ("16", 45.7), ("32", 58.2), ("64", 70.7)] {
+            text(s, 328.5, y, name, 4.6, lab, "");
+        }
+        // the knob labels, in the 909's label row (the knobs sit at the grid under them)
+        for (name, x) in [
+            ("LEVEL", 6.0),
+            ("PAN", 31.0),
+            ("PITCH", 56.0),
+            ("ATTK", 81.0),
+            ("RLSE", 106.0),
+            ("GATE", 131.0),
+            ("BPM", 156.0),
+            ("BEAT", 181.0),
+        ] {
+            text(s, x + 6.0, 78.5, name, 4.2, lab, "");
+        }
+        // reverse and warp, at the knob row's right
+        text(s, 233.8, 89.0, "REV", 3.4, lab, "");
+        text(s, 267.8, 89.0, "WARP", 3.4, lab, "");
+        // the step keys' numbers, in the 909's key ink, over each key's light bar
+        for i in 0..16 {
+            let x = 6.0 + 21.0 * i as f32;
+            text(
+                s,
+                x + 8.2,
+                107.4,
+                &(i + 1).to_string(),
+                5.2,
+                St::plain("#3a3a38"),
+                "",
+            );
+        }
     }));
 }
 
