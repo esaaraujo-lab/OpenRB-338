@@ -1818,7 +1818,10 @@ mod tests {
         let mut p = Panel::demo();
         for pressed in [false, true] {
             for c in crate::layout::controls() {
-                if matches!(c.kind.as_str(), "knob" | "fader" | "display" | "area") {
+                if matches!(
+                    c.kind.as_str(),
+                    "knob" | "fader" | "display" | "area" | "wave"
+                ) {
                     continue;
                 }
                 let n = p.part_name(&c, pressed, 0.0);

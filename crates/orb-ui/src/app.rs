@@ -4,7 +4,8 @@
 //!
 //! Rendering follows decision task-040: every part is an `egui::Image` of its SVG, rasterized as
 //! egui_extras' SVG loader does it (usvg + resvg) at the displayed size in physical pixels; a
-//! scale change gives a new, crisp raster. The panel keeps its 624 x 510 aspect ratio; the
+//! scale change gives a new, crisp raster. The panel keeps its aspect ratio (the original's
+//! 624 x 510 plus the fork's ONDAMOLER row, 624 x 625); the
 //! space around it is the desk of `backdrop` (task-179).
 
 use std::path::PathBuf;
@@ -640,6 +641,8 @@ impl App {
             let _ = lane;
             self.status = Some("Sample import is native for now".into());
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.studio_load_native(lane);
     }
 
     /// The native LOAD: the file dialog, then the decode worker.

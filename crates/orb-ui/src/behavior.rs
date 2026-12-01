@@ -287,7 +287,7 @@ mod tests {
             let want = match c.section.as_str() {
                 "tb303_1" | "tb303_2" => 62.0,
                 "tr808" => 36.0,
-                "tr909" => 41.0,
+                "tr909" | "ondamoler" => 41.0,
                 _ => 64.0,
             };
             assert_eq!(c.knob_span(), want, "{}", c.id);

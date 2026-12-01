@@ -7,7 +7,7 @@ pub use crate::skin::Ctl;
 
 /// The original panel's size: the modern skin's units, and the aspect every skin keeps.
 pub const PANEL_W: f32 = 624.0;
-pub const PANEL_H: f32 = 510.0;
+pub const PANEL_H: f32 = 625.0;
 
 /// The space the app's windows and dialogs keep between their frame and the window's edge.
 pub const DIALOG_MARGIN: f32 = 12.0;
@@ -52,8 +52,9 @@ mod tests {
     #[test]
     fn layout_has_every_control() {
         let c = controls();
-        // 348 before task-179, which added each 303's rest LED
-        assert_eq!(c.len(), 350);
+        // 348 before task-179, which added each 303's rest LED; the fork's ONDAMOLER row
+        // adds 32 (8 lane pads, 9 knobs, WARP, 4 modes, LOAD, the wave screen, 8 mixer5)
+        assert_eq!(c.len(), 382);
         assert!(c.iter().all(|c| c.w > 0.0 && c.h > 0.0));
         let play = c.iter().find(|c| c.id == "transport.play").unwrap();
         assert_eq!((play.x, play.y, play.w, play.h), (112.0, 21.0, 32.0, 25.0));
@@ -102,7 +103,7 @@ mod tests {
             .filter(|r| r.kind == "focus")
             .map(|r| (r.x, r.y, r.w, r.h))
             .collect();
-        let want: Vec<_> = (0..4)
+        let want: Vec<_> = (0..5)
             .map(|r| (86.0, 50.0 + 115.0 * r as f32, 4.0, 115.0))
             .collect();
         assert_eq!(bars, want);
@@ -122,7 +123,10 @@ mod tests {
         assert_eq!(at(100.0, 164.9), Some(0));
         assert_eq!(at(100.0, 165.0), Some(1));
         assert_eq!(at(100.0, 509.0), Some(3));
-        assert_eq!(at(100.0, 510.0), None);
+        // the ONDAMOLER row is the fifth, then the panel ends
+        assert_eq!(at(100.0, 510.0), Some(4));
+        assert_eq!(at(100.0, 624.9), Some(4));
+        assert_eq!(at(100.0, 625.0), None);
         assert_eq!(at(10.0, 60.0), None);
         assert_eq!(at(525.9, 60.0), Some(0));
         assert_eq!(at(526.0, 60.0), None);
