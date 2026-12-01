@@ -266,6 +266,25 @@ pub trait SongDevice: Send {
 
 /// A mixer channel's sound source: TB-303 #1, #2, TR-808 or TR-909.
 pub trait ChannelDevice: SongDevice {
+    /// Optional Studio bookkeeping (the sampler's gater and sidechain): the number of kick
+    /// triggers, and the logical instrument hits by native pattern column (1 BD .. 11). The
+    /// counters never change the original DSP or sequencing; the TBs answer 0.
+    fn kick_count(&self) -> u64 {
+        0
+    }
+
+    fn drum_trigger_count(&self, _voice: usize) -> u64 {
+        0
+    }
+
+    /// Optional Studio drum bank (extended patterns); `None` keeps the native patterns.
+    fn set_drum_bank(&mut self, _bank: Option<Arc<crate::studio::drums::Bank>>) {}
+
+    /// Logical synth gate for optional modulation, independent of the mixer volume.
+    fn gate_open(&self) -> bool {
+        false
+    }
+
     /// Vtable slot 14 (0x10013580): render one block into `bus`, overwriting all of it.
     fn process(&mut self, bus: &mut Block, ctx: &BlockContext);
     /// Slot 14 with the drum machine's own outputs (not in the original's export path,
@@ -1022,6 +1041,12 @@ pub struct Frame {
     pub state: MixerState,
     /// `song+0x16D`, the sound-model byte non-zero: the pan-dependent send.
     pub vintage: bool,
+    /// Optional Studio instruments (the ONDAMOLER sampler); `None` keeps the original
+    /// rendering exactly. Prepared outside the audio callback and swapped in whole.
+    pub studio: Option<Box<crate::studio::Studio>>,
+    /// Optional TR-triggered ducking (the sampler's sidechain tool); the default state is
+    /// disabled and preserves the original rendering exactly.
+    pub sidechain: crate::sidechain::Ducker,
     pub devices: Devices,
     /// `song+8`, run by every block.
     pub seq: Sequencer,
@@ -1106,10 +1131,25 @@ fn meter_byte(x: f64, full: bool) -> u8 {
 }
 
 impl Frame {
+    /// Attach the Studio's drum banks to the TR devices before offline rendering, after
+    /// assigning `studio` directly. The player does the same while the previous settings
+    /// still retain their banks. With no Studio nothing changes.
+    pub fn sync_studio_drum_banks(&mut self) {
+        for (index, channel) in self.devices.channels[2..].iter_mut().enumerate() {
+            let bank = self
+                .studio
+                .as_ref()
+                .map(|studio| studio.settings.drum_patterns[index].clone());
+            channel.set_drum_bank(bank);
+        }
+    }
+
     pub fn new(tables: Arc<Tables>, devices: Devices) -> Self {
         Frame {
             state: MixerState::default(),
             vintage: false,
+            studio: None,
+            sidechain: crate::sidechain::Ducker::default(),
             devices,
             seq: Sequencer::default(),
             tables,
@@ -1236,10 +1276,24 @@ impl Frame {
             self.stack_word = Some(self.devices.mixer.live.comp_id as i32);
         }
         self.state.counter = self.state.counter.wrapping_add(1);
+        if let Some(studio) = &mut self.studio {
+            studio.begin();
+        }
+        let drum_before: [[u64; 12]; 2] = std::array::from_fn(|d| {
+            std::array::from_fn(|voice| self.devices.channels[d + 2].drum_trigger_count(voice))
+        });
         if self.seq.tick(&mut self.devices) {
             // 0x1001F3B3: the tempo (globals +4) the step loop passes, into its local there
             self.stack_word = Some(self.seq.globals.tempo as i32);
         }
+        let drum_counts = std::array::from_fn(|d| {
+            std::array::from_fn(|voice| self.devices.channels[d + 2].drum_trigger_count(voice))
+        });
+        let audible = std::array::from_fn(|i| {
+            let channel = self.devices.mixer.live.channels[i + 2];
+            channel.enabled != 0 && channel.level != 0
+        });
+        let duck = self.sidechain.gains_for_voices(drum_counts, audible);
         let mi = (self.state.meter_index + METER_STEP) & 63;
         self.state.meter_index = mi;
         let mi = mi as usize;
@@ -1325,6 +1379,20 @@ impl Frame {
             if let Some(t) = taps.as_deref_mut() {
                 t[c] = *bus;
             }
+            // The optional sidechain tool ducks the TB bus after its inserts, before dry mixing
+            // and new delay sends. Unity is skipped, retaining the original bypass arithmetic.
+            if c < 2 {
+                for (sample, &gain) in bus.iter_mut().zip(&duck[c]) {
+                    if gain != 1.0 {
+                        *sample = st(*sample as f64 * gain as f64);
+                    }
+                }
+            }
+            // The Studio's drum output calibration, after the inserts, before the meter and the
+            // send. The 303 channels are untouched; legacy frames have no Studio instance.
+            if let Some(studio) = &mut self.studio {
+                studio.trim_drum(c, bus);
+            }
             // 0x100135FA: the channel's peak meter
             let v = abs_bits(bus[mi]);
             if v > ch.peak {
@@ -1357,15 +1425,49 @@ impl Frame {
                     let b = bus[j] as f64;
                     l[j] = st(b * gl + l[j] as f64);
                     r[j] = st(b * gr + r[j] as f64);
+                    if let Some(studio) = &mut self.studio {
+                        studio.channel(c, j, b * gl, b * gr);
+                    }
                 }
                 gl += dl;
                 gr += dr;
             }
         }
+        // The optional sampler runs before the shared delay: its modulation (the gater's TR
+        // triggers and the sidechain's voices), then its render, then its bus into the delay
+        // send. Legacy frames skip all of it and the delay hears the original input only.
+        if let Some(studio) = &mut self.studio {
+            let advance = f64::from(self.seq.globals.tempo)
+                * f64::from_bits(0x3ED3_7A72_81B2_2126)
+                / BLOCK as f64;
+            let gates = std::array::from_fn(|i| self.devices.channels[i].gate_open());
+            let drum_triggers = std::array::from_fn(|d| {
+                std::array::from_fn(|voice| {
+                    self.devices.channels[d + 2]
+                        .drum_trigger_count(voice)
+                        .wrapping_sub(drum_before[d][voice])
+                })
+            });
+            studio.modulation(crate::studio::Modulation {
+                gates,
+                drum_triggers,
+                drum_counts,
+                audible,
+                config: self.sidechain.config(),
+                ticks_per_frame: advance,
+            });
+            studio.prepare_sampler(self.seq.pos, advance, self.seq.globals.play != 0);
+            ctx.stack_word = None;
+            studio.route_sampler(Some((&*self.devices.dist, &ctx)), &mut self.state.send);
+        }
         // 0x10013844: the send effect
         ctx.stack_word = None;
         self.devices.delay.process(&mut self.state.send, l, r, &ctx);
         self.stack_word = self.devices.delay.stack_word(self.out_end, self.stack_word);
+        // The Studio's sampler bus and convolution return join after the shared delay.
+        if let Some(studio) = &mut self.studio {
+            studio.mix(l, r);
+        }
         // 0x10013883: the compressor on the master
         if self.state.master_comp {
             self.devices.comp.process_stereo(l, r, &ctx);
@@ -1377,6 +1479,9 @@ impl Frame {
             *x = st(*x as f64 * m);
         }
         // 0x10013960: the master peak meters
+        if let Some(studio) = &mut self.studio {
+            studio.meter_output(l, r);
+        }
         for (k, buf) in [&*l, &*r].into_iter().enumerate() {
             let v = abs_bits(buf[mi]);
             if v > self.state.master_peak[k] {

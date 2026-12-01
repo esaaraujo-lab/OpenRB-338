@@ -245,6 +245,10 @@ fn st(x: f64) -> f32 {
 /// A TR-808.
 #[derive(Debug, Clone)]
 pub struct Tr808 {
+    /// Optional Studio bookkeeping (the sampler's gater and sidechain): kick triggers and
+    /// logical instrument hits by native pattern column (0 is accent). Never read by the DSP.
+    kicks: u64,
+    triggers: [u64; 12],
     /// `+4` (CDevice): the tick of the bar the pattern started at (song mode).
     pub pat_start: i32,
     /// `+0x30`: the pattern-mode parameter copy.
@@ -331,6 +335,8 @@ impl Tr808 {
             p[1] = 16;
         }
         Tr808 {
+            kicks: 0,
+            triggers: [0; 12],
             pat_start: 0,
             params: DEFAULT_PARAMS,
             patterns,
@@ -448,6 +454,12 @@ impl Tr808 {
     /// step function's case).
     fn trigger_as(&mut self, i: usize, select: Option<bool>) {
         let lv = self.live;
+        if (1..12).contains(&i) {
+            self.triggers[i] = self.triggers[i].wrapping_add(1);
+        }
+        if i == BD && lv[BD_LEVEL] != 0 {
+            self.kicks = self.kicks.wrapping_add(1);
+        }
         match i {
             BD => self.bass_or_cymbal(true),
             CY => self.bass_or_cymbal(false),
@@ -761,6 +773,14 @@ impl SongDevice for Tr808 {
 }
 
 impl ChannelDevice for Tr808 {
+    fn kick_count(&self) -> u64 {
+        self.kicks
+    }
+
+    fn drum_trigger_count(&self, voice: usize) -> u64 {
+        self.triggers.get(voice).copied().unwrap_or(0)
+    }
+
     fn playing_pattern(&self) -> Option<u8> {
         Some(self.cur_pattern)
     }

@@ -860,6 +860,11 @@ impl SongDevice for Tb303 {
 }
 
 impl ChannelDevice for Tb303 {
+    /// The gate amp's switch, independent of the mixer volume (the sampler's modulation).
+    fn gate_open(&self) -> bool {
+        self.gate != 0.0 && self.enabled != 0
+    }
+
     fn playing_pattern(&self) -> Option<u8> {
         Some(self.cur_pattern)
     }
