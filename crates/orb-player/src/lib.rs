@@ -318,6 +318,8 @@ pub enum Command {
     /// A lane's sample (not a message of the original's): `Some` loads it — the lane's old
     /// wave, if any, goes back through the garbage queue — and `None` unloads it.
     StudioSample { lane: u8, wave: Option<Box<Wave>> },
+    /// Audition a lane (its pad pressed; not a message of the original's).
+    StudioAudition { lane: u8 },
     /// Top-level msg 58 `{u16 mod}` (`sub_1001DC14`): the preview player plays `sample` from
     /// its start, replacing what it played. Built by [`Player::startup_sound`]; the box it
     /// replaces goes back through the garbage queue.
@@ -1028,9 +1030,10 @@ impl Audio {
                             // A synthetic small room; the UI sends a real impulse response
                             // later. One-time work of about a millisecond on this thread.
                             let room = convolution::synthetic(0, 2.0);
-                            let convolver = convolution::Convolver::new(&room).unwrap_or_else(|_| {
-                                convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
-                            });
+                            let convolver =
+                                convolution::Convolver::new(&room).unwrap_or_else(|_| {
+                                    convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
+                                });
                             let mut studio = studio::Studio::new(Box::new(convolver));
                             let old = studio.replace_settings(settings);
                             engine.frame.studio = Some(Box::new(studio));
@@ -1042,6 +1045,12 @@ impl Audio {
                     old
                 };
                 self.throw(Garbage::Settings(old));
+            }
+            Command::StudioAudition { lane } => {
+                if let Some(s) = self.target().frame.studio.as_mut() {
+                    s.sampler
+                        .audition(usize::from(lane).min(studio::sampler::LANES - 1));
+                }
             }
             Command::StudioSample { lane, wave } => {
                 let lane = usize::from(lane).min(studio::sampler::LANES - 1);

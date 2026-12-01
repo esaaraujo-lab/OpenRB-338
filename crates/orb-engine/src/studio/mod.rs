@@ -270,11 +270,7 @@ impl Studio {
         );
     }
 
-    pub fn route_sampler(
-        &mut self,
-        effects: Option<Effects<'_>>,
-        delay: &mut crate::frame::Block,
-    ) {
+    pub fn route_sampler(&mut self, effects: Option<Effects<'_>>, delay: &mut crate::frame::Block) {
         self.sampler_bus
             .route(self.settings.sampler_bus, effects, delay, &mut self.send);
     }

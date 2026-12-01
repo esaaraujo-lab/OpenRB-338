@@ -116,6 +116,9 @@ pub struct Frame<'a> {
     pub logo_t: Option<f32>,
     /// The kit's name and splash picture (the 808's mod window).
     pub mod_name: &'a str,
+    /// The ONDAMOLER row's selected lane's peak envelope (256 buckets, 0..=1), for the
+    /// wave screen; None without a sample.
+    pub wave: Option<&'a [f32]>,
     pub splash: Option<&'a egui::TextureHandle>,
 }
 

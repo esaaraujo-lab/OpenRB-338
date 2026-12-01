@@ -1437,8 +1437,7 @@ impl Frame {
         // triggers and the sidechain's voices), then its render, then its bus into the delay
         // send. Legacy frames skip all of it and the delay hears the original input only.
         if let Some(studio) = &mut self.studio {
-            let advance = f64::from(self.seq.globals.tempo)
-                * f64::from_bits(0x3ED3_7A72_81B2_2126)
+            let advance = f64::from(self.seq.globals.tempo) * f64::from_bits(0x3ED3_7A72_81B2_2126)
                 / BLOCK as f64;
             let gates = std::array::from_fn(|i| self.devices.channels[i].gate_open());
             let drum_triggers = std::array::from_fn(|d| {

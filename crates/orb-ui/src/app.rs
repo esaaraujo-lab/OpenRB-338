@@ -284,6 +284,13 @@ pub struct App {
     /// again only for that document at that path (task-172).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_nav: crate::web::WebNav,
+    /// The ONDAMOLER lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
+    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 8],
+    /// The lane a LOAD dialog is open for, and its decode worker's answer.
+    pub(crate) sampler_decode: Option<(
+        usize,
+        std::sync::mpsc::Receiver<Result<orb_engine::studio::audio_file::Wave, String>>,
+    )>,
     /// Options > Radio Mode (task-338).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_radio: crate::web::Radio,
@@ -325,6 +332,8 @@ impl App {
                 crate::pattern_editor::Editor::new(1),
             ],
             editor_focus: None,
+            sampler_waves: std::array::from_fn(|_| None),
+            sampler_decode: None,
             drum_editors: Default::default(),
             edit_items: Vec::new(),
             key_mode: KeyMode::default(),
@@ -576,10 +585,170 @@ impl App {
         self.logo_anim = self.shot.is_none();
     }
 
+    /// Sends the settings box once, so the audio side's Studio exists from the start.
+    pub fn studio_start(&mut self) {
+        let settings = self.sampler_settings();
+        if let Some(link) = &mut self.link {
+            link.send_extension(orb_player::Command::StudioSettings(Box::new(settings)));
+        }
+    }
+
+    /// The ONDAMOLER frame: drains the row's events back from the link, polls the decode
+    /// worker, and sends the settings box when the row's state changed.
+    pub fn studio_frame(&mut self) {
+        let mut edits = false;
+        let mut loads: Vec<usize> = Vec::new();
+        let mut auditions: Vec<usize> = Vec::new();
+        let mut rest = Vec::new();
+        for e in self.panel.events.drain(..) {
+            match e {
+                crate::model::Event::Studio(crate::model::StudioUiEvent::Edit) => edits = true,
+                crate::model::Event::Studio(crate::model::StudioUiEvent::Load { lane }) => {
+                    loads.push(lane)
+                }
+                crate::model::Event::Studio(crate::model::StudioUiEvent::Audition { lane }) => {
+                    auditions.push(lane)
+                }
+                e => rest.push(e),
+            }
+        }
+        self.panel.events = rest;
+        let settings = edits.then(|| self.sampler_settings());
+        if let Some(link) = &mut self.link {
+            for lane in auditions {
+                link.send_extension(orb_player::Command::StudioAudition { lane: lane as u8 });
+            }
+            if let Some(settings) = settings {
+                link.send_extension(orb_player::Command::StudioSettings(Box::new(settings)));
+            }
+        }
+        for lane in loads {
+            self.studio_load(lane);
+        }
+        self.studio_poll();
+    }
+
+    /// A lane's LOAD button: the file dialog, then the decode worker (the import's limits
+    /// and decode run off the UI thread).
+    fn studio_load(&mut self, lane: usize) {
+        if self.sampler_decode.is_some() {
+            self.status = Some("A sample is still importing".into());
+            return;
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = lane;
+            self.status = Some("Sample import is native for now".into());
+        }
+    }
+
+    /// The native LOAD: the file dialog, then the decode worker.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn studio_load_native(&mut self, lane: usize) {
+        let Some(path) = rfd::FileDialog::new()
+            .add_filter("Audio", &["wav", "aiff", "aif", "mp3"])
+            .pick_file()
+        else {
+            return;
+        };
+        match std::fs::read(&path) {
+            Ok(bytes) => {
+                let name = path
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let (tx, rx) = std::sync::mpsc::channel();
+                self.sampler_decode = Some((lane, rx));
+                std::thread::spawn(move || {
+                    let _ = tx.send(orb_engine::studio::audio_file::Wave::decode(&bytes));
+                });
+                self.status = Some(format!("Importing {name} to lane {}...", lane + 1));
+            }
+            Err(e) => self.status = Some(format!("Could not read {}: {e}", path.display())),
+        }
+    }
+
+    /// The decode worker's answer: the wave goes to the player, its envelope to the screen.
+    fn studio_poll(&mut self) {
+        let Some((lane, rx)) = self.sampler_decode.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Ok(wave)) => {
+                let envelope = envelope_of(&wave.frames);
+                self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
+                if let Some(link) = &mut self.link {
+                    link.send_extension(orb_player::Command::StudioSample {
+                        lane: lane as u8,
+                        wave: Some(Box::new(wave)),
+                    });
+                }
+                self.status = Some(format!("Lane {} loaded", lane + 1));
+            }
+            Ok(Err(e)) => self.status = Some(e),
+            // Still decoding: take the slot again for the next frame.
+            Err(std::sync::mpsc::TryRecvError::Empty) => self.sampler_decode = Some((lane, rx)),
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.status = Some("The import worker died".into());
+            }
+        }
+    }
+
+    /// The whole settings box the row's state builds.
+    pub fn sampler_settings(&self) -> orb_engine::studio::Settings {
+        use orb_engine::studio::sampler::{Lane, Mode};
+        let p = &self.panel;
+        let mode_of = |m: u8| match m {
+            1 => Mode::AutoCut,
+            2 => Mode::Gate,
+            3 => Mode::Loop,
+            _ => Mode::OneShot,
+        };
+        let lanes = std::array::from_fn(|i| Lane {
+            pitch: ((p.sampler_lane_value(i, "pitch") as f64 / 1000.0 * 48.0 - 24.0).round() as i8)
+                .clamp(-24, 24),
+            gain: p.sampler_lane_value(i, "level") as f64 / 1000.0 * 1.25,
+            pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
+            attack_ms: 0.1 + p.sampler_lane_value(i, "attack") as f64 * 0.999_9,
+            release_ms: 1.0 + p.sampler_lane_value(i, "release") as f64 * 0.499,
+            start: (p.sampler_lane_value(i, "start") as f64 / 1000.0).min(0.999),
+            end: (p.sampler_lane_value(i, "end") as f64 / 1000.0).max(0.001),
+            warp: p.sampler_lane_flag(i, "warp"),
+            warp_bpm: 60.0 + p.sampler_lane_value(i, "warp_bpm") as f64 * 0.14,
+            warp_beats: 1 + (p.sampler_lane_value(i, "warp_beats") * 15 / 1000) as u16,
+            mode: mode_of(p.sampler_modes[i]),
+            ..Lane::default()
+        });
+        orb_engine::studio::Settings {
+            sampler_bus: orb_engine::studio::SamplerBusSettings {
+                enabled: p.toggle_on("mixer5.mute"),
+                gain: p.fader("mixer5.level") as f64 / 1000.0 * 1.25,
+                pan: p.knob("mixer5.pan") as f64 / 500.0 - 1.0,
+                dist: p.toggle_on("mixer5.dist"),
+                pcf: p.toggle_on("mixer5.pcf"),
+                comp: p.toggle_on("mixer5.comp"),
+                delay: p.knob("mixer5.delay") as f64 / 1000.0,
+                ..orb_engine::studio::SamplerBusSettings::default()
+            },
+            lanes,
+            ..orb_engine::studio::Settings::default()
+        }
+    }
+
+    /// The selected lane's envelope, for the skin's wave screen.
+    fn wave_for_paint(&self) -> Option<&[f32]> {
+        let wave = self
+            .sampler_waves
+            .get(self.panel.sampler_lane)
+            .and_then(|w| w.as_deref())?;
+        Some(wave.as_slice())
+    }
+
     /// An app whose panel drives `link`.
     pub fn with_link(panel: Panel, link: Link, shot: Option<Shot>) -> Self {
         let mut app = Self::new(panel, shot);
         app.link = Some(link);
+        app.studio_start();
         app
     }
 }
@@ -1297,6 +1466,9 @@ impl App {
         }
 
         // All the panel's input first, through the one controller on the skin's layout, then
+        // The ONDAMOLER row: its events (the link hands them back), the decode worker's
+        // answer, then the settings box the row's state builds.
+        self.studio_frame();
         // the skin draws the state (task-266).
         let pressed = self.panel_input(ui, &view, layout);
         let lit = self.note_lights(ui, now);
@@ -1330,6 +1502,7 @@ impl App {
                 logo_t,
                 mod_name: &self.doc.mod_name,
                 splash: splash.as_ref(),
+                wave: self.wave_for_paint(),
             };
             if let Some((alpha, classic)) = &fading {
                 // The crossfade (task-268): the modern skin, then the classic image over it.
@@ -1563,4 +1736,30 @@ pub fn save_png(path: &PathBuf, image: &egui::ColorImage) -> Result<(), image::I
         raw.extend_from_slice(&p.to_array());
     }
     image::save_buffer(path, &raw, w as u32, h as u32, image::ColorType::Rgba8)
+}
+
+/// The wave screen's peak envelope: 256 buckets of the frame peak, normalized to the
+/// loudest bucket.
+fn envelope_of(frames: &[[f32; 2]]) -> Vec<f32> {
+    const N: usize = 256;
+    let mut out = vec![0.0f32; N];
+    if frames.is_empty() {
+        return out;
+    }
+    let per = frames.len().div_ceil(N);
+    let mut peak = 0.0f32;
+    for (i, bucket) in out.iter_mut().enumerate() {
+        let s = &frames[i * per..((i + 1) * per).min(frames.len())];
+        let m = s
+            .iter()
+            .fold(0.0f32, |a, f| a.max(f[0].abs().max(f[1].abs())));
+        *bucket = m;
+        peak = peak.max(m);
+    }
+    if peak > 0.0 {
+        for b in &mut out {
+            *b = (*b / peak).min(1.0);
+        }
+    }
+    out
 }

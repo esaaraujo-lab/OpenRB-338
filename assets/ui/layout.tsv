@@ -1,5 +1,5 @@
 id	section	kind	part	x	y	w	h	params
-panel	-	panel	-	0	0	624	510
+panel	-	panel	-	0	0	624	625
 wood_left.bg	wood_left	bg	wood_left	0	0	16	510
 wood_right.bg	wood_right	bg	wood_right	608	0	16	510
 transport.bg	transport	bg	bg_transport	16	0	592	50	plugin=bg_transport_plugin
@@ -428,3 +428,39 @@ tr909.led_CH	tr909	mark	led909_on	371.5	470.8	5	5	slot=8 lit=led909_lit litsel=l
 tr909.led_OH	tr909	mark	led909_on	400.7	470.8	5	5	slot=9 lit=led909_lit litsel=led909_lit
 tr909.led_CC	tr909	mark	led909_on	413.5	470.8	5	5	slot=10 lit=led909_lit litsel=led909_lit
 tr909.led_RC	tr909	mark	led909_on	442.7	470.8	5	5	slot=11 lit=led909_lit litsel=led909_lit
+ondamoler.bg	ondamoler	bg	bg_ondamoler	90	510	366	115
+mixer5.bg	mixer5	bg	bg_mixer_5	456	510	70	115
+ondamoler.focus	ondamoler	focus	focus_off	86	510	4	115	row=4 on=focus_on
+ondamoler.row	ondamoler	row	-	16	510	510	115	row=4
+ondamoler.wave	ondamoler	wave	-	438	549	95	56
+ondamoler.lane1	ondamoler	toggle	step909_0	119	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane2	ondamoler	toggle	step909_0	140	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane3	ondamoler	toggle	step909_0	161	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane4	ondamoler	toggle	step909_0	182	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane5	ondamoler	toggle	step909_0	203	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane6	ondamoler	toggle	step909_0	224	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane7	ondamoler	toggle	step909_0	245	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane8	ondamoler	toggle	step909_0	266	595.4	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.pitch	ondamoler	knob	knob_909	120	538	12	12	span=41
+ondamoler.level	ondamoler	knob	knob_909	140	538	12	12	span=41
+ondamoler.pan	ondamoler	knob	knob_909	162	538	12	12	span=41
+ondamoler.attack	ondamoler	knob	knob_909	204	538	12	12	span=41
+ondamoler.release	ondamoler	knob	knob_909	224	538	12	12	span=41
+ondamoler.start	ondamoler	knob	knob_909	246	538	12	12	span=41
+ondamoler.end	ondamoler	knob	knob_909	266	538	12	12	span=41
+ondamoler.warp_bpm	ondamoler	knob	knob_909	204	564	12	12	span=41
+ondamoler.warp_beats	ondamoler	knob	knob_909	224	564	12	12	span=41
+ondamoler.warp	ondamoler	toggle	toggle_flam_on	97.6	602.6	14.8	14.8
+ondamoler.mode_oneshot	ondamoler	radio	mixsw_off	316	533	24	11
+ondamoler.mode_autocut	ondamoler	radio	mixsw_off	316	551	24	11
+ondamoler.mode_gate	ondamoler	radio	mixsw_off	316	569	24	11
+ondamoler.mode_loop	ondamoler	radio	mixsw_off	316	587	24	11
+ondamoler.load	ondamoler	trigger	btn_pill_17x10_rest	392	600	17	10
+mixer5.mute	mixer5	toggle	power_mix_on	459	514	17	14
+mixer5.meter	mixer5	meter	meter_14x14_2	507	514	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+mixer5.pan	mixer5	knob	knob_gray	466	535	18	19	span=64
+mixer5.delay	mixer5	knob	knob_gray	498	589	18	19	span=64
+mixer5.level	mixer5	fader	fader_track	466	569	15	54	handle=11
+mixer5.dist	mixer5	toggle	mixsw_off	498	529	24	11
+mixer5.pcf	mixer5	toggle	mixsw_off	498	547	24	11
+mixer5.comp	mixer5	toggle	mixsw_off	498	565	24	11

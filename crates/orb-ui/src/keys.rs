@@ -147,6 +147,11 @@ pub fn map(k: Key, shift: bool, mode: KeyMode, focus: usize) -> Option<Action> {
         Key::Equals if shift => return Some(Action::Arrow("transport.tempo_up")),
         _ => {}
     }
+    // The ONDAMOLER row takes no machine keys: its lane pads are mouse keys, and the
+    // transport keys above still work.
+    if focus >= 4 {
+        return None;
+    }
     if synth {
         // The focused row's synth keys.
         let row = format!("tb303_{}", focus + 1);

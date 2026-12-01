@@ -1037,6 +1037,7 @@ impl Link {
                     &[*pattern, *step as u8, *field, *value],
                 )]
             }
+            Event::Studio(_) => vec![],
             Event::Clear303 { synth, pattern } => {
                 let (_, plen, _) = layout(*synth);
                 let at = plen * *pattern as usize;
@@ -1211,7 +1212,15 @@ impl Link {
 
     /// Sends the panel's pending events to the player.
     pub fn forward(&mut self, panel: &mut Panel) {
-        let events = std::mem::take(&mut panel.events);
+        let mut events = std::mem::take(&mut panel.events);
+        // The ONDAMOLER row's events are the app's (its dialog, its decode thread and its
+        // envelopes): hand them back for the frame to drain.
+        for e in events.iter() {
+            if matches!(e, Event::Studio(_)) {
+                panel.events.push(e.clone());
+            }
+        }
+        events.retain(|e| !matches!(e, Event::Studio(_)));
         if events.is_empty() && self.backlog.is_empty() {
             return;
         }
@@ -1237,6 +1246,12 @@ impl Link {
             }
         }
         self.flush_marked();
+    }
+
+    /// Queues one of the fork's own player commands (the ONDAMOLER sampler), behind the
+    /// backlog. Not a message of the original's, so it takes no log line.
+    pub fn send_extension(&mut self, c: Command) {
+        self.backlog.push_back(c);
     }
 
     /// Queues the player's command for `m` behind the backlog and logs `m`.

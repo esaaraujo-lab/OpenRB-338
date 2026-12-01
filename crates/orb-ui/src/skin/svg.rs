@@ -20,7 +20,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use egui::{Color32, Image, Ui, Vec2};
+use egui::{Color32, Image, Shape, Stroke, Ui, Vec2, pos2};
 
 use super::{Ctl, Frame, Layout, Skin, table};
 use crate::app::{View, centered_in, paint_part_in};
@@ -154,11 +154,38 @@ impl SvgSkin {
                 }
             }
             "display" => self.paint_display(ui, view, c, f.panel.display(&c.id)),
+            "wave" => {
+                if let Some(w) = f.wave {
+                    self.paint_wave(ui, view, c, w);
+                }
+            }
             _ => {
                 let name = self.part_name(f.panel, c, pressed, f.now);
                 self.paint_row(ui, &name, view, c);
             }
         }
+    }
+
+    /// The wave screen: the lane's peak envelope as a stroked outline about the screen's
+    /// center line, in the screen's ink.
+    fn paint_wave(&self, ui: &Ui, view: &View, c: &Ctl, wave: &[f32]) {
+        let r = view.rect(c.x, c.y, c.w, c.h);
+        let n = wave.len();
+        if n < 2 {
+            return;
+        }
+        let stroke = Stroke::new(0.9 * view.scale, Color32::from_rgb(0xf6, 0xa2, 0x5c));
+        let mid = r.center().y;
+        let half = r.height() / 2.0 - 1.0;
+        let points = wave
+            .iter()
+            .enumerate()
+            .map(|(i, &v)| {
+                let x = r.left() + (i as f32 + 0.5) / n as f32 * r.width();
+                pos2(x, mid - v.clamp(0.0, 1.0) * half)
+            })
+            .collect();
+        ui.painter().add(Shape::line(points, stroke));
     }
 
     /// A seven-segment display: `n` cells, the width over a digit part's, centered.

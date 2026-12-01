@@ -47,6 +47,20 @@ pub enum Event {
     },
     /// The Clear button emptied a 303 pattern (sent whole, msg 41 sub 44).
     Clear303 { synth: usize, pattern: u8 },
+    /// The ONDAMOLER sampler's panel changed (not a message of the original's): the app
+    /// drives the player's studio commands from its own state.
+    Studio(StudioUiEvent),
+}
+
+/// What the ONDAMOLER row did (the fork's own instrument).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StudioUiEvent {
+    /// A knob, a switch or the bus changed: send the whole settings box again.
+    Edit,
+    /// A lane's LOAD button: the app opens the file dialog and decodes.
+    Load { lane: usize },
+    /// A lane's pad: audition it.
+    Audition { lane: usize },
 }
 
 /// The transport (ticks, 768 per bar).
@@ -282,8 +296,10 @@ pub struct Panel {
     /// The global PCF and Comp routing ids: 0 none, PCF `c + 1`, Comp `c + 2` (master 1).
     pub pcf_id: u8,
     pub comp_id: u8,
-    /// The meter bytes 0..=127 by control id (mixer, master, effect input); engine-fed. The
-    /// modern skin shows [`meter_state`], the classic skin the original's [`peak_meter_frame`].
+    /// The ONDAMOLER row's selected lane (0..=7).
+    pub sampler_lane: usize,
+    /// Per lane, the selected mode (0 One Shot, 1 Auto Cut, 2 Gate, 3 Loop).
+    pub sampler_modes: [u8; 8],
     pub meters: HashMap<String, u8>,
     /// The compressor's gain byte (its live byte 3, `trunc(min(G*18, 127))`, 18 at unity
     /// gain, 0 while the compressor gets no audio); [`gr_lit`] gives the LEDs it lights.
@@ -407,6 +423,8 @@ impl Panel {
             playing_step303: [None; 2],
             pcf_id: 0,
             comp_id: 0,
+            sampler_lane: 0,
+            sampler_modes: [0; 8],
             meters: HashMap::new(),
             gr_byte: 0,
             vintage: false,
@@ -571,6 +589,13 @@ impl Panel {
     // ---- knobs, faders, switches --------------------------------------------------------
 
     pub fn knob(&self, id: &str) -> i32 {
+        if let Some(name) = id.strip_prefix("ondamoler.") {
+            return self
+                .knobs
+                .get(&format!("lane{}.{}", self.sampler_lane, name))
+                .copied()
+                .unwrap_or(500);
+        }
         if id == SELECTOR_808 {
             // the knob shows `(127 * i + 5) / 11` for the selected instrument i (`sub_441E79`)
             let v = (127 * self.inst808.min(11) as i32 + 5) / 11;
@@ -584,6 +609,21 @@ impl Panel {
     /// sends nothing (docs/ui_spec.md section 6).
     pub fn set_knob(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, KNOB_MAX);
+        if let Some(name) = id.strip_prefix("ondamoler.") {
+            let key = format!("lane{}.{}", self.sampler_lane, name);
+            let old = self.knobs.insert(key, p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
+        if id.starts_with("mixer5.") {
+            let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
         if id == SELECTOR_808 {
             let v = behavior::knob_send(p);
             self.inst808 = ((11 * v + 63) / 127).clamp(0, 11) as usize;
@@ -602,6 +642,13 @@ impl Panel {
 
     pub fn set_fader(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, behavior::FADER_MAX);
+        if id == "mixer5.level" {
+            let old = self.faders.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
         let old = self.faders.insert(id.into(), p).unwrap_or(-1);
         if old < 0 || behavior::fader_send(old) != behavior::fader_send(p) {
             self.set_event(id, behavior::fader_send(p));
@@ -636,6 +683,23 @@ impl Panel {
             return;
         }
         self.set_event(id, v as i32);
+    }
+
+    /// A lane's stored knob value (500 where nothing was touched yet).
+    pub fn sampler_lane_value(&self, lane: usize, name: &str) -> i32 {
+        self.knobs
+            .get(&format!("lane{lane}.{name}"))
+            .copied()
+            .unwrap_or(500)
+    }
+
+    /// A lane's stored flag.
+    pub fn sampler_lane_flag(&self, lane: usize, name: &str) -> bool {
+        self.knobs
+            .get(&format!("lane{lane}.{name}"))
+            .copied()
+            .unwrap_or(0)
+            != 0
     }
 
     /// Selects a TR-808 / TR-909 instrument from a legend click.
@@ -700,6 +764,23 @@ impl Panel {
     pub fn toggle_on(&self, id: &str) -> bool {
         let (sec, name) = id.split_once('.').unwrap_or((id, ""));
         match (sec, name) {
+            ("ondamoler", "warp") => self
+                .toggles
+                .get(&format!("lane{}.warp", self.sampler_lane))
+                .copied()
+                .unwrap_or(false),
+            ("ondamoler", n) if n.starts_with("mode_") => {
+                self.sampler_modes[self.sampler_lane]
+                    == match n.trim_start_matches("mode_") {
+                        "autocut" => 1,
+                        "gate" => 2,
+                        "loop" => 3,
+                        _ => 0,
+                    }
+            }
+            // The sampler bus's routing buttons are its own flags, not the machines'
+            // shared PCF/COMP routing (which one channel owns).
+            ("mixer5", _) => self.toggles.get(id).copied().unwrap_or(false),
             ("transport", "loop") => self.transport.looping,
             ("transport", "record") => self.transport.recording,
             ("tr909", "flam_button") => self.flam_button,
@@ -740,6 +821,45 @@ impl Panel {
             "tr909" if name == "flam_button" => {
                 self.flam_button = !self.flam_button;
             }
+            "ondamoler" => match name {
+                n if n.starts_with("lane") => {
+                    let i: usize = n["lane".len()..].parse().unwrap_or(1);
+                    let i = (i - 1).clamp(0, 7);
+                    self.sampler_lane = i;
+                    self.emit(Event::Studio(StudioUiEvent::Audition { lane: i }));
+                }
+                n if n.starts_with("mode_") => {
+                    self.sampler_modes[self.sampler_lane] = match n.trim_start_matches("mode_") {
+                        "autocut" => 1,
+                        "gate" => 2,
+                        "loop" => 3,
+                        _ => 0,
+                    };
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                "warp" => {
+                    let key = format!("lane{}.warp", self.sampler_lane);
+                    let v = !self.toggles.get(&key).copied().unwrap_or(false);
+                    self.toggles.insert(key, v);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                "load" => {
+                    let lane = self.sampler_lane;
+                    self.emit(Event::Studio(StudioUiEvent::Load { lane }));
+                }
+                _ => {}
+            },
+            // The ONDAMOLER bus's switches are its own flags (the engine's mixer has four
+            // channels; a fifth's message would be out of range), so they never reach the
+            // original's protocol either.
+            "mixer5" => match name {
+                "mute" | "dist" | "pcf" | "comp" => {
+                    let v = !self.toggles.get(id).copied().unwrap_or(false);
+                    self.toggles.insert(id.into(), v);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                _ => {}
+            },
             s if s.starts_with("mixer") => {
                 let c = index_of(s, "mixer").unwrap_or(0).min(3);
                 match name {

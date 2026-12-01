@@ -222,6 +222,7 @@ impl ClassicSkin {
         let lit = crate::embed::Lit::default();
         let hidden = |_: &str| false;
         self.compose(&Frame {
+            wave: None,
             panel,
             pressed: &pressed,
             now,
