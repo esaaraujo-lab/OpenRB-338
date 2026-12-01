@@ -129,6 +129,8 @@ use orb_engine::process::ProcessState;
 use orb_engine::samples::{Retired, STARTUP_ID, Sample, SampleSet};
 use orb_engine::seq::Pool;
 use orb_engine::song::{Device, LoadSource, Song};
+use orb_engine::studio::audio_file::Wave;
+use orb_engine::studio::{self, convolution};
 use orb_engine::tables::Tables;
 
 /// The engine's output rate.
@@ -307,6 +309,15 @@ pub enum Command {
     /// [`Engine::set_samples`]). Built by [`Player::set_mod`]; the box goes back through the
     /// garbage queue with what the change let go of.
     Mod(Box<ModSwap>),
+    /// The ONDAMOLER sampler's whole settings box (not a message of the original's): the
+    /// callback swaps it into the frame's Studio — creating the Studio, with a synthetic
+    /// room as its reverb, when the frame has none — and the box it replaces goes back
+    /// through the garbage queue. [`orb_engine::studio::Settings::sanitize`] runs on the
+    /// audio thread before the swap.
+    StudioSettings(Box<studio::Settings>),
+    /// A lane's sample (not a message of the original's): `Some` loads it — the lane's old
+    /// wave, if any, goes back through the garbage queue — and `None` unloads it.
+    StudioSample { lane: u8, wave: Option<Box<Wave>> },
     /// Top-level msg 58 `{u16 mod}` (`sub_1001DC14`): the preview player plays `sample` from
     /// its start, replacing what it played. Built by [`Player::startup_sound`]; the box it
     /// replaces goes back through the garbage queue.
@@ -383,6 +394,10 @@ pub enum Garbage {
     Preview(Box<Preview>),
     /// A song's track lists: an Undo snapshot replaced, or the lists an Undo let go of.
     Pool(Box<Pool>),
+    /// The ONDAMOLER sampler's settings box a swap replaced.
+    Settings(Box<studio::Settings>),
+    /// A lane's wave a load or unload replaced.
+    Wave(Box<Wave>),
 }
 
 /// One device's live parameter block ([`orb_engine::frame::SongDevice::live`]), inline.
@@ -810,7 +825,9 @@ impl Audio {
             | Command::InitSong(_)
             | Command::InitLoop(_)
             | Command::UndoInit
-            | Command::Load(_) => GARBAGE_PER_COMMAND + pending,
+            | Command::Load(_)
+            | Command::StudioSettings(_)
+            | Command::StudioSample { .. } => GARBAGE_PER_COMMAND + pending,
             _ => 0,
         };
         self.garbage.slots() >= need
@@ -1003,6 +1020,50 @@ impl Audio {
                 self.target().set_samples(samples, retired);
                 self.throw(Garbage::Mod(m));
             }
+            Command::StudioSettings(settings) => {
+                let old = {
+                    let engine = self.target();
+                    let old = match &mut engine.frame.studio {
+                        None => {
+                            // A synthetic small room; the UI sends a real impulse response
+                            // later. One-time work of about a millisecond on this thread.
+                            let room = convolution::synthetic(0, 2.0);
+                            let convolver = convolution::Convolver::new(&room).unwrap_or_else(|_| {
+                                convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
+                            });
+                            let mut studio = studio::Studio::new(Box::new(convolver));
+                            let old = studio.replace_settings(settings);
+                            engine.frame.studio = Some(Box::new(studio));
+                            old
+                        }
+                        Some(studio) => studio.replace_settings(settings),
+                    };
+                    engine.frame.sync_studio_drum_banks();
+                    old
+                };
+                self.throw(Garbage::Settings(old));
+            }
+            Command::StudioSample { lane, wave } => {
+                let lane = usize::from(lane).min(studio::sampler::LANES - 1);
+                let has_studio = self.target().frame.studio.is_some();
+                if !has_studio {
+                    // No Studio yet (nothing can have loaded): a wave dropped here would
+                    // free up to 240 MiB on the audio thread, so hand it to the garbage.
+                    if let Some(w) = wave {
+                        self.throw(Garbage::Wave(w));
+                    }
+                } else {
+                    let old = self
+                        .target()
+                        .frame
+                        .studio
+                        .as_mut()
+                        .and_then(|s| s.sampler.replace(lane, wave));
+                    if let Some(old) = old {
+                        self.throw(Garbage::Wave(old));
+                    }
+                }
+            }
             Command::Preview(p) => {
                 if let Some(old) = self.preview.replace(p) {
                     self.throw(Garbage::Preview(old));
@@ -1042,7 +1103,12 @@ impl Audio {
         self.make_current(new);
     }
 
-    fn make_current(&mut self, new: Box<Engine>) {
+    fn make_current(&mut self, mut new: Box<Engine>) {
+        // The ONDAMOLER sampler is app state, not song state: it rides across loads, and
+        // the engine it leaves behind carries no Studio (its garbage stays cheap).
+        if new.frame.studio.is_none() {
+            new.frame.studio = self.current.frame.studio.take();
+        }
         let old = std::mem::replace(&mut self.current, new);
         self.throw(Garbage::Engine(old));
         self.generation += 1;

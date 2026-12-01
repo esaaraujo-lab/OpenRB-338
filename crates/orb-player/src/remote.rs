@@ -333,6 +333,9 @@ impl Player {
             return Err(c);
         }
         match c {
+            // The web player carries no ONDAMOLER sampler yet: the studio commands are
+            // refused, given back as natively a wrong-length block is.
+            Command::StudioSettings(_) | Command::StudioSample { .. } => return Err(c),
             Command::Load(mut e) => {
                 let r = {
                     let mut recipes = self.recipes.borrow_mut();
