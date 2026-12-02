@@ -1281,9 +1281,7 @@ mod tests {
     /// audition as a lane byte.
     #[test]
     fn studio_commands_round_trip() {
-        match round_trip(Command::StudioSettings(Box::new(
-            orb_engine::studio::Settings::default(),
-        ))) {
+        match round_trip(Command::StudioSettings(Box::default())) {
             Command::StudioSettings(s) => {
                 let j = serde_json::to_vec(&*s).unwrap();
                 assert_eq!(

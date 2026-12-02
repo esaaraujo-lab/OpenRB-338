@@ -3,6 +3,37 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-02 (session: the web boots + the CI's reds were tests, not the engine)
+
+- **Delivered, the web boots** (`9679ce7`): the page panicked on open — `App::fresh` queues the
+  sampler's initial StudioSettings through the link's backlog, `Player::send` posts the studio
+  commands as themselves (ddda98e's design), and the wire refused them: ddda98e's message
+  promised the encoding but its diff never touched wire.rs. Now codes 34..36 carry the three
+  commands (the settings box as its JSON, a lane's wave as f32 frame pairs, the audition as a
+  lane byte), with a round-trip test; Load/Mod reaching write_command panic with their name.
+  Verified in the browser: no panic, the song plays. Screenshots: download/preview-web-01.png
+  and -full.png (the full panel, 303s, 808, 909, the 3-M4T1C row, mixer, PCF/delay/dist/comp).
+- **Diagnosed, the no_alloc "failures" were the counter, not the engine**: the allocator is a
+  process-wide counter and cargo runs the tests in parallel, so `the_counter_counts`'s
+  deliberate allocations landed in the resampling session's armed window (its "2 events at
+  48000 Hz" — unreproducible with a test filter). Both no_alloc tests (orb-plugin AND
+  orb-player) now take a SERIAL mutex around the armed regions. Lesson: a test that filters to
+  one test passes, the full suite fails — suspect shared state between tests before suspecting
+  the code.
+- **Fixed, the drum editor's row-labels test**: it set the 808's slot switches to the value the
+  panel already held — `set_switch` sends no event for an unchanged value — and the engine
+  synced its own (the default song's, the congas) back over the panel. The test walks
+  down-up through values that change. Same lesson for any panel-mirror test.
+- **Deploy**: `Rebirth-2026.1202.1501-x86_64-apple-darwin.tar.gz` on the `standalone-latest`
+  release = 5308edf's mac-intel build (the run's only red was the arm64 job cancelled by
+  runner capacity — rerun; macOS arm64 queue times are GitHub-side). 9679ce7's standalone
+  rebuilds the artifact with the wire fix.
+- Sandbox: the recycle wiped `src/` (the clone + target) but kept upload/download/work —
+  reclone from GitHub (the PAT is in `upload/GITHUB PAR REBIRTH.txt`) and rebuild; ~50 min
+  including the wasm release + the test forests. Disk 9.9G is the binding constraint: three
+  concurrent cargo builds bus-error the linker at 0 bytes free; delete `target/debug` binaries
+  over 40 MB (they relink from the rlib cache) and `~/.cargo/registry/cache`.
+
 ## 2026-12-02 (session: web LOAD + full-width row + CI repair + the memory system)
 
 - **Delivered, the memory system + sendnow + QC skill + dashboard** (`a3e4125`):
