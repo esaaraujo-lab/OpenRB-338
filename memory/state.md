@@ -3,6 +3,26 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-02 (session: web LOAD + full-width row + CI repair + the memory system)
+
+- **Delivered, the memory system + sendnow + QC skill + dashboard** (`a3e4125`):
+  `MEMORY.md` (master, links to sub-files), `memory/{state,qc,t8-sampler,t9-rack,deploy}.md`,
+  `SENDNOW.md` (the flow + the owner's captured needs), `scripts/qc.sh` (the gates in one
+  command, writes `docs/status.json`), `docs/dashboard.html` (a single responsive page: gates,
+  roadmap cards, Actions table, memory links, a sendnow composer; localStorage + optional
+  fetch of status.json; works offline like on the desktop), and ROADMAP's T9 opened
+  (rack slots, the note-editor rule, the Reason 1.0-inspired stages in `memory/t9-rack.md`).
+  The sandbox skill `skills/qc-dev/SKILL.md` mirrors the QC loop for the agent.
+- **Delivered, CI green again** (`78f7b03`): the red since the row's commits was (1) the
+  layout count (402, not 382), (2) the focus-bar test (the full-width row's bar at x=0),
+  (3) the classic set test (the fork's ids are modern-only), (4) the real bug: the classic
+  harness clicked ~58px off because `View::fit_size` centers the 510-high classic panel in
+  the 625-high window since the row — the harness now translates through the app's own view.
+  Local: lib 180/180, classic 18/18, fmt, engine, wasm clippy all green. The 4702f43
+  standalone "failure" was only the macOS-Intel job cancelled by concurrency (Windows, ARM
+  and the rolling release passed).
+
+
 ## 2026-12-02 (session: web LOAD + full-width row + CI repair)
 
 - **Delivered, web LOAD** (`76cbaf5`): the page's LOAD was a stub ("Sample import is native
