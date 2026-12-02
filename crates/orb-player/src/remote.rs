@@ -333,11 +333,11 @@ impl Player {
             return Err(c);
         }
         match c {
-            // The web player carries no 3-M4T1C sampler yet: the studio commands are
-            // refused, given back as natively a wrong-length block is.
-            Command::StudioSettings(_)
-            | Command::StudioSample { .. }
-            | Command::StudioAudition { .. } => return Err(c),
+            // The 3-M4T1C sampler's commands ride as themselves: the worklet's player applies
+            // them as natively (a whole settings box, a lane's wave, an audition).
+            Command::StudioSettings(_) => self.post(ToWorklet::Command(c)),
+            Command::StudioSample { .. } => self.post(ToWorklet::Command(c)),
+            Command::StudioAudition { .. } => self.post(ToWorklet::Command(c)),
             Command::Load(mut e) => {
                 let r = {
                     let mut recipes = self.recipes.borrow_mut();

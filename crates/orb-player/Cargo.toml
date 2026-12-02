@@ -13,6 +13,8 @@ rtrb = "0.4.1"
 triple_buffer = "9.0.0"
 # The resampler for a device that does not offer 44.1 kHz (sinc only: no FFT resampler).
 rubato = { version = "5.0.1", default-features = false }
+# The 3-M4T1C sampler's settings box crosses to the worklet as its JSON (the wire).
+serde_json = "1"
 
 # Audio output (task-040), native only: the web has its own (task-171, docs/web.md).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
