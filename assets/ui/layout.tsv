@@ -1,7 +1,7 @@
 id	section	kind	part	x	y	w	h	params
 panel	-	panel	-	0	0	624	625
-wood_left.bg	wood_left	bg	wood_left	0	0	16	510
-wood_right.bg	wood_right	bg	wood_right	608	0	16	510
+wood_left.bg	wood_left	bg	wood_left	0	0	16	625
+wood_right.bg	wood_right	bg	wood_right	608	0	16	625
 transport.bg	transport	bg	bg_transport	16	0	592	50	plugin=bg_transport_plugin
 logo	transport	logo	logo	474	1	134	48
 pattern1.bg	pattern1	bg	bg_pattern_1	16	50	70	115
