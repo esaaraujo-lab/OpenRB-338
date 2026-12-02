@@ -29,6 +29,8 @@ use wasm_bindgen::prelude::*;
 pub const SONGS_DIR: &str = "/Songs";
 /// The folder under which a picked mods folder is kept (`/Mods/<its name>`).
 pub const MODS_DIR: &str = "/Mods";
+/// The folder of the audio files picked or dropped for the 3-M4T1C's lanes.
+pub const SAMPLES_DIR: &str = "/Samples";
 
 fn window() -> Option<web_sys::Window> {
     web_sys::window()
@@ -357,6 +359,8 @@ pub enum Pick {
     Mod,
     /// Mods > Choose Mods Folder...: a folder, whose mods become the Mods folder.
     ModsFolder,
+    /// The 3-M4T1C row's LOAD: one audio file for the lane that asked.
+    Sample,
 }
 
 impl Pick {
@@ -366,6 +370,7 @@ impl Pick {
             Pick::Song => "orb-pick-song",
             Pick::Mod => "orb-pick-mod",
             Pick::ModsFolder => "orb-pick-mods-folder",
+            Pick::Sample => "orb-pick-sample",
         }
     }
 }
@@ -421,6 +426,8 @@ pub enum Picked {
     /// the number of the history entry (`WebNav`).
     Popstate(Option<crate::collection::Link>, i64),
     Mod(PathBuf),
+    /// A sample for the 3-M4T1C's waiting lane, read into the memory file system.
+    Sample(PathBuf),
     /// The folder and the number of mods (`.rbm` files) in it.
     ModsFolder(PathBuf, usize),
     /// A file dropped onto the page: its name and bytes.
@@ -584,6 +591,7 @@ fn input(kind: Pick) -> Result<web_sys::HtmlInputElement, String> {
             input.set_multiple(true);
             input.set_webkitdirectory(true);
         }
+        Pick::Sample => input.set_accept(".wav,.aiff,.aif,.mp3,audio/*"),
     }
     let target = input.clone();
     let on_change = Closure::<dyn Fn()>::new(move || {
@@ -682,6 +690,12 @@ async fn read_picked(kind: Pick, files: Vec<web_sys::File>) -> Result<Picked, St
             } else {
                 Picked::Mod(path)
             })
+        }
+        Pick::Sample => {
+            let f = &files[0];
+            let path = Path::new(SAMPLES_DIR).join(safe_name(&f.name()));
+            orb_cli::fs::write(&path, &bytes_of(f).await?).map_err(|e| e.to_string())?;
+            Ok(Picked::Sample(path))
         }
         Pick::ModsFolder => {
             // `webkitRelativePath` is `<folder>/<path in it>`; a file given without one (a
@@ -1372,6 +1386,7 @@ impl crate::app::App {
                     self.fail(format!("{}: {e}", file_name(&path)))
                 }
             },
+            Picked::Sample(path) => self.web_sample_loaded(&path),
             Picked::ModsFolder(dir, n) => {
                 self.use_mods_folder(&dir);
                 self.status = Some(format!(
@@ -1389,8 +1404,35 @@ impl crate::app::App {
         }
     }
 
+    /// A sample the user picked for the 3-M4T1C's LOAD: its bytes decode into the lane that
+    /// asked ([`App::sampler_pick_lane`]), as the native dialog's decode worker does.
+    fn web_sample_loaded(&mut self, path: &Path) {
+        let Some(lane) = self.sampler_pick_lane.take() else {
+            return;
+        };
+        let bytes = match orb_cli::fs::read(path) {
+            Ok(b) => b,
+            Err(e) => {
+                self.fail(format!("{}: {e}", file_name(path)));
+                return;
+            }
+        };
+        match orb_engine::studio::audio_file::Wave::decode(&bytes) {
+            Ok(wave) => {
+                self.studio_wave_done(lane, wave);
+                self.status = Some(format!(
+                    "Lane {} loaded: {}",
+                    lane + 1,
+                    file_name(path)
+                ));
+            }
+            Err(e) => self.fail(format!("{}: {e}", file_name(path))),
+        }
+    }
+
     /// A file dropped onto the page: a song opens; a mod joins the Mods folder (the picked one,
-    /// else `/Mods/Dropped`), which is then read again.
+    /// else `/Mods/Dropped`), which is then read again; an audio file decodes into the 3-M4T1C
+    /// row's selected lane.
     pub fn web_dropped(&mut self, name: &str, bytes: &[u8]) {
         let ext = Path::new(name)
             .extension()
@@ -1400,6 +1442,19 @@ impl crate::app::App {
                 let path = Path::new(SONGS_DIR).join(safe_name(name));
                 match orb_cli::fs::write(&path, bytes) {
                     Ok(()) => self.web_open_song(&path),
+                    Err(e) => self.fail(format!("{name}: {e}")),
+                }
+            }
+            Some("wav" | "aiff" | "aif" | "mp3") => {
+                match orb_engine::studio::audio_file::Wave::decode(bytes) {
+                    Ok(wave) => {
+                        let lane = self.panel.sampler_lane;
+                        self.studio_wave_done(lane, wave);
+                        self.status = Some(format!(
+                            "Lane {} loaded: {name}",
+                            lane + 1
+                        ));
+                    }
                     Err(e) => self.fail(format!("{name}: {e}")),
                 }
             }

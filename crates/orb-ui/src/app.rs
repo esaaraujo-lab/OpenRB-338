@@ -292,6 +292,9 @@ pub struct App {
         usize,
         std::sync::mpsc::Receiver<Result<orb_engine::studio::audio_file::Wave, String>>,
     )>,
+    /// The lane the web's LOAD pick is open for ([`crate::web::Pick::Sample`]).
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) sampler_pick_lane: Option<usize>,
     /// Options > Radio Mode (task-338).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_radio: crate::web::Radio,
@@ -335,6 +338,8 @@ impl App {
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
             sampler_decode: None,
+            #[cfg(target_arch = "wasm32")]
+            sampler_pick_lane: None,
             drum_editors: Default::default(),
             edit_items: Vec::new(),
             key_mode: KeyMode::default(),
@@ -638,8 +643,9 @@ impl App {
         }
         #[cfg(target_arch = "wasm32")]
         {
-            let _ = lane;
-            self.status = Some("Sample import is native for now".into());
+            self.sampler_pick_lane = Some(lane);
+            crate::web::pick(crate::web::Pick::Sample);
+            self.status = Some(format!("Pick an audio file for lane {}...", lane + 1));
         }
         #[cfg(not(target_arch = "wasm32"))]
         self.studio_load_native(lane);
@@ -677,23 +683,30 @@ impl App {
             return;
         };
         match rx.try_recv() {
-            Ok(Ok(wave)) => {
-                let envelope = envelope_of(&wave.frames);
-                self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
-                if let Some(link) = &mut self.link {
-                    link.send_extension(orb_player::Command::StudioSample {
-                        lane: lane as u8,
-                        wave: Some(Box::new(wave)),
-                    });
-                }
-                self.status = Some(format!("Lane {} loaded", lane + 1));
-            }
+            Ok(Ok(wave)) => self.studio_wave_done(lane, wave),
             Ok(Err(e)) => self.status = Some(e),
             // Still decoding: take the slot again for the next frame.
             Err(std::sync::mpsc::TryRecvError::Empty) => self.sampler_decode = Some((lane, rx)),
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.status = Some("The import worker died".into());
             }
+        }
+    }
+
+    /// A decoded wave for the row, from the native decode worker or the web's picked or
+    /// dropped file: its envelope goes to the wave screen, the wave itself to the player.
+    pub(crate) fn studio_wave_done(
+        &mut self,
+        lane: usize,
+        wave: orb_engine::studio::audio_file::Wave,
+    ) {
+        let envelope = envelope_of(&wave.frames);
+        self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
+        if let Some(link) = &mut self.link {
+            link.send_extension(orb_player::Command::StudioSample {
+                lane: lane as u8,
+                wave: Some(Box::new(wave)),
+            });
         }
     }
 
