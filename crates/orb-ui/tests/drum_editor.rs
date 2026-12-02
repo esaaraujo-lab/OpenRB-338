@@ -348,7 +348,19 @@ fn the_row_labels_follow_the_panels_switches() {
     let mut h = Harness::new();
     h.open_editor();
     let before = h.bytes();
-    // all down (the lower legend), then three up
+    // the song starts the five switched slots up (the congas' side): down first, then three
+    // up. Every set must change the value: a set to the value the panel already holds sends
+    // no event, and the engine keeps its own (the panel mirrors the song's controllers).
+    for k in 3..=7 {
+        h.app.panel.set_switch(&format!("tr808.slot{k}_switch"), 0);
+    }
+    h.calls(2);
+    assert_eq!(
+        h.app.drum_editor_labels(M),
+        [
+            "BD", "SD", "LC", "MC", "HC", "CL", "MA", "CB", "CY", "OH", "CH", "AC"
+        ]
+    );
     for k in 3..=7 {
         h.app.panel.set_switch(&format!("tr808.slot{k}_switch"), 1);
     }

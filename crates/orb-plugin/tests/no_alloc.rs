@@ -22,6 +22,7 @@ mod common;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use common::{activate, set, song_bytes, test_mod, with_song};
 use nice_plug::prelude::Params;
@@ -68,7 +69,13 @@ unsafe impl GlobalAlloc for Counting {
 #[global_allocator]
 static A: Counting = Counting;
 
+/// One armed region at a time: the counter is global, and cargo runs the tests in parallel
+/// threads, so two armed sessions would count each other's events (the resampling session's
+/// "2 events" on the runner were the counter test's deliberate ones landing in its window).
+static SERIAL: Mutex<()> = Mutex::new(());
+
 fn armed(f: impl FnOnce()) -> usize {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
     let before = EVENTS.load(Ordering::Relaxed);
     ARMED.with(|a| a.set(true));
     f();

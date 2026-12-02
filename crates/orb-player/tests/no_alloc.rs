@@ -28,6 +28,7 @@ mod common;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use common::{kit, manifest, samples, send, song, tables};
 use orb_engine::samples::Sample;
@@ -72,7 +73,13 @@ unsafe impl GlobalAlloc for Counting {
 static A: Counting = Counting;
 
 /// Runs `f` armed and returns the allocator events it caused.
+/// One armed region at a time: the counter is global, and cargo runs the tests in parallel
+/// threads, so two armed sessions would count each other's events (the orb-plugin test's
+/// "2 events" on the runner were another session's landing in its window).
+static SERIAL: Mutex<()> = Mutex::new(());
+
 fn armed(f: impl FnOnce()) -> usize {
+    let _serial = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
     let before = EVENTS.load(Ordering::Relaxed);
     ARMED.with(|a| a.set(true));
     f();

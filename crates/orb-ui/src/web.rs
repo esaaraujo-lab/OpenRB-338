@@ -1420,11 +1420,7 @@ impl crate::app::App {
         match orb_engine::studio::audio_file::Wave::decode(&bytes) {
             Ok(wave) => {
                 self.studio_wave_done(lane, wave);
-                self.status = Some(format!(
-                    "Lane {} loaded: {}",
-                    lane + 1,
-                    file_name(path)
-                ));
+                self.status = Some(format!("Lane {} loaded: {}", lane + 1, file_name(path)));
             }
             Err(e) => self.fail(format!("{}: {e}", file_name(path))),
         }
@@ -1450,10 +1446,7 @@ impl crate::app::App {
                     Ok(wave) => {
                         let lane = self.panel.sampler_lane;
                         self.studio_wave_done(lane, wave);
-                        self.status = Some(format!(
-                            "Lane {} loaded: {name}",
-                            lane + 1
-                        ));
+                        self.status = Some(format!("Lane {} loaded: {name}", lane + 1));
                     }
                     Err(e) => self.fail(format!("{name}: {e}")),
                 }

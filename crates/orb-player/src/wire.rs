@@ -25,6 +25,7 @@ use orb_engine::frame::{ChannelParams, Gate, MixerParams, NoteClock, Sounding};
 use orb_engine::samples::{COUNT, FIRST_ID, Sample, SampleSet};
 use orb_engine::seq::{Event, Pool};
 use orb_engine::song::{Batch, Device, Globals, LoadForm, LoadSource, Song, TrackEvent};
+use orb_engine::studio::audio_file::Wave;
 
 use crate::{Command, LiveBlock, Preview, Snapshot, Tracks};
 
@@ -69,6 +70,9 @@ impl W {
         self.0.extend_from_slice(&v.to_le_bytes());
     }
     fn f64(&mut self, v: f64) {
+        self.0.extend_from_slice(&v.to_le_bytes());
+    }
+    fn f32(&mut self, v: f32) {
         self.0.extend_from_slice(&v.to_le_bytes());
     }
     fn len(&mut self, n: usize) {
@@ -128,6 +132,9 @@ impl<'a> Rd<'a> {
     }
     fn f64(&mut self) -> R<f64> {
         Ok(f64::from_le_bytes(self.arr()?))
+    }
+    fn f32(&mut self) -> R<f32> {
+        Ok(f32::from_le_bytes(self.arr()?))
     }
     fn len(&mut self) -> R<usize> {
         Ok(self.u32()? as usize)
@@ -358,6 +365,9 @@ mod c {
     pub const STEP: u8 = 31;
     pub const PREVIEW_AUDIO: u8 = 32;
     pub const PREVIEW_STOP: u8 = 33;
+    pub const STUDIO_SETTINGS: u8 = 34;
+    pub const STUDIO_SAMPLE: u8 = 35;
+    pub const STUDIO_AUDITION: u8 = 36;
 }
 
 fn write_note_clock(w: &mut W, n: &NoteClock) {
@@ -394,9 +404,28 @@ fn read_gate(r: &mut Rd) -> R<Gate> {
     })
 }
 
+/// A lane's wave as its f32 frame pairs (no rate: the sampler plays at the engine's rate).
+fn write_wave(w: &mut W, wv: &Wave) {
+    w.len(wv.frames.len());
+    for [l, r] in &wv.frames {
+        w.f32(*l);
+        w.f32(*r);
+    }
+}
+
+fn read_wave(r: &mut Rd) -> R<Wave> {
+    let n = r.len()?;
+    let mut frames = Vec::new();
+    for _ in 0..n {
+        frames.push([r.f32()?, r.f32()?]);
+    }
+    Ok(Wave { frames })
+}
+
 /// Writes a command that carries everything it needs; `false` (nothing written) for
-/// [`Command::Load`], [`Command::Mod`] and [`Command::Preview`], which the caller sends as
-/// their own messages.
+/// [`Command::Preview`], which the caller sends as the sample's audio. [`Command::Load`] and
+/// [`Command::Mod`] panic: the caller sends them as their own messages, so one reaching here
+/// is a bug (the panic names it).
 fn write_command(w: &mut W, cmd: &Command) -> bool {
     match cmd {
         Command::Play => w.u8(c::PLAY),
@@ -579,12 +608,32 @@ fn write_command(w: &mut W, cmd: &Command) -> bool {
             w.0.extend_from_slice(bytes);
         }
         Command::PreviewStop => w.u8(c::PREVIEW_STOP),
-        // The web player refuses the 3-M4T1C studio commands before the worklet: nothing
-        // is written, as for the box commands the caller sends as their own messages.
-        Command::StudioSettings(_)
-        | Command::StudioSample { .. }
-        | Command::StudioAudition { .. } => return false,
-        Command::Load(_) | Command::Mod(_) | Command::Preview(_) => return false,
+        // The 3-M4T1C studio commands cross: the settings box as its JSON (the engine's
+        // Settings serialize; the worklet deserializes it whole, as natively), a lane's
+        // sample as its f32 frame pairs, the audition as a lane byte.
+        Command::StudioSettings(s) => {
+            w.u8(c::STUDIO_SETTINGS);
+            let j = serde_json::to_vec(&**s).expect("the engine's Settings serialize");
+            w.bytes(&j);
+        }
+        Command::StudioSample { lane, wave } => {
+            w.u8(c::STUDIO_SAMPLE);
+            w.u8(*lane);
+            match wave {
+                None => w.u8(0),
+                Some(wv) => {
+                    w.u8(1);
+                    write_wave(w, wv);
+                }
+            }
+        }
+        Command::StudioAudition { lane } => {
+            w.u8(c::STUDIO_AUDITION);
+            w.u8(*lane);
+        }
+        Command::Load(_) => panic!("a raw Load reached the wire as a command"),
+        Command::Mod(_) => panic!("a raw Mod reached the wire as a command"),
+        Command::Preview(_) => return false,
     }
     true
 }
@@ -680,6 +729,19 @@ fn read_command(r: &mut Rd) -> R<Command> {
             Command::Preview(Box::new(Preview::new(Arc::new(Sample::from_audio(&a)))))
         }
         c::PREVIEW_STOP => Command::PreviewStop,
+        c::STUDIO_SETTINGS => {
+            let j = r.bytes()?;
+            Command::StudioSettings(Box::new(serde_json::from_slice(j).map_err(|_| Malformed)?))
+        }
+        c::STUDIO_SAMPLE => Command::StudioSample {
+            lane: r.u8()?,
+            wave: match r.u8()? {
+                0 => None,
+                1 => Some(Box::new(read_wave(r)?)),
+                _ => return Err(Malformed),
+            },
+        },
+        c::STUDIO_AUDITION => Command::StudioAudition { lane: r.u8()? },
         _ => return Err(Malformed),
     })
 }
@@ -1211,6 +1273,56 @@ mod tests {
         match round_trip(Command::Preview(Box::new(Preview::new(s.clone())))) {
             Command::Preview(p) => assert_eq!(*p.sample(), *s),
             _ => panic!("not a preview"),
+        }
+    }
+
+    /// The 3-M4T1C studio commands cross as themselves: the settings box as its JSON (the
+    /// defaults serialize and come back equal), a lane's sample as its f32 frame pairs, the
+    /// audition as a lane byte.
+    #[test]
+    fn studio_commands_round_trip() {
+        match round_trip(Command::StudioSettings(Box::new(
+            orb_engine::studio::Settings::default(),
+        ))) {
+            Command::StudioSettings(s) => {
+                let j = serde_json::to_vec(&*s).unwrap();
+                assert_eq!(
+                    j,
+                    serde_json::to_vec(&orb_engine::studio::Settings::default()).unwrap()
+                );
+            }
+            _ => panic!("not the settings"),
+        }
+        let wave = Wave {
+            frames: vec![[0.25, -0.5], [1.0, -1.0], [0.0, 0.0]],
+        };
+        match round_trip(Command::StudioSample {
+            lane: 2,
+            wave: Some(Box::new(wave)),
+        }) {
+            Command::StudioSample { lane, wave } => {
+                assert_eq!(lane, 2);
+                let wave = wave.unwrap();
+                assert_eq!(wave.frames.len(), 3);
+                assert_eq!(wave.frames[0], [0.25, -0.5]);
+                assert_eq!(wave.frames[1], [1.0, -1.0]);
+                assert_eq!(wave.frames[2], [0.0, 0.0]);
+            }
+            _ => panic!("not the sample"),
+        }
+        match round_trip(Command::StudioSample {
+            lane: 1,
+            wave: None,
+        }) {
+            Command::StudioSample { lane, wave } => {
+                assert_eq!(lane, 1);
+                assert!(wave.is_none());
+            }
+            _ => panic!("not the empty sample"),
+        }
+        match round_trip(Command::StudioAudition { lane: 4 }) {
+            Command::StudioAudition { lane } => assert_eq!(lane, 4),
+            _ => panic!("not the audition"),
         }
     }
 
