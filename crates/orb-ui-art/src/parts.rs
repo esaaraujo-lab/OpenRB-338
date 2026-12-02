@@ -2479,14 +2479,17 @@ fn tr909_controls(out: &mut Vec<Part>) {
 // ---------------------------------------------------------------- the mixer and the master
 
 fn ondamoler_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_ondamoler", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 510.0, &GRAIN_909);
-        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.95""#);
-        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
+    // the full panel's width, the ReBirth screen's own: the row runs edge to edge under the
+    // TR-909, with the mixer5 strip's plate drawn over its right portion (the compose order
+    // puts bg_ondamoler before bg_mixer_5)
+    out.push(Part::new("bg_ondamoler", 624.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 624.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 623.0, 114.0, 1.4, "url(#g909)", "");
+        grain(s, (0.0, 0.0, 624.0, 115.0), 0.0, 510.0, &GRAIN_909);
+        stroke_path(s, "M1 114 V1 H623", "#fff", 0.8, r#"opacity="0.95""#);
+        stroke_path(s, "M623.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
-        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
+        rect(s, 2.4, 2.4, 619.2, 110.2, 1.0, "none", &frame);
         // the name plate, the 909's chip language
         header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 5.4, 0.5);
         // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
@@ -2503,13 +2506,14 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             );
         }
         // the load pill's label, at its right
-        text(s, 250.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
-        // the wave screen: a dark inset with the 909's screen bezel and its orange center
+        text(s, 268.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
+        // the wave screen: a dark inset with the 909's screen bezel and its orange center,
+        // wide now that the row is
         rect(
             s,
             6.0,
             20.0,
-            228.0,
+            300.0,
             54.0,
             1.0,
             "#14181b",
@@ -2519,18 +2523,18 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             s,
             6.8,
             20.8,
-            226.4,
+            298.4,
             52.4,
             0.8,
             "none",
             r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
         );
-        rect(s, 9.0, 30.0, 222.0, 41.0, 0.6, "#0b0b0b", "");
+        rect(s, 9.0, 30.0, 294.0, 41.0, 0.6, "#0b0b0b", "");
         rect(
             s,
             9.0,
             50.4,
-            222.0,
+            294.0,
             0.5,
             0.0,
             "#f0732a",
@@ -2549,7 +2553,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         let lab = St::plain(INK_909).ls(0.1);
         text(
             s,
-            262.0,
+            316.0,
             24.5,
             "MODE",
             4.6,
@@ -2562,11 +2566,11 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             ("GATE", 58.2),
             ("LOOP", 70.7),
         ] {
-            text(s, 275.5, y, name, 4.6, lab, "");
+            text(s, 351.5, y, name, 4.6, lab, "");
         }
         text(
             s,
-            316.0,
+            392.0,
             24.5,
             "CHOP",
             4.6,
@@ -2574,7 +2578,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             "",
         );
         for (name, y) in [("8", 33.2), ("16", 45.7), ("32", 58.2), ("64", 70.7)] {
-            text(s, 328.5, y, name, 4.6, lab, "");
+            text(s, 427.5, y, name, 4.6, lab, "");
         }
         // the knob labels, in the 909's label row (the knobs sit at the grid under them)
         for (name, x) in [
@@ -2594,10 +2598,10 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         text(s, 274.5, 89.0, "WARP", 3.4, lab, "");
         // the step keys' numbers, in the 909's key ink, over each key's light bar
         for i in 0..16 {
-            let x = 6.0 + 21.0 * i as f32;
+            let x = 6.0 + 27.5 * i as f32;
             text(
                 s,
-                x + 8.2,
+                x + 9.0,
                 107.4,
                 &(i + 1).to_string(),
                 5.2,

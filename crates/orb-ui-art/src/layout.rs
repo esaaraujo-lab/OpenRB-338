@@ -574,12 +574,17 @@ fn tr909(b: &mut Builder) {
     }
 }
 
-/// The 3-M4T1C's step keys: their left edges are 6 + 21 i, their tops 95.5.
+/// The 3-M4T1C's step keys: their left edges are 6 + 27.5 i, their tops 95.5 — the row's
+/// sixteen keys span the plate's full left block, to the wave screen's width and stacks.
 pub const STEP_X0_S3M: f32 = 6.0;
+/// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21, spread wide here).
+pub const STEP_DX_S3M: f32 = 27.5;
 pub const STEP_Y_S3M: f32 = 95.5;
 
 fn ondamoler(b: &mut Builder) {
-    b.section("ondamoler", "bg_ondamoler", 90.0, 510.0);
+    // the row is the panel's full width, under the TR-909; the mixer5 strip's plate sits over
+    // its right portion
+    b.section("ondamoler", "bg_ondamoler", 0.0, 510.0);
     // the header: the eight lane pads and the load pill
     for i in 0..8 {
         b.part(
@@ -591,17 +596,17 @@ fn ondamoler(b: &mut Builder) {
         );
         b.params("on=step909_1 off=step909_0".to_string());
     }
-    b.part("load", "trigger", "btn_pill_17x10_rest", 222.0, 4.0);
+    b.part("load", "trigger", "btn_pill_17x10_rest", 240.0, 4.0);
     // the wave screen is a band of its own (the app paints the lane's envelope into it);
     // beside it the mode stack and the chop stack
-    b.part("mode_oneshot", "radio", "mixsw_on", 240.0, 27.0);
-    b.part("mode_autocut", "radio", "mixsw_off", 240.0, 39.5);
-    b.part("mode_gate", "radio", "mixsw_off", 240.0, 52.0);
-    b.part("mode_loop", "radio", "mixsw_off", 240.0, 64.5);
-    b.part("slice_8", "radio", "mixsw_off", 302.0, 27.0);
-    b.part("slice_16", "radio", "mixsw_off", 302.0, 39.5);
-    b.part("slice_32", "radio", "mixsw_off", 302.0, 52.0);
-    b.part("slice_64", "radio", "mixsw_off", 302.0, 64.5);
+    b.part("mode_oneshot", "radio", "mixsw_on", 316.0, 27.0);
+    b.part("mode_autocut", "radio", "mixsw_off", 316.0, 39.5);
+    b.part("mode_gate", "radio", "mixsw_off", 316.0, 52.0);
+    b.part("mode_loop", "radio", "mixsw_off", 316.0, 64.5);
+    b.part("slice_8", "radio", "mixsw_off", 392.0, 27.0);
+    b.part("slice_16", "radio", "mixsw_off", 392.0, 39.5);
+    b.part("slice_32", "radio", "mixsw_off", 392.0, 52.0);
+    b.part("slice_64", "radio", "mixsw_off", 392.0, 64.5);
     // the knob row, then reverse and warp
     b.knob("level", KNOB_909, 6.0, 82.0, 0.56);
     b.knob("pan", KNOB_909, 31.0, 82.0, 0.5);
@@ -619,7 +624,7 @@ fn ondamoler(b: &mut Builder) {
             &format!("step{}", i + 1),
             "grid",
             "step909_0",
-            STEP_X0_S3M + 21.0 * i as f32,
+            STEP_X0_S3M + STEP_DX_S3M * i as f32,
             STEP_Y_S3M,
         );
         b.params("on=step909_1 off=step909_0".to_string());
@@ -848,13 +853,14 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         );
     }
     // the 3-M4T1C row's focus bar and row area (no pattern section of its own), and its
-    // wave screen (no part: the app paints the lane's envelope into it)
+    // wave screen (no part: the app paints the lane's envelope into it); the row runs the
+    // panel's full width, so its focus bar sits at the plate's left edge
     row(
         "ondamoler.focus",
         "ondamoler",
         "focus",
         "focus_off",
-        (86.0, 510.0, fw, fh),
+        (0.0, 510.0, fw, fh),
         "row=4 on=focus_on",
     );
     row(
@@ -870,7 +876,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "wave",
         "-",
-        (96.0, 530.0, 228.0, 54.0),
+        (6.0, 530.0, 300.0, 54.0),
         "",
     );
     for c in &l.ctls {
