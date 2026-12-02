@@ -20,7 +20,7 @@ use eframe::egui::{
     self, Color32, ColorImage, Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Vec2,
 };
 use orb_cli::mods::Kit;
-use orb_ui::app::App;
+use orb_ui::app::{App, View};
 use orb_ui::behavior;
 use orb_ui::layout::{PANEL_H, PANEL_W};
 use orb_ui::menu::Cmd;
@@ -669,7 +669,9 @@ fn ctl<'a>(cs: &'a [Ctl], id: &str, kind: &str) -> &'a Ctl {
 }
 
 /// The classic skin has every control of the modern skin but the modern-only ones (the 808's
-/// mod window and the modern art's two areas), and the original's 808 selector besides.
+/// mod window, the modern art's two areas, and the fork's 3-M4T1C row with its mixer strip,
+/// which the original ReBirth's picture has no place for), and the original's 808 selector
+/// besides.
 #[test]
 fn the_classic_skin_has_the_modern_controls() {
     let modern = controls(&*orb_ui::skin::svg::modern());
@@ -677,7 +679,12 @@ fn the_classic_skin_has_the_modern_controls() {
     let key = |c: &Ctl| (c.id.clone(), c.kind.clone());
     let m: std::collections::BTreeSet<_> = modern
         .iter()
-        .filter(|c| c.kind != "modview" && c.kind != "area")
+        .filter(|c| {
+            c.kind != "modview"
+                && c.kind != "area"
+                && !c.id.starts_with("ondamoler.")
+                && !c.id.starts_with("mixer5.")
+        })
         .map(key)
         .collect();
     let mut k: std::collections::BTreeSet<_> = classic.iter().map(key).collect();
@@ -871,13 +878,30 @@ impl Harness {
         out.textures_delta.clear();
     }
 
+    /// The screen point of `p`, a point of the panel's pixels: the app centers the skin's
+    /// panel in the window ([`View::fit_size`]), so since the 3-M4T1C row grew the panel to
+    /// 625 the classic's 510-high one sits about 58 pixels down, and the tests' layout
+    /// coordinates need the view's origin and scale.
+    fn at(&self, p: Pos2) -> Pos2 {
+        let view = View::fit_size(
+            Rect::from_min_size(Pos2::ZERO, Vec2::new(PANEL_W, PANEL_H)),
+            1.0,
+            self.app.skin().layout().size,
+        );
+        Pos2::new(
+            view.origin.x + p.x * view.scale,
+            view.origin.y + p.y * view.scale,
+        )
+    }
+
     fn move_to(&mut self, p: Pos2) {
         self.pos = p;
-        self.frame(vec![Event::PointerMoved(p)]);
+        let at = self.at(p);
+        self.frame(vec![Event::PointerMoved(at)]);
     }
 
     fn button(&mut self, pressed: bool) {
-        let pos = self.pos;
+        let pos = self.at(self.pos);
         self.frame(vec![Event::PointerButton {
             pos,
             button: PointerButton::Primary,
