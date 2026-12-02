@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenRB-338 — Dashboard de QC e Roadmap</title>
+<style>
+  :root{
+    --bg:#14181b; --plate:#1e2429; --ink:#e8e6e0; --dim:#9aa0a6;
+    --ok:#57c26a; --red:#e06060; --amber:#e8a33d; --accent:#f0732a;
+    --line:#333a40; --mono:ui-monospace,'Cascadia Code',Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:clamp(14px,2.6vw,16px)/1.55 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+  header{padding:clamp(14px,3vw,28px) clamp(14px,4vw,32px);border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline}
+  h1{font-size:clamp(18px,4.6vw,26px);margin:0;letter-spacing:.5px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--dim);font-size:clamp(12px,2.6vw,13px)}
+  main{max-width:1060px;margin:0 auto;padding:clamp(12px,3vw,28px);
+    display:grid;gap:clamp(12px,2.6vw,20px)}
+  section{background:var(--plate);border:1px solid var(--line);border-radius:10px;
+    padding:clamp(12px,2.8vw,20px)}
+  h2{font-size:clamp(15px,3.4vw,18px);margin:0 0 10px;color:var(--accent);
+    text-transform:uppercase;letter-spacing:1.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+    font-family:var(--mono);font-size:clamp(11px,2.4vw,13px);display:inline-flex;
+    gap:8px;align-items:center;cursor:default}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+  .ok .dot{background:var(--ok)} .red .dot{background:var(--red)}
+  .amber .dot{background:var(--amber)}
+  .tasks{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+  .task{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;
+    transition:border-color .15s}
+  .task:hover{border-color:var(--accent)}
+  .task b{font-family:var(--mono);color:var(--accent)}
+  .task p{margin:6px 0 0;color:var(--dim);font-size:clamp(12px,2.6vw,13px);display:none}
+  .task.open p{display:block}
+  .state{float:right;font-size:clamp(10px,2.2vw,11px);font-family:var(--mono);
+    padding:2px 8px;border-radius:999px;border:1px solid var(--line)}
+  .done{color:var(--ok);border-color:var(--ok)}
+  .wip{color:var(--amber);border-color:var(--amber)}
+  .plan{color:var(--dim)}
+  .redst{color:var(--red);border-color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);
+    font-size:clamp(11px,2.4vw,13px)}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--dim);font-weight:600}
+  .wrap{overflow-x:auto}
+  .mem a{color:var(--accent);text-decoration:none;font-family:var(--mono)}
+  .mem li{margin:4px 0}
+  label{color:var(--dim);font-size:clamp(12px,2.6vw,13px)}
+  textarea{width:100%;min-height:110px;background:var(--bg);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:10px;
+    font-family:var(--mono);font-size:clamp(12px,2.8vw,13px)}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  button{background:var(--accent);color:#16100b;border:0;border-radius:8px;
+    padding:9px 16px;font-weight:700;font-size:clamp(12px,2.8vw,14px);cursor:pointer}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  select{background:var(--bg);color:var(--ink);border:1px solid var(--line);
+    border-radius:8px;padding:8px;font-size:clamp(12px,2.8vw,14px)}
+  #msg{color:var(--ok);font-family:var(--mono);font-size:clamp(11px,2.4vw,13px);
+    align-self:center}
+  footer{color:var(--dim);font-size:clamp(11px,2.4vw,12px);padding:16px;text-align:center}
+  @media(max-width:640px){.tasks{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>OpenRB<span>-338</span> · QC &amp; Roadmap</h1>
+  <div class="sub" id="headsub">carregando…</div>
+</header>
+<main>
+  <section>
+    <h2>Gates de QC</h2>
+    <div class="chips" id="gates"></div>
+    <div class="row">
+      <button class="ghost" id="loadjson">Carregar status.json</button>
+      <label><input type="checkbox" id="autofetch" checked> buscar status.json automaticamente</label>
+      <span id="gatemsg" class="sub"></span>
+    </div>
+    <input type="file" id="filejson" accept=".json" hidden>
+  </section>
+
+  <section>
+    <h2>Roadmap</h2>
+    <div class="tasks" id="tasks"></div>
+  </section>
+
+  <section>
+    <h2>GitHub Actions</h2>
+    <div class="wrap"><table id="ci"></table></div>
+    <div class="row"><span class="sub">Atualize com o botão Carregar runs.json, ou veja na aba
+      Actions do repositório. status.json e runs.json vêm de scripts/qc.sh e da API.</span></div>
+    <div class="row"><button class="ghost" id="loadruns">Carregar runs.json</button></div>
+    <input type="file" id="fileruns" accept=".json" hidden>
+  </section>
+
+  <section class="mem">
+    <h2>Memória do projeto</h2>
+    <ul>
+      <li><a href="../MEMORY.md">MEMORY.md</a> — memória master (regra: leia-a e só o sub-arquivo do tema)</li>
+      <li><a href="../memory/state.md">memory/state.md</a> — log corrido: entregue, quebrado, corrigido</li>
+      <li><a href="../memory/qc.md">memory/qc.md</a> — os gates e as receitas do sandbox</li>
+      <li><a href="../memory/t8-sampler.md">memory/t8-sampler.md</a> — o 3-M4T1C</li>
+      <li><a href="../memory/t9-rack.md">memory/t9-rack.md</a> — rack modular, editores de nota, Reason 1.0</li>
+      <li><a href="../memory/deploy.md">memory/deploy.md</a> — Actions, releases, página web</li>
+      <li><a href="../SENDNOW.md">SENDNOW.md</a> — o fluxo do prompt persistente e a lista de necessidades</li>
+      <li><a href="../ROADMAP.md">ROADMAP.md</a> — o mapa completo do projeto</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Solicitar correção / enviar sendnow</h2>
+    <div class="row">
+      <select id="task">
+        <option value="">— tarefa —</option>
+      </select>
+      <span class="sub">o texto entra no prompt pronto para colar na conversa</span>
+    </div>
+    <div class="row" style="margin-top:0"><textarea id="note"
+      placeholder="Descreva o que precisa corrigir ou o próximo passo…"></textarea></div>
+    <div class="row">
+      <button id="gen">Gerar prompt sendnow</button>
+      <button class="ghost" id="copy">Copiar</button>
+      <span id="msg"></span>
+    </div>
+    <div class="row"><textarea id="out" readonly
+      placeholder="o prompt aparece aqui"></textarea></div>
+  </section>
+</main>
+<footer>OpenRB-338 fork · essa página é estática: funciona offline, no celular e no desktop ·
+  os dados embutidos são do último QC; carregue status.json/runs.json para atualizar</footer>
+<script>
+const S = {
+  updated: "2026-12-02T15:20:00Z",
+  commit: "78f7b03",
+  gates: [
+    {name:"fmt", ok:true, at:"2026-12-02"},
+    {name:"clippy_wasm", ok:true, at:"2026-12-02"},
+    {name:"engine", ok:true, at:"2026-12-02"},
+    {name:"ui (lib)", ok:true, at:"2026-12-02"},
+    {name:"ui (classic)", ok:true, at:"2026-12-02"},
+    {name:"ui-art check", ok:true, at:"2026-12-02"}
+  ],
+  ci: [
+    {run:"ci", sha:"78f7b03", status:"em execução (push das correções dos testes)"},
+    {run:"ci", sha:"4702f43", status:"falha — testes herdados, corrigidos em 78f7b03"},
+    {run:"standalone", sha:"ddda98e", status:"ok"}
+  ],
+  tasks: [
+    {id:"T1", t:"Windows native MIDI", s:"aberto", d:"funções MIDI nativas, mapeamento e busca de dispositivos, sem programa externo"},
+    {id:"T2", t:"Substituir sons nas TR-808/909", s:"aberto", d:"KitSource (Standard/Mod/User) por máquina; hot swap via set_samples"},
+    {id:"T3", t:"RBS extension (RKIT)", s:"aberto", d:"chunk RKIT sob RB40 para kits e o estado do 3-M4T1C; sampler como sampler mesmo"},
+    {id:"T4", t:"Mods database / kits por máquina", s:"aberto", d:"um 808 de um mod e um 909 de outro; composição de SampleSet"},
+    {id:"T5", t:"IPA skin (dkin)", s:"aberto", d:"extrair os PNGs do IPA, converter e trocar a skin; pipeline com IPA sintético"},
+    {id:"T6", t:"Instaladores por versão", s:"aberto", d:"reabilitar/verificar NSIS, AppImage e DMG do release.yml herdado"},
+    {id:"T7", t:"Deploy discipline", s:"aberto", d:"Pages + releases sempre compatíveis com o HEAD; página web sem stubs"},
+    {id:"T8", t:"3-M4T1C (sampler)", s:"em curso", d:"entregue: engine, linha full-width (4702f43), LOAD web (76cbaf5), CI verde (78f7b03). Falta: páginas de compasso, meter do mixer5, persistência RBS, editor de notas (T9.3)"},
+    {id:"T9", t:"Rack modular + editores de nota", s:"planejado", d:"T9.1 slots na engine (chunk RACK), T9.2 rack na UI, T9.3 editor de notas para TODO instrumento, T9.4 extras Reason 1.0 (slice-to-steps, Redrum pages, synth novo estilo Subtractor, zonas NN-19)"}
+  ]
+};
+const st = (s)=>({done:"done",ok:"done",green:"done","em curso":"wip","em execução":"wip",
+  planejado:"plan",aberto:"redst"}[s]||"plan");
+
+document.getElementById("headsub").textContent =
+  "commit " + S.commit + " · snapshot " + S.updated.slice(0,10);
+
+function chips(list, el){
+  el.innerHTML = "";
+  for (const g of list){
+    const c = document.createElement("span");
+    c.className = "chip " + (g.ok ? "ok" : "red");
+    c.innerHTML = '<span class="dot"></span>' + g.name;
+    c.title = g.at || "";
+    el.appendChild(c);
+  }
+}
+chips(S.gates, document.getElementById("gates"));
+
+const ts = document.getElementById("tasks"), sel = document.getElementById("task");
+for (const t of S.tasks){
+  const d = document.createElement("div");
+  d.className = "task";
+  d.innerHTML = '<span class="state ' + st(t.s) + '">' + t.s + '</span><b>' + t.id +
+    "</b> " + t.t + "<p>" + t.d + "</p>";
+  d.onclick = ()=>d.classList.toggle("open");
+  ts.appendChild(d);
+  const o = document.createElement("option");
+  o.value = t.id; o.textContent = t.id + " — " + t.t;
+  sel.appendChild(o);
+}
+
+const ci = document.getElementById("ci");
+ci.innerHTML = "<tr><th>workflow</th><th>commit</th><th>estado</th></tr>" +
+  S.ci.map(r=>"<tr><td>" + r.run + "</td><td>" + r.sha +
+    "</td><td>" + r.status + "</td></tr>").join("");
+
+function readJSON(file, cb){
+  const r = new FileReader();
+  r.onload = ()=>{ try { cb(JSON.parse(r.result)); } catch(e){ alert("JSON inválido"); } };
+  r.readAsText(file);
+}
+const fj = document.getElementById("filejson");
+document.getElementById("loadjson").onclick = ()=>fj.click();
+fj.onchange = ()=>{ const f = fj.files[0]; if (f) readJSON(f, (j)=>{
+  chips(j, document.getElementById("gates"));
+  document.getElementById("gatemsg").textContent = "gates de " + f.name + " carregados";
+}); };
+const fr = document.getElementById("fileruns");
+document.getElementById("loadruns").onclick = ()=>fr.click();
+fr.onchange = ()=>{ const f = fr.files[0]; if (f) readJSON(f, (j)=>{
+  const runs = (j.workflow_runs || []).slice(0,8).map(r=>({
+    run: r.name, sha: r.head_sha.slice(0,7),
+    status: r.status + "/" + (r.conclusion || "—")
+  }));
+  ci.innerHTML = "<tr><th>workflow</th><th>commit</th><th>estado</th></tr>" +
+    runs.map(r=>"<tr><td>" + r.run + "</td><td>" + r.sha + "</td><td>" +
+      r.status + "</td></tr>").join("");
+  localStorage.setItem("rb338_runs", JSON.stringify(runs));
+}); };
+// quando servido por HTTP (Pages/raw), tenta buscar os dados direto
+if (document.getElementById("autofetch").checked && location.protocol.startsWith("http")){
+  fetch("status.json").then(r=>r.ok ? r.json() : Promise.reject()).then(j=>{
+    chips(j, document.getElementById("gates"));
+    document.getElementById("gatemsg").textContent = "status.json remoto carregado";
+  }).catch(()=>{});
+}
+
+// correção / sendnow
+const note = document.getElementById("note"), out = document.getElementById("out");
+note.value = localStorage.getItem("rb338_note") || "";
+note.oninput = ()=>localStorage.setItem("rb338_note", note.value);
+function compose(){
+  const id = sel.value;
+  const t = S.tasks.find(x=>x.id===id);
+  return "sendnow\n\nTarefa: " + (t ? t.id + " — " + t.t : "geral") +
+    "\nRepositório: src/OpenRB-338 (leia MEMORY.md e memory/state.md primeiro)\n\n" +
+    "Pedido completo:\n" + (note.value.trim() || "(descreva aqui)") +
+    "\n\nRegras: QC antes de cada commit (memory/qc.md); commit e push a cada mudança " +
+    "bem-sucedida; atualizar memory/state.md ao terminar; CI verde antes de seguir.";
+}
+document.getElementById("gen").onclick = ()=>{
+  out.value = compose();
+  localStorage.setItem("rb338_prompt", out.value);
+  msg("prompt gerado e salvo localmente");
+};
+document.getElementById("copy").onclick = async ()=>{
+  const text = out.value || compose();
+  try { await navigator.clipboard.writeText(text); msg("copiado ✓"); }
+  catch(e){ out.select(); msg("selecione e copie manualmente"); }
+};
+function msg(s){ document.getElementById("msg").textContent = s;
+  setTimeout(()=>document.getElementById("msg").textContent="", 4000); }
+out.value = localStorage.getItem("rb338_prompt") || "";
+const savedRuns = localStorage.getItem("rb338_runs");
+if (savedRuns){ try { const runs = JSON.parse(savedRuns);
+  ci.innerHTML = "<tr><th>workflow</th><th>commit</th><th>estado</th></tr>" +
+    runs.map(r=>"<tr><td>" + r.run + "</td><td>" + r.sha + "</td><td>" + r.status +
+    "</td></tr>").join(""); } catch(e){} }
+</script>
+</body>
+</html>

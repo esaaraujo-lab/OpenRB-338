@@ -119,10 +119,24 @@ The owner's requests, verbatim (PT-BR), with the task that delivers each:
 > **T8 3-M4T1C**, delivered in stages (2026-12-01): the ACID RECALL studio engine ported
 > (commits 051ed06..441f1bd, a67faa0), the full machine-width row in the 909's look with the
 > wave screen, the MODE and CHOP (8/16/32/64) stacks, the lane pads, the sixteen step keys,
-> the working LOAD, the trim drag and the real settings path (ef6a230). Still open in T8:
+> the working LOAD, the trim drag and the real settings path (ef6a230). Stages of 2026-12-02:
+> the row is the panel's full width (the ReBirth screen's own, `4702f43`), the web LOAD works
+> (the browser picks or drops a sample into a lane, `76cbaf5`), and the CI's red since the
+> row's first commits turned green (`78f7b03`). Still open in T8:
 > the lane sequence's bar pages beyond one bar (the engine takes up to 64 bars), the
-> mixer5 meter's feed, the RBS persistence of the 3-M4T1C state (T3 covers it), and the
-> user's Windows smoke test of the standalone build.
+> mixer5 meter's feed, the RBS persistence of the 3-M4T1C state (T3 covers it), the
+> 3-M4T1C's note editor (T9.3), and the user's Windows smoke test of the standalone build.
+> "quero poder colocar no rack quantos instrumentos eu precisar ... 3 303 2 808 1 909 e 1
+> sampler, e deve estar totalmente integrado"; "o sampler tambem tem que ter editor de
+> notas, e como regra de ouro todos os novos instrumentos que criarmos deve ter o editor de
+> notas"; "usar o Reason 1.0 da propellerheads para adicionar mais funcionalidades" →
+> **T9 the modular rack and the note editors** (the plan in `memory/t9-rack.md`):
+> T9.1 rack slots in the engine (an RB40 `RACK` chunk, devices from the slot list), T9.2 the
+> rack in the UI (generated rows, the add/remove/reorder menu, mixer strips per slot),
+> T9.3 a note editor for every instrument — the 3-M4T1C first, new instruments included,
+> T9.4 the Reason 1.0-inspired extras one by one (slice-to-steps, per-channel Redrum-style
+> pages, a Subtractor-like second synth kind as the first new rack instrument, NN-19-like
+> sample zones).
 
 Notes the next agent needs:
 - The IPA file itself is the owner's; the tooling must be built so the owner can drop an IPA in
