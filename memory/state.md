@@ -3,6 +3,18 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-02 (session: T10 opened — the sampler into the rack, its own FX, the DAW arc)
+
+- **Planned, T10** (`memory/t10-daw.md`): the owner's order — the 3-M4T1C row must sit
+  INSIDE the wooden rack like the machines (it runs edge-to-edge over the wood and leaves
+  the right column blank below comp), the sampler gets its own PCF (and a delay if it
+  fits), interlinked to the master and out through the export, and the fork starts a plan
+  toward a modular DAW. The plan holds the full coordinate re-flow (366×115 at 90,510,
+  the s3m_pcf/s3m_delay plates at 526), the engine design (SamplerBusSettings + pcf::Pcf/
+  delay.rs instances; Settings serde carries it over the web wire for free), the UI
+  wiring, and the staged DAW arc (rack slots → per-device inserts → routing → persistence
+  → shell). NOT YET IMPLEMENTED — next session starts at T10.1.
+
 ## 2026-12-02 (session: the web boots + the CI's reds were tests, not the engine)
 
 - **Delivered, the web boots** (`9679ce7`): the page panicked on open — `App::fresh` queues the

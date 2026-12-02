@@ -37,5 +37,6 @@ Append, never rewrite history here.
 | `memory/qc.md` | the QC gates, the exact commands, the sandbox recipes (alsa, wasm) |
 | `memory/t8-sampler.md` | the 3-M4T1C: engine, row, LOAD paths, what remains |
 | `memory/t9-rack.md` | the modular rack, note editors, the Reason 1.0-inspired plan |
+| `memory/t10-daw.md` | the sampler inside the rack + its own PCF/delay + the modular DAW arc (T10, plan) |
 | `memory/deploy.md` | Actions, releases, installers, the web page, Pages |
 | `SENDNOW.md` | the prompt flow for "sendnow" and the owner's needs list, captured |
