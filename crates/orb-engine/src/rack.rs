@@ -36,9 +36,10 @@ pub const MAX_MODULES: usize = 8;
 /// and the four effect kinds. The sampler is spec-only in Fase 0 — the engine holds a
 /// single [`studio::Studio`](crate::studio::Studio), so a second sampler has no home
 /// yet and [`build_modules`] skips it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModuleKind {
+    #[default]
     Tb303,
     Tr808,
     Tr909,
@@ -53,18 +54,17 @@ pub enum ModuleKind {
 /// `.rbm` by its INFO menu name — never a file name, like the GLOB mod name — or a
 /// folder of WAV/AIFF per channel (T2; a resolver that cannot resolve it falls back to
 /// the song's kit). The same shape as [`rbs::KitRef`], in engine terms.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum KitSource {
+    #[default]
     Standard,
-    Mod { name: String },
-    User { dir: String },
-}
-
-impl Default for KitSource {
-    fn default() -> Self {
-        KitSource::Standard
-    }
+    Mod {
+        name: String,
+    },
+    User {
+        dir: String,
+    },
 }
 
 impl KitSource {
@@ -90,22 +90,12 @@ impl KitSource {
 /// One rack module: its kind, its unique id in the session, and — for a drum machine —
 /// the kit it plays. Id 0 is unset (a spec that never got an id) and [`validate`] drops
 /// it. A non-drum kind's kit is ignored (the `RACK` chunk carries none for it).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ModuleSpec {
     pub kind: ModuleKind,
     pub id: u32,
     pub kit: KitSource,
-}
-
-impl Default for ModuleSpec {
-    fn default() -> Self {
-        Self {
-            kind: ModuleKind::Tb303,
-            id: 0,
-            kit: KitSource::Standard,
-        }
-    }
 }
 
 impl ModuleSpec {
