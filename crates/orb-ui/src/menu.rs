@@ -603,6 +603,61 @@ impl App {
         }
     }
 
+    /// The kit of one `RKIT` machine reference: the song's mod looked up by INFO name,
+    /// or the built-in kit when it cannot be resolved (an unresolvable kit never fails
+    /// the song load, per ROADMAP 5.2). A user folder has no loader yet (T2).
+    fn kit_for_ref(&mut self, kit: &rbs::KitRef) -> Kit {
+        match kit {
+            rbs::KitRef::Standard => Kit::Standard,
+            rbs::KitRef::Mod { name } => self.kit_for(name),
+            rbs::KitRef::User { dir } => {
+                self.fail(format!(
+                    "The user kit folder \"{dir}\" is not supported yet; the built-in kit plays \
+                     for that machine."
+                ));
+                Kit::Standard
+            }
+        }
+    }
+
+    /// The drum samples of the song's kit, and the kit the document keeps: `kit` is the
+    /// song's named mod (the GLOB name). When the song's `RKIT` chunk names a different
+    /// kit per fixed machine, each machine plays its own kit, composed into one set
+    /// (the 808 half from one kit, the 909 half from the other); otherwise the song's
+    /// single kit plays, as before. A kit that cannot be loaded falls back to the
+    /// built-in kit, and the document keeps the named mod either way.
+    fn samples_for(&mut self, source: &rbs::Song, kit: Kit) -> (Kit, Option<Arc<SampleSet>>) {
+        let load = |s: &mut Self, kit: &Kit| match s.kit_samples(kit) {
+            Ok(samples) => Some(samples),
+            Err(e) => {
+                s.fail(e);
+                None
+            }
+        };
+        let Some(rkit) = &source.rkit else {
+            return match load(self, &kit) {
+                Some(samples) => (kit, samples),
+                None => (Kit::Standard, self.samples.clone()),
+            };
+        };
+        let kit808 = self.kit_for_ref(&rkit.tr808);
+        let kit909 = self.kit_for_ref(&rkit.tr909);
+        if kit808 == kit909 {
+            // the chunk names one kit for both machines: it is the kit that plays,
+            // even when the GLOB name disagrees (a hand-made file)
+            return match load(self, &kit808) {
+                Some(samples) => (kit808, samples),
+                None => (Kit::Standard, self.samples.clone()),
+            };
+        }
+        // `load` returns `Option<Option<...>>`: the outer `None` is a load error, the
+        // inner `None` is the built-in kit with no samples loaded yet.
+        let (Some(Some(a)), Some(Some(b))) = (load(self, &kit808), load(self, &kit909)) else {
+            return (Kit::Standard, self.samples.clone());
+        };
+        (kit, Some(Arc::new(SampleSet::composed(&a, &b))))
+    }
+
     // ---- opening ------------------------------------------------------------------------
 
     /// Whether replacing the song asks first: unsaved changes, with a player. Never in a
@@ -660,14 +715,9 @@ impl App {
                 (name, kit)
             }
         };
-        // a mod that does not load (not recrypted, unreadable) plays the built-in kit
-        let (kit, samples) = match self.kit_samples(&kit) {
-            Ok(s) => (kit, s),
-            Err(e) => {
-                self.fail(e);
-                (Kit::Standard, self.samples.clone())
-            }
-        };
+        // a mod that does not load (not recrypted, unreadable) plays the built-in kit;
+        // an RKIT chunk may name a kit per machine instead of the song's single mod
+        let (kit, samples) = self.samples_for(&opened.source, kit);
         if self.is_plugin() {
             // the plugin's song (task-201): the mod first (the song is built with it), then
             // the song; the panel shows it at the next refresh, now
@@ -700,10 +750,14 @@ impl App {
             self.settled = true;
             return;
         }
+        // the rack comes with the song (its RACK chunk): the frame's registry builds it
+        // when the next settings box goes out, below
+        self.modules = document::modules_of(&opened.source);
         // the song document's constructor `sub_425C4D` opens the mod, then `sub_426C67`
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
         self.settle(path, opened.source, opened.facts_1x, mod_name, kit);
+        self.studio_start();
     }
 
     /// Whether the current song's mod has a `Demo.rbs` (the Mods menu's "Demo Song"): never for
@@ -824,6 +878,7 @@ impl App {
     /// ([`App::new_now`]) both come here. Without a player there is nothing to load: the
     /// panel and the document are made new.
     fn fresh(&mut self) {
+        self.modules = Vec::new();
         if self.is_plugin() {
             // the plugin's new song, on the plugin's mod (task-201)
             match self.embed().map(|e| e.load_song(None)) {
@@ -904,6 +959,7 @@ impl App {
             &self.panel,
             link,
             &self.doc.mod_name,
+            &self.modules,
         ))
     }
 

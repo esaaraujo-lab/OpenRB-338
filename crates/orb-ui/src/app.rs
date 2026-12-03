@@ -117,6 +117,10 @@ pub struct App {
     browser: Option<Browser>,
     /// The open song: its file, its mod, whether it has unsaved changes (task-047).
     pub doc: Document,
+    /// The open song's modular rack (Fase 0 / T9.1): the module list from its `RACK`
+    /// chunk, empty for the fixed rack. The settings box carries it to the engine; the
+    /// save writes it back through [`crate::document::compose`].
+    pub modules: Vec<orb_engine::rack::ModuleSpec>,
     /// Whether a song has settled yet; until then the "previous kit" of the startup sound's
     /// rule is none and the first song's mod plays (task-099).
     pub(crate) settled: bool,
@@ -315,6 +319,7 @@ impl App {
             settings: Settings::default(),
             browser: None,
             doc: Document::new(),
+            modules: Vec::new(),
             settled: false,
             errors: Default::default(),
             notified: Default::default(),
@@ -787,6 +792,7 @@ impl App {
                 ..orb_engine::studio::SamplerBusSettings::default()
             },
             lanes,
+            modules: self.modules.clone(),
             ..orb_engine::studio::Settings::default()
         }
     }

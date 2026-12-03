@@ -144,8 +144,62 @@ pub fn set_engine_tracks(s: &mut rbs::Song, tracks: &[Vec<TrackEvent>; 9]) {
     }
 }
 
+/// The session's modules, from the `RACK` chunk of the song as read (empty when the song
+/// has none: the fixed rack).
+pub fn modules_of(source: &rbs::Song) -> Vec<orb_engine::rack::ModuleSpec> {
+    source
+        .rack
+        .as_ref()
+        .map(|rack| {
+            rack.entries
+                .iter()
+                .map(orb_engine::rack::ModuleSpec::from_rbs)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The `RACK` chunk of a module list: `None` when the list is empty, so a song with no
+/// modules writes no new chunk and stays byte-clean of the fork's extension.
+pub fn rack_of(modules: &[orb_engine::rack::ModuleSpec]) -> Option<rbs::Rack> {
+    if modules.is_empty() {
+        return None;
+    }
+    Some(rbs::Rack {
+        entries: modules
+            .iter()
+            .map(orb_engine::rack::ModuleSpec::to_rbs)
+            .collect(),
+    })
+}
+
+/// The `RKIT` chunk of a song's mod: `None` when the mod is the built-in kit, so a song
+/// on the standard kit writes no new chunk. A mod names both fixed machines (a mod
+/// swaps the whole set today); a divergent per-machine assignment comes from the file
+/// and is kept by [`compose`] while the mod does not change.
+pub fn rkit_for_mod(mod_name: &str) -> Option<rbs::Rkit> {
+    if mod_name == STANDARD {
+        return None;
+    }
+    Some(rbs::Rkit {
+        tr808: rbs::KitRef::Mod {
+            name: mod_name.into(),
+        },
+        tr909: rbs::KitRef::Mod {
+            name: mod_name.into(),
+        },
+    })
+}
+
 /// The song to write: `base` with the panel's state (`link` has the patterns) over it.
-pub fn compose(base: &rbs::Song, panel: &Panel, link: &Link, mod_name: &str) -> rbs::Song {
+/// `modules` is the session's rack (the `RACK` chunk); `mod_name` is the song's mod.
+pub fn compose(
+    base: &rbs::Song,
+    panel: &Panel,
+    link: &Link,
+    mod_name: &str,
+    modules: &[orb_engine::rack::ModuleSpec],
+) -> rbs::Song {
     let mut s = base.clone();
     // What the load made of the file's bytes, for a file of the current version: a controller
     // the panel still shows as loaded keeps the byte of the file, so that the quirks of the
@@ -304,6 +358,16 @@ pub fn compose(base: &rbs::Song, panel: &Panel, link: &Link, mod_name: &str) -> 
             }
         }
     }
+    // The fork's chunks: the rack from the session's modules, and the fixed machines'
+    // kits from the song's mod — except that a kit assignment read from the file is
+    // kept while the mod has not changed, so a divergent per-machine assignment (one
+    // mod on the 808, another on the 909) survives a save that only touches the panel.
+    s.rack = rack_of(modules);
+    s.rkit = if mod_name == base.glob.mod_name {
+        base.rkit.clone()
+    } else {
+        rkit_for_mod(mod_name)
+    };
     s
 }
 
@@ -368,5 +432,60 @@ mod tests {
         let mut tracks: [Vec<TrackEvent>; 9] = Default::default();
         tracks[2] = vec![ev(48), ev(24)];
         set_engine_tracks(&mut s, &tracks);
+    }
+
+    #[test]
+    fn fork_chunks_convert_between_the_song_and_the_session() {
+        use orb_engine::rack::{KitSource, ModuleKind, ModuleSpec};
+        let mut source = rbs::Song::empty();
+        assert!(modules_of(&source).is_empty());
+        assert_eq!(rack_of(&[]), None);
+        assert_eq!(rkit_for_mod(STANDARD), None);
+        assert_eq!(
+            rkit_for_mod("Acid Test"),
+            Some(rbs::Rkit {
+                tr808: rbs::KitRef::Mod {
+                    name: "Acid Test".into()
+                },
+                tr909: rbs::KitRef::Mod {
+                    name: "Acid Test".into()
+                },
+            })
+        );
+        source.rack = Some(rbs::Rack {
+            entries: vec![
+                rbs::RackEntry {
+                    kind: rbs::RackKind::Tb303,
+                    id: 1,
+                    kit: None,
+                },
+                rbs::RackEntry {
+                    kind: rbs::RackKind::Tr808,
+                    id: 2,
+                    kit: Some(rbs::KitRef::Mod {
+                        name: "Acid Test".into(),
+                    }),
+                },
+            ],
+        });
+        let modules = modules_of(&source);
+        assert_eq!(
+            modules,
+            vec![
+                ModuleSpec {
+                    kind: ModuleKind::Tb303,
+                    id: 1,
+                    kit: KitSource::Standard,
+                },
+                ModuleSpec {
+                    kind: ModuleKind::Tr808,
+                    id: 2,
+                    kit: KitSource::Mod {
+                        name: "Acid Test".into()
+                    },
+                },
+            ]
+        );
+        assert_eq!(rack_of(&modules), source.rack);
     }
 }

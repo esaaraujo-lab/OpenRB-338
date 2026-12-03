@@ -455,6 +455,12 @@ impl App {
             mod_name,
             kit,
         };
+        // the plugin's rack comes with its song (the RACK chunk), like the desktop's open:
+        // the next settings box carries it to the plugin's engine (VSTi parity, T9.1).
+        // The per-machine kits of an RKIT chunk do not apply here yet: the plugin plays
+        // its single kit (the host's mod), so a divergent assignment falls back to it.
+        self.modules = crate::document::modules_of(&self.doc.source);
+        self.studio_start();
         self.events_seen = 0;
         if let Some(link) = &mut self.link {
             link.reset_view(v.patterns, &v.snapshot, samples, &mut self.panel);

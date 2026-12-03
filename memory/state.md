@@ -249,3 +249,147 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   orb-ui tests runnable locally (alsa headers or a cpal stub) and align the suite with
   the fork's intended behavior, one cluster at a time. The UI asks of this round are
   done and visually verified via /tmp/artview.
+
+## Modular Rack round (2026-12-03, commits feace3a, f504d95, 3905ab1)
+
+- **Decisions (Elton, superseding the PDF plan).** The PDF said modules live ONLY in
+  fork state, never in the .rbs binary — superseded 17:03: the module list + per-instance
+  mods travel IN the .rbs, in new chunks the original ReBirth ignores, so a song opened
+  in the original opens with the defaults, no error; a fork opening an old .rbs assumes
+  defaults. **One canonical file `.rbse`** (17:21): a valid .rbs (same IFF CAT RB40) with
+  the extra chunk; never save .rbs + .rbse side by side; the fork opens both .rbs and
+  .rbse (17:22), and offers **"Exportar .rbs padrão"** (clean .rbs, no chunk, .rbse kept).
+  **Assumption, unproven:** the original ignores an unknown RB40-level chunk — the spec
+  fixes only DEVL/TRKL order and says RB40 order is not fixed; the fork's loader keeps
+  unknown chunks. The compatibility check (open a chunked song in ReBirth 2.01) is
+  required before release; fallback is the USRI spare space (ROADMAP 5.2).
+- **What landed.** `feace3a` rbs: RKIT + RACK chunks under RB40 after TRKL (versioned,
+  LE; RKIT = per-machine kit ref; RACK = kind byte + u32 id + drum kit ref; kit ref =
+  Standard / Mod INFO name / User folder, 257 bytes). `f504d95` engine,player:
+  per-instance drum kits (`rack.rs`: ModuleKind, KitSource, ModuleSpec, validate,
+  build_modules, `SampleSet::composed`; `Frame.modules` + `set_modules`; player drain
+  passes a no-op resolver until Phase 1 wires the mods folder). UI wiring (uncommitted
+  at this writing): App.modules, `sampler_settings` carries modules, `samples_for` /
+  `kit_for_ref` / `adopt_as` / `song_for_save` / `compose(modules)` in menu.rs +
+  document.rs, `embed_refresh` plugin parity. **E0308 fixed 03/12:** `samples_for`
+  called `SampleSet::composed(&a, &b)` where the `load` closure returns
+  `Option<Option<Arc<SampleSet>>>`, so the let-else bound `Option<Arc<...>>`; fixed to
+  `let (Some(Some(a)), Some(Some(b))) = ...` with a comment. **Tests:**
+  `cargo test -p rbs` 31 + 4 pass; `cargo test -p orb-engine --lib` 313 pass, 2 ignored;
+  corpus_golden 4 pass (bit-exact); `cargo test -p orb-ui --lib` **181 pass, 0 fail,
+  1 ignored** (after the E0308 fix). Orb-ui integration tests were running when this
+  entry was written. Clippy wasm not run in this sandbox yet (CI is the gate for it).
+- **Docs.** memory/t9-rack.md partially updated (what landed + the .rbse format);
+  still to add: the extensibility step-by-step (6.1) and the VST note. ROADMAP §5.2 /
+  T9 and memory/t10-daw.md T10.8 + MIDI readiness still to update. The `.rbse` UI
+  (browser filters, Save As .rbse default, Cmd::ExportRbs + Mode::ExportRbs +
+  document::compose_standard, App-level open/save/export tests) is planned, not written.
+- **Steer 6 (future architecture, no new delivery now).** Extensibility: adding a kind
+  = ModuleKind variant + build_modules arm + RackKind byte + ModuleSpec to/from_rbs
+  arms + editor/sequencing wiring + UI row + MIDI registration + tests; the mixer,
+  persistence, wire and UI shell do not change per instrument. VST/VSTi: plugin is VST3
+  (orb-plugin); load path keeps file bytes so chunks survive; embed_refresh now sets
+  App.modules from the parsed bytes; remaining gap: divergent RKIT falls back to the
+  plugin's single kit (Phase 1). MIDI (m-7): base already exists (MidiRuntime
+  enumeration, Standard/Quick mapping, clock, plugin notes); open items: Options >
+  MIDI device picker UI, hot-plug auto-reconnect, Windows loopback; per-module mapping
+  registration is the next update's work.
+
+## Skin / theme (Elton, 2026-12-03) — colors ONLY, vertical stack
+
+- **17:42 skin colors** (from site/img/skin-openrb338.webp): TB-303 silver panel, green
+  step buttons, amber display, black knobs, orange titles; TR-808 black panel, orange/red
+  buttons, amber BPM display; TR-909 dark gray panel, amber pads, amber kit display, dark
+  knobs/faders, amber/green LEDs; sampler 3-M4T1C dark panel, green waveform, dark buttons;
+  rack warm wood sides, dark background, amber/green LEDs. Layout and function of every
+  control unchanged — only panel colors/art. The Classic theme (original ReBirth bitmaps
+  from the mod) is NOT changed; the recoloring is the modern SVG skin (orb-ui-art
+  layout.rs/parts.rs + the pal palette in svg.rs; never hand-edit layout.tsv or SVGs;
+  regenerate with `cargo run -p orb-ui-art -- gen && -- check`).
+- **17:43 horizontal panel — SUPERSEDED 17:47.** The 17:43 order (machines side by side
+  in a horizontal row) is withdrawn: it is ONLY the theme (colors) that changes; the
+  arrangement stays one below the other as in the original ReBirth. No horizontal change
+  was started (only the image was viewed). Free height stands: panel height may grow as
+  needed, never shrink/cut controls.
+- **Mockups (generated, NOT real captures — never use as screenshots).** All in
+  site/img/, untracked at this writing: tela-tema-m4t1c.webp (whole screen, vertical
+  stack, sampler below with PCF left / DELAY right, green waveform, REC/PLAY/LOOP/TRIM),
+  tema-303.webp, tema-808.webp, tema-909.webp, tema-efeitos.webp, tema-efeitos-topo.webp.
+  AI spelling errors to ignore: TB-308, TB-303 2.0, CEEO, scrambled step numbers on the
+  303, "Roland" brand on the 808 (never use a brand name), garbled instrument labels
+  (Low Conoa, MAucas), duplicated labels on the 909 (RIM SHOT x3, CLAP x2). The mockups'
+  invented controls are NOT real: the 303's bottom hardware row (TEMPO knob, DC IN / SYNC
+  / CV-GATE / AUDIO OUT jacks), the 808's TEMPO knob, the 909's 3x16 pad grid and 9
+  faders, the effects mockups' 8-channel mixer (real: 4 channels), PCF with faders AND
+  knobs for the same params (real PCF: 4 faders + mode switch), delay TIME/DAMP/MIX knobs
+  (real: pan/feedback + triplet), SYNC/TAP, DISTORTION TONE, "EFX-338" title. Real labels
+  and controls follow the ReBirth layout; the mockups are color/button/style targets only.
+- **Effects rack position — CORRECTED 17:55, supersedes the 17:53 right-column order.**
+  The effects rack sits in a HORIZONTAL strip at the TOP of the screen, together with the
+  master: Master, Mixer, PCF, Delay, Distortion, Compressor side by side (reference:
+  tema-efeitos-topo.webp). The machines (303, 808, 909, sampler 3-M4T1C, extras) stay one
+  below the other BELOW that top strip, as in the original ReBirth. The sampler's own
+  PCF/Delay stay in the sampler panel; the main effects rack is the top strip. The
+  17:53 order (effects in the right column next to the mixer) is withdrawn. Free height
+  still applies to the whole screen.
+- **Per-machine color targets (from the separate mockups).** 303: brushed silver panel,
+  orange TB-303 / BASS LINE title, 6 black knobs with orange ticks (TUNING / CUTOFF /
+  RESONANCE / ENV MOD / DECAY / ACCENT), SAW/SQR selector, amber display "SEQ: 01
+  PATTERN", PITCH / UP / ACCENT / SLIDE buttons, green square step buttons 1–16.
+  808: black panel, orange titles, small per-instrument LEVEL/TUNING knobs, amber "120
+  BPM" display, step buttons in a red → orange → yellow → green gradient, amber
+  START/STOP and TAP. 909: dark gray textured panel, orange TR-909 / RHYTHM PROGRAMMER
+  title, black knobs with orange markers, vertical faders with amber LEDs, amber pads,
+  amber display "KIT: 909 STANDARD", amber "120 TEMPO". Effects strip: dark panels,
+  orange titles, amber displays (PCF pattern, DELAY steps, DISTORTION gain, COMPRESSOR
+  gain reduction), green/amber LED meters, orange/black knobs, wooden frame.
+- **How to verify visually:** regenerate art (`-- gen && -- check`), then render the
+  composed panel with orb_ui_art::generate + render into assets/ui/preview (panel_1x.png)
+  and compare against the mockups above: per panel, check panel color, display color
+  (amber), step/pad color (303 green, 808 red/orange/yellow/green, 909 amber), knob cap
+  colors, and that no control moved or shrank. (The /tmp/artview + /tmp/artdiff helpers
+  from round 5 were wiped on sandbox recycle; rebuild them from this entry.)
+
+## Task 2 — sampler FX plates (NOT implemented yet)
+
+- s3m_pcf: faithful copy of the original PCF, 82x111 at (526, 510), pattern display +
+  arrows, mode vswitch BP/LP, FOUR faders freq/q/amt/dec (not knobs). s3m_delay: 70 wide
+  x 115 at (16, 510), aligned with the pattern sections (ends 86; sampler plate
+  bg_ondamoler starts x=98), steps display + arrows, triplet vswitch, exactly TWO knobs
+  pan/feedback reflowed inside 70 px (original positions 12/53 do not fit: feedback at
+  53 ends 71 + bleed 74; proposed pan 6, feedback 38, y=68; display (9, 23), arrows
+  (29, 22), triplet switch (49, 22), triplet sign/note shifted left ~5 px). Engine:
+  OwnDelay level/damp ARE used (level = wet gain, damp = feedback lowpass) — keep them
+  at defaults (level 0.8, damp 0.3) and remove only the UI knobs; add `triplet: bool`
+  to OwnDelaySettings (4/3 step length). model.rs: fader defaults 0/550/1000/300 for
+  s3m_pcf, s3m handling in set_fader + set_switch (Studio Edit emission); app.rs reads
+  faders + switch_position for mode/triplet. Counts: layout_has_every_control stays 423
+  (s3m_pcf 10, s3m_delay 8); switches test 10 → 12. Master plates (PCF 148, DELAY 259,
+  DIST, COMP) untouched. If a full-size plate genuinely cannot fit, stop and report
+  measurements instead of shrinking.
+
+## Dedicated FX rack per instrument (owner's decision 2026-12-03 18:01)
+
+- **Routing (closed).** Each module instance may have its own dedicated FX rack,
+  horizontal, same style as the top strip (PCF, Delay, Distortion, Compressor + each
+  effect's controls), WITHOUT the Master section (no master volume, no master output).
+  If the instrument has a dedicated rack it routes to it and NOT to the Master rack;
+  without one it uses the Master rack (top strip) — the default. The dedicated rack has
+  NO master outlet: its output goes to the Master, and the complete song is exported
+  from the Master. Path: instrument → dedicated (if any) → Master → export.
+- **UI.** Add/remove a dedicated rack per instrument; the rack shows clearly which
+  instrument it belongs to. Proposed placement: a horizontal strip directly below its
+  instrument's row — the skin planner is measuring this in memory/skin-topo-plano.md.
+- **Persistence (.rbse).** Save which instruments have a dedicated rack and each
+  effect's settings (RACK chunk extension or a new versioned chunk, to decide at
+  implementation); absent = the instrument uses the Master. Old songs sound
+  byte-identical. Recorded in memory/t9-rack.md (new section before "## Stages").
+- **Engine precedent.** The sampler's own_pcf/own_delay is the mold for per-instrument
+  FX; Distortion/Compressor per instrument is new work.
+- **Tests required.** 808 with dedicated rack: processes only through it, then the
+  Master; 808 without: directly through the Master; full export passes through the
+  Master in both cases; .rbse round-trip keeps each instance's rack + settings.
+- **Order.** Engine routing + model + persistence + tests first, then the UI rows
+  (the UI depends on the top-strip skin layout). NOT implemented yet at this writing.
+  The skin planner subagent was sent this as an addendum (placement + geometry + focus
+  rows + the sampler-FX precedent) to include in memory/skin-topo-plano.md.

@@ -499,7 +499,7 @@ fn saving_an_unedited_corpus_song_writes_the_engine_tracks() {
             link.sync(&mut panel);
         }
         assert!(panel.transport.playing, "{}", path.display());
-        let song = compose(&opened.source, &panel, &link, &opened.engine.mod_name);
+        let song = compose(&opened.source, &panel, &link, &opened.engine.mod_name, &[]);
         let bytes = song.write().unwrap();
         let mut a = read_rbs(path);
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
@@ -548,6 +548,80 @@ fn saving_an_unedited_corpus_song_writes_the_engine_tracks() {
         different.join("\n")
     );
     eprintln!("{} songs, {older} of them older than 4.2", files.len());
+}
+
+/// The fork's chunks round-trip through compose: the rack from the session's modules,
+/// and a divergent per-machine kit assignment kept while the song's mod does not
+/// change (a changed mod rewrites RKIT from the new mod, both machines on it).
+#[test]
+fn compose_writes_the_rack_and_keeps_a_divergent_kit_assignment() {
+    use orb_engine::rack::{KitSource, ModuleKind, ModuleSpec};
+    let path = root().join("tests/songs/shipped/Silent Default Song.rbs");
+    let opened = session::open_song(&path).unwrap();
+    let (mut link, _audio) = Link::new(tables(), Some(samples()));
+    let mut panel = Panel::new();
+    link.load(&opened.engine, Some(samples()), &mut panel)
+        .unwrap();
+    let mut base = opened.source.clone();
+    base.rkit = Some(rbs::Rkit {
+        tr808: rbs::KitRef::Mod {
+            name: "Acid Test".into(),
+        },
+        tr909: rbs::KitRef::Standard,
+    });
+    let modules = vec![
+        ModuleSpec {
+            kind: ModuleKind::Tb303,
+            id: 1,
+            kit: KitSource::Standard,
+        },
+        ModuleSpec {
+            kind: ModuleKind::Tr808,
+            id: 2,
+            kit: KitSource::Mod {
+                name: "Acid Test".into(),
+            },
+        },
+        ModuleSpec {
+            kind: ModuleKind::Tr909,
+            id: 3,
+            kit: KitSource::Standard,
+        },
+    ];
+    let mod_name = opened.engine.mod_name.clone();
+    let song = compose(&base, &panel, &link, &mod_name, &modules);
+    assert_eq!(song.rkit, base.rkit);
+    let entries = &song.rack.as_ref().unwrap().entries;
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[1].kind, rbs::RackKind::Tr808);
+    assert_eq!(
+        entries[1].kit,
+        Some(rbs::KitRef::Mod {
+            name: "Acid Test".into()
+        })
+    );
+    assert_eq!(entries[2].kit, Some(rbs::KitRef::Standard));
+    // the written bytes parse back to the same chunks
+    let back = rbs::Song::parse(&song.write().unwrap()).unwrap();
+    assert_eq!(back.rkit, song.rkit);
+    assert_eq!(back.rack, song.rack);
+    // a changed mod rewrites RKIT from the new mod, both machines on it
+    let song = compose(&base, &panel, &link, "Other Mod", &modules);
+    assert_eq!(
+        song.rkit,
+        Some(rbs::Rkit {
+            tr808: rbs::KitRef::Mod {
+                name: "Other Mod".into()
+            },
+            tr909: rbs::KitRef::Mod {
+                name: "Other Mod".into()
+            },
+        })
+    );
+    // an empty module list writes no RACK chunk
+    let song = compose(&base, &panel, &link, &mod_name, &[]);
+    assert_eq!(song.rack, None);
+    assert_eq!(song.rkit, base.rkit);
 }
 
 /// What differs between two songs, for the message of a failing test.
