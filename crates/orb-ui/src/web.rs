@@ -428,6 +428,9 @@ pub enum Picked {
     Mod(PathBuf),
     /// A sample for the 3-M4T1C's waiting lane, read into the memory file system.
     Sample(PathBuf),
+    /// A sample the browser's own decoder turned into the engine's wave (m4a, aac, ogg,
+    /// flac, opus, webm...): the lane, its file's name and the wave.
+    DecodedWave(usize, String, orb_engine::studio::audio_file::Wave),
     /// The folder and the number of mods (`.rbm` files) in it.
     ModsFolder(PathBuf, usize),
     /// A file dropped onto the page: its name and bytes.
@@ -591,7 +594,8 @@ fn input(kind: Pick) -> Result<web_sys::HtmlInputElement, String> {
             input.set_multiple(true);
             input.set_webkitdirectory(true);
         }
-        Pick::Sample => input.set_accept(".wav,.aiff,.aif,.mp3,audio/*"),
+        Pick::Sample => input
+            .set_accept(".wav,.aiff,.aif,.mp3,.m4a,.aac,.ogg,.oga,.flac,.opus,.webm,.mp4,audio/*"),
     }
     let target = input.clone();
     let on_change = Closure::<dyn Fn()>::new(move || {
@@ -623,6 +627,67 @@ async fn bytes_of(f: &web_sys::File) -> Result<Vec<u8>, String> {
         .await
         .map_err(|e| format!("{}: cannot read: {}", f.name(), js_text(e)))?;
     Ok(js_sys::Uint8Array::new(&buf).to_vec())
+}
+
+/// The engine's rate: whatever the browser decoded at is resampled to it.
+const ENGINE_RATE: f32 = 44_100.0;
+
+/// The sample budget the hand decoder enforces (240 MiB of f32 frame pairs), here in
+/// frames, so a browser-decoded file cannot blow the audio thread's memory either.
+const DECODE_FRAMES_MAX: usize = 240 * 1024 * 1024 / 8;
+
+/// The browser's own decoder (`decode_audio_data` on a throwaway offline context, which
+/// needs no gesture): whatever the hand decoder refuses — m4a, aac, ogg, flac, opus,
+/// webm — comes back as the engine's wave, resampled to the engine's rate by linear
+/// interpolation, mono doubled to stereo.
+async fn browser_decode(bytes: &[u8]) -> Result<orb_engine::studio::audio_file::Wave, String> {
+    use wasm_bindgen::JsCast;
+    let ctx = web_sys::OfflineAudioContext::new_with_number_of_channels_and_length_and_sample_rate(
+        2,
+        1,
+        ENGINE_RATE as f64,
+    )
+    .map_err(|e| js_text(e))?;
+    let ab = js_sys::Uint8Array::from(bytes).buffer();
+    let audio =
+        wasm_bindgen_futures::JsFuture::from(ctx.decode_audio_data(&ab).map_err(|e| js_text(e))?)
+            .await
+            .map_err(|e| js_text(e))?;
+    let audio: web_sys::AudioBuffer = audio
+        .dyn_into()
+        .map_err(|_| "the browser decoded into something else".to_string())?;
+    let rate = audio.sample_rate();
+    let len = audio.length() as usize;
+    if len * 8 > DECODE_FRAMES_MAX {
+        return Err(format!(
+            "Decoded audio exceeds the 240 MiB memory budget ({} frames)",
+            len
+        ));
+    }
+    let l = audio
+        .get_channel_data(0)
+        .ok_or("the decoder returned no channel")?;
+    let r = audio.get_channel_data(1).unwrap_or_else(|| l.clone());
+    let wave = |frames: Vec<[f32; 2]>| orb_engine::studio::audio_file::Wave { frames };
+    if (rate - f64::from(ENGINE_RATE)).abs() < 0.5 {
+        Ok(wave((0..len).map(|i| [l[i], r[i]]).collect()))
+    } else {
+        let n = ((len as f64) * f64::from(ENGINE_RATE) / rate)
+            .round()
+            .max(1.0) as usize;
+        let step = (len as f64 - 1.0) / (n as f64 - 1.0).max(1.0);
+        Ok(wave(
+            (0..n)
+                .map(|i| {
+                    let pos = i as f64 * step;
+                    let i0 = (pos as usize).min(len - 1);
+                    let i1 = (i0 + 1).min(len - 1);
+                    let t = (pos - i0 as f64) as f32;
+                    [l[i0] + (l[i1] - l[i0]) * t, r[i0] + (r[i1] - r[i0]) * t]
+                })
+                .collect(),
+        ))
+    }
 }
 
 /// Where the bytes of a lazy file (`orb_cli::fs::insert_lazy`) come from.
@@ -1397,6 +1462,10 @@ impl crate::app::App {
                 }
             },
             Picked::Sample(path) => self.web_sample_loaded(&path),
+            Picked::DecodedWave(lane, name, wave) => {
+                self.studio_wave_done(lane, wave);
+                self.status = Some(format!("Lane {} loaded: {name}", lane + 1));
+            }
             Picked::ModsFolder(dir, n) => {
                 self.use_mods_folder(&dir);
                 self.status = Some(format!(
@@ -1427,12 +1496,24 @@ impl crate::app::App {
                 return;
             }
         };
+        let name = file_name(path);
         match orb_engine::studio::audio_file::Wave::decode(&bytes) {
             Ok(wave) => {
                 self.studio_wave_done(lane, wave);
-                self.status = Some(format!("Lane {} loaded: {}", lane + 1, file_name(path)));
+                self.status = Some(format!("Lane {} loaded: {}", lane + 1, name));
             }
-            Err(e) => self.fail(format!("{}: {e}", file_name(path))),
+            // not a wav/aiff/mp3 the hand decoder knows: the browser decodes it (m4a,
+            // aac, ogg, flac, opus, webm...), off this thread, back through the queue
+            Err(e) => {
+                let bytes = bytes.clone();
+                wasm_bindgen_futures::spawn_local(async move {
+                    let what = format!("{}: {e}; the browser's decoder", name);
+                    match browser_decode(&bytes).await {
+                        Ok(wave) => picked(Picked::DecodedWave(lane, name, wave)),
+                        Err(e2) => picked(Picked::Error(format!("{what}: {e2}"))),
+                    }
+                });
+            }
         }
     }
 
@@ -1452,14 +1533,34 @@ impl crate::app::App {
                 }
             }
             Some("wav" | "aiff" | "aif" | "mp3") => {
+                let lane = self.panel.sampler_lane;
                 match orb_engine::studio::audio_file::Wave::decode(bytes) {
                     Ok(wave) => {
-                        let lane = self.panel.sampler_lane;
                         self.studio_wave_done(lane, wave);
                         self.status = Some(format!("Lane {} loaded: {name}", lane + 1));
                     }
-                    Err(e) => self.fail(format!("{name}: {e}")),
+                    Err(_) => {
+                        let bytes = bytes.to_vec();
+                        let name = name.to_string();
+                        wasm_bindgen_futures::spawn_local(async move {
+                            match browser_decode(&bytes).await {
+                                Ok(wave) => picked(Picked::DecodedWave(lane, name, wave)),
+                                Err(e) => picked(Picked::Error(e)),
+                            }
+                        });
+                    }
                 }
+            }
+            Some("m4a" | "aac" | "ogg" | "oga" | "flac" | "opus" | "webm" | "mp4" | "wma") => {
+                let lane = self.panel.sampler_lane;
+                let bytes = bytes.to_vec();
+                let name = name.to_string();
+                wasm_bindgen_futures::spawn_local(async move {
+                    match browser_decode(&bytes).await {
+                        Ok(wave) => picked(Picked::DecodedWave(lane, name, wave)),
+                        Err(e) => picked(Picked::Error(e)),
+                    }
+                });
             }
             Some("rbm") => {
                 let dir = self

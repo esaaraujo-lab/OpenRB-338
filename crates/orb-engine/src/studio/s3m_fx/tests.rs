@@ -89,6 +89,7 @@ fn the_delay_echoes_one_step_later() {
         enabled: true,
         steps: 1,
         feedback: 0.5,
+        level: 0.8,
         ..OwnDelaySettings::default()
     };
     // 4410 frames per sixteenth: 120 BPM

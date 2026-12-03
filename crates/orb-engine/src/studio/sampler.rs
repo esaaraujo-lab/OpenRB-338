@@ -183,7 +183,9 @@ pub struct Sampler {
     last_step: Option<i64>,
     last_tick: f64,
     playing: bool,
-    audition: [bool; LANES],
+    /// The pending pad auditions: the lane's step to play (the AutoCut's slice index),
+    /// 0 for a whole region.
+    audition: [Option<u8>; LANES],
     gains: [[f64; 2]; LANES],
     sends: [f64; LANES],
     source_gates: [bool; 2],
@@ -221,7 +223,7 @@ impl Default for Sampler {
             last_step: None,
             last_tick: 0.0,
             playing: false,
-            audition: [false; LANES],
+            audition: [None; LANES],
             gains: [[0.0; 2]; LANES],
             sends: [0.0; LANES],
             source_gates: [false; 2],
@@ -261,7 +263,7 @@ impl Sampler {
             self.cut(i);
         }
         self.last_step = None;
-        self.audition = [false; LANES];
+        self.audition = [None; LANES];
         self.playing = false;
         self.gater_holds = [0.0; LANES];
         self.drum_triggers = [[0; 12]; 2];
@@ -283,9 +285,11 @@ impl Sampler {
         std::mem::replace(&mut self.waves[lane], wave)
     }
 
-    pub fn audition(&mut self, lane: usize) {
+    /// A pad hit on lane `lane`: it plays the lane's `step` (the AutoCut's slice index,
+    /// 0 the whole region) at once.
+    pub fn audition(&mut self, lane: usize, step: u8) {
         if lane < LANES {
-            self.audition[lane] = true;
+            self.audition[lane] = Some(step);
         }
     }
 
@@ -466,9 +470,8 @@ impl Sampler {
                 }
             }
             for (i, lane) in lanes.iter().enumerate() {
-                if self.audition[i] {
-                    self.audition[i] = false;
-                    self.trigger(i, 127, lanes, 0);
+                if let Some(step) = self.audition[i].take() {
+                    self.trigger(i, 127, lanes, usize::from(step));
                 }
                 let mut sample = self.tails[i];
                 for x in &mut self.tails[i] {

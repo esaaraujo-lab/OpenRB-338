@@ -14,13 +14,13 @@ fn playheads_follow_the_latest_voice_reverse_warp_loop_and_stop() {
             &mut [[0.0; 64]; 2],
         );
     };
-    sampler.audition(0);
+    sampler.audition(0, 0);
     render(&mut sampler, &lanes);
     let first = sampler.playheads(&lanes)[0].unwrap();
     assert!((f64::from(first.source) - 64.0 / 50000.0).abs() < 1e-7);
     render(&mut sampler, &lanes);
     assert!(sampler.playheads(&lanes)[0].unwrap().source > first.source);
-    sampler.audition(0);
+    sampler.audition(0, 0);
     render(&mut sampler, &lanes);
     assert_eq!(sampler.playheads(&lanes)[0], Some(first));
     sampler.stop();
@@ -29,7 +29,7 @@ fn playheads_follow_the_latest_voice_reverse_warp_loop_and_stop() {
     lanes[0].warp = true;
     lanes[0].warp_grid = true;
     lanes[0].warp_markers.insert(0.5, 0.75, 0.0, 1.0).unwrap();
-    sampler.audition(0);
+    sampler.audition(0, 0);
     render(&mut sampler, &lanes);
     let reverse = sampler.playheads(&lanes)[0].unwrap();
     assert!(reverse.source > 0.99 && reverse.musical > 0.99);
@@ -110,7 +110,7 @@ fn beat_fit_duration_follows_beats_even_with_no_anchors_or_extremely_short_audio
         );
         lanes[0].warp_beats = beats;
         lanes[0].fit_warp(Some(frames));
-        sampler.audition(0);
+        sampler.audition(0, 0);
         let expected = 22050 * usize::from(beats);
         for _ in 0..expected.div_ceil(64) + 1 {
             sampler.process(
@@ -147,7 +147,7 @@ fn warp_markers_move_audio_regions_preserve_pitch_and_follow_tempo_and_reverse()
             lanes[0].warp = true;
             lanes[0].reverse = reverse;
             lanes[0].warp_markers.insert(0.5, 0.75, 0.0, 1.0).unwrap();
-            sampler.audition(0);
+            sampler.audition(0, 0);
             let length = (44100.0 * 240.0 / bpm) as usize;
             let mut audio = Vec::new();
             while audio.len() < length + 64 {
@@ -219,7 +219,7 @@ fn warped_tone(warp: bool, target_bpm: f64, pitch: i8) -> (Vec<f64>, usize) {
     lanes[0].warp = warp;
     lanes[0].warp_bpm = 120.0;
     lanes[0].pitch = pitch;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     let mut audio = Vec::new();
     for _ in 0..(4 * 44100 / 64 + 1) {
         let mut out = [[0.0; 64]; 2];
@@ -298,7 +298,7 @@ fn warped_reverse_loops_honor_trim_and_follow_tempo_changes() {
     lanes[0].reverse = true;
     lanes[0].start = 0.25;
     lanes[0].end = 0.75;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     for _ in 0..32 {
         let mut out = [[0.0; 64]; 2];
         sampler.process(
@@ -364,7 +364,7 @@ fn release_time_warp_32_voice_performance() {
     let ticks = 160.0 * 192.0 / (60.0 * 44100.0);
     for _ in 0..4 {
         for i in 0..8 {
-            sampler.audition(i);
+            sampler.audition(i, 0);
         }
         sampler.process(
             &lanes,
@@ -440,7 +440,7 @@ fn auto_cut_is_monophonic_one_shot_overlaps_and_stop_releases_every_mode() {
     for mode in [Mode::OneShot, Mode::AutoCut, Mode::Gate, Mode::Loop] {
         let (mut sampler, lanes) = setup(mode);
         for _ in 0..3 {
-            sampler.audition(0);
+            sampler.audition(0, 0);
             block(&mut sampler, &lanes, 0.0, false);
         }
         let voices = sampler.voices[0].iter().filter(|v| v.active).count();
@@ -471,11 +471,11 @@ fn bar_64_last_step_wraps_without_retriggering_idle_blocks() {
 fn one_shots_survive_wraps_and_excess_retriggers_without_stealing() {
     let (mut sampler, lanes) = setup(Mode::OneShot);
     for _ in 0..4 {
-        sampler.audition(0);
+        sampler.audition(0, 0);
         block(&mut sampler, &lanes, 0.0, false);
     }
     let ages = sampler.voices[0].map(|v| v.age);
-    sampler.audition(0);
+    sampler.audition(0, 0);
     block(&mut sampler, &lanes, 0.0, false);
     assert_eq!(sampler.voices[0].map(|v| v.age), ages.map(|age| age + 64));
     block(&mut sampler, &lanes, 500.0, true);
@@ -491,7 +491,7 @@ fn one_shots_survive_wraps_and_excess_retriggers_without_stealing() {
 fn gate_duration_counts_played_ticks_across_a_transport_wrap() {
     let (mut sampler, mut lanes) = setup(Mode::Gate);
     lanes[0].gate = 0.1;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     block(&mut sampler, &lanes, 767.0, true);
     for step in 0..20 {
         block(&mut sampler, &lanes, step as f64 * 0.64, true);
@@ -504,7 +504,7 @@ fn gater_follows_selected_tb_and_sidechain_is_opt_in() {
     let (mut sampler, mut lanes) = setup(Mode::Loop);
     lanes[0].gater_source = 2;
     lanes[0].gater_release_ms = 1.0;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     sampler.set_modulation([true, false], [1.0; 64]);
     for _ in 0..80 {
         block(&mut sampler, &lanes, 0.0, false);
@@ -544,7 +544,7 @@ fn drum_gater_uses_only_the_selected_machine_and_instrument() {
     lanes[0].gater_hold = 0.125;
     lanes[0].gater_attack_ms = 0.1;
     lanes[0].gater_release_ms = 1.0;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     for _ in 0..40 {
         block(&mut sampler, &lanes, 0.0, false);
     }
@@ -617,7 +617,7 @@ fn drum_gater_depth_and_smoothing_remain_independent_of_sidechain() {
     lanes[0].gater_hold = 16.0;
     lanes[0].gater_depth = 0.65;
     lanes[0].gater_release_ms = 1.0;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     for _ in 0..80 {
         block(&mut sampler, &lanes, 0.0, false);
     }
@@ -672,9 +672,9 @@ fn choke_groups_cut_other_lanes_and_unload_tail_cannot_return_on_reload() {
     );
     lanes[0].choke = 3;
     lanes[1].choke = 3;
-    sampler.audition(0);
+    sampler.audition(0, 0);
     block(&mut sampler, &lanes, 0.0, false);
-    sampler.audition(1);
+    sampler.audition(1, 0);
     block(&mut sampler, &lanes, 0.0, false);
     assert!(sampler.voices[0].iter().all(|v| !v.active));
     assert!(sampler.voices[1].iter().any(|v| v.active));
@@ -712,7 +712,7 @@ fn loop_seam_preserves_duration_and_mute_reaches_exact_silence() {
             frames: vec![[0.2; 2]; 1000],
         })),
     );
-    sampler.audition(0);
+    sampler.audition(0, 0);
     for _ in 0..30 {
         block(&mut sampler, &lanes, 0.0, false);
     }
@@ -735,9 +735,41 @@ fn native_pitch_reads_pcm_without_resampling() {
     let (mut sampler, mut lanes) = setup(Mode::OneShot);
     lanes[0].gain = 1.0;
     sampler.gains[0] = [1.0; 2];
-    sampler.audition(0);
+    sampler.audition(0, 0);
     block(&mut sampler, &lanes, 0.0, false);
     let out = block(&mut sampler, &lanes, 0.0, false);
     assert!(out[0].iter().all(|&x| x == f64::from(0.2f32)));
     assert!(out[1].iter().all(|&x| x == f64::from(-0.1f32)));
+}
+
+#[test]
+fn an_audition_plays_the_slice_it_asks() {
+    let (mut sampler, mut lanes) = setup(Mode::AutoCut);
+    // the region whole, chopped into 4: the audition's step 2 starts at half
+    lanes[0].slices = 4;
+    let render = |sampler: &mut Sampler, lanes: &[Lane; LANES]| {
+        sampler.process(
+            lanes,
+            0.0,
+            120.0 * 192.0 / (60.0 * 44100.0),
+            false,
+            &mut [[0.0; 64]; 2],
+            &mut [[0.0; 64]; 2],
+        );
+    };
+    sampler.audition(0, 2);
+    render(&mut sampler, &lanes);
+    let head = sampler.playheads(&lanes)[0].unwrap();
+    assert!(
+        (head.source - 0.5).abs() < 0.01,
+        "step 2 of 4 slices starts at half the region, got {}",
+        head.source
+    );
+    // the next audition restarts the same slice (the pad's re-hit)
+    sampler.audition(0, 2);
+    render(&mut sampler, &lanes);
+    assert!(
+        (sampler.playheads(&lanes)[0].unwrap().source - 0.5).abs() < 0.01,
+        "a re-hit restarts the slice"
+    );
 }

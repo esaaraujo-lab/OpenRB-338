@@ -50,8 +50,9 @@ pub struct OwnPcfSettings {
 }
 
 /// The row's own delay (the S·DLY plate): a feedback delay in sixteenth steps of the
-/// transport's tempo, panned stereo.
+/// transport's tempo, panned stereo. `serde(default)`: projects older than a field load.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize, Default)]
+#[serde(default)]
 pub struct OwnDelaySettings {
     pub enabled: bool,
     /// The length in sixteenth steps, 1..16.
@@ -60,6 +61,10 @@ pub struct OwnDelaySettings {
     pub pan: f64,
     /// The feedback, 0..1.
     pub feedback: f64,
+    /// The echoes' level (the wet gain), 0..1.
+    pub level: f64,
+    /// The feedback path's damping (a one-pole lowpass in the loop), 0..1.
+    pub damp: f64,
 }
 
 impl Default for SamplerBusSettings {
@@ -99,6 +104,8 @@ impl SamplerBusSettings {
         self.own_delay.steps = self.own_delay.steps.clamp(0, 16);
         self.own_delay.pan = finite(self.own_delay.pan, 0.0, -1.0, 1.0);
         self.own_delay.feedback = finite(self.own_delay.feedback, 0.0, 0.0, 1.0);
+        self.own_delay.level = finite(self.own_delay.level, 0.8, 0.0, 1.0);
+        self.own_delay.damp = finite(self.own_delay.damp, 0.3, 0.0, 1.0);
     }
 }
 

@@ -610,7 +610,7 @@ impl App {
     pub fn studio_frame(&mut self) {
         let mut edits = false;
         let mut loads: Vec<usize> = Vec::new();
-        let mut auditions: Vec<usize> = Vec::new();
+        let mut auditions: Vec<(usize, usize)> = Vec::new();
         let mut rest = Vec::new();
         for e in self.panel.events.drain(..) {
             match e {
@@ -618,17 +618,21 @@ impl App {
                 crate::model::Event::Studio(crate::model::StudioUiEvent::Load { lane }) => {
                     loads.push(lane)
                 }
-                crate::model::Event::Studio(crate::model::StudioUiEvent::Audition { lane }) => {
-                    auditions.push(lane)
-                }
+                crate::model::Event::Studio(crate::model::StudioUiEvent::Audition {
+                    lane,
+                    step,
+                }) => auditions.push((lane, step)),
                 e => rest.push(e),
             }
         }
         self.panel.events = rest;
         let settings = edits.then(|| self.sampler_settings());
         if let Some(link) = &mut self.link {
-            for lane in auditions {
-                link.send_extension(orb_player::Command::StudioAudition { lane: lane as u8 });
+            for (lane, step) in auditions {
+                link.send_extension(orb_player::Command::StudioAudition {
+                    lane: lane as u8,
+                    step: step as u8,
+                });
             }
             if let Some(settings) = settings {
                 link.send_extension(orb_player::Command::StudioSettings(Box::new(settings)));
@@ -775,6 +779,8 @@ impl App {
                     steps: p.s3m_delay_steps,
                     pan: p.knob("s3m_delay.pan") as f64 / 500.0 - 1.0,
                     feedback: p.knob("s3m_delay.feedback") as f64 / 1000.0,
+                    level: p.knob("s3m_delay.level") as f64 / 1000.0,
+                    damp: p.knob("s3m_delay.damp") as f64 / 1000.0,
                 },
                 ..orb_engine::studio::SamplerBusSettings::default()
             },

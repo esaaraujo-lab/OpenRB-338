@@ -54,9 +54,9 @@ mod tests {
         let c = controls();
         // 351 before the fork's 3-M4T1C row, which adds 51: the row's own 43 (8 lane pads,
         // LOAD, 4 MODE, 4 CHOP, 8 knobs, REV, WARP, 16 step keys) and its mixer strip's 8;
-        // the row's own FX plates add 16 (S·PCF: on, meter, display, arrows, 4 knobs;
-        // S·DLY: on, meter, display, arrows, 2 knobs)
-        assert_eq!(c.len(), 418);
+        // the row's own FX plates add 18 (S·PCF: on, meter, display, arrows, 4 knobs;
+        // S·DLY the same: on, meter, display, arrows, pan/feedback/level/damp)
+        assert_eq!(c.len(), 420);
         assert!(c.iter().all(|c| c.w > 0.0 && c.h > 0.0));
         let play = c.iter().find(|c| c.id == "transport.play").unwrap();
         assert_eq!((play.x, play.y, play.w, play.h), (112.0, 21.0, 32.0, 25.0));
@@ -110,7 +110,7 @@ mod tests {
             .map(|r| (86.0, 50.0 + 115.0 * r as f32, 4.0, 115.0))
             // the 3-M4T1C row sits at the machines' column: its bar at the plate's own
             // left edge, like theirs
-            .chain(std::iter::once((90.0, 510.0, 4.0, 115.0)))
+            .chain(std::iter::once((98.0, 510.0, 4.0, 115.0)))
             .collect();
         assert_eq!(bars, want);
         // the drum machines' origins are their backgrounds'

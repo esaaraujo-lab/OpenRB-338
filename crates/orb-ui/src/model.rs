@@ -59,8 +59,9 @@ pub enum StudioUiEvent {
     Edit,
     /// A lane's LOAD button: the app opens the file dialog and decodes.
     Load { lane: usize },
-    /// A lane's pad: audition it.
-    Audition { lane: usize },
+    /// A lane's pad or step key: audition its `step` (the AutoCut's slice index, 0 the
+    /// whole region).
+    Audition { lane: usize, step: usize },
 }
 
 /// The transport (ticks, 768 per bar).
@@ -462,6 +463,8 @@ impl Panel {
                         ("s3m_pcf", "amt") => 1000,
                         ("s3m_pcf", "dec") => 300,
                         ("s3m_delay", "feedback") => 420,
+                        ("s3m_delay", "level") => 700,
+                        ("s3m_delay", "damp") => 300,
                         (_, "shuffle" | "delay") => 0,
                         _ => 500,
                     };
@@ -939,7 +942,7 @@ impl Panel {
                     let i: usize = n["lane".len()..].parse().unwrap_or(1);
                     let i = (i - 1).clamp(0, 7);
                     self.sampler_lane = i;
-                    self.emit(Event::Studio(StudioUiEvent::Audition { lane: i }));
+                    self.emit(Event::Studio(StudioUiEvent::Audition { lane: i, step: 0 }));
                 }
                 n if n.starts_with("mode_") => {
                     self.sampler_modes[self.sampler_lane] = match n.trim_start_matches("mode_") {
@@ -973,6 +976,12 @@ impl Panel {
                     let step = &mut self.sampler_steps[self.sampler_lane][i];
                     *step = if *step == 0 { 100 } else { 0 };
                     self.emit(Event::Studio(StudioUiEvent::Edit));
+                    // the key hit plays its slice at once: the chop is cut by ear, with
+                    // the transport stopped as well as running
+                    self.emit(Event::Studio(StudioUiEvent::Audition {
+                        lane: self.sampler_lane,
+                        step: i,
+                    }));
                 }
                 "load" => {
                     let lane = self.sampler_lane;

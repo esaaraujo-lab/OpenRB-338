@@ -46,7 +46,7 @@ fn a_sample_before_any_settings_builds_the_studio() {
     );
     run(&mut a, 1);
     // the pad hit sounds: the wave is in the sampler, not in the garbage
-    send(&mut p, Command::StudioAudition { lane: 0 });
+    send(&mut p, Command::StudioAudition { lane: 0, step: 0 });
     let out = run(&mut a, 2);
     assert!(
         peak(&out) > 0,

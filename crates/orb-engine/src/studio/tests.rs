@@ -21,7 +21,7 @@ fn sampler_sidechain_uses_each_lanes_own_machine_and_voice_with_global_off() {
         lane.sidechain_instrument = if i == 0 { 2 } else { 1 };
         // The gater is intentionally unrelated to the sidechain source.
         lane.gater_source = 0;
-        studio.sampler.audition(i);
+        studio.sampler.audition(i, 0);
     }
     let mut counts = [[0; 12]; 2];
     let render = |studio: &mut Studio, counts| {
@@ -125,7 +125,7 @@ fn actual_sampler_overload_reaches_the_preconversion_master_meter() {
             frames: vec![[1.5; 2]; 44100],
         })),
     );
-    studio.sampler.audition(0);
+    studio.sampler.audition(0, 0);
     let output = render_sampler(&mut engine, 12);
     assert!(output.contains(&i16::MAX));
     let meters = engine.frame.studio.as_ref().unwrap().meter_readings();
@@ -164,7 +164,7 @@ fn sampler_engine(bus: SamplerBusSettings, lane_send: f64) -> Engine {
                 .collect(),
         })),
     );
-    studio.sampler.audition(0);
+    studio.sampler.audition(0, 0);
     engine.frame.studio = Some(Box::new(studio));
     engine
 }
@@ -376,7 +376,7 @@ fn release_performance_with_six_second_ir_and_32_sampler_voices() {
     }
     for _ in 0..4 {
         for i in 0..8 {
-            studio.sampler.audition(i);
+            studio.sampler.audition(i, 0);
         }
         studio.begin();
         studio.process(0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);

@@ -67,6 +67,8 @@ pub struct OwnDelay {
     write: usize,
     gain: [f64; 2],
     fb: f64,
+    /// The feedback path's one-pole lowpass state per side (the damp knob).
+    dstate: [f64; 2],
     on: bool,
 }
 
@@ -79,6 +81,7 @@ impl Default for OwnDelay {
             write: 0,
             gain: [0.0; 2],
             fb: 0.0,
+            dstate: [0.0; 2],
             on: false,
         }
     }
@@ -97,6 +100,7 @@ impl OwnDelay {
             self.on = s.enabled;
             self.gain = [0.0; 2];
             self.fb = 0.0;
+            self.dstate = [0.0; 2];
             if !s.enabled {
                 // an off switch clears the tail at once: the plate's lamp went dark
                 self.buf.fill([0.0; 2]);
@@ -108,6 +112,10 @@ impl OwnDelay {
         let len = ((frames_per_step * f64::from(s.steps.max(1))).round() as usize)
             .clamp(64, self.buf.len() - 1);
         let pan = s.pan.clamp(-1.0, 1.0);
+        let wet = s.level.clamp(0.0, 1.0);
+        // the damp knob: a one-pole lowpass in the feedback path, its coefficient the
+        // damping's complement (damp 0 = the loop's full bandwidth)
+        let damp_k = (1.0 - s.damp.clamp(0.0, 1.0) * 0.92) / 44.1;
         let targets = [(1.0 - pan).min(1.0) * 0.8, (1.0 + pan).min(1.0) * 0.8];
         let [l, r] = dry.each_mut();
         let [g0, g1] = &mut self.gain;
@@ -117,10 +125,12 @@ impl OwnDelay {
             super::smooth(g1, targets[1], 0.002);
             let read = (self.write + self.buf.len() - len) % self.buf.len();
             let (tap_l, tap_r) = (self.buf[read][0], self.buf[read][1]);
-            self.buf[self.write][0] = *l + tap_l * self.fb;
-            self.buf[self.write][1] = *r + tap_r * self.fb;
-            *l += tap_l * *g0;
-            *r += tap_r * *g1;
+            self.dstate[0] += damp_k * (tap_l - self.dstate[0]);
+            self.dstate[1] += damp_k * (tap_r - self.dstate[1]);
+            self.buf[self.write][0] = *l + self.dstate[0] * self.fb;
+            self.buf[self.write][1] = *r + self.dstate[1] * self.fb;
+            *l += tap_l * *g0 * wet;
+            *r += tap_r * *g1 * wet;
             self.write = (self.write + 1) % self.buf.len();
         }
     }

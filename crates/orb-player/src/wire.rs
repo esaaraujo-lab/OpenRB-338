@@ -627,9 +627,10 @@ fn write_command(w: &mut W, cmd: &Command) -> bool {
                 }
             }
         }
-        Command::StudioAudition { lane } => {
+        Command::StudioAudition { lane, step } => {
             w.u8(c::STUDIO_AUDITION);
             w.u8(*lane);
+            w.u8(*step);
         }
         Command::Load(_) => panic!("a raw Load reached the wire as a command"),
         Command::Mod(_) => panic!("a raw Mod reached the wire as a command"),
@@ -741,7 +742,10 @@ fn read_command(r: &mut Rd) -> R<Command> {
                 _ => return Err(Malformed),
             },
         },
-        c::STUDIO_AUDITION => Command::StudioAudition { lane: r.u8()? },
+        c::STUDIO_AUDITION => Command::StudioAudition {
+            lane: r.u8()?,
+            step: r.u8()?,
+        },
         _ => return Err(Malformed),
     })
 }
@@ -1318,8 +1322,10 @@ mod tests {
             }
             _ => panic!("not the empty sample"),
         }
-        match round_trip(Command::StudioAudition { lane: 4 }) {
-            Command::StudioAudition { lane } => assert_eq!(lane, 4),
+        match round_trip(Command::StudioAudition { lane: 4, step: 7 }) {
+            Command::StudioAudition { lane, step } => {
+                assert_eq!((lane, step), (4, 7));
+            }
             _ => panic!("not the audition"),
         }
     }

@@ -588,7 +588,7 @@ fn ondamoler(b: &mut Builder) {
     // the machines' plate, under the TR-909: 366 x 115 at the column's x, inside the wood;
     // the mixer5 strip's plate sits at the mixers' x (456) and the row's own FX plates at
     // the effects' x (526)
-    b.section("ondamoler", "bg_ondamoler", 90.0, 510.0);
+    b.section("ondamoler", "bg_ondamoler", 98.0, 510.0);
     // the header: the eight lane pads and the load pill
     for i in 0..8 {
         b.part(
@@ -746,7 +746,8 @@ fn effects(b: &mut Builder) {
     b.knob("ratio", KNOB_GRAY, 12.0, 57.0, 0.52);
     b.knob("threshold", KNOB_GRAY, 53.0, 57.0, 0.5);
 
-    // the 3-M4T1C row's own FX, half-height plates at the column's bottom: the row's own
+    // the 3-M4T1C row's own FX, half-height plates: the PCF at the effects column's x,
+    // the delay at the row's left bay — the same design and buttons, the row's own
     // inserts, wired to the sampler's bus and through it to the master
     b.section("s3m_pcf", "bg_s3m_pcf", 526.0, 510.0);
     fx_header(b, 2.5, true, 0);
@@ -759,12 +760,21 @@ fn effects(b: &mut Builder) {
         b.knob(id, KNOB_909S, 6.0 + 22.0 * i as f32, 39.0, v);
     }
 
-    b.section("s3m_delay", "bg_s3m_delay", 526.0, 568.0);
+    b.section("s3m_delay", "bg_s3m_delay", 16.0, 510.0);
     fx_header(b, 2.5, true, 4);
-    b.display("steps", 10.0, 13.0, 19.0, 2, " 3");
-    b.arrows("steps", "repeat", 30.0, 12.0);
-    b.knob("pan", KNOB_909S, 20.0, 39.0, 0.5);
-    b.knob("feedback", KNOB_909S, 58.0, 39.0, 0.42);
+    b.display("steps", 10.0, 13.0, 18.0, 2, " 3");
+    b.arrows("steps", "repeat", 29.0, 12.0);
+    for (i, (id, v)) in [
+        ("pan", 0.5),
+        ("feedback", 0.42),
+        ("level", 0.7),
+        ("damp", 0.3),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        b.knob(id, KNOB_909S, 6.0 + 22.0 * i as f32, 39.0, v);
+    }
 }
 
 /// The `layout.tsv` text, the modern skin's layout table (assets/ui/README.md): the panel's
@@ -886,7 +896,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "focus",
         "focus_off",
-        (90.0, 510.0, fw, fh),
+        (98.0, 510.0, fw, fh),
         "row=4 on=focus_on",
     );
     row(
@@ -902,7 +912,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "wave",
         "-",
-        (96.0, 530.0, 148.0, 54.0),
+        (104.0, 530.0, 148.0, 54.0),
         "",
     );
     for c in &l.ctls {

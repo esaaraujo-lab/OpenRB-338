@@ -217,16 +217,24 @@ impl SvgSkin {
                 );
             }
         }
+        // the peak envelope mirrored about the center line (a sample display's shape:
+        // the top edge out, the bottom edge back), filled under one outline and stroked
         let stroke = Stroke::new(0.9 * view.scale, Color32::from_rgb(0xf6, 0xa2, 0x5c));
-        let points = wave
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| {
-                let x = r.left() + (i as f32 + 0.5) / n as f32 * r.width();
-                pos2(x, mid - v.clamp(0.0, 1.0) * half)
-            })
-            .collect();
-        p.add(Shape::line(points, stroke));
+        let at = |i: usize, up: bool| {
+            let v = wave[i].clamp(0.0, 1.0);
+            let v = if up { v } else { -v };
+            pos2(
+                r.left() + (i as f32 + 0.5) / n as f32 * r.width(),
+                mid - v * half,
+            )
+        };
+        let mut outline: Vec<egui::Pos2> = (0..n).map(|i| at(i, true)).collect();
+        outline.extend((0..n).rev().map(|i| at(i, false)));
+        p.add(Shape::convex_polygon(
+            outline,
+            Color32::from_rgba_unmultiplied(0xf6, 0xa2, 0x5c, 46),
+            stroke,
+        ));
     }
 
     /// A seven-segment display: `n` cells, the width over a digit part's, centered.

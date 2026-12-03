@@ -318,8 +318,9 @@ pub enum Command {
     /// A lane's sample (not a message of the original's): `Some` loads it — the lane's old
     /// wave, if any, goes back through the garbage queue — and `None` unloads it.
     StudioSample { lane: u8, wave: Option<Box<Wave>> },
-    /// Audition a lane (its pad pressed; not a message of the original's).
-    StudioAudition { lane: u8 },
+    /// Audition a lane (its pad pressed; not a message of the original's): the step
+    /// plays the AutoCut's slice at that index, 0 the whole region.
+    StudioAudition { lane: u8, step: u8 },
     /// Top-level msg 58 `{u16 mod}` (`sub_1001DC14`): the preview player plays `sample` from
     /// its start, replacing what it played. Built by [`Player::startup_sound`]; the box it
     /// replaces goes back through the garbage queue.
@@ -1046,10 +1047,10 @@ impl Audio {
                 };
                 self.throw(Garbage::Settings(old));
             }
-            Command::StudioAudition { lane } => {
+            Command::StudioAudition { lane, step } => {
                 if let Some(s) = self.target().frame.studio.as_mut() {
                     s.sampler
-                        .audition(usize::from(lane).min(studio::sampler::LANES - 1));
+                        .audition(usize::from(lane).min(studio::sampler::LANES - 1), step);
                 }
             }
             Command::StudioSample { lane, wave } => {
