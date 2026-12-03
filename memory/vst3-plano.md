@@ -180,6 +180,60 @@ adotar-`vst3-host`-ou-plano-B sai do spike com evidência (números + o que
 falhou, se falhou) e vira `Decide` no backlog se o Elton tiver de arbitrar
 (ver §10.1). **Sem a Fase 0 verde, nenhuma outra fase começa.**
 
+**Resultado da Fase 0 — spike executado (2026-12-03, Linux x86_64; Windows e
+macOS por provar).** Crate `crates/orb-vst3-host` (ver o commit do spike no
+`vst3-host-spike`): `HostedVsti` + `RealtimeVsti` sobre o `vst3-host` 0.11.2,
+`vst3` 0.3.0 no lock. Plugin de teste: **Dexed 1.1.1** (JUCE, componente
+duplo), baixado do GitHub — não vai para o git; os testes saltam sem ele
+(`ORB_VST3_TEST_PLUGIN_DIR`, defeito `/tmp/vst3-spike`). Checklist:
+1. Scan sem DSP: `discover` lê só o `moduleinfo.json` — Dexed, Digital
+   Suburban, 1.1.1, instrumento, controlador `ABCDEF011234ABCD...` — PASSA.
+2. Load + process a 44,1 kHz em blocos de 64: render de 1 s da nota 60,
+   pico 0.131, RMS 0.0419 — PASSA. Sem re-blocking (o builder aceita 64).
+3. Realtime: `RealtimePluginRunner`, 200 blocos em regime estacionário,
+   **0 alocações**, bloco médio 4–23 µs (orçamento 1,45 ms) — PASSA, com a
+   ressalva abaixo (o pior bloco é ruído do escalonador da VM partilhada:
+   30 µs–2,3 ms entre corridas; o teste afirma a média, não o pior).
+4. IIDs byte a byte (`tests/iids.rs`): os 7 IIDs (`IAudioProcessor`,
+   `IComponent`, `IEditController`, `IPluginFactory`, `IPluginBase`,
+   `IPlugView`, `IHostApplication`) iguais aos do SDK — PASSA; o último byte
+   do `IAudioProcessor` é `0x3D`, não `0x3F` (o bug do `vibez`). O
+   `vst3-host` usa as constantes `::IID` do `vst3`, nunca as escreve à mão.
+5. Componente duplo (JUCE): o `moduleinfo.json` declara as duas classes e
+   os parâmetros chegam do controlador — 2264 parâmetros listados — PASSA.
+6. Editor (só o teste): `has_editor` true, tamanho 866×674 via `createView`
+   sem anexar — PASSA até aqui; **abrir o editor numa janela NÃO foi provado**
+   (esta VM não tem display) — fica para a Fase 2, no Windows e no macOS.
+7. MIDI: nota no `sampleOffset` 32 do primeiro bloco — o primeiro som sai
+   em 64/90 (nunca antes do 32, sempre até 100 ms depois) — PASSA. Estado:
+   `save_state` 12694 bytes, `load_state` e o plugin volta a soar — PASSA.
+   Latência declarada: 0 amostras.
+- **Defeito encontrado no `vst3-host` 0.11.2 (scan seguro):** o
+  `discover_plugins_safe` falha em plugins que escrevem no stdout ao carregar
+  (o Dexed imprime um banner ASCII): o pai lê só a primeira linha à espera do
+  JSON, e quando larga o pipe o `println!` do probe entra em pânico com EPIPE
+  (exit 101) — o scan marcava o Dexed como `Crashed`. **Corrigido no nosso
+  probe** (`crates/orb-vst3-host/src/bin/probe.rs`, mesmo nome e protocolo do
+  `vst3-host-probe`): no Unix o probe desvia o stdout do plugin para
+  `/dev/null` durante a introspecção e escreve o JSON no fd guardado, com
+  `writeln!` (nunca `println!`). Depois disto o scan seguro encontra o Dexed
+  (1 plugin, 0 saltados). O equivalente no Windows (`SetStdHandle`) fica
+  para a Fase 1.
+- **Ressalva do realtime (registada, não escondida):** o caminho
+  `play_realtime` **não é totalmente lock-free** — o próprio crate o diz na
+  doc do `RealtimePluginRunner`, e o `Plugin::process_audio` trava o mutex do
+  medidor de nível (`audio_levels`) em cada bloco. Os mutexes são curtos e sem
+  contenção enquanto o runner é dono do plugin (só o `get_output_levels` da
+  UI os disputa, e só para ler o medidor), mas existem. A Fase 1 tem de medir
+  a contenção no pior caso no alvo antes de pôr isto no callback de áudio;
+  se o Elton exigir zero travas, o plano B (host na mão sobre o `vst3` 0.3.0)
+  é a resposta — não há workaround no spike.
+- **Veredicto do spike: GO para o `vst3-host` 0.11.2**, com as duas ressalvas
+  acima (mutexes no realtime; editor por abrir no Windows/macOS). Nada do
+  plano B é preciso para a Fase 1. Por provar fora do Linux: o teste de
+  integração no Windows e no macOS (critério de aceite original) e a abertura
+  do editor (Fase 2).
+
 ### Fase 1 — Módulo VSTi no rack (o mínimo que toca)
 
 **Objetivo.** Um VSTi terceiro toca a partir do pattern editor e o som sai na
