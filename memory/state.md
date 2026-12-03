@@ -622,6 +622,29 @@ implementing:
   "Reason 338" anywhere. The serigraphy lands in the skin implementation
   (`memory/skin-topo-plano.md`), this session, after this rename.
 
+## Landing page logo: the phoenix (Elton 2026-12-03 20:45, priority)
+
+- **What changed.** The landing page's header used the old `img/logo.svg` /
+  `img/icon.svg`: now the header mark is the square phoenix icon
+  (`img/icon-fenix.png`, the webp's white corners transparent, 512 px) and the
+  header logo is the phoenix plate's metal only
+  (`img/logo-reborn-338-plate.webp`, 2422x688, the photo's wood surround cut
+  off). The link preview `img/og.jpg` is regenerated from the plate (1200x630,
+  on the desk color), the favicon set is regenerated from the icon
+  (`favicon-32.png`, `apple-touch-icon.png`, plus the `icon-fenix.png` link),
+  and the "Open the web version" button's mark is the phoenix too.
+- **How.** `tools/site_images.py --logo` (new mode): the plate crop box
+  (158, 112, 2580, 800), found by the photo's brightness steps, asserted
+  metal-grey at the corners; the icon's white corners flood-filled transparent
+  (one seed per corner — the dark square touches the frame's edges, so the
+  corners are four regions), alpha softened, tile 512/32/180 px. Verified by
+  eye: header mock (icon + plate on the grey plate) and the og.
+- **What did NOT change.** `img/logo.svg`, `img/icon.svg` and `img/favicon.svg`
+  stay in the tree: the build test requires `img/logo.svg` in the output and
+  the About window's wordmark is still composed from `logo.svg` — the About
+  window and the desktop app icon migrate to the phoenix separately, with the
+  panel serigraphy.
+
 ## Plano do host VST3 — T10 no ROADMAP (Elton, 2026-12-03 18:25)
 
 - **O que pousou.** O plano completo da próxima fase — o Reason 338 como host
