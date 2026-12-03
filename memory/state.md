@@ -519,3 +519,41 @@ implementing:
   wordmark image still show the old name until that build. The silkscreen work
   belongs to the skin implementation (memory/skin-topo-plano.md), after the
   current build lands.
+
+  **Nota (push 2026-12-03):** a mudança de título do release em
+  `.github/workflows/standalone.yml` ("Rebirth standalone (continuous)" →
+  "Reason 338 standalone (continuous)") ficou **fora** do commit `d3cc390`:
+  o push foi rejeitado pelo GitHub — o token OAuth usado aqui não tem o
+  escopo `workflow`, e o GitHub recusa criar/atualizar workflow sem ele. A
+  mudança está no working tree, não commitada; precisa de um push com
+  escopo `workflow` (ou de `gh auth refresh -s workflow`).
+
+## Plano do host VST3 — T10 no ROADMAP (Elton, 2026-12-03 18:25)
+
+- **O que pousou.** O plano completo da próxima fase — o Reason 338 como host
+  VST3 — em `memory/vst3-plano.md`, com a seção T10 no `ROADMAP.md` (§4, §5.7
+  e item 8 da §6) e referência cruzada entre os dois. Commit de docs (ver o
+  SHA no relatório da sessão). Nada foi implementado; é só o plano.
+- **Base (pesquisa `memory/vst3-host-pesquisa.md`):** crate `vst3-host` 0.11.2
+  (MIT) dentro de um crate novo `orb-vst3-host`, sobre o `vst3` 0.3.0 (já na
+  árvore); plano B: host na mão sobre o `vst3` 0.3.0 seguindo vibez/sonix/
+  DAW-Fontelle. Fases 0–4: 0 spike fora do app (Dexed/Surge XT, Windows +
+  macOS), 1 módulo VSTi no rack (pattern editor → EventList → canal → rack
+  dedicado → Master), 2 editor embutido no slot (raw-window-handle/IPlugFrame;
+  teste próprio no Windows — o embed do `vst3-host` só foi verificado no
+  macOS), 3 persistência no `.rbse` (`RACK` v2 + `RPLG` v1 com caminho +
+  class ID + blob de estado, módulo vazio se o plugin não estiver instalado),
+  4 automação sample-accurate + compensação de latência.
+- **Desempates registrados no plano.** A pesquisa pousou depois do plano de
+  interação; onde divergem, vale o plano de interação §8 (`RACK` v2 + `RPLG`
+  + `RFXD`, não "RACK/RKIT" da Fase 3 da pesquisa) e o `RPLG` v1 ganha o
+  registro do plugin (caminho + class ID + nome/versão + blob em bytes crus,
+  teto 16 MiB — a pesquisa dizia base64, que só valeria em JSON; no chunk
+  binário, bytes crus). A nota do plano de interação §7.2 ("a pesquisa não
+  existe neste checkout") está stale desde que o ficheiro pousou.
+- **Pré-requisito.** O trabalho "AGORA" do plano de interação (menus, collapse,
+  slot genérico, editor de pattern por plugin, rack dedicado, `RACK` v2 +
+  `RPLG` + `RFXD`, dimensionamento do slot VSTi) — o host não começa antes
+  dele. VST2 fora; CLAP descartado; v1 sem isolamento de processo (o
+  isolamento é `Decide` do Elton antes da Fase 1); scan sempre fora do
+  processo; Wayland puro documentado como "XWayland obrigatório".

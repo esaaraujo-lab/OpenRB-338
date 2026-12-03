@@ -1,4 +1,4 @@
-# ROADMAP — Rebirth (fork OpenRB-338)
+# ROADMAP — Reason 338 (fork OpenRB-338)
 
 > **Agent brief.** Read this file before doing anything else. It is the single source of truth
 > for the fork's goals, its state, and the work still open. It lets a fresh session or a new
@@ -9,7 +9,7 @@
 
 ## 0. Resumo para o dono (PT-BR)
 
-Este fork é o **Rebirth**: um fork "rebrand" do OpenRB-338 (pingw33n), a reimplementação fiel do
+Este fork é o **Reason 338**: um fork "rebrand" do OpenRB-338 (pingw33n), a reimplementação fiel do
 ReBirth RB-338. Até hoje o fork já tem: o motor de áudio bit-a-bit, a UI completa, mods (`.rbm`),
 RBS 4.x, o `orb` CLI, o plugin VST3, e **MIDI Clock sync + Standard Mapping no app standalone**
 (adicionado no fork em 2026-11-30), com CI que publica builds standalone (Windows x64 + macOS)
@@ -38,7 +38,7 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
 - `esaaraujo-lab/OpenRB-338` (private fork; upstream `pingw33n/OpenRB-338`, public). The fork is
   5 commits ahead of upstream `1bee17b` (2026-11-30): MIDI clock sync + Standard Mapping in the
   standalone app, the rebrand to **Rebirth**, a plugin-test fix, and two CI packaging fixes.
-- The user-visible app name is **Rebirth**; the binary and crate names stay `OpenRB-338` /
+- The user-visible app name is **Reason 338**; the binary and crate names stay `OpenRB-338` /
   `orb-ui` on purpose (release pipeline consistency). The VST3 identity stays `OpenRB-338.vst3`.
 - A Rust workspace: `crates/rbs` (RBS 4.x format), `crates/rbm` (mod format + recrypt),
   `crates/orb-engine` (the bit-exact audio engine), `crates/orb-cli` (`orb`), `crates/orb-play`
@@ -68,6 +68,8 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
 | `crates/orb-ui/src/midi.rs` | The standalone's `MidiRuntime` (ports + router, driven by the App tick). |
 | `crates/orb-ui/src/settings.rs` | `[midi]` settings table (`MidiSettings`), persisted in `OpenRB-338.toml`. |
 | `crates/rbs/src/lib.rs` | RBS reader/writer. **Unknown chunks directly under `RB40` are kept and written back** — the extension hook for the sampler data. |
+| `crates/orb-vst3-host` | Planned (T10): the VST3 host crate (`HostedVsti` over `vst3-host` 0.11.2); does not exist yet. |
+| `memory/vst3-plano.md` | The VST3 host plan (T10), from `memory/vst3-host-pesquisa.md` (the research). |
 | `.github/workflows/standalone.yml` | The fork's CI: Windows x64 + macOS arm64/Intel standalone packages → rolling release `standalone-latest` on every push to `main`. |
 | `.github/workflows/release.yml` | The full six-target release (plugin, dmg, NSIS installer, AppImage) on a `v*` tag. |
 | `scripts/package-standalone.sh` | Packs the standalone archive (`Rebirth-<version>-<target>`). |
@@ -137,6 +139,20 @@ The owner's requests, verbatim (PT-BR), with the task that delivers each:
 > T9.4 the Reason 1.0-inspired extras one by one (slice-to-steps, per-channel Redrum-style
 > pages, a Subtractor-like second synth kind as the first new rack instrument, NN-19-like
 > sample zones).
+> "o OpenRB vira host VST3 — carrega o .vst3, embute o editor dele no slot, manda o MIDI do
+> pattern editor e recebe o áudio. Foco em VST3; VST2 fica fora" →
+> **T10 the VST3 host** (the plan in `memory/vst3-plano.md`, from the research in
+> `memory/vst3-host-pesquisa.md`): Reason 338 as a VST3 host — third-party `.vst3`
+> instruments as rack modules. Base: crate `vst3-host` 0.11.2 in a new crate `orb-vst3-host`
+> over `vst3` 0.3.0 (plan B: a hand-rolled host over `vst3` 0.3.0). Phases 0–4: 0 spike the
+> host outside the app (Dexed/Surge XT, Windows + macOS), 1 a VSTi module in the rack
+> (pattern editor → EventList → channel → dedicated rack → Master), 2 the embedded editor
+> in the slot (raw-window-handle/IPlugFrame; Windows test required — the `vst3-host` embed
+> was only verified on macOS), 3 persistence in `.rbse` (`RACK` v2 + `RPLG` v1 with path +
+> class ID + state blob, empty module when the plugin is missing), 4 sample-accurate
+> automation + latency compensation. VST2 out of scope; CLAP discarded. The generic module
+> slot with MIDI in + audio out (the interaction plan, `memory/rack-interaction-plano.md`)
+> is the prerequisite, ready now.
 
 Notes the next agent needs:
 - The IPA file itself is the owner's; the tooling must be built so the owner can drop an IPA in
@@ -246,8 +262,32 @@ is why loopMIDI was suggested. The plan:
 Upstream `release.yml` already produces, on a `v*` tag: NSIS `.exe` installers (Windows x64 +
 ARM64), AppImages (Linux x86_64 + ARM64), DMGs (macOS both) and the VST3 packages. The fork's
 `standalone.yml` adds the continuous standalone. T6 = verify those workflows run on this fork
-(secret-free), rebrand installer texts to "Rebirth" where visible, and cut `v2026.12*` releases.
+(secret-free), rebrand installer texts to "Reason 338" where visible, and cut `v2026.12*` releases.
 If a target cannot build on the fork's runners, keep the standalone-only release and record why.
+
+### 5.7 VST3 host (T10)
+
+Reason 338 as a VST3 host (the full plan in `memory/vst3-plano.md`):
+
+- New crate `orb-vst3-host` (not in `orb-plugin`, the plugin side, and not in `orb-engine`,
+  pure DSP). It depends on `vst3-host` 0.11.2 over `vst3` 0.3.0 (already in the tree as a
+  dev-dependency of `orb-plugin`); plan B is a hand-rolled host over `vst3` 0.3.0 following
+  vibez/sonix/DAW-Fontelle. The crate exposes a generic `HostedVsti`: load, list parameters,
+  send MIDI, process 64 frames at 44.1 kHz, save/load state, latency, embedded editor.
+- Routing: pattern editor notes → `Command::ModuleMidi` → the slot's SPSC queue → per
+  64-frame block an `IEventList` (NoteOn/NoteOff + sampleOffset) → `IAudioProcessor::process`
+  → the module's channel → dedicated FX rack (if any) → Master rack → export. No dedicated
+  rack: module → Master directly.
+- Persistence: `RACK` v2 + new `RPLG` v1 chunk (per VSTi instance: module id, `.vst3` path,
+  class ID, plugin name/version, state blob up to 16 MiB, selected pattern, patterns) +
+  `RFXD` v1 (dedicated racks of the fixed machines). A missing plugin opens as an empty
+  module ("plugin não encontrado") and the rest of the song plays.
+- Out of scope: VST2, AU/AAX/CLAP as host, VST3 effects as inserts, 32-bit bridge,
+  out-of-process sandbox in v1 (after Phase 1 is stable). Scan is always out of process
+  (`discover_plugins_safe`); the embedded editor was only verified on macOS by `vst3-host` —
+  Phase 2 needs its own Windows test with real plugins. Never allocate or lock in `process`;
+  the dual-component (JUCE) case is resolved via `getControllerClassId` + factory +
+  `IConnectionPoint`.
 
 ## 6. Execution order (do it in this order)
 
@@ -278,6 +318,16 @@ Each item lists its acceptance criteria (AC). One commit per task per AGENTS.md 
    AC: the synthetic IPA produces a loadable theme; the real skin waits for the owner's IPA.
 7. **T6/T7 releases**: rebrand visible installer strings, cut a `v*` release, confirm
    `standalone-latest` updated; record the asset list in the release notes.
+8. **T10 VST3 host** (`orb-vst3-host`, `memory/vst3-plano.md` §§5–9). AC per phase: 0 the
+   spike passes on Windows + macOS (Dexed/Surge XT render 1 s offline, the realtime path is
+   proven, IIDs byte-checked, a dual-component JUCE plugin loads, its editor opens in a test
+   egui window); 1 a VSTi plays from the pattern editor and its sound reaches the export,
+   `corpus_golden` EQUAL; 2 the editor of 3 real plugins opens/closes in the slot on Windows
+   + macOS and the slot follows its size; 3 save/close/open brings the VSTi back with the
+   same sound and parameters, a missing plugin opens empty and the rest plays, old songs
+   write zero new chunks; 4 automation renders identically in two runs and plugin latency is
+   compensated. Depends on the interaction plan's NOW work (menus, collapse, generic slot,
+   pattern editor per plugin, dedicated rack, `RACK` v2 + `RPLG`).
 
 ## 7. Deploy discipline
 
