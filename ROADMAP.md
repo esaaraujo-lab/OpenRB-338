@@ -15,19 +15,24 @@ RBS 4.x, o `orb` CLI, o plugin VST3, e **MIDI Clock sync + Standard Mapping no a
 (adicionado no fork em 2026-11-30), com CI que publica builds standalone (Windows x64 + macOS)
 a cada push em `main` (release contínuo `standalone-latest`).
 
-O que o dono pediu e ainda está aberto (detalhes na seção 4):
-1. **MIDI nativo no Windows sem programa externo** — hoje o Windows exige um driver loopback
-   (loopMIDI) porque o WinMM não tem portas virtuais; falta enumeração/seleção de dispositivos
-   na UI, detecção de hot-plug e reconexão automática.
-2. **Sampler no TR-808 e TR-909** — substituir samples por canal, com escolha livre de arquivos.
-3. **Salvar as músicas em RBS com a informação dos samples trocados** — extensão do formato RBS.
-4. **Banco de dados de mods** (próximas updates) — mods embutidos direto no 808 e no 909,
-   misturando: 808 de um mod e 909 de outro.
-5. **Skin do IPA** — substituir o modo clássico pela skin do IPA: extrair todos os PNGs do IPA,
-   converter para o formato padrão do ReBirth e trocar a skin.
-6. **Instaladores de cada versão** a partir do repositório original (revisar o release.yml:
-   já existem NSIS/AppImage/DMG no upstream; o fork hoje publica só os zips standalone).
-7. Analisar o projeto e seguir o deploy — CI em pé; releases devem ser cortados a cada marco.
+O que o dono pediu e ainda está aberto (detalhes na seção 4), na ordem de
+execução decidida em 2026-12-03 (seção 6 — reordenada por efetividade:
+dependências primeiro, vitórias visíveis cedo, trilhas independentes em
+paralelo):
+1. **Skin: fechar a base visual** — troca de nomes das skins, 303 na web,
+   web exatamente como o mockup aprovado (em andamento).
+2. **Flags de build + limpeza do release** — quatro features, CI
+   estável/experimental, poda automática dos arquivos antigos.
+3. **Fit web/standalone + modo rádio** — o app preenche a tela do celular e
+   da janela; o standalone toca `.rbs`/`.rbm` aleatórios sem parar.
+4. **Rack: motor** — slot genérico, módulos soando, `RACK` v2 + `RPLG` + `RFXD`.
+5. **Rack: UI** — menus, botão +, recolher, editor de pattern por plugin,
+   rack dedicado por instrumento.
+6. **Host VST3 (T10), fases 1–4** — a Fase 0 (spike) já roda em paralelo.
+7. **Suíte de plugins VST (T11)** — cinco plugins, um instalador (paralelo com 6).
+8. **Biblioteca de mods (T4) + MIDI nativo no Windows (T1) + completar o
+   sampler (T8)** — a infra que faltava, depois do drive atual.
+9. **Android** — por último; PWA primeiro, nativo depois.
 
 Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repositório: seção 8.
 
@@ -68,7 +73,7 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
 | `crates/orb-ui/src/midi.rs` | The standalone's `MidiRuntime` (ports + router, driven by the App tick). |
 | `crates/orb-ui/src/settings.rs` | `[midi]` settings table (`MidiSettings`), persisted in `OpenRB-338.toml`. |
 | `crates/rbs/src/lib.rs` | RBS reader/writer. **Unknown chunks directly under `RB40` are kept and written back** — the extension hook for the sampler data. |
-| `crates/orb-vst3-host` | Planned (T10): the VST3 host crate (`HostedVsti` over `vst3-host` 0.11.2); does not exist yet. |
+| `crates/orb-vst3-host` | T10: the VST3 host crate (`HostedVsti` over `vst3-host` 0.11.2); the Phase 0 spike is running in a separate worktree (`OpenRB-338-vst3-host`, branch `vst3-host-spike`) — nothing on main yet. |
 | `memory/vst3-plano.md` | The VST3 host plan (T10), from `memory/vst3-host-pesquisa.md` (the research). |
 | `.github/workflows/standalone.yml` | The fork's CI: Windows x64 + macOS arm64/Intel standalone packages → rolling release `standalone-latest` on every push to `main`. |
 | `.github/workflows/release.yml` | The full six-target release (plugin, dmg, NSIS installer, AppImage) on a `v*` tag. |
@@ -99,6 +104,31 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
    on Windows the user must name a real port (today: a loopback driver such as loopMIDI).
 
 **Known limits to remove (the open work):** see section 4.
+
+### 3.1 State as of 2026-12-03 (addendum — what landed since 2026-12-01)
+
+- **Rack Fase 0 pousou** (`feace3a` + `f504d95` + `8ebc71a`): chunks `RKIT`/`RACK`
+  no `.rbs`, kits por instância no motor e no player, abrir/salvar com paridade
+  no plugin. Os módulos construídos ainda não soam (o loop só renderiza os 4
+  canais fixos); músicas antigas byte-idênticas.
+- **Renomeação para Reason 338** (`d3cc390` + `6af4603`): nome do produto em
+  janela, About, plugin VST3, site e README; nomes técnicos internos não mudam.
+- **Skin**: faixa de efeitos no topo (`cd057a5`), placas FX do sampler como
+  cópias fiéis dos originais (`15b3197`), cores do tema nos painéis reais
+  (`cf8acb3`). Em andamento: troca de nomes das skins, design do 303 na web,
+  web exatamente como o mockup aprovado.
+- **Decisões do dono em 2026-12-03** (detalhes em `memory/state.md`): `.rbse`
+  é o formato canônico (um só arquivo, `.rbs` válido + chunk extra); mods por
+  instância salvos no `.rbs`; rack de efeitos dedicado por instrumento;
+  interação do rack por botão direito + botão +; VSTi como módulo do rack com
+  pattern editor; host VST3 (T10) e suíte de plugins (T11) planejados e no
+  roadmap; flags de build; fit da web/standalone; modo rádio aleatório;
+  Android pedido (PWA vs nativo em aberto).
+- **T10 Fase 0 (spike do host) rodando** em worktree separado
+  (`OpenRB-338-vst3-host`, branch `vst3-host-spike`); nada no main ainda.
+- **T2/T3 entregues** pelos kits por instância + `RKIT` (ver §6, "o que ficou
+  para depois"); **T5 (ferramenta IPA) superseded** pela decisão de skin de
+  03/12.
 
 ## 4. The owner's requirements (open work)
 
@@ -171,6 +201,42 @@ The owner's requests, verbatim (PT-BR), with the task that delivers each:
 > real mechanism is dragging the MIDI clip out of the plugin (plan §1) plus the module-state
 > file (`.rbse`) and the Import button. The suite must be `.rbm`-compatible: one `.rbm` per
 > instrument, referenced by path + SHA-256, Standard kit + warning when the mod is missing.
+
+Decisões do dono em 2026-12-03 (detalhes e atas em `memory/state.md`):
+- "Um só arquivo `.rbse`, compatível" — o `.rbse` é o formato canônico de
+  trabalho (`.rbs` válido + chunk extra com os módulos e os mods por
+  instância); "Exportar .rbs padrão" gera um `.rbs` limpo sem o chunk. O fork
+  abre `.rbs` (tudo com defaults) e `.rbse` (módulos + mods).
+- "Quero também um rack independente de efeitos na horizontal que eu posso
+  adicionar um rack para cada instrumento" — rack de efeitos dedicado por
+  instrumento (sem Master): instrumento → dedicado (se existir) → Master →
+  exportação; sem dedicado, direto ao Master.
+- Interação do rack: botão direito no rack abre "Adicionar instrumento" (303,
+  808, 909, 3-M4T1C, VSTi) + botão + no fim do rack; botão direito no módulo
+  abre duplicar, remover, adicionar rack dedicado, recolher, editor de pattern,
+  carregar mod/kit. VSTi ocupa um slot: largura do editor do plugin, altura o
+  necessário, recolher na barra do módulo (vale para todos os módulos);
+  pattern editor por plugin via botão direito (notas viram MIDI para o plugin).
+- Arquitetura aberta a mais instrumentos e mais efeitos; compatível com VST e
+  VSTi; MIDI para teclados, periféricos e control surfaces no futuro.
+- Skin/tema: o nome do produto é **Reason 338** (serigrafado no painel na
+  build seguinte à da skin); a web entra exatamente como o mockup aprovado
+  (faixa no topo, máquinas uma embaixo da outra, cores do tema); o 303 tem a
+  cara do 303. **Duas skins, nomes trocados** (19:42, corrigido): a moderna da
+  build original vira a **clássica** (mesmo padrão horizontal, sem a fileira do
+  sampler); a interface nova vira a **moderna**. A clássica antiga (visual
+  original do ReBirth) sai. `?skin=classic` mostra a moderna original sem
+  sampler; `?skin=modern` mostra a interface nova. O rack modular funciona
+  nas DUAS skins (adicionar instrumento nas duas).
+- Flags de build: features `rack-modular`, `skin-nova`, `fx-dedicado`,
+  `vst-host` (desligado até o spike da Fase 0 passar); duas builds no CI
+  (estável e experimental); limpeza automática dos arquivos antigos no release.
+- Web/standalone: o app web preenche a tela do celular (largura + vertical,
+  sem distorcer, sem cortar controles); o standalone ganha o mesmo modo de
+  preencher a janela; o standalone ganha o **modo rádio aleatório** (toca
+  `.rbs`/`.rbm` aleatórios sem parar, com os mods embutidos).
+- Android: versão para celular pedida (PWA instalável primeiro, app nativo
+  depois — escolha em aberto).
 
 Notes the next agent needs:
 - The IPA file itself is the owner's; the tooling must be built so the owner can drop an IPA in
@@ -259,7 +325,12 @@ is why loopMIDI was suggested. The plan:
 4. Optional later: raw WinMM backend (`midiIn*`/`midiOut*` via `windows-sys`) if midir blocks a
    need; keep midir as the default (it is already integrated and CI-clean).
 
-### 5.5 IPA skin (T5)
+### 5.5 IPA skin (T5) — SUPERSEDED em 2026-12-03
+
+A decisão de skin de 03/12 (clássica = moderna original; moderna nova a
+partir dos mockups aprovados) substitui a skin do IPA: o pipeline abaixo não
+é mais pedido e não entra na ordem de execução (§6, "o que ficou para
+depois"). O texto fica como registro do plano antigo.
 
 - An `.ipa` is a zip with `Payload/<App>.app/`. The tool (`orb skin` subcommand, or
   `tools/ipa_skin.py` — prefer Rust in `orb` for reuse of the image code):
@@ -340,63 +411,227 @@ Reason 338 as a suite of VST3 plugins in one installer (the full plan in
   with a visible warning, never a load failure. The sampler's lane waves depend on
   the open T8 work of persisting the 3-M4T1C state in `.rbs` (plan `Decide` D5).
 
+### 5.9 Skins: two skins, names swapped (Dec 2026-12-03)
+
+- **Classic** = the original build's modern skin, renamed, keeping its look
+  (the horizontal top strip stays as it is) **minus the 3-M4T1C row**: top strip
+  + 303, 303, 808, 909. The old bitmap classic (original ReBirth look,
+  `skin::classic`, `classic.tsv`) is deleted. Snapshot rule: the classic's art
+  is the modern art as committed in `15b3197` — never the in-progress worktree
+  files, which the re-theme is already changing.
+- **Modern** = the new interface (top strip, theme colors, mockup design),
+  built in the vector panels (`orb-ui-art`) shared by web and standalone.
+- The sampler row is only hidden in the classic UI. What happens to sampler
+  audio when a song with sampler content opens in the classic is a recorded
+  decision (`memory/state.md`; recommended: it plays normally, no row shown —
+  a skin is a view, it must not silence the engine).
+- The modular rack is app behaviour, skin-independent: the add-instrument
+  control (`rack.add` + context menus) exists in BOTH skins' layouts; the
+  rack-interaction tests must pass in both skins.
+
+### 5.10 Build flags (Dec 2026-12-03)
+
+- Cargo features, one per new thing: `rack-modular`, `skin-nova`,
+  `fx-dedicado`, `vst-host` (off by default until the T10 Phase 0 spike is
+  green). With all flags off, the build behaves like the current stable (old
+  rack, old skin, no VST host); old songs stay byte-identical either way.
+- CI builds two profiles: stable (only what is ready) and experimental (all
+  flags on), with distinguishable artifact names. The workflow prunes the
+  previous build's assets automatically (the release accumulated 118 files
+  and was cleaned by hand on 2026-12-03).
+- Each flag is wired when its feature lands; the flags never gate work that is
+  already committed (RKIT/RACK, per-instance kits).
+
+### 5.11 Web/standalone fit + radio mode (Dec 2026-12-03)
+
+- The web app scales the panel to the phone screen (fit-to-width, keeping the
+  aspect ratio, no distortion, no cut controls) and the rack area occupies the
+  whole vertical; height stays free and grows with the modules. The standalone
+  gets the same fit mode for its window. Desktop and landscape keep the
+  current behaviour.
+- **Radio mode** (standalone): plays random songs/mods from the existing
+  collection (`.rbs` + `.rbm`, via "Open Random from Collection" / the
+  rb-songs/rb-mods index) nonstop, with on/off, next track, and now-playing
+  (song title + mod); opening a song manually stops the radio. No immediate
+  repeats.
+
 ## 6. Execution order (do it in this order)
 
-Each item lists its acceptance criteria (AC). One commit per task per AGENTS.md rules.
+Reordenado em 2026-12-03 por ordem do dono ("reorganizar o plano para maior
+efetividade"), substituindo a ordem antiga (T1 → T11). Princípios: dependências
+primeiro (nada começa antes do que o desbloqueia); vitórias visíveis cedo (o
+que o dono vê na tela); trilhas independentes em paralelo; cada fase com
+critério de entrada e de saída testável; nenhuma fase trava as outras sem
+motivo. Cada fase lista entrada, trabalho e saída (critérios de aceite). Um
+commit por tarefa, pelas regras do AGENTS.md. "Paralelo" = trilhas
+independentes que podem rodar ao mesmo tempo em worktrees/agentes diferentes;
+na prática, hoje o agente da skin carrega as Fases 1–3 numa fila serial — a
+ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
+(Fase 2) → fit + rádio (Fase 3).
 
-1. **T1a MIDI device pickers in the UI** (orb-ui `midi.rs` + `menu.rs` + `settings.rs`).
-   AC: Options > MIDI lists the live input/output ports; choosing one opens it (status shows
-   the port name); `None` = virtual on macOS/Linux, error text on Windows (unchanged);
-   settings persist; `cargo test --workspace` green; menu tests cover the new items.
-2. **T1b hot-plug auto-reconnect** (`MidiRuntime::tick` re-scan when the wanted port is
-   missing; Refresh item). AC: with a port chosen and absent, a re-scan runs at most every ~2 s
-   and the port opens when it appears; no error-box spam (one note, not one per frame).
-3. **T2 sampler core** (orb-engine: `KitAssign` composition + per-channel override; orb-ui:
-   a "Sounds..." dialog per machine with per-channel file pickers; orb-cli: `orb song set-kit`).
-   AC: a song with 808 from mod A and 909 from mod B plays both; a user WAV replaces one
-   channel and is heard; the corpus is untouched (`cargo test -p orb-engine --test corpus_golden`
-   EQUAL — the standard path never changes); hot swap during playback does not glitch (uses
-   `set_samples`).
-4. **T3 RBS RKIT chunk** (rbs: chunk parse/write; engine load; `orb info` shows the kit).
-   AC: save with kits → reload gives the same `KitAssign`; the chunk survives a load/save
-   round-trip of a chunkless file untouched; **owner verifies the song opens in original
-   ReBirth 2.01** (record the result here); missing sources degrade to the standard kit with a
-   warning, never a load failure.
-5. **T4 mods library** (`mods.json` + library UI + CLI plumbing). AC: the library lists the
-   mods folder; per-machine picks persist per song and in settings (last used); the owner's
-   mixed-kit scenario works end to end.
-6. **T5 IPA tool** (`orb skin ipa-to-theme`, de-CgBI, panel conversion, synthetic-IPA test).
-   AC: the synthetic IPA produces a loadable theme; the real skin waits for the owner's IPA.
-7. **T6/T7 releases**: rebrand visible installer strings, cut a `v*` release, confirm
-   `standalone-latest` updated; record the asset list in the release notes.
-8. **T10 VST3 host** (`orb-vst3-host`, `memory/vst3-plano.md` §§5–9). AC per phase: 0 the
-   spike passes on Windows + macOS (Dexed/Surge XT render 1 s offline, the realtime path is
-   proven, IIDs byte-checked, a dual-component JUCE plugin loads, its editor opens in a test
-   egui window); 1 a VSTi plays from the pattern editor and its sound reaches the export,
-   `corpus_golden` EQUAL; 2 the editor of 3 real plugins opens/closes in the slot on Windows
-   + macOS and the slot follows its size; 3 save/close/open brings the VSTi back with the
-   same sound and parameters, a missing plugin opens empty and the rest plays, old songs
-   write zero new chunks; 4 automation renders identically in two runs and plugin latency is
-   compensated. Depends on the interaction plan's NOW work (menus, collapse, generic slot,
-   pattern editor per plugin, dedicated rack, `RACK` v2 + `RPLG`).
-9. **T11 VST plugin suite** (`orb-plugin-single`, `memory/vst-plugin-suite-plano.md`
-   §§10–11). AC per phase: 0 the spike passes (one separate 808 bundle loads in REAPER,
-   plays notes on channel 1, editor opens; feature-gating vs 4 crates decided with
-   evidence); 1 the four separate plugins + the full rack side by side with no regressions
-   (`corpus_golden` EQUAL, `reaper.rs` green); 2 a separate module loads a full `.rbse`
-   and takes only its instrument, the one-click Import draws the MIDI track, saving in a
-   separate module leaves the other instruments byte-identical; 3 dragging an instrument
-   out of the full rack carries its dedicated FX rack (Import restores it; audio with the
-   dedicated rack differs from without); 4 the full-MIDI button produces a type-1 file
-   with 5 tracks and dropping it in REAPER creates the tracks; 5 the single installer
-   installs all five plugins and the uninstaller removes them; 6 `.rbm` end to end (mod
-   present = mod sound, mod missing = Standard + warning). Depends on the interaction
-   plan's NOW work (pattern editor per plugin, dedicated rack, `RACK` v2 + `RPLG`) and
-   on the plugin's mod-folder setting.
+### Fase 1 — Skin: fechar a base visual (EM ANDAMENTO)
+
+- **Entrada:** main em `cf8acb3` (faixa no topo + placas do sampler + cores do
+  tema pousaram).
+- **Trabalho:** troca de nomes das skins (clássica = moderna original sem a
+  fileira do sampler; moderna = interface nova; clássica antiga de bitmaps
+  sai; decisão do áudio do sampler na clássica registrada em
+  `memory/state.md`); design do 303 na web igual ao mockup; web exatamente
+  como o mockup aprovado (layout, ordem, cores, estilo; sem os erros da IA).
+  Inclui o Passo 1 do plano de interação — layout dinâmico (tabela gerada em
+  runtime + cursor de Y) — que é o Passo 1 da skin: fazê-lo aqui desbloqueia
+  a Fase 5.
+- **Saída:** o app web renderiza igual ao mockup aprovado; as duas skins
+  selecionáveis (`?skin=classic` / `?skin=modern`, menu View); a clássica
+  sem fileira do sampler e com o comportamento do áudio do sampler
+  registrado; `layout()` parametrizado (módulos + collapsed + racks
+  dedicados); corpus verde.
+- **Motivo:** é o que o dono vê na tela; já está em andamento (não se reordena
+  trabalho em voo); e o layout dinâmico é o pré-requisito comum da interação
+  do rack.
+
+### Fase 2 — Flags de build + limpeza do release (PARALELO com 1)
+
+- **Entrada:** nenhuma (só o main).
+- **Trabalho:** Cargo features `rack-modular`, `skin-nova`, `fx-dedicado`,
+  `vst-host` (desligado por padrão até o spike da Fase 0 da T10 passar); CI
+  com duas builds (estável: só o pronto; experimental: todas ligadas); poda
+  automática dos arquivos antigos no release (só a última build por
+  plataforma/perfil).
+- **Saída:** um push gera as duas builds; o release não acumula arquivos
+  antigos; cada feature tem sua flag, ligada quando sua fase pousa.
+- **Motivo:** pequeno, independente, e estanca o sangramento (o release
+  acumulou 118 arquivos e foi limpo à mão em 03/12). A ligação de cada flag à
+  sua feature pousa com a feature — as flags não travam nada.
+
+### Fase 3 — Fit web/standalone + modo rádio (PARALELO com 1–2; vitória visível)
+
+- **Entrada:** nenhuma para o rádio; para o fit, a Fase 1 pode estar em
+  andamento (o fit escala qualquer painel; o resultado final se confere com
+  a Fase 1 pronta).
+- **Trabalho:** web preenche a tela do celular (largura + vertical, sem
+  distorcer, sem cortar controles); standalone com o mesmo modo de preencher
+  a janela; modo rádio aleatório no standalone (toca `.rbs`/`.rbm` aleatórios
+  sem parar, com ligar/desligar, próxima, mostra o que toca).
+- **Saída:** `/web/` no celular em pé ocupa a tela inteira; a janela do
+  standalone faz o mesmo; o rádio toca a coleção sem parar.
+- **Motivo:** é a segunda coisa que o dono vê (o print do celular com as
+  faixas pretas); o rádio é independente (usa a coleção que já existe). A
+  decisão Android (PWA vs nativo) sai DEPOIS desta fase — o fit é a fundação
+  da PWA.
+### Fase 4 — Rack: motor (PARALELO com 1–3)
+
+- **Entrada:** T9.1 Fase 0 pousou (`feace3a`/`f504d95`/`8ebc71a`).
+- **Trabalho:** slot genérico (`ModuleSlot`, fila SPSC de MIDI,
+  `block_taps`); módulos construídos soando (canais por slot no motor,
+  transporte e bancos de pattern por slot); chunks `RACK` v2 + `RPLG` +
+  `RFXD`; resolução de kit por instância (com o resolvedor no-op até a T4
+  existir — a biblioteca de mods não trava esta fase).
+- **Saída:** um segundo 808 toca seus próprios patterns no seu canal;
+  `.rbse` faz round-trip de módulos + mods por instância + racks dedicados;
+  música antiga byte-idêntica; corpus verde.
+- **Motivo:** é o motor que a UI da Fase 5 e as Fases 6–7 usam; não toca em
+  arquivo de UI, por isso pode rodar em paralelo com 1–3. Foi dividida da UI
+  justamente para não esperar a skin.
+
+### Fase 5 — Rack: UI (depois de 1 e 4)
+
+- **Entrada:** Fase 1 pronta (layout dinâmico) + Fase 4 pronta (slot +
+  chunks).
+- **Trabalho:** menus de botão direito + botão + (303, 808, 909, 3-M4T1C,
+  VSTi — o VSTi aparece no menu só quando a Fase 0 da T10 passar,
+  desabilitado ou escondido até lá; decidir no Passo 0); recolher (barra de
+  24 px); editor de pattern por plugin; rack dedicado por instrumento
+  (roteamento instrumento → dedicado → Master); persistência do estado do
+  3-M4T1C no `.rbs` (T8; o Decide D5 da suíte depende dela).
+- **Saída:** adicionar instrumento funciona nas DUAS skins (os testes de
+  adicionar instrumento passam na clássica e na moderna); recolher encolhe
+  para a barra; editor de pattern por plugin abre pelo botão direito; 808
+  com rack dedicado processa por ele e depois pelo Master, sem dedicado vai
+  direto ao Master; a exportação passa sempre pelo Master.
+- **Motivo:** a UI precisa do layout dinâmico (Fase 1) e do motor (Fase 4);
+  fazer antes seria refazer. É a fase que desbloqueia T10 e T11.
+
+### Fase 6 — Host VST3 T10, fases 1–4 (depois de 5)
+
+- **Entrada:** Fase 0 (spike) verde — já rodando em paralelo desde 03/12,
+  sem dependência — + Fase 5 pronta.
+- **Trabalho:** fases 1–4 do plano (`memory/vst3-plano.md`): 1 módulo VSTi no
+  rack; 2 editor embutido no slot (teste próprio no Windows); 3 persistência
+  no `.rbse`; 4 automação + latência.
+- **Saída:** os critérios de aceite por fase do plano (§5.7): 1 o VSTi toca a
+  partir do pattern editor e o som chega à exportação, `corpus_golden`
+  EQUAL; 2 o editor de 3 plugins reais abre/fecha no slot no Windows +
+  macOS e o slot acompanha o tamanho; 3 salvar/fechar/abrir traz o VSTi de
+  volta com o mesmo som e parâmetros, plugin faltando abre vazio e o resto
+  toca, músicas antigas não escrevem chunks novos; 4 automação renderiza
+  igual em duas corridas e a latência é compensada.
+- **Motivo:** precisa do slot genérico, do pattern editor, dos menus, do
+  recolher e do rack dedicado — tudo da Fase 5.
+
+### Fase 7 — Suíte de plugins T11 (depois de 5; PARALELO com 6)
+
+- **Entrada:** Fase 5 pronta + setting de pasta de mods no plugin. O host
+  T10 NÃO é pré-requisito. O spike da Fase 0 da suíte pode antecipar em
+  paralelo com a Fase 4 (é barato e independente).
+- **Trabalho:** fases 0–7 do plano (`memory/vst-plugin-suite-plano.md`).
+- **Saída:** os critérios de aceite por fase do plano (§5.8): 0 um 808
+  separado carrega no REAPER, toca e abre o editor; 1 os quatro separados +
+  o rack completo lado a lado sem regressões; 2 o separado carrega um `.rbse`
+  inteiro e assume só seu instrumento, o Import de um clique desenha a
+  trilha MIDI, salvar no separado deixa os outros instrumentos
+  byte-idênticos; 3 arrastar o instrumento leva o rack dedicado colado; 4 o
+  botão do MIDI completo gera um arquivo tipo 1 com 5 trilhas e soltar no
+  REAPER cria as trilhas; 5 o instalador único instala os cinco plugins e o
+  desinstalador remove; 6 `.rbm` de ponta a ponta (mod presente = som do mod,
+  mod faltando = Standard + aviso). A Fase 2 da suíte (sampler separado)
+  espera a persistência do 3-M4T1C da Fase 5; se ela atrasar, o sampler
+  separado entra sem waves persistidas (Decide D5).
+- **Motivo:** depende do mesmo "AGORA" da Fase 5 que a T10, mas não da T10 —
+  por isso corre em paralelo com a Fase 6, não depois dela.
+
+### Fase 8 — Infra que faltava: biblioteca de mods (T4) + MIDI nativo no Windows (T1) + completar o sampler (T8)
+
+- **Entrada:** nenhuma (independente); a T4 completa a resolução de kits da
+  Fase 4.
+- **Trabalho:** `mods.json` + UI da biblioteca + CLI; pickers de dispositivos
+  MIDI na UI + hot-plug/reconexão (sem programa externo no Windows);
+  páginas de barra do sampler além de uma, mixer5 meter, resto do T8.
+- **Saída:** os critérios antigos de T1/T4; kit por instância resolvido de
+  verdade no player (o resolvedor no-op da Fase 4 sai); o cenário de kit
+  misto do dono (808 de um mod, 909 de outro) funciona de ponta a ponta.
+- **Motivo:** nada disso bloqueia as Fases 1–7, e nada do drive atual do dono
+  depende delas — por isso vão depois, sem serem esquecidas. T1 foi pedido
+  em 01/12 e continua válido; só não está no caminho visível agora.
+
+### Fase 9 — Android (POR ÚLTIMO)
+
+- **Entrada:** Fase 3 pronta (o fit é a fundação da PWA) + a escolha do dono
+  (PWA instalável vs app nativo — ainda em aberto).
+- **Trabalho:** PWA primeiro (dias, usa o app web existente); app nativo
+  depois (semanas, NDK/áudio/toque, Play Store).
+- **Saída:** PWA instalável no celular; depois, app nativo.
+- **Motivo:** depende do fit da Fase 3 e da escolha do dono; o nativo é o
+  trabalho mais longo e o de menor retorno imediato.
+
+### O que ficou para depois (e por quê)
+
+- **T5 ferramenta IPA: SUPERSEDED** — a decisão de skin de 03/12 (clássica =
+  moderna original; moderna nova a partir dos mockups) substitui a skin do
+  IPA; o pipeline de IPA não é mais pedido. O plano antigo não é apagado, só
+  marcado como substituído.
+- **T2/T3 (sampler core, RKIT): ENTREGUES** em 03/12 (kits por instância +
+  chunks `RKIT`/`RACK`, `feace3a`/`f504d95`/`8ebc71a`).
+- **T6/T7 releases: disciplina permanente (§7), não fase.**
+- **Extras Reason 1.0 (T9.4: slice-to-steps, páginas estilo Redrum, segundo
+  synth):** depois da Fase 7, quando o rack modular estiver completo.
 
 ## 7. Deploy discipline
 
 - `main` is always releasable: `standalone.yml` publishes `standalone-latest` on every push.
+- Deploy por instrumento (regra do dono, 2026-12-03): cada novo instrumento
+  finalizado é deployado na versão web para testes (deploy do Pages após o
+  instrumento pousar no main).
 - A feature lands only with its tests green: `cargo test --workspace`, `cargo clippy
   --all-targets -- -D warnings`, `cargo +nightly fmt --all --check`.
 - Engine-touching work: `cargo test -p orb-engine --test corpus_golden` must stay EQUAL.

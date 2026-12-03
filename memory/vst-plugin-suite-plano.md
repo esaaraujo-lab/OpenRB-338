@@ -353,7 +353,7 @@ referência**, como o plugin já faz:
 **A regra de ouro, igual à do plugin:** um mod em falta degrada para o
 Standard com aviso, nunca impede abrir. É a mesma regra do T3/RKIT ("missing
 sources degrade to the standard kit with a warning, never a load failure",
-ROADMAP §6 item 4).
+ROADMAP §5.2).
 
 ## 6. Os três fluxos exatos
 
@@ -702,5 +702,5 @@ repo: To Do → Done no seu único commit; assunto `<area>: <what>` ≤ 72 chars
 - `.github/workflows/release.yml` + `scripts/package-installer.sh` +
   `scripts/package-pkg.sh` (o instalador único que já existe: NSIS com o
   componente VST3 opcional, o `.pkg` macOS).
-- ROADMAP.md §5.6 (instaladores T6) + §5.7 (host T10) + §6 item 8 (a ordem de
-  execução — a T11 entra a seguir).
+- ROADMAP.md §5.6 (instaladores T6) + §5.7 (host T10) + §6 Fase 7 (a ordem de
+  execução — a T11 entra depois da Fase 5, em paralelo com a Fase 6).

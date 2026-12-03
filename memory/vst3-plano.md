@@ -547,4 +547,4 @@ task do backlog (regra do repo: To Do → Done no seu único commit; assunto
   `crates/orb-plugin/src/clip.rs` (pattern → notas MIDI),
   `crates/orb-engine/src/rack.rs` + `frame/mod.rs` (Fase 0 do rack),
   `crates/rbs/src/lib.rs` (chunks `RKIT`/`RACK` v1).
-- ROADMAP.md §5.7 + §6 item 8 (a seção T10 — o resumo deste plano no roadmap).
+- ROADMAP.md §5.7 + §6 Fase 6 (a seção T10 — o resumo deste plano no roadmap).
