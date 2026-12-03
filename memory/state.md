@@ -98,3 +98,31 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   Disk: 9.9G cap — `target/debug/incremental` grows GBs; `CARGO_INCREMENTAL=0`, and remove
   superseded clones (`work/upstream`, `work/acid`, `work/fork` were deleted 2026-12-02).
 - **Next**: the T8 remainder (see ROADMAP and `memory/t8-sampler.md`), then T9 (rack).
+- **Delivered, T10.1 + the row's own FX** (`400eada`): the 3-M4T1C plate moved into the
+  rack (366×115 at 90,510, the wood rails full-height in parts.rs — the last TSV touch-up
+  done by hand was a trap, `gen` would have reverted it), the wave screen 148, MODE/CHOP at
+  162/252, the step keys at 18.6, and the effects column's blank below comp now holds the
+  row's own S·PCF/S·DLY plates (82×55 at 526): pattern/steps displays + arrows, knobs, on
+  toggles. The engine runs them on the bus before the shared chain: `studio/s3m_fx.rs` (a
+  state-variable filter with envelope + a feedback delay in sixteenths of the transport,
+  48 ticks/step; `route_sampler` gained `frames_per_step`), `SamplerBusSettings` carries
+  `own_pcf`/`own_delay` (serde defaults; old projects load). Count 418 (+16).
+- **Diagnosed, the web LOAD dropped the first sample** (`8f8c3aa`): the boot's
+  StudioSettings rides a transport whose worklet port only connects at the first gesture
+  → dropped → `frame.studio` None → the player's StudioSample arm assumed "no Studio yet
+  (nothing can have loaded)" and threw the wave into the garbage, silently. Fix both
+  ends: the arm builds the studio (synthetic room) when a wave arrives first, and the web
+  app re-sends the settings box once `audible()` flips (and after every rebuild). Test:
+  `tests/studio_sample.rs` (a sample before any settings sounds).
+- **Delivered, the community skins land** (`1602e7e`): the owner's four packs (909/808/
+  707/303, the Script skin format) unpacked at `work/skins-src/`; the curated strips
+  copied to `assets/ui/skins/` and catalogued in `docs/skins.md`. First slice: `knob_909s`
+  — 65 frames of the 909 skin's small knob sliced at gen time, each a data-URI `<image>`
+  part; the app's resvg gained `raster-images`, `skin/svg.rs`'s knob paint picks the
+  frame by `knob_angle` when `{part}_0` exists, and the S plates' knobs are the real
+  thing. Gotcha: the gen's demo knob draw must balance its `<g>`s (body+pointer opens
+  two, frames one) — an unbalanced close ends the root svg early ("expected 'svg' tag").
+  Resvg needs `raster-images` in BOTH the art's and the app's renderer.
+- **Next**: the S plates' displays still paint their demo values (the live pattern/steps
+  painting is the small T10.3 remainder); T10.2's pattern-clock for the S·PCF; then the
+  T10.4 DAW arc (the plan is in `memory/t10-daw.md`).
