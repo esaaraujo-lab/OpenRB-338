@@ -123,6 +123,47 @@ def release_sizes(tag):
     return {x["name"]: x["size"] for x in json.loads(out)["assets"]}
 
 
+def release_assets(tag):
+    """The release TAG's assets, name, size and the fetch all in one `gh` call (which also
+    sees a draft release when it is logged in as the owner)."""
+    cmd = ["gh", "release", "view", tag, "--repo", REPO.split("github.com/")[1], "--json",
+           "assets"]
+    try:
+        out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        sys.exit(f"cannot read release {tag} with gh: {getattr(e, 'stderr', '') or e}")
+    return json.loads(out)["assets"]
+
+
+def rolling_version_items(all_assets):
+    """The fork's rolling release (standalone-latest, refreshed by every push) carries plain
+    packages named Rebirth-<v>-<triple>.tar.gz/.zip, one batch per push. The page's downloads
+    are the newest package per platform, and the version is the newest one they carry."""
+    newest = {}
+    for x in all_assets:
+        m = re.fullmatch(r"Rebirth-(\d{4}\.\d{4}\.\d{4})-(.+?)\.(tar\.gz|zip)", x["name"])
+        if m:
+            v, triple, ext = m.groups()
+            if triple not in newest or v > newest[triple][0]:
+                newest[triple] = (v, x["name"], ext)
+    if not newest:
+        sys.exit("the rolling release has no Rebirth-* packages")
+    version = max(v for v, _, _ in newest.values())
+    out = []
+    for triple, os_, arch, label, note, aid, roles in (
+            (MAC["arm64"], "mac", "arm64", MAC_LABEL["arm64"], "standalone, .tar.gz",
+             "mac-arm64-tar", ["app", "archive"]),
+            (MAC["x64"], "mac", "x64", MAC_LABEL["x64"], "standalone, .tar.gz",
+             "mac-x64-tar", ["app", "archive"]),
+            (WIN["x64"], "windows", "x64", ARCH_LABEL["x64"], "portable archive, .zip",
+             "windows-x64-zip", ["app", "plugin", "archive"]),
+            (WIN["arm64"], "windows", "arm64", ARCH_LABEL["arm64"], "portable archive, .zip",
+             "windows-arm64-zip", ["app", "plugin", "archive"])):
+        if triple in newest:
+            out.append(asset(aid, os_, arch, roles, label, note, newest[triple][1]))
+    return version, out
+
+
 def os_icon(os_):
     """The system's mark (a symbol of index.html), or the same space left empty."""
     use = f'<use href="#i-{os_}"/>' if os_ else ""
@@ -157,30 +198,42 @@ def button(tag, a, text):
 
 
 def panels(tag, items):
-    """One panel per system, in an arch group each: Standalone and Plugins buttons."""
+    """One panel per system, in an arch group each, a button for every package the release
+    carries (the rolling release has plain archives, not installers; a system without any
+    package has no panel)."""
     by = {a["id"]: a for a in items}
     h = []
     for os_, title, archs, arch_label in (
             ("mac", "macOS", ("arm64", "x64"), MAC_LABEL),
             ("windows", "Windows", ("x64", "arm64"), ARCH_LABEL),
             ("linux", "Linux", ("x64", "arm64"), ARCH_LABEL)):
-        h.append(f'<div class="os" id="os-{os_}" data-os="{os_}"><h3>{os_icon(os_)}{title}</h3>')
+        if os_ == "mac":
+            candidates = lambda arch: [(f"mac-{arch}-dmg", "Standalone"),
+                                       (f"mac-{arch}-tar", "Standalone")]
+        elif os_ == "windows":
+            candidates = lambda arch: [(f"windows-{arch}-setup", "Standalone and plugins"),
+                                       (f"windows-{arch}-zip", "Standalone"),
+                                       (f"windows-{arch}-tar", "Standalone")]
+        else:
+            candidates = lambda arch: [(f"linux-{arch}-appimage", "Standalone"),
+                                       (f"linux-{arch}-tar", "Standalone")]
+        cells = []
         for arch in archs:
+            cell = next(((by[i], text) for i, text in candidates(arch) if i in by), None)
+            if cell:
+                cells.append((arch, cell))
+        if not cells:
+            continue
+        h.append(f'<div class="os" id="os-{os_}" data-os="{os_}"><h3>{os_icon(os_)}{title}</h3>')
+        for arch, (a, text) in cells:
             h.append(f'<div class="arch" data-arch="{arch}"><h4>{arch_label[arch]}</h4><p>')
-            if os_ == "mac":
-                h.append(button(tag, by[f"mac-{arch}-dmg"], "Standalone"))
-                h.append(button(tag, by[f"mac-{arch}-pkg"], "Plugins"))
-            elif os_ == "windows":
-                h.append(button(tag, by[f"windows-{arch}-setup"], "Standalone and plugins"))
-            else:
-                h.append(button(tag, by[f"linux-{arch}-appimage"], "Standalone"))
-                h.append(button(tag, by[f"linux-{arch}-tar"], "Plugins"))
+            h.append(button(tag, a, text))
             h.append("</p></div>")
         h.append("</div>")
     return "\n".join(h)
 
 
-def json_ld(tag):
+def json_ld(tag, version):
     """The page's subject for search engines: a schema.org SoftwareApplication."""
     data = {
         "@context": "https://schema.org",
@@ -191,7 +244,7 @@ def json_ld(tag):
         "image": SITE_URL + "img/og.jpg",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "macOS, Windows, Linux",
-        "softwareVersion": tag[1:],
+        "softwareVersion": version,
         "downloadUrl": f"{REPO}/releases/tag/{tag}",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "isAccessibleForFree": True,
@@ -210,8 +263,11 @@ def sitemap():
 def render(template, tag, sizes=None):
     """The page for the release TAG. `sizes` (name to bytes, release_sizes) puts each file's
     size on its button; every download of the page must then be in it."""
-    version = tag[1:]
-    items = assets(version)
+    if tag == "standalone-latest":
+        version, items = rolling_version_items(release_assets(tag))
+    else:
+        version = tag[1:]
+        items = assets(version)
     if sizes is not None:
         missing = [a["name"] for a in items if a["name"] not in sizes]
         if missing:
@@ -224,7 +280,7 @@ def render(template, tag, sizes=None):
         "MODS_BUTTON": button_html(MODS_ZIP, "Mod collection", MODS_DETAIL),
         "RELEASE_URL": f"{REPO}/releases/tag/{tag}",
         "SITE_URL": SITE_URL, "DESCRIPTION": html.escape(DESCRIPTION),
-        "JSON_LD": json_ld(tag),
+        "JSON_LD": json_ld(tag, version),
         "PANELS": panels(tag, items), "ALL_LIST": rows(items, tag),
     }
     return re.sub(r"\{\{([A-Z_]+)\}\}", lambda m: subst[m.group(1)], template), items
@@ -250,7 +306,8 @@ def check_urls(urls):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--tag", required=True, help="the release tag, v<YYYY.MMDD.HHMM>")
+    ap.add_argument("--tag", required=True,
+                help="the release tag, v<YYYY.MMDD.HHMM> or standalone-latest")
     ap.add_argument("--out", required=True, help="the output folder (emptied first)")
     ap.add_argument("--check-urls", action="store_true", help="HEAD every download link")
     ap.add_argument("--release-sizes", action="store_true",
@@ -258,7 +315,7 @@ def main(argv=None):
                          "fail when the release lacks a file the page links")
     ap.add_argument("--web", help="the web app's build, copied to OUT/web/ (task-175)")
     a = ap.parse_args(argv)
-    if not re.fullmatch(r"v\d{4}\.\d{4}\.\d{4}", a.tag):
+    if not re.fullmatch(r"v\d{4}\.\d{4}\.\d{4}|standalone-latest", a.tag):
         sys.exit(f"not a release tag: {a.tag}")
     src = os.path.join(ROOT, "site")
     with open(os.path.join(src, "index.html"), encoding="utf-8") as f:
