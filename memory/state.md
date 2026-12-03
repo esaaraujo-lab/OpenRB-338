@@ -236,3 +236,16 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   skin) and part_textures.rs 88 (the desk tile's +1 on resize) — failing since round 2's
   unverified changes; the last fully green ci was 3d7909e6. Needs a dedicated session
   with the tests runnable (alsa for linking orb-ui tests, or a stub).
+- **Round 5 verdict** (8d550ea): the count/keyboard/interaction/switch_values failures FIXED
+  (423, the wrap 5, the Lit fallback to the on part). THE BIG DISCOVERY: **the fork's test
+  suite has NEVER been fully green** — 3d7909e6's "green" was the standalone only (the
+  binaries); the ci's test gates only became effective after my rounds fixed the compile.
+  The remaining failures are the fork's ORIGINAL debt: wired.rs 1180 (the loop_end 4*BAR
+  init vs the test's 1-bar expectation — the LENGTH display says 16 steps, the state says
+  4 bars: a real display/state mismatch to decide), wired.rs 1230/1268/1296/541 (the
+  panel's knob defaults vs the engine's new-song bytes — the model's map vs the exe's
+  ctor disagree per knob), skin.rs 133/259 (the synthetic-skin clicks don't reach the
+  transport), part_textures.rs 88 (the desk tile's +1 on resize). NEXT SESSION: make the
+  orb-ui tests runnable locally (alsa headers or a cpal stub) and align the suite with
+  the fork's intended behavior, one cluster at a time. The UI asks of this round are
+  done and visually verified via /tmp/artview.
