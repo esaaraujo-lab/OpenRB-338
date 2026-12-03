@@ -2541,7 +2541,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
         rect(s, 2.4, 2.4, 353.2, 110.2, 1.0, "none", &frame);
         // the name plate, the 909's chip language
-        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 5.4, 0.5);
+        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 7.2, 0.5);
         // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
         for i in 0..8 {
             let x = 64.0 + 18.0 * i as f32;
@@ -2810,31 +2810,6 @@ fn fx_bg(out: &mut Vec<Part>) {
         }
         knob_scale(s, 12.0, 57.0, "0", "10", "RATIO");
         knob_scale(s, 53.0, 57.0, "0", "10", "THRES");
-    }));
-    // the 3-M4T1C row's own FX (the S·PCF and S·DLY plates), half height: the PCF at the
-    // effects column's x, the delay at the row's left bay — the same design and buttons,
-    // the row's own inserts, the 909's language at the smaller size
-    out.push(Part::new("bg_s3m_pcf", 82.0, 55.0, |s| {
-        gray_plate(s, 82.0, 55.0, 526.0, 510.0);
-        fx_header(s, "S·PCF", 2.5, 3.2);
-        display_frame(s, 10.0, 13.0, 18.0, 16.0);
-        arrows_frame(s, 29.0, 12.0);
-        stext(s, 25.0, 31.5, "PATTERN", 4.6, St::label());
-        knob_scale(s, 6.0, 39.0, "0", "10", "FREQ");
-        knob_scale(s, 28.0, 39.0, "0", "10", "Q");
-        knob_scale(s, 50.0, 39.0, "0", "10", "AMT");
-        knob_scale(s, 72.0, 39.0, "0", "10", "DEC");
-    }));
-    out.push(Part::new("bg_s3m_delay", 82.0, 55.0, |s| {
-        gray_plate(s, 82.0, 55.0, 16.0, 510.0);
-        fx_header(s, "S·DLY", 2.5, 3.2);
-        display_frame(s, 10.0, 13.0, 18.0, 16.0);
-        arrows_frame(s, 29.0, 12.0);
-        stext(s, 26.5, 31.5, "STEPS", 4.6, St::label());
-        knob_scale(s, 6.0, 39.0, "L", "R", "PAN");
-        knob_scale(s, 28.0, 39.0, "0", "10", "F.BCK");
-        knob_scale(s, 50.0, 39.0, "0", "10", "LEVL");
-        knob_scale(s, 72.0, 39.0, "0", "10", "DAMP");
     }));
     // the PCF's BP / LP and the delay's triplet / sixteenth switch, 9 x 18
     for pos in 0..2 {

@@ -159,3 +159,25 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   assets/ui/skins/707). The S plates' displays still paint demo values. The pages deploy:
   run by hand (Actions > pages > Run workflow) once ci is green — it rebuilds the web app
   from main.
+- **The owner's round 2** (this commit): the S plates are GONE — the ORIGINAL pcf (82x111,
+  the four faders) sits at the row's right (526,510) and the ORIGINAL delay (82x93) at the
+  left bay (16,510), both wired to the sampler's bus (own_pcf from pcf.freq/q/amt/dec,
+  own_delay from delay.on/steps/triplet/pan/feedback — the triplet switch turns the steps
+  into triplets). The 3-M4T1C name is 7.2 in its chip. The row got a BAR selector
+  (display 296 + arrows 316; the step keys edit the selected bar of 32; lanes' bars: 32,
+  the UI's sampler_steps 512). The wave paint buckets the envelope to the screen width
+  (~600 points — the old paint walked every frame and froze the page on long files) and
+  browser_decode's resample runs in 256k-frame chunks with setTimeout(0) breaths. The
+  wave drag: near an edge trims, inside moves the region whole. The running light uses
+  the 909's live step (p % 16) — an approximation; the honest absolute step needs a
+  studio live byte (engine → frame → link), noted below.
+- **Modular 338 — the next evolution, planned**: the rack becomes a list of modules in
+  the song (rbs/rbm compatible: the new fields are serde(default) on a `modules` vec —
+  old songs load with the default rack). Each module = { kind: Tb303|Tr808|Tr909|Pcf|
+  Delay|Comp|Dist|Sampler, slot: u8 } with its own channel strip; the UI renders N
+  instrument columns (the panel width grows per module, the View::fit already scales)
+  and the effects column stacks per-instance plates. The engine: the instruments become
+  a Vec<Device> keyed by slot (the song's devices table keyed 1..N), the mixer channels
+  per module. Phase 1: two 303s (the fork already has Tb303_1/Tb303_2!) and the second
+  808; phase 2: the effects instances; phase 3: the drag-and-drop rack editor. The 707
+  ships as the first NEW kind.

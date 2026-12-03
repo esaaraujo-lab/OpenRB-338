@@ -732,10 +732,10 @@ impl App {
         };
         let lanes = std::array::from_fn(|i| {
             let mut steps = vec![0u8; STEPS];
-            steps[..16].copy_from_slice(&p.sampler_steps[i]);
+            steps[..512].copy_from_slice(&p.sampler_steps[i]);
             Lane {
                 steps,
-                bars: 1,
+                bars: 32,
                 mode: mode_of(p.sampler_modes[i]),
                 slices: p.sampler_slices[i],
                 pitch: ((p.sampler_lane_value(i, "pitch") as f64 / 1000.0 * 48.0 - 24.0).round()
@@ -765,22 +765,29 @@ impl App {
                 pcf: p.toggle_on("mixer5.pcf"),
                 comp: p.toggle_on("mixer5.comp"),
                 delay: p.knob("mixer5.delay") as f64 / 1000.0,
+                // the original effects plates drive the row: the PCF's faders and the
+                // delay's steps/triplet/pan/feedback, exactly their original functions
                 own_pcf: orb_engine::studio::OwnPcfSettings {
-                    enabled: p.toggle_on("s3m_pcf.on"),
-                    freq: p.knob("s3m_pcf.freq") as f64 / 1000.0,
-                    q: p.knob("s3m_pcf.q") as f64 / 1000.0,
-                    amt: p.knob("s3m_pcf.amt") as f64 / 1000.0,
-                    dec: p.knob("s3m_pcf.dec") as f64 / 1000.0,
+                    enabled: p.toggle_on("pcf.on"),
+                    freq: p.knob("pcf.freq") as f64 / 1000.0,
+                    q: p.knob("pcf.q") as f64 / 1000.0,
+                    amt: p.knob("pcf.amt") as f64 / 1000.0,
+                    dec: p.knob("pcf.dec") as f64 / 1000.0,
                     pattern: p.s3m_pcf_pattern,
                     ..Default::default()
                 },
                 own_delay: orb_engine::studio::OwnDelaySettings {
-                    enabled: p.toggle_on("s3m_delay.on"),
-                    steps: p.s3m_delay_steps,
-                    pan: p.knob("s3m_delay.pan") as f64 / 500.0 - 1.0,
-                    feedback: p.knob("s3m_delay.feedback") as f64 / 1000.0,
-                    level: p.knob("s3m_delay.level") as f64 / 1000.0,
-                    damp: p.knob("s3m_delay.damp") as f64 / 1000.0,
+                    enabled: p.toggle_on("delay.on"),
+                    steps: {
+                        let steps = p.numbers.get("delay.steps").copied().unwrap_or(3);
+                        // the plate's triplet switch: the steps count in triplets
+                        let triplet = p.toggle_on("delay.triplet");
+                        ((if triplet { steps * 2 + 2 } else { steps * 3 }) / 3).clamp(1, 16) as u8
+                    },
+                    pan: p.knob("delay.pan") as f64 / 500.0 - 1.0,
+                    feedback: p.knob("delay.feedback") as f64 / 1000.0,
+                    level: 0.8,
+                    damp: 0.3,
                 },
                 ..orb_engine::studio::SamplerBusSettings::default()
             },

@@ -304,13 +304,18 @@ pub struct Panel {
     /// Per lane, the AutoCut chop (0 whole region, 8/16/32/64 slices).
     pub sampler_slices: [u8; 8],
     /// Per lane, the sixteen step keys of its one-bar sequence (0 off, else the velocity).
-    pub sampler_steps: [[u8; 16]; 8],
+    /// The lanes' sequences: 32 bars of sixteenth steps, the step keys edit the
+    /// selected bar's 16.
+    pub sampler_steps: [[u8; 512]; 8],
+    /// The bar the step keys edit, 0..32.
+    pub sampler_bar: usize,
     /// The row's own PCF's pattern step (1..=25), the S·PCF plate's display.
     pub s3m_pcf_pattern: u8,
     /// The row's own delay's length in sixteenth steps (1..=16), the S·DLY plate's display.
-    pub s3m_delay_steps: u8,
     /// The wave screen's held trim edge while a drag moves it (true: the region's entry).
     pub wave_edge: Option<bool>,
+    /// The wave screen's move drag: the grab (the pointer, the region), trimming none.
+    pub wave_move: Option<(i32, i32, i32)>,
     pub meters: HashMap<String, u8>,
     /// The compressor's gain byte (its live byte 3, `trunc(min(G*18, 127))`, 18 at unity
     /// gain, 0 while the compressor gets no audio); [`gr_lit`] gives the LEDs it lights.
@@ -437,10 +442,11 @@ impl Panel {
             sampler_lane: 0,
             sampler_modes: [0; 8],
             sampler_slices: [0; 8],
-            sampler_steps: [[0; 16]; 8],
+            sampler_steps: [[0; 512]; 8],
+            sampler_bar: 0,
             s3m_pcf_pattern: 25,
-            s3m_delay_steps: 3,
             wave_edge: None,
+            wave_move: None,
             meters: HashMap::new(),
             gr_byte: 0,
             vintage: false,
@@ -777,13 +783,27 @@ impl Panel {
         let lane = self.sampler_lane;
         let start = self.sampler_lane_value(lane, "start");
         let end = self.sampler_lane_value(lane, "end");
-        let entry = if fresh {
-            let e = (frac - start).abs() <= (frac - end).abs();
-            self.wave_edge = Some(e);
-            e
-        } else {
-            self.wave_edge.unwrap_or(true)
-        };
+        // near an edge trims it (the acid's trim); inside, the drag moves the region
+        // whole, keeping the length
+        const EDGE: i32 = 60;
+        if fresh {
+            if frac - start <= EDGE || end - frac <= EDGE {
+                self.wave_edge = Some(frac - start <= end - frac);
+                self.wave_move = None;
+            } else {
+                self.wave_edge = None;
+                self.wave_move = Some((frac, start, end));
+            }
+        }
+        if let Some((grab, s0, e0)) = self.wave_move {
+            let len = e0 - s0;
+            let new_start = (s0 + (frac - grab)).clamp(0, 1000 - len);
+            self.knobs.insert(format!("lane{lane}.start"), new_start);
+            self.knobs.insert(format!("lane{lane}.end"), new_start + len);
+            self.emit(Event::Studio(StudioUiEvent::Edit));
+            return;
+        }
+        let entry = self.wave_edge.unwrap_or(true);
         let (a, b) = if entry {
             (frac.min(end - 1), end)
         } else {
@@ -802,6 +822,7 @@ impl Panel {
         self.knobs.insert(format!("lane{lane}.start"), 0);
         self.knobs.insert(format!("lane{lane}.end"), 1000);
         self.wave_edge = None;
+        self.wave_move = None;
         self.emit(Event::Studio(StudioUiEvent::Edit));
     }
 
@@ -972,7 +993,7 @@ impl Panel {
                 }
                 n if n.starts_with("step") => {
                     let i: usize = n["step".len()..].parse().unwrap_or(1);
-                    let i = (i - 1).clamp(0, 15);
+                    let i = self.sampler_bar * 16 + (i - 1).clamp(0, 15);
                     let step = &mut self.sampler_steps[self.sampler_lane][i];
                     *step = if *step == 0 { 100 } else { 0 };
                     self.emit(Event::Studio(StudioUiEvent::Edit));
@@ -982,6 +1003,13 @@ impl Panel {
                         lane: self.sampler_lane,
                         step: i,
                     }));
+                }
+                "bar_up" | "bar_down" => {
+                    let d = if name.ends_with("up") { 1 } else { -1 };
+                    self.sampler_bar = (self.sampler_bar as i32 + d).clamp(0, 31) as usize;
+                    self.numbers
+                        .insert("ondamoler.bar".into(), self.sampler_bar as i32 + 1);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 "load" => {
                     let lane = self.sampler_lane;
@@ -1004,7 +1032,8 @@ impl Panel {
                 }
                 "steps_up" | "steps_down" => {
                     let d = if name.ends_with("up") { 1 } else { -1 };
-                    self.s3m_delay_steps = (i16::from(self.s3m_delay_steps) + d).clamp(1, 16) as u8;
+                    let v = self.numbers.get("delay.steps").copied().unwrap_or(3) + d;
+                    self.numbers.insert("delay.steps".into(), v.clamp(1, 32));
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 _ => {}
@@ -1421,7 +1450,17 @@ impl Panel {
             "led" => Look::OnOff(self.led_lit(&c.id, now)),
             "grid" if sec == "ondamoler" => {
                 let i: usize = name["step".len()..].parse().unwrap_or(1);
-                Look::OnOff(self.sampler_steps[self.sampler_lane][(i - 1).clamp(0, 15)] != 0)
+                {
+                    let on = self.sampler_steps[self.sampler_lane]
+                        [self.sampler_bar * 16 + (i - 1).clamp(0, 15)]
+                        != 0;
+                    // the 909's running light: the transport's sixteenth lamps its key
+                    if self.playing_step909.map_or(false, |p| p % 16 == i - 1) {
+                        Look::Lit
+                    } else {
+                        Look::OnOff(on)
+                    }
+                }
             }
             "grid" => {
                 let r = index_of(sec, "pattern").unwrap_or(0).min(3);

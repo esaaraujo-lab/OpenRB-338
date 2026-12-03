@@ -54,7 +54,12 @@ jobs:
         run: |
           tag=${EVENT_TAG:-$INPUT_TAG}
           if [ -z "$tag" ]; then
-            tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+            # the fork's standalone-llatest release is not a version: take the newest v-form
+            tag=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 50 --json tagName -q '.[].tagName' | grep -E '^v[0-9]{4}\.[0-9]{4}\.[0-9]{4}$' | head -1)
+          fi
+          if [ -z "$tag" ]; then
+            echo "::error::no published release of the form vYYYY.MMDD.HHMM"
+            exit 1
           fi
           if ! printf '%s' "$tag" | grep -Eq '^v[0-9]{4}\.[0-9]{4}\.[0-9]{4}$'; then
             echo "::error::the tag '$tag' is not of the form vYYYY.MMDD.HHMM"

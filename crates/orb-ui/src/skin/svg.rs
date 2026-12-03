@@ -217,19 +217,27 @@ impl SvgSkin {
                 );
             }
         }
-        // the peak envelope mirrored about the center line (a sample display's shape:
-        // the top edge out, the bottom edge back), filled under one outline and stroked
+        // the peak envelope mirrored about the center line, bucketed to the screen's
+        // width: a million-frame wave paints the same ~600 points as a short one (the
+        // paint must not walk the whole sample — that froze the page on long files)
         let stroke = Stroke::new(0.9 * view.scale, Color32::from_rgb(0xf6, 0xa2, 0x5c));
-        let at = |i: usize, up: bool| {
-            let v = wave[i].clamp(0.0, 1.0);
-            let v = if up { v } else { -v };
-            pos2(
-                r.left() + (i as f32 + 0.5) / n as f32 * r.width(),
-                mid - v * half,
-            )
-        };
-        let mut outline: Vec<egui::Pos2> = (0..n).map(|i| at(i, true)).collect();
-        outline.extend((0..n).rev().map(|i| at(i, false)));
+        let buckets = (((r.width() * view.scale).ceil() as usize).max(2)).min(n);
+        let per = n as f32 / buckets as f32;
+        let mut outline: Vec<egui::Pos2> = Vec::with_capacity(buckets * 2);
+        for bkt in 0..buckets {
+            let lo = (bkt as f32 * per) as usize;
+            let hi = (((bkt + 1) as f32 * per) as usize).clamp(lo + 1, n);
+            let mut peak: f32 = 0.0;
+            for v in &wave[lo..hi] {
+                peak = peak.max(v.abs());
+            }
+            let x = r.left() + (bkt as f32 + 0.5) / buckets as f32 * r.width();
+            outline.push(pos2(x, mid - peak.clamp(0.0, 1.0) * half));
+        }
+        for bkt in (0..buckets).rev() {
+            let top = outline[bkt];
+            outline.push(pos2(top.x, mid + (mid - top.y)));
+        }
         p.add(Shape::convex_polygon(
             outline,
             Color32::from_rgba_unmultiplied(0xf6, 0xa2, 0x5c, 46),

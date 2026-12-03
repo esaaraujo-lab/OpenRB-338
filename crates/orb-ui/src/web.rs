@@ -670,24 +670,59 @@ async fn browser_decode(bytes: &[u8]) -> Result<orb_engine::studio::audio_file::
     let r = audio.get_channel_data(1).unwrap_or_else(|_| l.clone());
     let wave = |frames: Vec<[f32; 2]>| orb_engine::studio::audio_file::Wave { frames };
     if (rate - ENGINE_RATE).abs() < 0.5 {
-        Ok(wave((0..len).map(|i| [l[i], r[i]]).collect()))
+        // the copy in chunks too: a ten-minute file is millions of frames and the page
+        // must keep painting while they move
+        let mut frames = Vec::with_capacity(len);
+        let mut done = 0usize;
+        while done < len {
+            let end = (done + DECODE_CHUNK).min(len);
+            frames.extend((done..end).map(|i| [l[i], r[i]]));
+            done = end;
+            breathe().await;
+        }
+        Ok(wave(frames))
     } else {
         let n = ((len as f64) * f64::from(ENGINE_RATE) / f64::from(rate))
             .round()
             .max(1.0) as usize;
         let step = (len as f64 - 1.0) / (n as f64 - 1.0).max(1.0);
-        Ok(wave(
-            (0..n)
-                .map(|i| {
-                    let pos = i as f64 * step;
-                    let i0 = (pos as usize).min(len - 1);
-                    let i1 = (i0 + 1).min(len - 1);
-                    let t = (pos - i0 as f64) as f32;
-                    [l[i0] + (l[i1] - l[i0]) * t, r[i0] + (r[i1] - r[i0]) * t]
-                })
-                .collect(),
-        ))
+        let mut frames = Vec::with_capacity(n);
+        let mut done = 0usize;
+        while done < n {
+            let end = (done + DECODE_CHUNK).min(n);
+            for i in done..end {
+                let pos = i as f64 * step;
+                let i0 = (pos as usize).min(len - 1);
+                let i1 = (i0 + 1).min(len - 1);
+                let t = (pos - i0 as f64) as f32;
+                frames.push([l[i0] + (l[i1] - l[i0]) * t, r[i0] + (r[i1] - r[i0]) * t]);
+            }
+            done = end;
+            breathe().await;
+        }
+        Ok(wave(frames))
     }
+}
+
+/// The resample's chunk, in frames: between chunks the decoder yields to the browser.
+const DECODE_CHUNK: usize = 1 << 18;
+
+/// One macrotask of rest: a resolved-promise await is a microtask (the page would not
+/// paint), so this goes through `setTimeout(0)` — the page keeps breathing while a long
+/// file's chunks move.
+async fn breathe() {
+    use wasm_bindgen::JsCast;
+    let window = web_sys::window().expect("no window");
+    wasm_bindgen_futures::JsFuture::from(js_sys::Promise::new(&mut |res, _rej| {
+        window
+            .set_timeout_with_callback_and_timeout_and_arguments_0(
+                res.as_ref().unchecked_ref(),
+                0,
+            )
+            .expect("setTimeout");
+    }))
+    .await
+    .expect("setTimeout future");
 }
 
 /// Where the bytes of a lazy file (`orb_cli::fs::insert_lazy`) come from.
