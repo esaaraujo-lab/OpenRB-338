@@ -2,12 +2,13 @@
 
 pub mod audio_file;
 mod bus;
-pub use bus::{Effects, SamplerBusSettings};
+pub use bus::{Effects, OwnDelaySettings, OwnPcfSettings, SamplerBusSettings};
 pub mod convolution;
 pub mod drums;
 mod fft;
 pub mod meter;
 mod mp3;
+mod s3m_fx;
 pub mod sampler;
 #[cfg(test)]
 mod tests;
@@ -124,6 +125,9 @@ pub struct Studio {
     wet_remaining: usize,
     ducker: crate::sidechain::Ducker,
     lane_duckers: [crate::sidechain::Ducker; LANES],
+    /// The last prepare's `ticks_per_frame`: the row's own delay reads the tempo at its
+    /// route (the steps' length).
+    last_ticks_per_frame: f64,
 }
 
 impl Studio {
@@ -150,6 +154,7 @@ impl Studio {
             wet_remaining: 0,
             ducker: crate::sidechain::Ducker::default(),
             lane_duckers: std::array::from_fn(|_| crate::sidechain::Ducker::default()),
+            last_ticks_per_frame: 0.0,
         }
     }
 
@@ -259,6 +264,8 @@ impl Studio {
 
     /// Render the sampler before the shared native delay, retaining per-lane SPACE sends.
     pub fn prepare_sampler(&mut self, tick: f64, ticks_per_frame: f64, playing: bool) {
+        // the row's own delay reads the tempo at its route (the steps' length)
+        self.last_ticks_per_frame = ticks_per_frame;
         self.sampler_bus.clear();
         self.sampler.process(
             &self.settings.lanes,
@@ -271,8 +278,19 @@ impl Studio {
     }
 
     pub fn route_sampler(&mut self, effects: Option<Effects<'_>>, delay: &mut crate::frame::Block) {
-        self.sampler_bus
-            .route(self.settings.sampler_bus, effects, delay, &mut self.send);
+        // a sixteenth step: the engine's bar of 768 ticks at 16 steps per bar
+        let frames_per_step = if self.last_ticks_per_frame > 0.0 {
+            48.0 / self.last_ticks_per_frame
+        } else {
+            0.0
+        };
+        self.sampler_bus.route(
+            self.settings.sampler_bus,
+            effects,
+            delay,
+            &mut self.send,
+            frames_per_step,
+        );
     }
 
     pub fn sampler_meter(&self) -> [u8; 2] {

@@ -304,6 +304,10 @@ pub struct Panel {
     pub sampler_slices: [u8; 8],
     /// Per lane, the sixteen step keys of its one-bar sequence (0 off, else the velocity).
     pub sampler_steps: [[u8; 16]; 8],
+    /// The row's own PCF's pattern step (1..=25), the S·PCF plate's display.
+    pub s3m_pcf_pattern: u8,
+    /// The row's own delay's length in sixteenth steps (1..=16), the S·DLY plate's display.
+    pub s3m_delay_steps: u8,
     /// The wave screen's held trim edge while a drag moves it (true: the region's entry).
     pub wave_edge: Option<bool>,
     pub meters: HashMap<String, u8>,
@@ -433,6 +437,8 @@ impl Panel {
             sampler_modes: [0; 8],
             sampler_slices: [0; 8],
             sampler_steps: [[0; 16]; 8],
+            s3m_pcf_pattern: 25,
+            s3m_delay_steps: 3,
             wave_edge: None,
             meters: HashMap::new(),
             gr_byte: 0,
@@ -449,8 +455,14 @@ impl Panel {
         for c in crate::layout::controls() {
             match c.kind.as_str() {
                 "knob" => {
-                    let v = match c.name() {
-                        "shuffle" | "delay" => 0,
+                    let v = match (c.section.as_str(), c.name()) {
+                        // the row's own FX plates' knobs at the art's demo values
+                        ("s3m_pcf", "freq") => 0,
+                        ("s3m_pcf", "q") => 550,
+                        ("s3m_pcf", "amt") => 1000,
+                        ("s3m_pcf", "dec") => 300,
+                        ("s3m_delay", "feedback") => 420,
+                        (_, "shuffle" | "delay") => 0,
                         _ => 500,
                     };
                     p.knobs.insert(c.id, v);
@@ -627,6 +639,14 @@ impl Panel {
             return;
         }
         if id.starts_with("mixer5.") {
+            let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
+        if id.starts_with("s3m_pcf.") || id.starts_with("s3m_delay.") {
+            // the row's own FX plates' knobs: the settings box carries them to the engine
             let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
             if old < 0 || old != p {
                 self.emit(Event::Studio(StudioUiEvent::Edit));
@@ -957,6 +977,26 @@ impl Panel {
                 "load" => {
                     let lane = self.sampler_lane;
                     self.emit(Event::Studio(StudioUiEvent::Load { lane }));
+                }
+                _ => {}
+            },
+            // The row's own FX plates (the S·PCF and S·DLY): their toggles flip, the
+            // displays' arrows step the pattern and the length
+            "s3m_pcf" | "s3m_delay" => match name {
+                "on" => {
+                    let v = !self.toggles.get(id).copied().unwrap_or(false);
+                    self.toggles.insert(id.into(), v);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                "pattern_up" | "pattern_down" => {
+                    let d = if name.ends_with("up") { 1 } else { -1 };
+                    self.s3m_pcf_pattern = (i16::from(self.s3m_pcf_pattern) + d).clamp(1, 25) as u8;
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                "steps_up" | "steps_down" => {
+                    let d = if name.ends_with("up") { 1 } else { -1 };
+                    self.s3m_delay_steps = (i16::from(self.s3m_delay_steps) + d).clamp(1, 16) as u8;
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 _ => {}
             },

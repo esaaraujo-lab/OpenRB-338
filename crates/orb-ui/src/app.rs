@@ -344,6 +344,7 @@ impl App {
             sampler_decode: None,
             #[cfg(target_arch = "wasm32")]
             sampler_pick_lane: None,
+            #[cfg(target_arch = "wasm32")]
             studio_booted: false,
             drum_editors: Default::default(),
             edit_items: Vec::new(),
@@ -760,6 +761,21 @@ impl App {
                 pcf: p.toggle_on("mixer5.pcf"),
                 comp: p.toggle_on("mixer5.comp"),
                 delay: p.knob("mixer5.delay") as f64 / 1000.0,
+                own_pcf: orb_engine::studio::OwnPcfSettings {
+                    enabled: p.toggle_on("s3m_pcf.on"),
+                    freq: p.knob("s3m_pcf.freq") as f64 / 1000.0,
+                    q: p.knob("s3m_pcf.q") as f64 / 1000.0,
+                    amt: p.knob("s3m_pcf.amt") as f64 / 1000.0,
+                    dec: p.knob("s3m_pcf.dec") as f64 / 1000.0,
+                    pattern: p.s3m_pcf_pattern,
+                    ..Default::default()
+                },
+                own_delay: orb_engine::studio::OwnDelaySettings {
+                    enabled: p.toggle_on("s3m_delay.on"),
+                    steps: p.s3m_delay_steps,
+                    pan: p.knob("s3m_delay.pan") as f64 / 500.0 - 1.0,
+                    feedback: p.knob("s3m_delay.feedback") as f64 / 1000.0,
+                },
                 ..orb_engine::studio::SamplerBusSettings::default()
             },
             lanes,

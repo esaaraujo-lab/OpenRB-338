@@ -3,6 +3,7 @@
 #[cfg(test)]
 mod tests;
 
+use super::s3m_fx::{OwnDelay, OwnPcf};
 use crate::comp::Compressor;
 use crate::dist::Distortion;
 use crate::frame::{Block, BlockContext, InsertEffect};
@@ -22,6 +23,43 @@ pub struct SamplerBusSettings {
     pub comp: bool,
     pub delay: f64,
     pub reverb_send: f64,
+    /// The row's own inserts (the S·PCF and S·DLY plates at the effects column), run on
+    /// the bus before the shared routing.
+    pub own_pcf: OwnPcfSettings,
+    pub own_delay: OwnDelaySettings,
+}
+
+/// The row's own PCF (the S·PCF plate): a state-variable filter with an envelope, the
+/// knobs of the plate as plain 0..1 values.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize, Default)]
+pub struct OwnPcfSettings {
+    pub enabled: bool,
+    /// 0 low-pass, 1 band-pass (the plate shows the low-pass only, for now).
+    pub mode: u8,
+    /// The cutoff's base, 0..1 (80 Hz..12 kHz, a square law).
+    pub freq: f64,
+    /// The resonance (the damping's inverse), 0..1.
+    pub q: f64,
+    /// The envelope's depth in octaves, 0..1 (up to four).
+    pub amt: f64,
+    /// The envelope's decay, 0..1.
+    pub dec: f64,
+    /// The pattern step the plate's display shows (the clock comes with the transport
+    /// later; the filter runs static until then).
+    pub pattern: u8,
+}
+
+/// The row's own delay (the S·DLY plate): a feedback delay in sixteenth steps of the
+/// transport's tempo, panned stereo.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize, Default)]
+pub struct OwnDelaySettings {
+    pub enabled: bool,
+    /// The length in sixteenth steps, 1..16.
+    pub steps: u8,
+    /// The echoes' pan, -1..1.
+    pub pan: f64,
+    /// The feedback, 0..1.
+    pub feedback: f64,
 }
 
 impl Default for SamplerBusSettings {
@@ -35,6 +73,8 @@ impl Default for SamplerBusSettings {
             comp: false,
             delay: 0.0,
             reverb_send: 0.0,
+            own_pcf: OwnPcfSettings::default(),
+            own_delay: OwnDelaySettings::default(),
         }
     }
 }
@@ -52,6 +92,13 @@ impl SamplerBusSettings {
         self.pan = finite(self.pan, 0.0, -1.0, 1.0);
         self.delay = finite(self.delay, 0.0, 0.0, 1.0);
         self.reverb_send = finite(self.reverb_send, 0.0, 0.0, 1.0);
+        self.own_pcf.freq = finite(self.own_pcf.freq, 0.0, 0.0, 1.0);
+        self.own_pcf.q = finite(self.own_pcf.q, 0.0, 0.0, 1.0);
+        self.own_pcf.amt = finite(self.own_pcf.amt, 0.0, 0.0, 1.0);
+        self.own_pcf.dec = finite(self.own_pcf.dec, 0.0, 0.0, 1.0);
+        self.own_delay.steps = self.own_delay.steps.clamp(0, 16);
+        self.own_delay.pan = finite(self.own_delay.pan, 0.0, -1.0, 1.0);
+        self.own_delay.feedback = finite(self.own_delay.feedback, 0.0, 0.0, 1.0);
     }
 }
 
@@ -74,6 +121,8 @@ pub(super) struct Bus {
     distortion: [Distortion; 2],
     pcf: [Pcf; 2],
     comp: [Compressor; 2],
+    own_pcf: OwnPcf,
+    own_delay: OwnDelay,
 }
 
 impl Default for Bus {
@@ -89,6 +138,8 @@ impl Default for Bus {
             distortion: std::array::from_fn(|_| Distortion::new()),
             pcf: std::array::from_fn(|_| Pcf::new()),
             comp: std::array::from_fn(|_| Compressor::new()),
+            own_pcf: OwnPcf::default(),
+            own_delay: OwnDelay::default(),
         }
     }
 }
@@ -105,7 +156,14 @@ impl Bus {
         effects: Option<Effects<'_>>,
         legacy_delay: &mut Block,
         space: &mut [[f64; 64]; 2],
+        frames_per_step: f64,
     ) {
+        // The row's own inserts first (the S·PCF and S·DLY plates): they belong to the row
+        // alone, so they run before the shared routing, whether the machines' inserts are
+        // on or not.
+        self.own_pcf.process(&mut self.dry, &settings.own_pcf);
+        self.own_delay
+            .process(&mut self.dry, &settings.own_delay, frames_per_step);
         if let Some(effects) = effects {
             // The inserts run in the mixer rows' order (dist, PCF, compressor). Each mirror
             // copies the shared insert's parameter block (its set_param ignores the meter

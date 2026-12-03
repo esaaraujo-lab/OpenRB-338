@@ -11,7 +11,13 @@ fn default_bus_is_exact_unity_and_preserves_lane_sends() {
     let dry = bus.dry;
     let mut delay = [0.0; 64];
     let mut space = [[0.0; 64]; 2];
-    bus.route(SamplerBusSettings::default(), None, &mut delay, &mut space);
+    bus.route(
+        SamplerBusSettings::default(),
+        None,
+        &mut delay,
+        &mut space,
+        0.0,
+    );
     assert_eq!(bus.dry, dry);
     assert_eq!(space, bus.reverb);
     assert_eq!(delay, [0.0; 64]);
@@ -51,6 +57,7 @@ fn global_zero_cuts_dry_delay_and_both_kinds_of_space_send() {
             }),
             &mut delay,
             &mut space,
+            0.0,
         );
     }
     bus.dry = [[0.25; 64]; 2];
@@ -66,6 +73,7 @@ fn global_zero_cuts_dry_delay_and_both_kinds_of_space_send() {
         }),
         &mut delay,
         &mut space,
+        0.0,
     );
     assert_eq!(bus.dry, [[0.0; 64]; 2]);
     assert_eq!(delay, [0.0; 64]);
@@ -85,20 +93,20 @@ fn switching_off_preserves_level_and_can_resume_the_sampler_bus() {
     for _ in 0..160 {
         bus.dry = [[0.25; 64]; 2];
         bus.reverb = [[0.125; 64]; 2];
-        bus.route(settings, None, &mut [0.0; 64], &mut [[0.0; 64]; 2]);
+        bus.route(settings, None, &mut [0.0; 64], &mut [[0.0; 64]; 2], 0.0);
     }
     let mut delay = [0.0; 64];
     let mut space = [[0.0; 64]; 2];
     bus.dry = [[0.25; 64]; 2];
     bus.reverb = [[0.125; 64]; 2];
-    bus.route(settings, None, &mut delay, &mut space);
+    bus.route(settings, None, &mut delay, &mut space, 0.0);
     assert_eq!(bus.dry, [[0.0; 64]; 2]);
     assert_eq!(delay, [0.0; 64]);
     assert_eq!(space, [[0.0; 64]; 2]);
     assert_eq!(settings.gain, 0.6);
     settings.enabled = true;
     bus.dry = [[0.25; 64]; 2];
-    bus.route(settings, None, &mut delay, &mut space);
+    bus.route(settings, None, &mut delay, &mut space, 0.0);
     assert!(bus.dry.iter().flatten().any(|&v| v > 0.0));
 }
 
@@ -114,7 +122,7 @@ fn sampler_pan_also_pans_its_per_lane_sends() {
         bus.dry = [[0.25; 64]; 2];
         bus.reverb = [[0.125; 64]; 2];
         last = [[0.0; 64]; 2];
-        bus.route(settings, None, &mut [0.0; 64], &mut last);
+        bus.route(settings, None, &mut [0.0; 64], &mut last, 0.0);
     }
     assert_eq!(bus.dry[0], [0.0; 64]);
     assert_eq!(last[0], [0.0; 64]);
@@ -181,6 +189,7 @@ fn distortion_is_stereo_symmetric_and_never_advances_the_legacy_processor() {
             }),
             &mut [0.0; 64],
             &mut [[0.0; 64]; 2],
+            0.0,
         );
         if block < 12 {
             assert_eq!(bus.dry[0], [0.0; 64]);
@@ -208,6 +217,7 @@ fn distortion_is_stereo_symmetric_and_never_advances_the_legacy_processor() {
         }),
         &mut [0.0; 64],
         &mut [[0.0; 64]; 2],
+        0.0,
     );
     assert_eq!(
         bus.dry, [input; 2],

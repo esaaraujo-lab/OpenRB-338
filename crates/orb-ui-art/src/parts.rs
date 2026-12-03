@@ -869,8 +869,8 @@ fn gray_plate(s: &mut Svg, w: f32, h: f32, ox: f32, oy: f32) {
 
 fn wood(out: &mut Vec<Part>) {
     for (name, ox) in [("wood_left", 0.0), ("wood_right", 608.0)] {
-        out.push(Part::new(name, 16.0, 510.0, |s| {
-            rect(s, 0.0, 0.0, 16.0, 510.0, 0.0, "url(#gWood)", "");
+        out.push(Part::new(name, 16.0, 625.0, |s| {
+            rect(s, 0.0, 0.0, 16.0, 625.0, 0.0, "url(#gWood)", "");
             let clip = s.uid("wood");
             s.raw(&format!(
                 r#"<clipPath id="{clip}"><rect x="0" y="0" width="16" height="510"/></clipPath>"#
@@ -882,7 +882,7 @@ fn wood(out: &mut Vec<Part>) {
                 ox,
                 0.0,
                 16.0,
-                510.0,
+                625.0,
                 0.0,
                 "#000",
                 r#"filter="url(#woodD)" opacity="0.55""#,
@@ -892,15 +892,15 @@ fn wood(out: &mut Vec<Part>) {
                 ox,
                 0.0,
                 16.0,
-                510.0,
+                625.0,
                 0.0,
                 "#000",
                 r#"filter="url(#woodL)" opacity="0.28""#,
             );
             s.end_g().end_g();
-            rect(s, 0.0, 0.0, 1.0, 510.0, 0.0, "#000", r#"opacity="0.45""#);
-            rect(s, 15.0, 0.0, 1.0, 510.0, 0.0, "#000", r#"opacity="0.55""#);
-            rect(s, 1.0, 0.0, 0.6, 510.0, 0.0, "#fff", r#"opacity="0.12""#);
+            rect(s, 0.0, 0.0, 1.0, 625.0, 0.0, "#000", r#"opacity="0.45""#);
+            rect(s, 15.0, 0.0, 1.0, 625.0, 0.0, "#000", r#"opacity="0.55""#);
+            rect(s, 1.0, 0.0, 0.6, 625.0, 0.0, "#fff", r#"opacity="0.12""#);
         }));
     }
 }
@@ -2479,22 +2479,23 @@ fn tr909_controls(out: &mut Vec<Part>) {
 // ---------------------------------------------------------------- the mixer and the master
 
 fn ondamoler_bg(out: &mut Vec<Part>) {
-    // the full panel's width, the ReBirth screen's own: the row runs edge to edge under the
-    // TR-909, with the mixer5 strip's plate drawn over its right portion (the compose order
-    // puts bg_ondamoler before bg_mixer_5)
-    out.push(Part::new("bg_ondamoler", 624.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 624.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 623.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 624.0, 115.0), 0.0, 510.0, &GRAIN_909);
-        stroke_path(s, "M1 114 V1 H623", "#fff", 0.8, r#"opacity="0.95""#);
-        stroke_path(s, "M623.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
+    // the machines' plate (366 x 115, the tr909's grid), under the TR-909: the row sits at
+    // the machines' column x, inside the wood; the mixer5 strip's plate draws at the
+    // mixers' x and the row's own FX plates at the effects' x (the compose order puts
+    // bg_ondamoler before bg_mixer_5)
+    out.push(Part::new("bg_ondamoler", 366.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#g909)", "");
+        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 510.0, &GRAIN_909);
+        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.95""#);
+        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
-        rect(s, 2.4, 2.4, 619.2, 110.2, 1.0, "none", &frame);
+        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
         // the name plate, the 909's chip language
         header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 5.4, 0.5);
         // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
         for i in 0..8 {
-            let x = 76.0 + 20.0 * i as f32;
+            let x = 64.0 + 18.0 * i as f32;
             text(
                 s,
                 x + 8.2,
@@ -2506,14 +2507,14 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             );
         }
         // the load pill's label, at its right
-        text(s, 268.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
+        text(s, 228.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
         // the wave screen: a dark inset with the 909's screen bezel and its orange center,
-        // wide now that the row is
+        // at the plate's left, the mode and chop stacks beside it
         rect(
             s,
             6.0,
             20.0,
-            300.0,
+            148.0,
             54.0,
             1.0,
             "#14181b",
@@ -2523,18 +2524,18 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             s,
             6.8,
             20.8,
-            298.4,
+            146.4,
             52.4,
             0.8,
             "none",
             r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
         );
-        rect(s, 9.0, 30.0, 294.0, 41.0, 0.6, "#0b0b0b", "");
+        rect(s, 9.0, 30.0, 142.0, 41.0, 0.6, "#0b0b0b", "");
         rect(
             s,
             9.0,
             50.4,
-            294.0,
+            142.0,
             0.5,
             0.0,
             "#f0732a",
@@ -2553,7 +2554,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         let lab = St::plain(INK_909).ls(0.1);
         text(
             s,
-            316.0,
+            162.0,
             24.5,
             "MODE",
             4.6,
@@ -2566,11 +2567,11 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             ("GATE", 58.2),
             ("LOOP", 70.7),
         ] {
-            text(s, 351.5, y, name, 4.6, lab, "");
+            text(s, 197.5, y, name, 4.6, lab, "");
         }
         text(
             s,
-            392.0,
+            252.0,
             24.5,
             "CHOP",
             4.6,
@@ -2578,30 +2579,30 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             "",
         );
         for (name, y) in [("8", 33.2), ("16", 45.7), ("32", 58.2), ("64", 70.7)] {
-            text(s, 427.5, y, name, 4.6, lab, "");
+            text(s, 287.5, y, name, 4.6, lab, "");
         }
         // the knob labels, in the 909's label row (the knobs sit at the grid under them)
         for (name, x) in [
             ("LEVEL", 6.0),
-            ("PAN", 31.0),
-            ("PITCH", 56.0),
-            ("ATTK", 81.0),
-            ("RLSE", 106.0),
-            ("GATE", 131.0),
-            ("BPM", 156.0),
-            ("BEAT", 181.0),
+            ("PAN", 28.0),
+            ("PITCH", 50.0),
+            ("ATTK", 72.0),
+            ("RLSE", 94.0),
+            ("GATE", 116.0),
+            ("BPM", 138.0),
+            ("BEAT", 160.0),
         ] {
             text(s, x + 6.0, 78.5, name, 4.2, lab, "");
         }
         // reverse and warp, at the knob row's right
-        text(s, 240.5, 89.0, "REV", 3.4, lab, "");
-        text(s, 274.5, 89.0, "WARP", 3.4, lab, "");
+        text(s, 212.5, 89.0, "REV", 3.4, lab, "");
+        text(s, 246.5, 89.0, "WARP", 3.4, lab, "");
         // the step keys' numbers, in the 909's key ink, over each key's light bar
         for i in 0..16 {
-            let x = 6.0 + 27.5 * i as f32;
+            let x = 6.0 + 18.6 * i as f32;
             text(
                 s,
-                x + 9.0,
+                x + 7.5,
                 107.4,
                 &(i + 1).to_string(),
                 5.2,
@@ -2760,6 +2761,28 @@ fn fx_bg(out: &mut Vec<Part>) {
         }
         knob_scale(s, 12.0, 57.0, "0", "10", "RATIO");
         knob_scale(s, 53.0, 57.0, "0", "10", "THRES");
+    }));
+    // the 3-M4T1C row's own FX (the S·PCF and S·DLY plates), half height at the effects
+    // column's bottom: the row's own inserts, the 909's language at the smaller size
+    out.push(Part::new("bg_s3m_pcf", 82.0, 55.0, |s| {
+        gray_plate(s, 82.0, 55.0, 526.0, 510.0);
+        fx_header(s, "S·PCF", 2.5, 3.2);
+        display_frame(s, 10.0, 13.0, 18.0, 16.0);
+        arrows_frame(s, 29.0, 12.0);
+        stext(s, 25.0, 31.5, "PATTERN", 4.6, St::label());
+        knob_scale(s, 6.0, 39.0, "0", "10", "FREQ");
+        knob_scale(s, 28.0, 39.0, "0", "10", "Q");
+        knob_scale(s, 50.0, 39.0, "0", "10", "AMT");
+        knob_scale(s, 72.0, 39.0, "0", "10", "DEC");
+    }));
+    out.push(Part::new("bg_s3m_delay", 82.0, 55.0, |s| {
+        gray_plate(s, 82.0, 55.0, 526.0, 568.0);
+        fx_header(s, "S·DLY", 2.5, 3.2);
+        display_frame(s, 10.0, 13.0, 19.0, 16.0);
+        arrows_frame(s, 30.0, 12.0);
+        stext(s, 26.5, 31.5, "STEPS", 4.6, St::label());
+        knob_scale(s, 20.0, 39.0, "L", "R", "PAN");
+        knob_scale(s, 58.0, 39.0, "0", "10", "F.BACK");
     }));
     // the PCF's BP / LP and the delay's triplet / sixteenth switch, 9 x 18
     for pos in 0..2 {

@@ -53,8 +53,10 @@ mod tests {
     fn layout_has_every_control() {
         let c = controls();
         // 351 before the fork's 3-M4T1C row, which adds 51: the row's own 43 (8 lane pads,
-        // LOAD, 4 MODE, 4 CHOP, 8 knobs, REV, WARP, 16 step keys) and its mixer strip's 8
-        assert_eq!(c.len(), 402);
+        // LOAD, 4 MODE, 4 CHOP, 8 knobs, REV, WARP, 16 step keys) and its mixer strip's 8;
+        // the row's own FX plates add 16 (S·PCF: on, meter, display, arrows, 4 knobs;
+        // S·DLY: on, meter, display, arrows, 2 knobs)
+        assert_eq!(c.len(), 418);
         assert!(c.iter().all(|c| c.w > 0.0 && c.h > 0.0));
         let play = c.iter().find(|c| c.id == "transport.play").unwrap();
         assert_eq!((play.x, play.y, play.w, play.h), (112.0, 21.0, 32.0, 25.0));
@@ -106,9 +108,9 @@ mod tests {
         let want: Vec<_> = (0..4)
             // the machines' bars sit in the desk left of their plates
             .map(|r| (86.0, 50.0 + 115.0 * r as f32, 4.0, 115.0))
-            // the 3-M4T1C's row is the panel's full width: its bar sits at the plate's own
-            // left edge
-            .chain(std::iter::once((0.0, 510.0, 4.0, 115.0)))
+            // the 3-M4T1C row sits at the machines' column: its bar at the plate's own
+            // left edge, like theirs
+            .chain(std::iter::once((90.0, 510.0, 4.0, 115.0)))
             .collect();
         assert_eq!(bars, want);
         // the drum machines' origins are their backgrounds'
