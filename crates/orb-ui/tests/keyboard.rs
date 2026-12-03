@@ -196,9 +196,10 @@ fn up_and_down_move_the_focus_and_wrap() {
     h.key(Key::ArrowUp);
     // the fork's 3-M4T1C row is the fifth: up from the first wraps to it
     assert_eq!(h.app.panel.focus, 4);
+    // down is Focus(+1): 4 wraps to 0, then 1
     h.key(Key::ArrowDown);
     h.key(Key::ArrowDown);
-    assert_eq!(h.app.panel.focus, 2);
+    assert_eq!(h.app.panel.focus, 1);
 }
 
 #[test]

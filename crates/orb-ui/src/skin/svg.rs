@@ -89,7 +89,16 @@ impl SvgSkin {
                 }
             }
             Look::Push => format!("{fam}{}", if pressed { "pressed" } else { "rest" }),
-            Look::Lit => format!("{fam}lit"),
+            Look::Lit => {
+                let lit = format!("{fam}lit");
+                if self.parts.part(&lit).is_some() {
+                    lit
+                } else {
+                    // no lit variant of this family: the on state is the lamp (the
+                    // classic skin's Lit is its variant 1, the on part)
+                    c.param("on").map_or(lit, |p| p.to_string())
+                }
+            }
             Look::Value(v) => format!("{fam}{v}"),
             Look::Meter(byte) => {
                 let state = meter_state(byte);

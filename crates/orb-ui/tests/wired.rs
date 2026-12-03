@@ -1222,7 +1222,7 @@ fn engine_knob(h: &mut Harness, id: &str) -> u8 {
 fn a_double_click_sets_every_knob_to_its_value_in_a_new_song() {
     let mut h = Harness::new();
     let knobs = knob_ids();
-    assert_eq!(knobs.len(), 77);
+    assert_eq!(knobs.len(), 95);
     for id in &knobs {
         // the panel shows the new empty song: its value is the knob's default
         let new_song = h.app.panel.value(id).unwrap();
