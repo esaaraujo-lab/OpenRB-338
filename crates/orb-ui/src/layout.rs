@@ -7,7 +7,7 @@ pub use crate::skin::Ctl;
 
 /// The original panel's size: the modern skin's units, and the aspect every skin keeps.
 pub const PANEL_W: f32 = 624.0;
-pub const PANEL_H: f32 = 625.0;
+pub const PANEL_H: f32 = 740.0;
 
 /// The space the app's windows and dialogs keep between their frame and the window's edge.
 pub const DIALOG_MARGIN: f32 = 12.0;
@@ -37,8 +37,8 @@ pub fn controls() -> Vec<Ctl> {
 
 /// The origins of the drum machine sections in the modern skin (panel pixels), for the tests'
 /// pointer math (the table's `tr808.bg` and `tr909.bg`).
-pub const TR808_ORIGIN: (f32, f32) = (90.0, 280.0);
-pub const TR909_ORIGIN: (f32, f32) = (90.0, 395.0);
+pub const TR808_ORIGIN: (f32, f32) = (90.0, 395.0);
+pub const TR909_ORIGIN: (f32, f32) = (90.0, 510.0);
 
 #[cfg(test)]
 mod tests {
@@ -108,10 +108,10 @@ mod tests {
             .collect();
         let want: Vec<_> = (0..4)
             // the machines' bars sit in the desk left of their plates
-            .map(|r| (86.0, 50.0 + 115.0 * r as f32, 4.0, 115.0))
+            .map(|r| (86.0, 165.0 + 115.0 * r as f32, 4.0, 115.0))
             // the 3-M4T1C row sits at the machines' column: its bar at the plate's own
             // left edge, like theirs
-            .chain(std::iter::once((98.0, 510.0, 4.0, 115.0)))
+            .chain(std::iter::once((98.0, 625.0, 4.0, 115.0)))
             .collect();
         assert_eq!(bars, want);
         // the drum machines' origins are their backgrounds'
@@ -120,23 +120,23 @@ mod tests {
         assert_eq!(bg("tr909.bg"), Some(TR909_ORIGIN));
     }
 
-    /// The rows' focus areas: x 16..526, y 50 + 115 r (`sub_42ADBB`).
+    /// The rows' focus areas: x 16..526, y 165 + 115 r (`sub_42ADBB`).
     #[test]
     fn the_rows_focus_areas() {
         let skin = crate::skin::svg::modern();
         let l = skin.layout();
         let at = |x: f32, y: f32| l.row_at(egui::pos2(x, y));
-        assert_eq!(at(100.0, 60.0), Some(0));
-        assert_eq!(at(100.0, 164.9), Some(0));
-        assert_eq!(at(100.0, 165.0), Some(1));
-        assert_eq!(at(100.0, 509.0), Some(3));
+        assert_eq!(at(100.0, 175.0), Some(0));
+        assert_eq!(at(100.0, 279.9), Some(0));
+        assert_eq!(at(100.0, 280.0), Some(1));
+        assert_eq!(at(100.0, 624.0), Some(3));
         // the 3-M4T1C row is the fifth, then the panel ends
-        assert_eq!(at(100.0, 510.0), Some(4));
-        assert_eq!(at(100.0, 624.9), Some(4));
-        assert_eq!(at(100.0, 625.0), None);
-        assert_eq!(at(10.0, 60.0), None);
-        assert_eq!(at(525.9, 60.0), Some(0));
-        assert_eq!(at(526.0, 60.0), None);
+        assert_eq!(at(100.0, 625.0), Some(4));
+        assert_eq!(at(100.0, 739.9), Some(4));
+        assert_eq!(at(100.0, 740.0), None);
+        assert_eq!(at(10.0, 175.0), None);
+        assert_eq!(at(525.9, 175.0), Some(0));
+        assert_eq!(at(526.0, 175.0), None);
         assert_eq!(at(100.0, 20.0), None);
         assert_eq!(l.size, egui::vec2(PANEL_W, PANEL_H));
     }

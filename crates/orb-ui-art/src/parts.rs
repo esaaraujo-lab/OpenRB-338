@@ -918,11 +918,11 @@ fn gray_plate(s: &mut Svg, w: f32, h: f32, ox: f32, oy: f32) {
 
 fn wood(out: &mut Vec<Part>) {
     for (name, ox) in [("wood_left", 0.0), ("wood_right", 608.0)] {
-        out.push(Part::new(name, 16.0, 625.0, |s| {
-            rect(s, 0.0, 0.0, 16.0, 625.0, 0.0, "url(#gWood)", "");
+        out.push(Part::new(name, 16.0, 740.0, |s| {
+            rect(s, 0.0, 0.0, 16.0, 740.0, 0.0, "url(#gWood)", "");
             let clip = s.uid("wood");
             s.raw(&format!(
-                r#"<clipPath id="{clip}"><rect x="0" y="0" width="16" height="510"/></clipPath>"#
+                r#"<clipPath id="{clip}"><rect x="0" y="0" width="16" height="740"/></clipPath>"#
             ));
             s.g("", &format!(r#"clip-path="url(#{clip})""#));
             s.g(&format!("translate({} 0)", n(-ox)), "");
@@ -931,7 +931,7 @@ fn wood(out: &mut Vec<Part>) {
                 ox,
                 0.0,
                 16.0,
-                625.0,
+                740.0,
                 0.0,
                 "#000",
                 r#"filter="url(#woodD)" opacity="0.55""#,
@@ -941,15 +941,15 @@ fn wood(out: &mut Vec<Part>) {
                 ox,
                 0.0,
                 16.0,
-                625.0,
+                740.0,
                 0.0,
                 "#000",
                 r#"filter="url(#woodL)" opacity="0.28""#,
             );
             s.end_g().end_g();
-            rect(s, 0.0, 0.0, 1.0, 625.0, 0.0, "#000", r#"opacity="0.45""#);
-            rect(s, 15.0, 0.0, 1.0, 625.0, 0.0, "#000", r#"opacity="0.55""#);
-            rect(s, 1.0, 0.0, 0.6, 625.0, 0.0, "#fff", r#"opacity="0.12""#);
+            rect(s, 0.0, 0.0, 1.0, 740.0, 0.0, "#000", r#"opacity="0.45""#);
+            rect(s, 15.0, 0.0, 1.0, 740.0, 0.0, "#000", r#"opacity="0.55""#);
+            rect(s, 1.0, 0.0, 0.6, 740.0, 0.0, "#fff", r#"opacity="0.12""#);
         }));
     }
 }
@@ -1507,7 +1507,7 @@ pub const KEYCAP: f32 = 14.6;
 
 fn pattern_bg(out: &mut Vec<Part>) {
     for r in 0..4 {
-        let oy = 50.0 + 115.0 * r as f32;
+        let oy = 165.0 + 115.0 * r as f32;
         out.push(Part::new(
             format!("bg_pattern_{}", r + 1),
             70.0,
@@ -1976,7 +1976,7 @@ fn tr808_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tr808", 366.0, 115.0, |s| {
         rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
         rect(s, 0.5, 0.5, 365.0, 114.0, 1.0, "url(#g808)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 280.0, &GRAIN_808);
+        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 395.0, &GRAIN_808);
         stroke_path(s, "M1 114 V1 H365", "#fff", 0.6, r#"opacity="0.16""#);
         stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.6, r#"opacity="0.5""#);
         for i in 0..13 {
@@ -2260,7 +2260,7 @@ fn tr909_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tr909", 366.0, 115.0, |s| {
         rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
         rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 395.0, &GRAIN_909);
+        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 510.0, &GRAIN_909);
         stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.95""#);
         stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
@@ -2535,7 +2535,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_ondamoler", 358.0, 115.0, |s| {
         rect(s, 0.0, 0.0, 358.0, 115.0, 0.0, SEAM, "");
         rect(s, 0.5, 0.5, 357.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 358.0, 115.0), 98.0, 510.0, &GRAIN_909);
+        grain(s, (0.0, 0.0, 358.0, 115.0), 98.0, 625.0, &GRAIN_909);
         stroke_path(s, "M1 114 V1 H357", "#fff", 0.8, r#"opacity="0.95""#);
         stroke_path(s, "M357.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
@@ -2668,7 +2668,28 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
 
 fn mixer_bg(out: &mut Vec<Part>) {
     for c in 0..5 {
-        let oy = 50.0 + 115.0 * c as f32;
+        if c < 4 {
+            // the top strip's channel, 44 x 115: mute and meter on top, the pan and
+            // delay knobs, the level fader and the three routing keys down the right
+            // side; the keys' labels sit in the gaps below their keys, the knobs'
+            // titles in the gap above the fader. The channel's name sits at the
+            // plate's foot: the header bar holds only the mute lamp and the meter
+            // (the "CHn" title does not fit between them in 44 px)
+            out.push(Part::new(format!("bg_mixer_{}", c + 1), 44.0, 115.0, |s| {
+                gray_plate(s, 44.0, 115.0, 86.0 + 44.0 * c as f32, 50.0);
+                header(s, 2.0, 4.0, 40.0, 13.0, "gHdrMix", "", 22.0, 8.4, 0.5);
+                let l = St::label();
+                stext(s, 11.0, 48.5, "PAN", 5.2, l);
+                stext(s, 33.0, 48.5, "DLY", 5.2, l);
+                stext(s, 31.0, 66.5, "DIST", 5.2, l);
+                stext(s, 31.0, 84.5, "PCF", 5.2, l);
+                stext(s, 31.0, 102.5, "COMP", 5.2, l);
+                stext(s, 22.0, 112.0, &format!("CH{}", c + 1), 6.2, l);
+            }));
+            continue;
+        }
+        // the sampler's channel stays in its row at the mixers' x, 70 px wide as before
+        let oy = 625.0;
         out.push(Part::new(format!("bg_mixer_{}", c + 1), 70.0, 115.0, |s| {
             gray_plate(s, 70.0, 115.0, 456.0, oy);
             header(s, 3.0, 4.0, 64.0, 14.0, "gHdrMix", "MIX", 35.0, 9.2, 1.2);
@@ -2717,18 +2738,15 @@ fn mixer_bg(out: &mut Vec<Part>) {
 }
 
 fn master_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_master", 82.0, 98.0, |s| {
-        gray_plate(s, 82.0, 98.0, 526.0, 50.0);
-        header(s, 4.0, 4.0, 74.0, 14.0, "gHdrMix", "MASTER", 41.0, 9.0, 0.6);
-        for x in [16.0, 51.0] {
+    // the top strip's master, 66 x 115: the two meters flank the fader, the comp radio
+    // below them; the old plate's side scales (Clip/-6/-12/-24/-36) do not fit in 66 px
+    out.push(Part::new("bg_master", 66.0, 115.0, |s| {
+        gray_plate(s, 66.0, 115.0, 16.0, 50.0);
+        header(s, 3.0, 4.0, 60.0, 14.0, "gHdrMix", "MASTER", 33.0, 9.0, 0.6);
+        for x in [5.0, 46.0] {
             rect(s, x + 4.2, 26.4, 6.6, 51.2, 0.8, "#0d0f10", "");
         }
-        for (i, t) in ["Clip", "-6", "-12", "-24", "-36"].into_iter().enumerate() {
-            let y = 31.4 + 10.0 * i as f32;
-            stext(s, 14.4, y, t, 5.6, St::label().end().ls(0.0));
-            stext(s, 67.6, y, t, 5.6, St::label().start().ls(0.0));
-        }
-        stext(s, 39.6, 88.7, "COMP", 6.2, St::label().end());
+        stext(s, 33.0, 89.0, "COMP", 6.2, St::label());
     }));
     // the master's two meters: 10 segments in a 15 x 56 column, 11 states
     for level in 0..=10 {
@@ -2772,8 +2790,10 @@ fn fx_header(s: &mut Svg, title: &str, y: f32, ls: f32) {
 }
 
 fn fx_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_pcf", 82.0, 111.0, |s| {
-        gray_plate(s, 82.0, 111.0, 526.0, 148.0);
+    // the top strip's effects: same width (82) and same locals as the old column, only
+    // the origins move to the strip and the backgrounds grow to the band's 115 px
+    out.push(Part::new("bg_pcf", 82.0, 115.0, |s| {
+        gray_plate(s, 82.0, 115.0, 266.0, 50.0);
         fx_header(s, "PCF", 2.5, 3.2);
         display_frame(s, 10.0, 23.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
@@ -2784,8 +2804,8 @@ fn fx_bg(out: &mut Vec<Part>) {
         stext(s, 63.0, 46.8, "MODE", 6.0, l);
         // (the fader captions are `fg_pcf`)
     }));
-    out.push(Part::new("bg_delay", 82.0, 93.0, |s| {
-        gray_plate(s, 82.0, 93.0, 526.0, 259.0);
+    out.push(Part::new("bg_delay", 82.0, 115.0, |s| {
+        gray_plate(s, 82.0, 115.0, 352.0, 50.0);
         fx_header(s, "DELAY", 3.0, 0.4);
         display_frame(s, 9.0, 23.0, 19.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
@@ -2800,14 +2820,16 @@ fn fx_bg(out: &mut Vec<Part>) {
         knob_scale(s, 12.0, 58.0, "L", "R", "PAN");
         knob_scale(s, 53.0, 58.0, "0", "10", "F.BACK");
     }));
-    out.push(Part::new("bg_dist", 82.0, 65.0, |s| {
-        gray_plate(s, 82.0, 65.0, 526.0, 352.0);
+    out.push(Part::new("bg_dist", 82.0, 115.0, |s| {
+        gray_plate(s, 82.0, 115.0, 438.0, 50.0);
         fx_header(s, "DIST", 3.0, 0.6);
-        knob_scale(s, 12.0, 28.0, "0", "10", "AMOUNT");
-        knob_scale(s, 53.0, 28.0, "0", "10", "SHAPE");
+        // the knobs rise to center them in the 115 px band (they were at y 28 in the
+        // 65 px plate); their titles rise with them
+        knob_scale(s, 12.0, 48.0, "0", "10", "AMOUNT");
+        knob_scale(s, 53.0, 48.0, "0", "10", "SHAPE");
     }));
-    out.push(Part::new("bg_comp", 82.0, 93.0, |s| {
-        gray_plate(s, 82.0, 93.0, 526.0, 417.0);
+    out.push(Part::new("bg_comp", 82.0, 115.0, |s| {
+        gray_plate(s, 82.0, 115.0, 524.0, 50.0);
         fx_header(s, "COMP", 3.0, 0.8);
         for (i, t) in ["-40", "-20", "0", "+20", "+40"].into_iter().enumerate() {
             stext(s, 11.5 + 14.0 * i as f32, 41.4, t, 5.2, St::label().ls(0.0));
@@ -2819,7 +2841,7 @@ fn fx_bg(out: &mut Vec<Part>) {
     // effects column's foot, the delay at the row's left bay — the same design and
     // buttons as the originals, the row's own inserts, the 909's language at the size
     out.push(Part::new("bg_s3m_pcf", 82.0, 55.0, |s| {
-        gray_plate(s, 82.0, 55.0, 526.0, 510.0);
+        gray_plate(s, 82.0, 55.0, 526.0, 625.0);
         fx_header(s, "S·PCF", 2.5, 3.2);
         display_frame(s, 10.0, 13.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 12.0);
@@ -2831,7 +2853,7 @@ fn fx_bg(out: &mut Vec<Part>) {
         }
     }));
     out.push(Part::new("bg_s3m_delay", 82.0, 55.0, |s| {
-        gray_plate(s, 82.0, 55.0, 16.0, 510.0);
+        gray_plate(s, 82.0, 55.0, 16.0, 625.0);
         fx_header(s, "S·DLY", 2.5, 3.2);
         display_frame(s, 10.0, 13.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 12.0);

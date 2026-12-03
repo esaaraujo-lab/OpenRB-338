@@ -14,7 +14,7 @@ use crate::parts::{
 use crate::svg::{Part, Svg, defs_for, n};
 
 pub const PANEL_W: f32 = 624.0;
-pub const PANEL_H: f32 = 625.0;
+pub const PANEL_H: f32 = 740.0;
 
 /// How a control is composed from parts.
 pub enum Extra {
@@ -199,8 +199,8 @@ pub const MOD_NAME_INK: &str = "e8e2c2";
 pub const STRIP_808: (f32, f32, f32, f32) = (14.0, 90.0, 256.0, 20.0);
 pub const STRIP_909: (f32, f32, f32, f32) = (26.0, 85.0, 336.0, 18.0);
 
-/// The rows' focus click areas: x 16..526, y 50 + 115 r, 115 high (`sub_42ADBB`).
-pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 50.0, 510.0, 115.0);
+/// The rows' focus click areas: x 16..526, y 165 + 115 r, 115 high (`sub_42ADBB`).
+pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 510.0, 115.0);
 
 /// The control rectangles of the whole panel, with the demo state of the mockup (song mode,
 /// playing, loop on, tempo 140, bar 9; row 1 has the focus; README.md of assets/ui).
@@ -223,6 +223,13 @@ pub fn layout(parts: &[Part]) -> Layout {
     b.section("wood_left", "wood_left", 0.0, 0.0);
     b.section("wood_right", "wood_right", 608.0, 0.0);
     transport(&mut b);
+    // the top effects strip (the Master rack): master, mixer channels 1..4, the four
+    // effects; the rows follow below it, shifted down one band (115 px)
+    master(&mut b);
+    for c in 0..4 {
+        mixer(&mut b, c);
+    }
+    effects(&mut b);
     for r in 0..4 {
         pattern(&mut b, r);
     }
@@ -231,11 +238,8 @@ pub fn layout(parts: &[Part]) -> Layout {
     tr808(&mut b);
     tr909(&mut b);
     ondamoler(&mut b);
-    for c in 0..5 {
-        mixer(&mut b, c);
-    }
-    master(&mut b);
-    effects(&mut b);
+    // the sampler's channel stays in its row, between its plate and its own PCF
+    mixer(&mut b, 4);
     b.layout
 }
 
@@ -265,7 +269,7 @@ fn transport(b: &mut Builder) {
 }
 
 fn pattern(b: &mut Builder, r: usize) {
-    let oy = 50.0 + 115.0 * r as f32;
+    let oy = 165.0 + 115.0 * r as f32;
     b.section(
         &format!("pattern{}", r + 1),
         &format!("bg_pattern_{}", r + 1),
@@ -315,7 +319,7 @@ fn pattern(b: &mut Builder, r: usize) {
 }
 
 fn tb303(b: &mut Builder, r: usize) {
-    let oy = 50.0 + 115.0 * r as f32;
+    let oy = 165.0 + 115.0 * r as f32;
     b.section(&format!("tb303_{}", r + 1), "bg_tb303", 90.0, oy);
     let first = r == 0;
     b.part(
@@ -461,7 +465,7 @@ pub const STEP_X0_808: f32 = 16.0;
 pub const STEP_Y_808: f32 = 90.2;
 
 fn tr808(b: &mut Builder) {
-    b.section("tr808", "bg_tr808", 90.0, 280.0);
+    b.section("tr808", "bg_tr808", 90.0, 395.0);
     let level = [
         0.62, 0.78, 0.66, 0.7, 0.7, 0.7, 0.72, 0.68, 0.64, 0.7, 0.66, 0.7,
     ];
@@ -533,7 +537,7 @@ pub const STEP_Y_909: f32 = 85.4;
 pub const FLAM_909: (f32, f32) = (7.6, 92.6);
 
 fn tr909(b: &mut Builder) {
-    b.section("tr909", "bg_tr909", 90.0, 395.0);
+    b.section("tr909", "bg_tr909", 90.0, 510.0);
     let r1 = [
         0.5, 0.74, 0.5, 0.66, 0.5, 0.66, 0.5, 0.66, 0.5, 0.66, 0.66, 0.66, 0.66, 0.66, 0.66,
     ];
@@ -585,10 +589,10 @@ pub const STEP_DX_S3M: f32 = 18.6;
 pub const STEP_Y_S3M: f32 = 95.5;
 
 fn ondamoler(b: &mut Builder) {
-    // the machines' plate, under the TR-909: 366 x 115 at the column's x, inside the wood;
+    // the machines' plate, under the TR-909: 358 x 115 at the column's x, inside the wood;
     // the mixer5 strip's plate sits at the mixers' x (456) and the row's own FX plates at
     // the effects' x (526)
-    b.section("ondamoler", "bg_ondamoler", 98.0, 510.0);
+    b.section("ondamoler", "bg_ondamoler", 98.0, 625.0);
     // the header: the eight lane pads and the load pill
     for i in 0..8 {
         b.part(
@@ -638,12 +642,38 @@ fn ondamoler(b: &mut Builder) {
 }
 
 fn mixer(b: &mut Builder, c: usize) {
+    // channels 1..4 live in the top strip, 44 px wide each; channel 5 (the sampler's)
+    // stays in the sampler's row at the mixers' x, 70 px wide as before
+    let (ox, oy) = if c < 4 {
+        (86.0 + 44.0 * c as f32, 50.0)
+    } else {
+        (456.0, 625.0)
+    };
     b.section(
         &format!("mixer{}", c + 1),
         &format!("bg_mixer_{}", c + 1),
-        456.0,
-        50.0 + 115.0 * c as f32,
+        ox,
+        oy,
     );
+    if c < 4 {
+        b.part("mute", "toggle", "power_mix_on", 2.0, 4.0);
+        b.part(
+            "meter",
+            "meter",
+            &format!("meter_14x14_{}", [2, 2, 3, 1][c]),
+            28.0,
+            4.0,
+        );
+        b.params(header_meter_params());
+        b.knob("pan", KNOB_GRAY, 2.0, 24.0, 0.5);
+        b.knob("delay", KNOB_GRAY, 24.0, 24.0, 0.2);
+        b.fader("level", 2.0, 50.0, 0.72);
+        let dist = if c == 1 { "mixsw_on" } else { "mixsw_off" };
+        b.part("dist", "toggle", dist, 19.0, 50.0);
+        b.part("pcf", "radio", "mixsw_off", 19.0, 68.0);
+        b.part("comp", "radio", "mixsw_off", 19.0, 86.0);
+        return;
+    }
     b.part("mute", "toggle", "power_mix_on", 3.0, 4.0);
     b.part(
         "meter",
@@ -663,11 +693,13 @@ fn mixer(b: &mut Builder, c: usize) {
 }
 
 fn master(b: &mut Builder) {
-    b.section("master", "bg_master", 526.0, 50.0);
-    b.part("meter_l", "meter", "meter_15x56_6", 16.0, 24.0);
-    b.part("meter_r", "meter", "meter_15x56_6", 51.0, 24.0);
-    b.fader("fader", 33.0, 25.0, 0.8);
-    b.part("comp", "radio", "mixsw_on", 42.0, 81.0);
+    // the master's strip section, 66 px wide: the two meters flank the fader, the comp
+    // radio below them (the old 82 px plate's side scales do not fit and are gone)
+    b.section("master", "bg_master", 16.0, 50.0);
+    b.part("meter_l", "meter", "meter_15x56_6", 5.0, 24.0);
+    b.part("meter_r", "meter", "meter_15x56_6", 46.0, 24.0);
+    b.fader("fader", 26.0, 25.0, 0.8);
+    b.part("comp", "radio", "mixsw_on", 21.0, 92.0);
 }
 
 /// An effect's header lamp and meter, the header at `y` of the section.
@@ -691,7 +723,10 @@ fn header_meter_params() -> String {
 }
 
 fn effects(b: &mut Builder) {
-    b.section("pcf", "bg_pcf", 526.0, 148.0);
+    // the top strip's effects, 82 px wide each, at the strip's y: same locals as the
+    // old column, only the origins move (and the distortion's knobs rise to center
+    // them in the 115 px band); their backgrounds grow to the band's height
+    b.section("pcf", "bg_pcf", 266.0, 50.0);
     fx_header(b, 2.5, true, 0);
     b.display("pattern", 10.0, 23.0, 18.0, 2, "25");
     b.arrows("pattern", "repeat", 29.0, 22.0);
@@ -707,7 +742,7 @@ fn effects(b: &mut Builder) {
         .foregrounds
         .push(("fg_pcf".into(), b.ox + fx, b.oy + fy));
 
-    b.section("delay", "bg_delay", 526.0, 259.0);
+    b.section("delay", "bg_delay", 352.0, 50.0);
     fx_header(b, 3.0, true, 4);
     b.display("steps", 9.0, 23.0, 19.0, 2, " 3");
     b.arrows("steps", "repeat", 29.0, 22.0);
@@ -715,12 +750,12 @@ fn effects(b: &mut Builder) {
     b.knob("pan", KNOB_GRAY, 12.0, 58.0, 0.5);
     b.knob("feedback", KNOB_GRAY, 53.0, 58.0, 0.42);
 
-    b.section("dist", "bg_dist", 526.0, 352.0);
+    b.section("dist", "bg_dist", 438.0, 50.0);
     fx_header(b, 3.0, true, 1);
-    b.knob("amount", KNOB_GRAY, 12.0, 28.0, 0.5);
-    b.knob("shape", KNOB_GRAY, 53.0, 28.0, 0.36);
+    b.knob("amount", KNOB_GRAY, 12.0, 48.0, 0.5);
+    b.knob("shape", KNOB_GRAY, 53.0, 48.0, 0.36);
 
-    b.section("comp", "bg_comp", 526.0, 417.0);
+    b.section("comp", "bg_comp", 524.0, 50.0);
     fx_header(b, 3.0, true, 3);
     for (i, color) in GR_COLORS.into_iter().enumerate() {
         // the demo: the idle compressor at unity gain, LEDs 1 to 5 lit, as the app lights them
@@ -751,7 +786,7 @@ fn effects(b: &mut Builder) {
     // the 3-M4T1C row's own FX, half-height plates: the PCF at the effects column's foot,
     // the delay at the row's left bay — exclusive copies of the originals, which stay;
     // the row's own inserts, wired to the sampler's bus and through it to the master
-    b.section("s3m_pcf", "bg_s3m_pcf", 526.0, 510.0);
+    b.section("s3m_pcf", "bg_s3m_pcf", 526.0, 625.0);
     fx_header(b, 2.5, true, 0);
     b.display("pattern", 10.0, 13.0, 18.0, 2, "25");
     b.arrows("pattern", "repeat", 29.0, 12.0);
@@ -762,7 +797,7 @@ fn effects(b: &mut Builder) {
         b.knob(id, KNOB_909S, 2.5 + 19.5 * i as f32, 36.0, v);
     }
 
-    b.section("s3m_delay", "bg_s3m_delay", 16.0, 510.0);
+    b.section("s3m_delay", "bg_s3m_delay", 16.0, 625.0);
     fx_header(b, 2.5, true, 4);
     b.display("steps", 10.0, 13.0, 18.0, 2, " 3");
     b.arrows("steps", "repeat", 29.0, 12.0);
@@ -810,37 +845,27 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         };
     row("panel", "-", "panel", "-", (0.0, 0.0, PANEL_W, PANEL_H), "");
     // the backgrounds in the app's drawing order: the cheeks, the transport and the wordmark,
-    // then each row's pattern section, instrument and mixer channel, then the master and the
-    // effects
-    let mut order = vec!["wood_left", "wood_right", "transport", "logo"];
-    let rows: Vec<[String; 3]> = (0..4)
+    // then the top strip (master, mixer channels 1..4, the four effects), then each row's
+    // pattern section and instrument, then the sampler's row, its mixer channel and its
+    // own FX plates
+    let mut order = vec![
+        "wood_left", "wood_right", "transport", "logo", "master", "mixer1", "mixer2",
+        "mixer3", "mixer4", "pcf", "delay", "dist", "comp",
+    ];
+    let rows: Vec<[String; 2]> = (0..4)
         .map(|r| {
             let synth = match r {
                 0 | 1 => format!("tb303_{}", r + 1),
                 2 => "tr808".into(),
                 _ => "tr909".into(),
             };
-            [
-                format!("pattern{}", r + 1),
-                synth,
-                format!("mixer{}", r + 1),
-            ]
+            [format!("pattern{}", r + 1), synth]
         })
         .collect();
     for r in &rows {
         order.extend(r.iter().map(String::as_str));
     }
-    order.extend([
-        "ondamoler",
-        "mixer5",
-        "master",
-        "pcf",
-        "delay",
-        "dist",
-        "comp",
-        "s3m_pcf",
-        "s3m_delay",
-    ]);
+    order.extend(["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"]);
     for sec in order {
         let i = l
             .sections
@@ -898,7 +923,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "focus",
         "focus_off",
-        (98.0, 510.0, fw, fh),
+        (98.0, 625.0, fw, fh),
         "row=4 on=focus_on",
     );
     row(
@@ -914,7 +939,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "wave",
         "-",
-        (104.0, 530.0, 148.0, 54.0),
+        (104.0, 645.0, 148.0, 54.0),
         "",
     );
     for c in &l.ctls {
@@ -933,7 +958,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         row(&format!("{sec}.fg"), sec, "fg", part, (*x, *y, w, h), "");
     }
     // the drum machines: their step strips, instrument hit areas and selection marks
-    let (o8, o9) = ((90.0, 280.0), (90.0, 395.0));
+    let (o8, o9) = ((90.0, 395.0), (90.0, 510.0));
     let at = |o: (f32, f32), (x, y, w, h): (f32, f32, f32, f32)| (o.0 + x, o.1 + y, w, h);
     row(
         "tr808.strip",
@@ -1056,7 +1081,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     s
 }
 
-/// The whole panel as one SVG (the demo state), 624 x 510 panel pixels.
+/// The whole panel as one SVG (the demo state), 624 x 740 panel pixels.
 pub fn compose(parts: &[Part], l: &Layout) -> String {
     let by: HashMap<&str, &Part> = parts.iter().map(|p| (p.name.as_str(), p)).collect();
     let get = |name: &str| {

@@ -541,9 +541,9 @@ fn the_window_draws_at_any_size_and_density() {
 #[test]
 fn view_keeps_the_aspect_ratio_and_letterboxes() {
     use orb_ui::app::View;
-    // the panel is 624 x 625 (the wood rails reach the rack's row)
+    // the panel is 624 x 740 (the wood rails reach the rack's row)
     let wide = View::fit(
-        Rect::from_min_size(Pos2::ZERO, Vec2::new(1248.0, 625.0)),
+        Rect::from_min_size(Pos2::ZERO, Vec2::new(1248.0, 740.0)),
         1.0,
     );
     assert_eq!(wide.scale, 1.0);
@@ -554,7 +554,7 @@ fn view_keeps_the_aspect_ratio_and_letterboxes() {
     );
     assert_eq!(tall.scale, 0.5);
     assert_eq!(tall.origin.x, 0.0);
-    assert_eq!(tall.origin.y, ((600.0_f32 - 312.5) / 2.0).round());
+    assert_eq!(tall.origin.y, ((600.0_f32 - 370.0) / 2.0).round());
     let p = wide.to_panel(wide.origin + Vec2::new(100.0, 50.0));
     assert_eq!(p, Pos2::new(100.0, 50.0));
 }
