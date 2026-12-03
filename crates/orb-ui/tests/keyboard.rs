@@ -194,10 +194,11 @@ fn the_transport_keys_follow_the_program() {
 fn up_and_down_move_the_focus_and_wrap() {
     let mut h = Harness::new();
     h.key(Key::ArrowUp);
-    assert_eq!(h.app.panel.focus, 3);
+    // the fork's 3-M4T1C row is the fifth: up from the first wraps to it
+    assert_eq!(h.app.panel.focus, 4);
     h.key(Key::ArrowDown);
     h.key(Key::ArrowDown);
-    assert_eq!(h.app.panel.focus, 1);
+    assert_eq!(h.app.panel.focus, 2);
 }
 
 #[test]
