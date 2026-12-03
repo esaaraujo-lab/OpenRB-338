@@ -317,6 +317,7 @@ pub struct Panel {
     /// The row's own PCF's pattern step (1..=25), the S·PCF plate's display.
     pub s3m_pcf_pattern: u8,
     /// The row's own delay's length in sixteenth steps (1..=16), the S·DLY plate's display.
+    pub s3m_delay_steps: u8,
     /// The wave screen's held trim edge while a drag moves it (true: the region's entry).
     pub wave_edge: Option<bool>,
     /// The wave screen's move drag: the grab (the pointer, the region), trimming none.
@@ -452,6 +453,7 @@ impl Panel {
             sampler_steps: [[0; 512]; 8],
             sampler_bar: 0,
             s3m_pcf_pattern: 25,
+            s3m_delay_steps: 3,
             wave_edge: None,
             wave_move: None,
             meters: HashMap::new(),
@@ -1055,8 +1057,7 @@ impl Panel {
                 }
                 "steps_up" | "steps_down" => {
                     let d = if name.ends_with("up") { 1 } else { -1 };
-                    let v = self.numbers.get("delay.steps").copied().unwrap_or(3) + d;
-                    self.numbers.insert("delay.steps".into(), v.clamp(1, 32));
+                    self.s3m_delay_steps = (i16::from(self.s3m_delay_steps) + d).clamp(1, 16) as u8;
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 _ => {}

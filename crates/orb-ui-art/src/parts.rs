@@ -2557,6 +2557,10 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         }
         // the load pill's label, at its right
         text(s, 228.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
+        // the bars counter's LCD and its arrows, the red displays' dark frame (the
+        // transport's pattern)
+        display_frame(s, 296.0, 3.0, 19.0, 16.0);
+        arrows_frame(s, 316.0, 2.0);
         // the wave screen: a dark inset with the 909's screen bezel and its orange center,
         // at the plate's left, the mode and chop stacks beside it
         rect(
@@ -2810,6 +2814,33 @@ fn fx_bg(out: &mut Vec<Part>) {
         }
         knob_scale(s, 12.0, 57.0, "0", "10", "RATIO");
         knob_scale(s, 53.0, 57.0, "0", "10", "THRES");
+    }));
+    // the 3-M4T1C row's own FX (the S·PCF and S·DLY plates), half height: the PCF at the
+    // effects column's foot, the delay at the row's left bay — the same design and
+    // buttons as the originals, the row's own inserts, the 909's language at the size
+    out.push(Part::new("bg_s3m_pcf", 82.0, 55.0, |s| {
+        gray_plate(s, 82.0, 55.0, 526.0, 510.0);
+        fx_header(s, "S·PCF", 2.5, 3.2);
+        display_frame(s, 10.0, 13.0, 18.0, 16.0);
+        arrows_frame(s, 29.0, 12.0);
+        for (i, (t, dx)) in [("FREQ", 1.5), ("Q", 7.5), ("AMT", 3.5), ("DEC", 3.5)]
+            .into_iter()
+            .enumerate()
+        {
+            stext(s, 2.5 + 19.5 * i as f32 + dx, 31.5, t, 5.2, St::label());
+        }
+    }));
+    out.push(Part::new("bg_s3m_delay", 82.0, 55.0, |s| {
+        gray_plate(s, 82.0, 55.0, 16.0, 510.0);
+        fx_header(s, "S·DLY", 2.5, 3.2);
+        display_frame(s, 10.0, 13.0, 18.0, 16.0);
+        arrows_frame(s, 29.0, 12.0);
+        for (i, (t, dx)) in [("PAN", 3.5), ("F.BCK", 0.0), ("LEVL", 1.5), ("DAMP", 3.5)]
+            .into_iter()
+            .enumerate()
+        {
+            stext(s, 2.5 + 19.5 * i as f32 + dx, 31.5, t, 5.2, St::label());
+        }
     }));
     // the PCF's BP / LP and the delay's triplet / sixteenth switch, 9 x 18
     for pos in 0..2 {

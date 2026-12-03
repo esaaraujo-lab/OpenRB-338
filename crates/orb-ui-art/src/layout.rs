@@ -600,7 +600,7 @@ fn ondamoler(b: &mut Builder) {
         );
         b.params("on=step909_1 off=step909_0".to_string());
     }
-    b.part("load", "trigger", "btn_pill_17x10_rest", 200.0, 4.0);
+    b.part("load", "trigger", "btn_pill_17x10_rest", 207.5, 4.0);
     b.display("bar", 296.0, 3.0, 19.0, 2, "01");
     b.arrows("bar", "repeat", 316.0, 2.0);
     // the wave screen is a band of its own (the app paints the lane's envelope into it);
@@ -691,7 +691,7 @@ fn header_meter_params() -> String {
 }
 
 fn effects(b: &mut Builder) {
-    b.section("pcf", "bg_pcf", 526.0, 510.0);
+    b.section("pcf", "bg_pcf", 526.0, 148.0);
     fx_header(b, 2.5, true, 0);
     b.display("pattern", 10.0, 23.0, 18.0, 2, "25");
     b.arrows("pattern", "repeat", 29.0, 22.0);
@@ -707,7 +707,7 @@ fn effects(b: &mut Builder) {
         .foregrounds
         .push(("fg_pcf".into(), b.ox + fx, b.oy + fy));
 
-    b.section("delay", "bg_delay", 16.0, 510.0);
+    b.section("delay", "bg_delay", 526.0, 259.0);
     fx_header(b, 3.0, true, 4);
     b.display("steps", 9.0, 23.0, 19.0, 2, " 3");
     b.arrows("steps", "repeat", 29.0, 22.0);
@@ -747,6 +747,36 @@ fn effects(b: &mut Builder) {
     }
     b.knob("ratio", KNOB_GRAY, 12.0, 57.0, 0.52);
     b.knob("threshold", KNOB_GRAY, 53.0, 57.0, 0.5);
+
+    // the 3-M4T1C row's own FX, half-height plates: the PCF at the effects column's foot,
+    // the delay at the row's left bay — exclusive copies of the originals, which stay;
+    // the row's own inserts, wired to the sampler's bus and through it to the master
+    b.section("s3m_pcf", "bg_s3m_pcf", 526.0, 510.0);
+    fx_header(b, 2.5, true, 0);
+    b.display("pattern", 10.0, 13.0, 18.0, 2, "25");
+    b.arrows("pattern", "repeat", 29.0, 12.0);
+    for (i, (id, v)) in [("freq", 0.0), ("q", 0.55), ("amt", 1.0), ("dec", 0.3)]
+        .into_iter()
+        .enumerate()
+    {
+        b.knob(id, KNOB_909S, 2.5 + 19.5 * i as f32, 36.0, v);
+    }
+
+    b.section("s3m_delay", "bg_s3m_delay", 16.0, 510.0);
+    fx_header(b, 2.5, true, 4);
+    b.display("steps", 10.0, 13.0, 18.0, 2, " 3");
+    b.arrows("steps", "repeat", 29.0, 12.0);
+    for (i, (id, v)) in [
+        ("pan", 0.5),
+        ("feedback", 0.42),
+        ("level", 0.7),
+        ("damp", 0.3),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        b.knob(id, KNOB_909S, 2.5 + 19.5 * i as f32, 36.0, v);
+    }
 }
 
 /// The `layout.tsv` text, the modern skin's layout table (assets/ui/README.md): the panel's
@@ -808,6 +838,8 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "delay",
         "dist",
         "comp",
+        "s3m_pcf",
+        "s3m_delay",
     ]);
     for sec in order {
         let i = l
