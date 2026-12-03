@@ -859,6 +859,232 @@ pub struct Unknown {
     pub body: Vec<u8>,
 }
 
+// ------------------------------------------------- the fork's chunks (RKIT, RACK)
+//
+// The fork's own state travels in the song, in two chunks written directly under `RB40`
+// after `TRKL` (ROADMAP 5.2, T3; memory/t9-rack.md, T9.1). The original ReBirth ignores
+// an unknown chunk at RB40 level — RBS42.txt fixes only the DEVL/TRKL order and says
+// the RB40 order is not fixed — so a song with these chunks opens there with the
+// defaults, no error. That is an ASSUMPTION: the original has not been seen to skip one
+// yet (recorded in memory/state.md and the ROADMAP); what the fork can prove is that
+// its own loader keeps an unparsable one byte for byte (see `Song::parse`) and that a
+// song without the chunks loads with the defaults and writes back unchanged.
+//
+// Both bodies are little-endian and versioned (ROADMAP 5.2), unlike the big-endian
+// original chunks: the tag is the magic, the body starts with a `u16` version.
+
+/// A kit reference: which samples a drum machine plays (ROADMAP 5.1). `Standard` is the
+/// built-in kit; `Mod` is a recrypted `.rbm`, by its INFO menu name — never a file name,
+/// like the GLOB mod name; `User` is a folder of WAV/AIFF per channel (T2: a loader that
+/// cannot resolve it keeps the standard kit and warns).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KitRef {
+    Standard,
+    Mod { name: String },
+    User { dir: String },
+}
+
+/// One kit reference on the wire: a `u8` kind (0 standard, 1 mod, 2 user) and a 256-byte
+/// Z-string (the mod's INFO name, or the user folder; zeroed for the standard kit).
+const KIT_REF_SIZE: usize = 257;
+/// The Z-string inside a kit reference: 255 characters plus the terminator.
+const KIT_REF_TEXT: usize = 256;
+
+impl KitRef {
+    fn parse(body: &[u8], off: usize, chunk: &str, start: usize) -> Result<Self, Error> {
+        if body.len() < off + KIT_REF_SIZE {
+            return err(chunk, start, "kit reference overruns the chunk");
+        }
+        let text = get_z(body, off + 1, KIT_REF_TEXT);
+        Ok(match body[off] {
+            0 => KitRef::Standard,
+            1 => KitRef::Mod { name: text },
+            2 => KitRef::User { dir: text },
+            k => {
+                return err(chunk, start, format!("unknown kit kind {k}"));
+            }
+        })
+    }
+
+    fn build(&self, chunk: &str) -> Result<Vec<u8>, Error> {
+        let mut out = vec![0; KIT_REF_SIZE];
+        let (kind, text) = match self {
+            KitRef::Standard => (0, ""),
+            KitRef::Mod { name } => (1, name.as_str()),
+            KitRef::User { dir } => (2, dir.as_str()),
+        };
+        out[0] = kind;
+        put_z(&mut out, 1, KIT_REF_TEXT, text, chunk)?;
+        Ok(out)
+    }
+}
+
+/// The fork's `RKIT` chunk (ROADMAP 5.2, T3): the kit assignment of the two fixed drum
+/// machines. Absent, both machines play the song's mod (the GLOB name) — today's
+/// behaviour, and what every old song loads with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rkit {
+    pub tr808: KitRef,
+    pub tr909: KitRef,
+}
+
+impl Rkit {
+    /// The only version written and read so far.
+    pub const VERSION: u16 = 1;
+
+    fn parse(c: &RawChunk) -> Result<Self, Error> {
+        let body = c.body;
+        if body.len() != 2 + 2 * KIT_REF_SIZE {
+            return err(
+                "RKIT",
+                c.start - 8,
+                format!("size {} but {} expected", body.len(), 2 + 2 * KIT_REF_SIZE),
+            );
+        }
+        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+            return err("RKIT", c.start - 8, "unsupported version");
+        }
+        Ok(Rkit {
+            tr808: KitRef::parse(body, 2, "RKIT", c.start - 8)?,
+            tr909: KitRef::parse(body, 2 + KIT_REF_SIZE, "RKIT", c.start - 8)?,
+        })
+    }
+
+    fn build(&self) -> Result<Vec<u8>, Error> {
+        let mut out = Vec::with_capacity(2 + 2 * KIT_REF_SIZE);
+        out.extend_from_slice(&Self::VERSION.to_le_bytes());
+        out.extend_from_slice(&self.tr808.build("RKIT")?);
+        out.extend_from_slice(&self.tr909.build("RKIT")?);
+        Ok(out)
+    }
+}
+
+/// One module kind of the fork's `RACK` chunk (T9.1, the modular rack), in wire order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RackKind {
+    Tb303,
+    Tr808,
+    Tr909,
+    Sampler,
+    Pcf,
+    Delay,
+    Dist,
+    Comp,
+}
+
+impl RackKind {
+    fn from_byte(b: u8) -> Option<Self> {
+        Some(match b {
+            0 => RackKind::Tb303,
+            1 => RackKind::Tr808,
+            2 => RackKind::Tr909,
+            3 => RackKind::Sampler,
+            4 => RackKind::Pcf,
+            5 => RackKind::Delay,
+            6 => RackKind::Dist,
+            7 => RackKind::Comp,
+            _ => return None,
+        })
+    }
+
+    fn byte(self) -> u8 {
+        match self {
+            RackKind::Tb303 => 0,
+            RackKind::Tr808 => 1,
+            RackKind::Tr909 => 2,
+            RackKind::Sampler => 3,
+            RackKind::Pcf => 4,
+            RackKind::Delay => 5,
+            RackKind::Dist => 6,
+            RackKind::Comp => 7,
+        }
+    }
+
+    /// Whether the kind plays drum samples and so carries a kit reference.
+    fn is_drum(self) -> bool {
+        matches!(self, RackKind::Tr808 | RackKind::Tr909)
+    }
+}
+
+/// One module of the fork's `RACK` chunk: its kind, its unique id in the session, and —
+/// for a drum machine only — the kit it plays. Any other kind carries no kit reference.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RackEntry {
+    pub kind: RackKind,
+    pub id: u32,
+    pub kit: Option<KitRef>,
+}
+
+/// The fork's `RACK` chunk (memory/t9-rack.md, T9.1): the modular rack's module list.
+/// Body: `u16` version = 1, `u8` count, then per entry a `u8` kind, a `u32` id and, for
+/// a drum machine, its kit reference. Absent, the rack is the fixed one (no modules).
+/// A parse failure (an unknown kind byte, trailing bytes, a bad version) does not fail
+/// the song: `Song::parse` keeps the chunk as an [`Unknown`] instead, so a newer fork's
+/// rack survives an older fork's save byte for byte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rack {
+    pub entries: Vec<RackEntry>,
+}
+
+impl Rack {
+    /// The only version written and read so far.
+    pub const VERSION: u16 = 1;
+
+    fn parse(c: &RawChunk) -> Result<Self, Error> {
+        let body = c.body;
+        if body.len() < 3 {
+            return err("RACK", c.start - 8, "chunk too short for a module list");
+        }
+        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+            return err("RACK", c.start - 8, "unsupported version");
+        }
+        let mut entries = Vec::new();
+        let mut off = 3;
+        for _ in 0..body[2] {
+            if body.len() < off + 5 {
+                return err("RACK", c.start - 8, "module entry overruns the chunk");
+            }
+            let kind = RackKind::from_byte(body[off]).ok_or_else(|| Error {
+                chunk: "RACK".into(),
+                offset: c.start - 8,
+                msg: format!("unknown module kind {}", body[off]),
+            })?;
+            let id = u32::from_le_bytes(body[off + 1..off + 5].try_into().unwrap());
+            off += 5;
+            let kit = if kind.is_drum() {
+                let kit = KitRef::parse(body, off, "RACK", c.start - 8)?;
+                off += KIT_REF_SIZE;
+                Some(kit)
+            } else {
+                None
+            };
+            entries.push(RackEntry { kind, id, kit });
+        }
+        if off != body.len() {
+            return err("RACK", c.start - 8, "trailing bytes after the module list");
+        }
+        Ok(Rack { entries })
+    }
+
+    fn build(&self) -> Result<Vec<u8>, Error> {
+        if self.entries.len() > u8::MAX as usize {
+            return err("RACK", 0, "too many modules for one chunk");
+        }
+        let mut out = Vec::new();
+        out.extend_from_slice(&Self::VERSION.to_le_bytes());
+        out.push(self.entries.len() as u8);
+        for entry in &self.entries {
+            out.push(entry.kind.byte());
+            out.extend_from_slice(&entry.id.to_le_bytes());
+            if entry.kind.is_drum() {
+                let kit = entry.kit.as_ref().unwrap_or(&KitRef::Standard);
+                out.extend_from_slice(&kit.build("RACK")?);
+            }
+        }
+        Ok(out)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Song {
     pub head: Head,
@@ -874,6 +1100,10 @@ pub struct Song {
     pub tr909: Drums,
     /// By `TRACK_NAMES`.
     pub tracks: [Track; 9],
+    /// The fork's `RKIT` chunk when present: the fixed drum machines' kit assignment.
+    pub rkit: Option<Rkit>,
+    /// The fork's `RACK` chunk when present: the modular rack's module list.
+    pub rack: Option<Rack>,
     pub unknown: Vec<Unknown>,
 }
 
@@ -970,6 +1200,8 @@ impl Song {
             tr808: drums(DrumKind::Tr808),
             tr909: drums(DrumKind::Tr909),
             tracks: Default::default(),
+            rkit: None,
+            rack: None,
             unknown: Vec::new(),
         }
     }
@@ -982,9 +1214,19 @@ impl Song {
         let (start, size) = (top[0].start, top[0].body.len());
         let items = read_chunks(data, start + 4, start + size, "RB40")?;
         let (mut head, mut glob, mut usri, mut devl, mut trkl) = (None, None, None, None, None);
+        let (mut rkit, mut rack) = (None, None);
         let mut unknown = Vec::new();
         for (index, c) in items.iter().enumerate() {
             let dup = || err(&tag_str(&c.tag), c.start - 8, "duplicate chunk");
+            // A fork chunk that does not parse is not an error: it is kept as an unknown
+            // chunk, so a newer fork's RKIT/RACK survives an older fork's save byte for byte.
+            let keep_unknown = |unknown: &mut Vec<Unknown>| {
+                unknown.push(Unknown {
+                    index,
+                    tag: c.tag,
+                    body: c.body.to_vec(),
+                });
+            };
             match &c.tag {
                 b"HEAD" if head.is_some() => dup()?,
                 b"GLOB" if glob.is_some() => dup()?,
@@ -992,6 +1234,16 @@ impl Song {
                 b"HEAD" => head = Some(Head::parse(c)?),
                 b"GLOB" => glob = Some(Glob::parse(c)?),
                 b"USRI" => usri = Some(Usri::parse(c)?),
+                b"RKIT" if rkit.is_some() => dup()?,
+                b"RACK" if rack.is_some() => dup()?,
+                b"RKIT" => match Rkit::parse(c) {
+                    Ok(r) => rkit = Some(r),
+                    Err(_) => keep_unknown(&mut unknown),
+                },
+                b"RACK" => match Rack::parse(c) {
+                    Ok(r) => rack = Some(r),
+                    Err(_) => keep_unknown(&mut unknown),
+                },
                 _ if is_cat(c, b"DEVL") && devl.is_some() => dup()?,
                 _ if is_cat(c, b"TRKL") && trkl.is_some() => dup()?,
                 _ if is_cat(c, b"DEVL") => devl = Some(c),
@@ -1053,6 +1305,8 @@ impl Song {
             tr808: Drums::parse(DrumKind::Tr808, &d[7])?,
             tr909: Drums::parse(DrumKind::Tr909, &d[8])?,
             tracks,
+            rkit,
+            rack,
             unknown,
         })
     }
@@ -1088,6 +1342,15 @@ impl Song {
         unk.sort_by_key(|u| u.index);
         for u in unk {
             items.insert(u.index.min(items.len()), chunk(&u.tag, &u.body));
+        }
+        // The fork's chunks go last, after TRKL (and after any unknown chunk, whose index
+        // is its position as read): the RB40 order is not fixed, and the original reads
+        // only the chunks it knows.
+        if let Some(rkit) = &self.rkit {
+            items.push(chunk(b"RKIT", &rkit.build()?));
+        }
+        if let Some(rack) = &self.rack {
+            items.push(chunk(b"RACK", &rack.build()?));
         }
         Ok(cat(b"RB40", &items))
     }
@@ -1324,5 +1587,184 @@ mod tests {
         assert_eq!(tag_str(&[0xff, b'A', 0, b' ']), "\\xffA\\x00");
         let e = err::<()>("303 ", 7, "x").unwrap_err();
         assert_eq!(e.chunk, "303");
+    }
+
+    // ------------------------------------------------------- the fork's chunks
+
+    /// A song with a divergent kit assignment and a rack of one of each module kind.
+    fn forked() -> Song {
+        let mut song = Song::empty();
+        song.rkit = Some(Rkit {
+            tr808: KitRef::Mod {
+                name: "Acid Test".into(),
+            },
+            tr909: KitRef::Standard,
+        });
+        song.rack = Some(Rack {
+            entries: vec![
+                RackEntry {
+                    kind: RackKind::Tb303,
+                    id: 1,
+                    kit: None,
+                },
+                RackEntry {
+                    kind: RackKind::Tr808,
+                    id: 2,
+                    kit: Some(KitRef::Mod {
+                        name: "Acid Test".into(),
+                    }),
+                },
+                RackEntry {
+                    kind: RackKind::Tr909,
+                    id: 3,
+                    kit: Some(KitRef::User {
+                        dir: "kits/909-live".into(),
+                    }),
+                },
+                RackEntry {
+                    kind: RackKind::Sampler,
+                    id: 4,
+                    kit: None,
+                },
+                RackEntry {
+                    kind: RackKind::Pcf,
+                    id: 5,
+                    kit: None,
+                },
+                RackEntry {
+                    kind: RackKind::Delay,
+                    id: 6,
+                    kit: None,
+                },
+                RackEntry {
+                    kind: RackKind::Dist,
+                    id: 7,
+                    kit: None,
+                },
+                RackEntry {
+                    kind: RackKind::Comp,
+                    id: 8,
+                    kit: None,
+                },
+            ],
+        });
+        song
+    }
+
+    #[test]
+    fn fork_chunks_round_trip_with_their_kits() {
+        let song = forked();
+        let bytes = song.write().unwrap();
+        // the fork's chunks are the last RB40 items, after TRKL
+        let tags: Vec<[u8; 4]> = items(&bytes).into_iter().map(|(t, _)| t).collect();
+        assert_eq!(tags[tags.len() - 2], *b"RKIT");
+        assert_eq!(tags[tags.len() - 1], *b"RACK");
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.rkit, song.rkit);
+        assert_eq!(back.rack, song.rack);
+        assert_eq!(back.write().unwrap(), bytes);
+        assert_eq!(
+            back.rkit,
+            Some(Rkit {
+                tr808: KitRef::Mod {
+                    name: "Acid Test".into()
+                },
+                tr909: KitRef::Standard,
+            })
+        );
+        let entries = &back.rack.unwrap().entries;
+        assert_eq!(entries.len(), 8);
+        assert_eq!(
+            entries[1].kit,
+            Some(KitRef::Mod {
+                name: "Acid Test".into()
+            })
+        );
+        assert_eq!(
+            entries[2].kit,
+            Some(KitRef::User {
+                dir: "kits/909-live".into()
+            })
+        );
+        assert_eq!(entries[3].kit, None);
+    }
+
+    #[test]
+    fn an_old_song_loads_without_fork_chunks_and_writes_back_unchanged() {
+        let data = silent();
+        let song = Song::parse(&data).unwrap();
+        assert_eq!(song.rkit, None);
+        assert_eq!(song.rack, None);
+        assert_eq!(song.write().unwrap(), data);
+    }
+
+    #[test]
+    fn fork_chunks_leave_the_original_bytes_alone() {
+        let data = silent();
+        let plain = Song::parse(&data).unwrap();
+        let mut forked = plain.clone();
+        forked.rkit = Some(Rkit {
+            tr808: KitRef::Mod {
+                name: "Acid Test".into(),
+            },
+            tr909: KitRef::Standard,
+        });
+        forked.rack = Some(Rack {
+            entries: vec![RackEntry {
+                kind: RackKind::Tr808,
+                id: 2,
+                kit: Some(KitRef::Mod {
+                    name: "Acid Test".into(),
+                }),
+            }],
+        });
+        let bytes = forked.write().unwrap();
+        // the new catalog body starts with the original song's catalog body (the 8-byte
+        // CAT header differs: its size grows with the new chunks), then only the new
+        // chunks follow
+        assert!(bytes[8..].starts_with(&data[8..]));
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.glob, plain.glob);
+        assert_eq!(back.mixer, plain.mixer);
+        assert_eq!(back.tracks, plain.tracks);
+        assert_eq!(back.rkit, forked.rkit);
+        assert_eq!(back.rack, forked.rack);
+    }
+
+    #[test]
+    fn an_unparsable_fork_chunk_is_kept_as_unknown() {
+        let data = silent();
+        let mut it: Vec<Vec<u8>> = items(&data).into_iter().map(|(_, b)| b).collect();
+        // version 99: no fork knows it; the song still loads and keeps the chunk
+        let mut body = vec![99, 0];
+        body.resize(2 + 2 * KIT_REF_SIZE, 0);
+        it.push(chunk(b"RKIT", &body));
+        let odd = assemble(&it);
+        let song = Song::parse(&odd).unwrap();
+        assert_eq!(song.rkit, None);
+        assert_eq!(song.unknown.len(), 1);
+        assert_eq!(song.unknown[0].tag, *b"RKIT");
+        assert_eq!(song.write().unwrap(), odd);
+        // an unknown module kind byte does the same for RACK
+        let mut it: Vec<Vec<u8>> = items(&data).into_iter().map(|(_, b)| b).collect();
+        it.push(chunk(b"RACK", &[1, 0, 1, 99, 0, 0, 0, 0]));
+        let odd = assemble(&it);
+        let song = Song::parse(&odd).unwrap();
+        assert_eq!(song.rack, None);
+        assert_eq!(song.unknown.len(), 1);
+        assert_eq!(song.unknown[0].tag, *b"RACK");
+        assert_eq!(song.write().unwrap(), odd);
+    }
+
+    #[test]
+    fn a_duplicate_fork_chunk_is_an_error() {
+        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
+        let rkit = Rkit {
+            tr808: KitRef::Standard,
+            tr909: KitRef::Standard,
+        };
+        it.push(chunk(b"RKIT", &rkit.build().unwrap()));
+        it.push(chunk(b"RKIT", &rkit.build().unwrap()));
+        assert!(Song::parse(&assemble(&it)).is_err());
     }
 }
