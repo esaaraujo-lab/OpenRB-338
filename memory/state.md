@@ -126,3 +126,23 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
 - **Next**: the S plates' displays still paint their demo values (the live pattern/steps
   painting is the small T10.3 remainder); T10.2's pattern-clock for the S·PCF; then the
   T10.4 DAW arc (the plan is in `memory/t10-daw.md`).
+- **Delivered, the owner's round** (`6e68633`): the S·DLY at the row's left bay (16,510)
+  and the S·PCF at the effects column, both the same half-height design (display, arrows,
+  on, meter, 4 knob_909s knobs — the delay gained level and damp, a one-pole LP in the
+  feedback loop); the 3-M4T1C plate centers between them (358 at 98, flush to mixer5).
+  The LOAD decodes EVERYTHING now: the hand decoder's refusals go to the browser's
+  decode_audio_data on a throwaway offline context (no gesture needed), resampled to
+  44.1k, mono doubled, the 240 MiB budget kept — m4a/aac/ogg/flac/opus/webm load. The
+  wave screen paints the envelope mirrored about the center line, filled (it drew
+  upward only — the owner's "a wave fica para cima"). The chop cuts by ear: a step-key
+  hit auditions its slice (StudioAudition + step; the engine's auditions are
+  Option<u8>), stopped or running. Count 420.
+- **Deploy lesson**: the skin commit left its Cargo.lock out — every --locked job on CI
+  failed until 83c60fc. The CI's fmt gate is +nightly-2026-10-18: run THAT fmt locally
+  (rustup component add --toolchain nightly-2026-10-18 rustfmt), stable fmt writes
+  different output. The pages site only updates when its workflow runs (release or by
+  hand): the owner's "the fix doesn't work" was the stale site, not the code.
+- **Next round**: a TR-707 (the owner asked; the 707 skin pack is curated in
+  assets/ui/skins/707 — matrixDot/lcdLine for its LCD, buttonStep strips, the plate
+  textures). The S plates' displays still paint demo values. The pages redeploy after
+  the CI goes green.
