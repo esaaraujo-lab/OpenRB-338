@@ -214,3 +214,25 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
 - The Actions history: ALL failed/cancelled runs deleted (57 + the round's ones) — only
   green runs remain, per the user's request. The queued dispatches vanish if cancelled
   while queued (a pages dispatch on 898c748 was silently dropped).
+- **Round 5** (a997e56..de583c2): the user's verdict on round 2 — the S·PCF/S·DLY plates
+  were to be DUPLICATED (exclusive to the sampler), not removed. Restored verbatim from
+  3d7909e6: the parts, the layout sections (S·PCF at the column's foot 526/510, S·DLY at
+  the left bay 16/510), the app wiring (own_pcf/own_delay read s3m_* again, the model's
+  s3m_delay_steps field + press arm restored — round 2 had pointed them at the master's
+  controls), the master stack back (PCF 148, DELAY 259 full proportion, DIST, COMP).
+  Visual fixes: the bars LCD got the red displays' dark frame + framed arrows
+  (display_frame/arrows_frame in bg_ondamoler — the transport LCDs' frames live in the
+  bg SVGs, not in the display ctl); the LOAD pill 200→207.5 (the ONLY real overlap —
+  lane8 ends 206.4; found mechanically by intersecting every ctl rect). The half-height
+  plates' knobs redesigned to fit 55px (x=2.5+19.5i, y=36, the titles centred above,
+  no scale text — the old design overflowed bottom and right).
+  THE VISUAL LOOP: /tmp/artview renders the composed panel (orb_ui_art::generate +
+  render → PNG) — headless, no alsa; /tmp/artdiff regenerates assets/ui from the
+  generator. Both wiped on sandbox recycle; rebuild from memory/state.md.
+  THE FOCUS WRAP: the fork has FIVE focus rows (interaction.rs's test had it right;
+  keyboard.rs's old test wanted the original's four — updated to 4/2, wrap rem_euclid(5)).
+  Count 423 (the plates' 18 controls; their bg rows don't parse as ctls).
+  STILL OPEN: skin.rs 133/259 (transport.playing false after a click on a synthetic
+  skin) and part_textures.rs 88 (the desk tile's +1 on resize) — failing since round 2's
+  unverified changes; the last fully green ci was 3d7909e6. Needs a dedicated session
+  with the tests runnable (alsa for linking orb-ui tests, or a stub).
