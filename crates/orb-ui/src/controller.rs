@@ -161,7 +161,7 @@ impl App {
             // Up from row 1 goes to row 4 and Down from row 4 to row 1 (`sub_42D1D3`).
             Action::Focus(d) => {
                 self.panel.focus =
-                    (self.panel.focus as i32 + d).rem_euclid(self.panel.rows.len()) as usize
+                    (self.panel.focus as i32 + d).rem_euclid(self.panel.rows.len() as i32) as usize
             }
             Action::Tap303(rest) => self.panel.tap_303(self.panel.focus, rest),
             Action::TapDrum(i) => self.panel.tap_drum(self.panel.focus == 2, i),
