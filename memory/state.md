@@ -146,3 +146,16 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   assets/ui/skins/707 — matrixDot/lcdLine for its LCD, buttonStep strips, the plate
   textures). The S plates' displays still paint demo values. The pages redeploy after
   the CI goes green.
+- **CI round 2** (`cc81493`): the workspace test gate caught what the lib gates did not —
+  the classic table's fork-id filter needed the s3m_ prefixes, the arrow wrap reaches the
+  fifth row, View::fit's test assumed the 510-high panel, the reopen test sleeps on a
+  loaded runner (polls now), and browser_decode never compiled on wasm32 locally (no
+  clang): sample_rate is f32, get_channel_data returns Result, Wave gained Debug. Lesson:
+  `cargo test --workspace` is the gate; the wasm32 code compiles only on CI (no clang in
+  the sandbox) — read the CI log before trusting wasm paths. Disk: the workspace test
+  build fills 9.9G; CARGO_PROFILE_DEV_DEBUG=0 halves it and is still not enough for a
+  clean full build — run suites per crate instead.
+- **Next round**: the TR-707 (the owner asked; the 707 skin pack is curated in
+  assets/ui/skins/707). The S plates' displays still paint demo values. The pages deploy:
+  run by hand (Actions > pages > Run workflow) once ci is green — it rebuilds the web app
+  from main.
