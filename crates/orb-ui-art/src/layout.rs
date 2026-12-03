@@ -747,6 +747,7 @@ fn effects(b: &mut Builder) {
     }
     b.knob("ratio", KNOB_GRAY, 12.0, 57.0, 0.52);
     b.knob("threshold", KNOB_GRAY, 53.0, 57.0, 0.5);
+}
 
 /// The `layout.tsv` text, the modern skin's layout table (assets/ui/README.md): the panel's
 /// size, the backgrounds and the wordmark in drawing order, the row focus bars and click

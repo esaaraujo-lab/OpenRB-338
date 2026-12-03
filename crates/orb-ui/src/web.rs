@@ -647,12 +647,11 @@ async fn browser_decode(bytes: &[u8]) -> Result<orb_engine::studio::audio_file::
         1,
         ENGINE_RATE,
     )
-    .map_err(|e| js_text(e))?;
+    .map_err(js_text)?;
     let ab = js_sys::Uint8Array::from(bytes).buffer();
-    let audio =
-        wasm_bindgen_futures::JsFuture::from(ctx.decode_audio_data(&ab).map_err(|e| js_text(e))?)
-            .await
-            .map_err(|e| js_text(e))?;
+    let audio = wasm_bindgen_futures::JsFuture::from(ctx.decode_audio_data(&ab).map_err(js_text)?)
+        .await
+        .map_err(js_text)?;
     let audio: web_sys::AudioBuffer = audio
         .dyn_into()
         .map_err(|_| "the browser decoded into something else".to_string())?;
@@ -711,14 +710,10 @@ const DECODE_CHUNK: usize = 1 << 18;
 /// paint), so this goes through `setTimeout(0)` — the page keeps breathing while a long
 /// file's chunks move.
 async fn breathe() {
-    use wasm_bindgen::JsCast;
     let window = web_sys::window().expect("no window");
     wasm_bindgen_futures::JsFuture::from(js_sys::Promise::new(&mut |res, _rej| {
         window
-            .set_timeout_with_callback_and_timeout_and_arguments_0(
-                res.as_ref().unchecked_ref(),
-                0,
-            )
+            .set_timeout_with_callback_and_timeout_and_arguments_0(&res, 0)
             .expect("setTimeout");
     }))
     .await

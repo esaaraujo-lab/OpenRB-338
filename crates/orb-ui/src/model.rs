@@ -706,8 +706,7 @@ impl Panel {
         let bar = bar.min(31);
         if self.sampler_bar != bar {
             self.sampler_bar = bar;
-            self.numbers
-                .insert("ondamoler.bar".into(), bar as i32 + 1);
+            self.numbers.insert("ondamoler.bar".into(), bar as i32 + 1);
         }
     }
 
@@ -822,7 +821,8 @@ impl Panel {
             let len = e0 - s0;
             let new_start = (s0 + (frac - grab)).clamp(0, 1000 - len);
             self.knobs.insert(format!("lane{lane}.start"), new_start);
-            self.knobs.insert(format!("lane{lane}.end"), new_start + len);
+            self.knobs
+                .insert(format!("lane{lane}.end"), new_start + len);
             self.emit(Event::Studio(StudioUiEvent::Edit));
             return;
         }
