@@ -472,24 +472,23 @@ impl Panel {
             match c.kind.as_str() {
                 "knob" => {
                     let v = match (c.section.as_str(), c.name()) {
-                        // the row's own FX plates' knobs at the art's demo values
-                        ("s3m_pcf", "freq") => 0,
-                        ("s3m_pcf", "q") => 550,
-                        ("s3m_pcf", "amt") => 1000,
-                        ("s3m_pcf", "dec") => 300,
+                        // the row's own delay plate's feedback knob at the art's demo value
                         ("s3m_delay", "feedback") => 420,
-                        ("s3m_delay", "level") => 700,
-                        ("s3m_delay", "damp") => 300,
                         (_, "shuffle" | "delay") => 0,
                         _ => 500,
                     };
                     p.knobs.insert(c.id, v);
                 }
                 "fader" => {
-                    let v = if c.section.starts_with("mixer") || c.section == "master" {
-                        750
-                    } else {
-                        500
+                    // the row's own PCF plate's faders at the art's demo values (FADER_MAX
+                    // is 999, so the full amt is 999, not 1000)
+                    let v = match (c.section.as_str(), c.name()) {
+                        ("s3m_pcf", "freq") => 0,
+                        ("s3m_pcf", "q") => 550,
+                        ("s3m_pcf", "amt") => 999,
+                        ("s3m_pcf", "dec") => 300,
+                        _ if c.section.starts_with("mixer") || c.section == "master" => 750,
+                        _ => 500,
                     };
                     p.faders.insert(c.id, v);
                 }
@@ -502,7 +501,14 @@ impl Panel {
                     p.toggles.insert(c.id, on);
                 }
                 "hswitch" | "vswitch" => {
-                    p.switches.insert(c.id, u8::from(c.section == "tr808"));
+                    // the row's own plates' switches start at their musical defaults: the
+                    // PCF on low-pass (like the master's mode switch at 1) and the delay
+                    // on sixteenths (triplet off)
+                    let v = match (c.section.as_str(), c.name()) {
+                        ("s3m_pcf", "mode") | ("s3m_delay", "triplet") => 1,
+                        _ => u8::from(c.section == "tr808"),
+                    };
+                    p.switches.insert(c.id, v);
                 }
                 _ => {}
             }
@@ -663,8 +669,9 @@ impl Panel {
             }
             return;
         }
-        if id.starts_with("s3m_pcf.") || id.starts_with("s3m_delay.") {
-            // the row's own FX plates' knobs: the settings box carries them to the engine
+        if id.starts_with("s3m_delay.") {
+            // the row's own delay plate's remaining knobs (pan, feedback): the settings
+            // box carries them to the engine
             let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
             if old < 0 || old != p {
                 self.emit(Event::Studio(StudioUiEvent::Edit));
@@ -721,6 +728,15 @@ impl Panel {
             }
             return;
         }
+        if id.starts_with("s3m_pcf.") {
+            // the row's own PCF plate's faders: the settings box carries them to the
+            // engine, never the original's protocol
+            let old = self.faders.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
         let old = self.faders.insert(id.into(), p).unwrap_or(-1);
         if old < 0 || behavior::fader_send(old) != behavior::fader_send(p) {
             self.set_event(id, behavior::fader_send(p));
@@ -751,7 +767,17 @@ impl Panel {
                 self.set_event("transport.record", 0);
             }
             return;
-        } else if self.switches.insert(id.into(), v) == Some(v) {
+        }
+        // the row's own FX plates' switches never reach the original's protocol: the
+        // settings box carries them to the engine
+        if id.starts_with("s3m_") {
+            if self.switches.insert(id.into(), v) == Some(v) {
+                return;
+            }
+            self.emit(Event::Studio(StudioUiEvent::Edit));
+            return;
+        }
+        if self.switches.insert(id.into(), v) == Some(v) {
             return;
         }
         self.set_event(id, v as i32);
@@ -1444,6 +1470,8 @@ impl Panel {
             (s, "edit_step") if s.starts_with("tb303_") => {
                 Some(self.synth[index_of(s, "tb303_")?.min(1)].edit as i32 + 1)
             }
+            ("s3m_pcf", "pattern") => Some(self.s3m_pcf_pattern as i32),
+            ("s3m_delay", "steps") => Some(self.s3m_delay_steps as i32),
             _ => self.numbers.get(id).copied(),
         }
     }
@@ -2067,7 +2095,7 @@ mod tests {
             .into_iter()
             .filter(|c| matches!(c.kind.as_str(), "switch" | "hswitch" | "vswitch"))
             .collect();
-        assert_eq!(switches.len(), 10);
+        assert_eq!(switches.len(), 12);
         for c in &switches {
             if c.id == "transport.mode" {
                 // the mode switch shows a flag, not a controller value

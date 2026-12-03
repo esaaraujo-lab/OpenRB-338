@@ -57,6 +57,8 @@ pub struct OwnDelaySettings {
     pub enabled: bool,
     /// The length in sixteenth steps, 1..16.
     pub steps: u8,
+    /// Triplets (the plate's switch): the steps are triplet eighths, 4/3 of a sixteenth.
+    pub triplet: bool,
     /// The echoes' pan, -1..1.
     pub pan: f64,
     /// The feedback, 0..1.

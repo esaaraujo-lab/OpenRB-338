@@ -2785,8 +2785,8 @@ fn master_bg(out: &mut Vec<Part>) {
 
 // ---------------------------------------------------------------- the effects
 
-fn fx_header(s: &mut Svg, title: &str, y: f32, ls: f32) {
-    header(s, 3.0, y, 76.0, 15.0, "gHdrFx", title, 41.0, 9.2, ls);
+fn fx_header(s: &mut Svg, title: &str, y: f32, ls: f32, w: f32) {
+    header(s, 3.0, y, w, 15.0, "gHdrFx", title, 3.0 + w / 2.0, 9.2, ls);
 }
 
 fn fx_bg(out: &mut Vec<Part>) {
@@ -2794,7 +2794,7 @@ fn fx_bg(out: &mut Vec<Part>) {
     // the origins move to the strip and the backgrounds grow to the band's 115 px
     out.push(Part::new("bg_pcf", 82.0, 115.0, |s| {
         gray_plate(s, 82.0, 115.0, 266.0, 50.0);
-        fx_header(s, "PCF", 2.5, 3.2);
+        fx_header(s, "PCF", 2.5, 3.2, 76.0);
         display_frame(s, 10.0, 23.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
         let l = St::label();
@@ -2806,7 +2806,7 @@ fn fx_bg(out: &mut Vec<Part>) {
     }));
     out.push(Part::new("bg_delay", 82.0, 115.0, |s| {
         gray_plate(s, 82.0, 115.0, 352.0, 50.0);
-        fx_header(s, "DELAY", 3.0, 0.4);
+        fx_header(s, "DELAY", 3.0, 0.4, 76.0);
         display_frame(s, 9.0, 23.0, 19.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
         // the triplet sign and a note
@@ -2822,7 +2822,7 @@ fn fx_bg(out: &mut Vec<Part>) {
     }));
     out.push(Part::new("bg_dist", 82.0, 115.0, |s| {
         gray_plate(s, 82.0, 115.0, 438.0, 50.0);
-        fx_header(s, "DIST", 3.0, 0.6);
+        fx_header(s, "DIST", 3.0, 0.6, 76.0);
         // the knobs rise to center them in the 115 px band (they were at y 28 in the
         // 65 px plate); their titles rise with them
         knob_scale(s, 12.0, 48.0, "0", "10", "AMOUNT");
@@ -2830,39 +2830,43 @@ fn fx_bg(out: &mut Vec<Part>) {
     }));
     out.push(Part::new("bg_comp", 82.0, 115.0, |s| {
         gray_plate(s, 82.0, 115.0, 524.0, 50.0);
-        fx_header(s, "COMP", 3.0, 0.8);
+        fx_header(s, "COMP", 3.0, 0.8, 76.0);
         for (i, t) in ["-40", "-20", "0", "+20", "+40"].into_iter().enumerate() {
             stext(s, 11.5 + 14.0 * i as f32, 41.4, t, 5.2, St::label().ls(0.0));
         }
         knob_scale(s, 12.0, 57.0, "0", "10", "RATIO");
         knob_scale(s, 53.0, 57.0, "0", "10", "THRES");
     }));
-    // the 3-M4T1C row's own FX (the S·PCF and S·DLY plates), half height: the PCF at the
-    // effects column's foot, the delay at the row's left bay — the same design and
-    // buttons as the originals, the row's own inserts, the 909's language at the size
-    out.push(Part::new("bg_s3m_pcf", 82.0, 55.0, |s| {
-        gray_plate(s, 82.0, 55.0, 526.0, 625.0);
-        fx_header(s, "S·PCF", 2.5, 3.2);
-        display_frame(s, 10.0, 13.0, 18.0, 16.0);
-        arrows_frame(s, 29.0, 12.0);
-        for (i, (t, dx)) in [("FREQ", 1.5), ("Q", 7.5), ("AMT", 3.5), ("DEC", 3.5)]
-            .into_iter()
-            .enumerate()
-        {
-            stext(s, 2.5 + 19.5 * i as f32 + dx, 31.5, t, 5.2, St::label());
-        }
+    // the 3-M4T1C row's own FX: faithful copies of the originals — the PCF full height
+    // with its faders (its captions are the second `fg_pcf`), the delay 70 wide like the
+    // pattern sections, with the triplet glyph shifted left to fit
+    out.push(Part::new("bg_s3m_pcf", 82.0, 111.0, |s| {
+        gray_plate(s, 82.0, 111.0, 526.0, 625.0);
+        fx_header(s, "S·PCF", 2.5, 3.2, 76.0);
+        display_frame(s, 10.0, 23.0, 18.0, 16.0);
+        arrows_frame(s, 29.0, 22.0);
+        let l = St::label();
+        stext(s, 61.0, 28.2, "BP", 5.8, l.start());
+        stext(s, 61.0, 37.6, "LP", 5.8, l.start());
+        stext(s, 24.5, 46.8, "PATTERN", 6.0, l);
+        stext(s, 63.0, 46.8, "MODE", 6.0, l);
+        // (the fader captions are `fg_pcf`)
     }));
-    out.push(Part::new("bg_s3m_delay", 82.0, 55.0, |s| {
-        gray_plate(s, 82.0, 55.0, 16.0, 625.0);
-        fx_header(s, "S·DLY", 2.5, 3.2);
-        display_frame(s, 10.0, 13.0, 18.0, 16.0);
-        arrows_frame(s, 29.0, 12.0);
-        for (i, (t, dx)) in [("PAN", 3.5), ("F.BCK", 0.0), ("LEVL", 1.5), ("DAMP", 3.5)]
-            .into_iter()
-            .enumerate()
-        {
-            stext(s, 2.5 + 19.5 * i as f32 + dx, 31.5, t, 5.2, St::label());
-        }
+    out.push(Part::new("bg_s3m_delay", 70.0, 115.0, |s| {
+        gray_plate(s, 70.0, 115.0, 16.0, 625.0);
+        fx_header(s, "S·DLY", 2.5, 3.2, 64.0);
+        display_frame(s, 9.0, 23.0, 19.0, 16.0);
+        arrows_frame(s, 29.0, 22.0);
+        // the triplet sign and a note, shifted 4.6 px left of the master's
+        s.raw(concat!(
+            r##"<path d="M56.0 26.6 Q56.8 23.6 59.6 23.4 M64.0 23.4 Q66.8 23.6 67.6 26.6" "##,
+            r##"fill="none" stroke="#edf1f3" stroke-width="0.6" stroke-linecap="round"/>"##
+        ));
+        stext(s, 61.8, 26.4, "3", 5.6, St::label().ls(0.0));
+        note_icon(s, 61.4, 39.2, 0.62, "#edf1f3");
+        stext(s, 18.5, 46.6, "STEPS", 6.0, St::label());
+        knob_scale(s, 6.0, 78.0, "L", "R", "PAN");
+        knob_scale(s, 38.0, 78.0, "0", "10", "F.BCK");
     }));
     // the PCF's BP / LP and the delay's triplet / sixteenth switch, 9 x 18
     for pos in 0..2 {

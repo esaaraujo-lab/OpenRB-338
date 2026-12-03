@@ -702,15 +702,16 @@ fn master(b: &mut Builder) {
     b.part("comp", "radio", "mixsw_on", 21.0, 92.0);
 }
 
-/// An effect's header lamp and meter, the header at `y` of the section.
-fn fx_header(b: &mut Builder, y: f32, on: bool, level: u8) {
+/// An effect's header lamp and meter, the header at `y` of the section; the meter's x
+/// (the 70 px S·DLY plate's meter sits left of the 82 px plates' 63).
+fn fx_header(b: &mut Builder, y: f32, on: bool, level: u8, meter_x: f32) {
     let state = if on { "on" } else { "off" };
     b.part("on", "toggle", &format!("power_fx_{state}"), 3.0, y - 0.5);
     b.part(
         "meter",
         "meter",
         &format!("meter_14x14_{level}"),
-        63.0,
+        meter_x,
         y + 0.5,
     );
     b.params(header_meter_params());
@@ -727,7 +728,7 @@ fn effects(b: &mut Builder) {
     // old column, only the origins move (and the distortion's knobs rise to center
     // them in the 115 px band); their backgrounds grow to the band's height
     b.section("pcf", "bg_pcf", 266.0, 50.0);
-    fx_header(b, 2.5, true, 0);
+    fx_header(b, 2.5, true, 0, 63.0);
     b.display("pattern", 10.0, 23.0, 18.0, 2, "25");
     b.arrows("pattern", "repeat", 29.0, 22.0);
     b.part("mode", "vswitch", "switch_fx_1", 49.0, 21.0);
@@ -743,7 +744,7 @@ fn effects(b: &mut Builder) {
         .push(("fg_pcf".into(), b.ox + fx, b.oy + fy));
 
     b.section("delay", "bg_delay", 352.0, 50.0);
-    fx_header(b, 3.0, true, 4);
+    fx_header(b, 3.0, true, 4, 63.0);
     b.display("steps", 9.0, 23.0, 19.0, 2, " 3");
     b.arrows("steps", "repeat", 29.0, 22.0);
     b.part("triplet", "vswitch", "switch_fx_1", 49.0, 22.0);
@@ -751,12 +752,12 @@ fn effects(b: &mut Builder) {
     b.knob("feedback", KNOB_GRAY, 53.0, 58.0, 0.42);
 
     b.section("dist", "bg_dist", 438.0, 50.0);
-    fx_header(b, 3.0, true, 1);
+    fx_header(b, 3.0, true, 1, 63.0);
     b.knob("amount", KNOB_GRAY, 12.0, 48.0, 0.5);
     b.knob("shape", KNOB_GRAY, 53.0, 48.0, 0.36);
 
     b.section("comp", "bg_comp", 524.0, 50.0);
-    fx_header(b, 3.0, true, 3);
+    fx_header(b, 3.0, true, 3, 63.0);
     for (i, color) in GR_COLORS.into_iter().enumerate() {
         // the demo: the idle compressor at unity gain, LEDs 1 to 5 lit, as the app lights them
         let state = match (i < 5, color) {
@@ -783,35 +784,38 @@ fn effects(b: &mut Builder) {
     b.knob("ratio", KNOB_GRAY, 12.0, 57.0, 0.52);
     b.knob("threshold", KNOB_GRAY, 53.0, 57.0, 0.5);
 
-    // the 3-M4T1C row's own FX, half-height plates: the PCF at the effects column's foot,
-    // the delay at the row's left bay — exclusive copies of the originals, which stay;
-    // the row's own inserts, wired to the sampler's bus and through it to the master
+    // the 3-M4T1C row's own FX: faithful copies of the originals now, not half-height
+    // plates — the PCF with its four faders and mode switch, the delay 70 wide like the
+    // pattern sections, with its steps display, triplet switch and only the pan and
+    // feedback knobs; the row's own inserts, wired to the sampler's bus and through it
+    // to the master
     b.section("s3m_pcf", "bg_s3m_pcf", 526.0, 625.0);
-    fx_header(b, 2.5, true, 0);
-    b.display("pattern", 10.0, 13.0, 18.0, 2, "25");
-    b.arrows("pattern", "repeat", 29.0, 12.0);
+    fx_header(b, 2.5, true, 0, 63.0);
+    b.display("pattern", 10.0, 23.0, 18.0, 2, "25");
+    b.arrows("pattern", "repeat", 29.0, 22.0);
+    b.part("mode", "vswitch", "switch_fx_1", 49.0, 21.0);
     for (i, (id, v)) in [("freq", 0.0), ("q", 0.55), ("amt", 1.0), ("dec", 0.3)]
         .into_iter()
         .enumerate()
     {
-        b.knob(id, KNOB_909S, 2.5 + 19.5 * i as f32, 36.0, v);
+        b.fader(id, 4.0 + 19.0 * i as f32, 50.0, v);
     }
+    let (fx, fy, _, _) = FG_PCF;
+    b.layout
+        .foregrounds
+        .push(("fg_pcf".into(), b.ox + fx, b.oy + fy));
 
     b.section("s3m_delay", "bg_s3m_delay", 16.0, 625.0);
-    fx_header(b, 2.5, true, 4);
-    b.display("steps", 10.0, 13.0, 18.0, 2, " 3");
-    b.arrows("steps", "repeat", 29.0, 12.0);
-    for (i, (id, v)) in [
-        ("pan", 0.5),
-        ("feedback", 0.42),
-        ("level", 0.7),
-        ("damp", 0.3),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        b.knob(id, KNOB_909S, 2.5 + 19.5 * i as f32, 36.0, v);
-    }
+    fx_header(b, 2.5, true, 4, 51.0);
+    b.display("steps", 9.0, 23.0, 19.0, 2, " 3");
+    b.arrows("steps", "repeat", 29.0, 22.0);
+    // the triplet switch sits at 45, not 49 like the master's: the triplet glyph
+    // starts at 56 and the switch would cross it
+    b.part("triplet", "vswitch", "switch_fx_1", 45.0, 22.0);
+    // the knobs ride low (y 78): their titles land on the pattern sections' bottom
+    // rhythm instead of leaving dead plate below them
+    b.knob("pan", KNOB_GRAY, 6.0, 78.0, 0.5);
+    b.knob("feedback", KNOB_GRAY, 38.0, 78.0, 0.42);
 }
 
 /// The `layout.tsv` text, the modern skin's layout table (assets/ui/README.md): the panel's

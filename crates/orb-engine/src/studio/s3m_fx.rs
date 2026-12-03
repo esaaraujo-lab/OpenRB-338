@@ -109,7 +109,15 @@ impl OwnDelay {
         if !s.enabled {
             return;
         }
-        let len = ((frames_per_step * f64::from(s.steps.max(1))).round() as usize)
+        // triplets are 4/3 of a sixteenth: the shared delay's `length` divides by
+        // `3*T/100` for triplets against `4*T/100` for sixteenths (`delay.rs`), so the
+        // triplet length is the sixteenth length times 4/3
+        let step = if s.triplet {
+            frames_per_step * 4.0 / 3.0
+        } else {
+            frames_per_step
+        };
+        let len = ((step * f64::from(s.steps.max(1))).round() as usize)
             .clamp(64, self.buf.len() - 1);
         let pan = s.pan.clamp(-1.0, 1.0);
         let wet = s.level.clamp(0.0, 1.0);
