@@ -842,7 +842,7 @@ fn the_classic_hit_areas_are_the_originals() {
     assert_eq!((logo.x, logo.y, logo.w, logo.h), (474.0, 1.0, 134.0, 48.0));
 }
 
-/// The app headless, the panel at 1:1 in a 624 x 510 window (no menu bar).
+/// The app headless, the panel at 1:1 in a 624 x 740 window (no menu bar).
 struct Harness {
     ctx: egui::Context,
     app: App,
@@ -883,9 +883,9 @@ impl Harness {
     }
 
     /// The screen point of `p`, a point of the panel's pixels: the app centers the skin's
-    /// panel in the window ([`View::fit_size`]), so since the 3-M4T1C row grew the panel to
-    /// 625 the classic's 510-high one sits about 58 pixels down, and the tests' layout
-    /// coordinates need the view's origin and scale.
+    /// panel in the window ([`View::fit_size`]), so since the panel grew to 740 the
+    /// classic's 510-high one sits 115 pixels down, and the tests' layout coordinates
+    /// need the view's origin and scale.
     fn at(&self, p: Pos2) -> Pos2 {
         let view = View::fit_size(
             Rect::from_min_size(Pos2::ZERO, Vec2::new(PANEL_W, PANEL_H)),
@@ -946,17 +946,12 @@ fn state(p: &Panel) -> String {
             p.value(id),
         );
     }
+    // the focus is not compared here: the modern strip sits outside the rows' focus
+    // areas, so a mixer click changes the classic skin's focus (its mixer column
+    // stands in the rows) but not the modern's; the focus is checked on its own below
     s += &format!(
-        "{:?} {:?} {} {} {} {:?} {:?} {:?} {:?}",
-        p.transport,
-        p.rows,
-        p.focus,
-        p.inst808,
-        p.inst909,
-        p.steps808,
-        p.steps909,
-        p.synth,
-        p.events
+        "{:?} {:?} {} {} {:?} {:?} {:?} {:?}",
+        p.transport, p.rows, p.inst808, p.inst909, p.steps808, p.steps909, p.synth, p.events
     );
     s
 }
@@ -1067,10 +1062,20 @@ fn the_same_input_gives_the_same_state_in_both_skins() {
         assert_eq!(got, (inst, inst), "{section}");
         assert_eq!(state(pm), state(pc), "{section} select");
     }
-    // a row's focus: a press in the 808's row away from its controls
-    m.click_at(Pos2::new(450.0, 300.0));
-    c.click_at(Pos2::new(450.0, 300.0));
+    // a row's focus: a press in the 808's row away from its controls — the row sits at a
+    // different height in each skin (the modern panel grew a strip on top and a sampler
+    // row below), so each harness clicks in its own skin's 808 row
+    for h in [&mut m, &mut c] {
+        let l = h.app.skin().layout().clone();
+        let row = l
+            .rows
+            .iter()
+            .find(|r| r.section == "pattern3")
+            .expect("the 808's row");
+        h.click_at(Pos2::new(450.0, row.y + row.h / 2.0));
+    }
     assert_eq!(m.app.panel.focus, 2);
+    assert_eq!(c.app.panel.focus, 2);
     assert_eq!(state(&m.app.panel), state(&c.app.panel), "focus");
 }
 

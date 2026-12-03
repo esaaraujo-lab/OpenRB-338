@@ -1,7 +1,7 @@
 # assets/ui: the panel's SVG art set
 
 The art of the bundled UI (milestone m-3): the song window ("the panel") of
-`docs/ui_spec.md`, 624 x 510 px, drawn as scalable SVG parts. The app (task-044) rasterizes them
+`docs/ui_spec.md`, 624 x 740 px, drawn as scalable SVG parts. The app (task-044) rasterizes them
 with resvg (the renderer of egui_extras' SVG loader) and places them with `layout.tsv`.
 
 **Everything here is generated.** `crates/orb-ui-art` builds every file from code. Do not edit an
@@ -62,6 +62,23 @@ same on every machine). The SVGs of this folder hold no `<text>`, and the app ne
 the font files themselves are not shipped with the app. The wordmark keeps its own stroke glyphs
 (`crates/orb-ui-art/src/font.rs`); the digits of the displays are shapes.
 
+## The Reason 338 skin (2026-12-03)
+
+The panel is the approved mockup `site/img/tela-efeitos-topo-full.webp`, rebuilt as vector
+panels (the plan is `memory/skin-topo-plano.md`, the spec is `docs/ui_spec.md` section 19.1):
+624 x 740, the effects strip at the top (y 50..165) — MASTER 66 px, mixer channels 1..4
+reflowed to 44 px, PCF/DELAY/DIST/COMP at 82 px — then the five rows at y 165/280/395/510/625.
+Theme colors: amber digits everywhere (`#ffb02e`); the 303 silver with dark orange titles,
+black knobs with orange pointers and green down/up/accent/slide buttons; the 808 black; the 909
+dark gray with amber pads; the sampler dark with a green wave; the strip dark with orange
+titles. The sampler row's own FX plates are faithful copies of the originals: the S·PCF full
+height with its four faders, the S·DLY 70 wide with steps, triplet and only the pan and
+feedback knobs (the level/damp knobs are gone from the plate; the engine pins level 0.7 and
+damp 0.3). Decisions: the channel's name sits at the plate's foot (it does not fit between the
+mute lamp and the meter); the triplet switch sits at 45 (49 would cross the triplet glyph); the
+delay knobs ride low at y 78; the 909's main hit (value 2) is amber `#ffb02e`, brighter than the
+value 1's orange.
+
 ## Coordinates, sizes and bleed
 
 - A part's rectangle `w x h` is its **control's rectangle in panel pixels** (the hit area of
@@ -78,7 +95,7 @@ the font files themselves are not shipped with the app. The wordmark keeps its o
   panel shows is the mod's splash, which the app paints.
 - `layout.tsv` is the modern skin's layout table (docs/ui_spec.md section 22): one line per
   control or piece of the skin (`id section kind part x y w h [params]`), the rectangle in
-  **panel pixels** (origin top-left of the 624 x 510 panel). For a control `kind` is the
+  **panel pixels** (origin top-left of the 624 x 740 panel). For a control `kind` is the
   spec's class and `part` is the part to draw (the default state), or the family name for a
   composed control (see below). See "The layout table" below for the other kinds and the
   parameters.
@@ -280,7 +297,7 @@ separated, a header line; `params` (optional) is `key=value` pairs separated by 
 
 | Kind | What | Parameters |
 |---|---|---|
-| `panel` | the skin's size (its units; the aspect is 624:510) | |
+| `panel` | the skin's size (its units; the aspect is 624:740) | |
 | `bg` | a background, drawn first, in the table's order | `plugin=` the plugin's variant |
 | `logo` | the wordmark (drawn with the backgrounds; animated when the set has `<part>_open` and its other pieces) and the logo's click area | |
 | `focus` | a row's focus bar: `part` when the row has no focus | `row=` 0..3, `on=` |

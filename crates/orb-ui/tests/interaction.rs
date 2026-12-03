@@ -1,5 +1,5 @@
 //! The widgets' interaction and the art through egui, headless: synthetic pointer events are
-//! run through `App::show` frame by frame on the panel at 1:1 (window 624 x 510 points,
+//! run through `App::show` frame by frame on the panel at 1:1 (window 624 x 740 points,
 //! so panel pixels are screen points), and the SVG parts are loaded and rasterized by
 //! egui_extras' loader at 1x, 2x and 3x.
 

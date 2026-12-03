@@ -23,7 +23,7 @@
 //! the built-in kit "Standard ReBirth", the standard mod orb embeds (`assets/Standard.rbm`), or
 //! the song's mod laid over it. `--demo`
 //! starts the panel in a lively state with no player (a picture). The window starts maximized;
-//! `--size` opens it, not maximized, with that inner size of the panel in points (624x510 is
+//! `--size` opens it, not maximized, with that inner size of the panel in points (624x740 is
 //! the native size; the window is as high as the menu bar more, for screenshots), `--ppp`
 //! overrides the pixel density. `--screenshot` saves the window to a PNG after a few frames and
 //! quits. Ctrl/Cmd+O opens the in-app file browser (task-046) to open a song, Ctrl/Cmd+S saves;

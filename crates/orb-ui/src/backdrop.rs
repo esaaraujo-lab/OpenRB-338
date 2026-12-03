@@ -28,7 +28,7 @@ pub const TILE: f32 = 256.0;
 
 /// Paints the desk over `avail` (the window below the menu bar) and the panel's seam color
 /// under the panel of `view`, a skin `size` units wide and high (every skin keeps the panel's
-/// aspect, and the shadows are laid in the panel's 624 x 510 proportions around any skin).
+/// aspect, and the shadows are laid in the panel's 624 x 740 proportions around any skin).
 pub fn paint(ui: &Ui, avail: Rect, view: &View, size: Vec2) {
     // the view in the panel's pixels (a skin in the panel's units: the same)
     let view = &View {

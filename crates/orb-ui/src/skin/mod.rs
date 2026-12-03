@@ -33,7 +33,8 @@ use crate::model::Panel;
 /// What a skin gives the controller: everything in the skin's units.
 #[derive(Clone, Debug, Default)]
 pub struct Layout {
-    /// The panel's size (the original's 624:510 plus the fork's 3-M4T1C row, 624:625).
+    /// The panel's size (624 x 740: the original's 624:510 plus the fork's 3-M4T1C row and
+    /// the top effects strip).
     pub size: Vec2,
     /// The controls, in the order they take input and are drawn.
     pub controls: Vec<Ctl>,

@@ -2082,6 +2082,44 @@ after. A resize drag of 40 frames, headless (`crates/orb-ui/tests/startup_resize
 284 ms (1x) and 611 ms (2x) before, every frame rasterizing everything; 52 and 86 ms after,
 plus one rasterizing of 63 and 128 ms when the size settles.
 
+### 19.1 The Reason 338 skin (2026-12-03)
+
+The owner's decision (2026-12-03): the panel is the approved mockup
+`site/img/tela-efeitos-topo-full.webp` — the effects rack as a horizontal strip at the top, the
+machines one under the other — rebuilt as vector panels, not traced from the mockup. The plan is
+`memory/skin-topo-plano.md`. The panel is **624 x 740**: the strip at y 50..165, then the five
+rows at y 165/280/395/510/625. The strip, left to right: MASTER, 66 px (the meters flanking the
+fader, the comp radio below; the side scales do not fit and are gone), the mixer channels 1..4
+reflowed to 44 px (mute and meter on the header bar, pan and delay knobs, the level fader, the
+dist/pcf/comp keys down the right side), PCF, DELAY, DIST and COMP at 82 px with their old
+locals (the distortion's knobs rise to y 48 to center them in the 115 px band). The rows shift
++115 and keep their (w, h); the sampler's mixer5 stays in the sampler's row. The name "Reason
+338" is not serigraphed on this panel (the next build).
+
+**Theme colors.** All seven-segment digits are amber (lit `#ffb02e`, glow `#ff8a1c`, unlit
+`#4a2f0c`). The 303 is silver with dark orange titles (`#c14a00` — the mockup's bright orange
+reads too low-contrast on silver), black knobs with orange pointers and green down/up/accent/
+slide buttons (`btn_flag_green_*`); its 16 step buttons stay the shared white keycaps — green
+there would touch every row, so that stays a question for the owner. The 808's panel is black
+with its cream labels. The 909's panel is dark gray with light ink (its instrument-name chips
+keep the old dark ink on their pale face) and darker knobs with light ticks; its main hit
+(value 2) is amber `#ffb02e` with a yellow halo, brighter than the value 1's orange so the two
+still read apart. The sampler reuses the 909's dark panel and its wave is green, in the app and
+on the screen's center line. The strip's plates are dark (`#232326`) with dark headers and
+orange titles (`gHdrFxDark`, `gHdrMaster`; the blue `gHdrFx` stays as a def, unused); the mixer
+channels keep their olive headers. The transport and the pattern sections do not change color.
+
+**The sampler row's own FX plates** are faithful copies of the originals: the S·PCF is full
+height (82 x 111) with its four faders (freq/q/amt/dec, 999 = full), its pattern display with
+arrows and the mode switch (the second `fg_pcf` captions the faders); the S·DLY is 70 wide like
+the pattern sections, with its steps display, arrows, the triplet switch at 45 (49 would cross
+the triplet glyph) and only the pan and feedback knobs, low at y 78. The level/damp knobs are
+gone from the plate only: the engine keeps level 0.7 and damp 0.3 pinned, so the sound does not
+change. The triplet is a real engine input: triplet steps are 4/3 of a sixteenth. The plates'
+switches start at their musical defaults (PCF low-pass, delay sixteenths) and never reach the
+original's protocol. The strip is outside the rows' focus areas, so a mixer click changes the
+classic skin's focus but not the modern's (`crates/orb-ui/tests/classic.rs`).
+
 ## 20. The panel as the plugin's editor (task-201)
 
 The VST3 plugin (`docs/plugin.md` section 10) shows this panel, drawn by the same code
