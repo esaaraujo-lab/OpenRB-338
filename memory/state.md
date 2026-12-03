@@ -200,3 +200,17 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   extras ride their own structures (the sampler's path); the UI gets an exclusive MOD bay
   + an A/B selector in the existing panels; the wire appends bytes at the end. Phase 1 =
   the second 808 end-to-end. Next round starts Phase 0 on approval.
+- **Round 4** (82e9cea..525eeea): the round-2 row changes' test debt came due — the S-plate
+  removal left TWO orphan SVGs (bg_s3m_delay/pcf) on disk (PARTS 319 vs the generator's 317),
+  a stale assets/ui/layout.tsv still referencing them (the backgrounds test's unwrap panic),
+  ONE drifted svg (bg_ondamoler) and the keyboard focus wrap still on rem_euclid(5) (the
+  fifth row's ghost). Fixed by regenerating from the generator itself (315/317 files
+  byte-identical — deterministic art), git rm the orphans, control count 420 → 402 in the
+  test, wrap over panel.rows.len(). Plus a REAL cast bug (rows.len() as i32) and the pages
+  pipeline's truth: build_site.py's REPO/SITE_URL pointed at pingw33n (the original) —
+  now the fork; the rolling release is the download source and the site BUILDS green.
+  The ONLY thing left for pages: Settings > Pages > Source: GitHub Actions (a one-time
+  owner setting the token can't set — 403) + the github-pages environment allowing the tag.
+- The Actions history: ALL failed/cancelled runs deleted (57 + the round's ones) — only
+  green runs remain, per the user's request. The queued dispatches vanish if cancelled
+  while queued (a pages dispatch on 898c748 was silently dropped).
