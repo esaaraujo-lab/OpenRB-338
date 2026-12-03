@@ -19,12 +19,10 @@ mixer4.bg	mixer4	bg	bg_mixer_4	456	395	70	115
 ondamoler.bg	ondamoler	bg	bg_ondamoler	98	510	358	115
 mixer5.bg	mixer5	bg	bg_mixer_5	456	510	70	115
 master.bg	master	bg	bg_master	526	50	82	98
-pcf.bg	pcf	bg	bg_pcf	526	148	82	111
-delay.bg	delay	bg	bg_delay	526	259	82	93
+pcf.bg	pcf	bg	bg_pcf	526	510	82	111
+delay.bg	delay	bg	bg_delay	16	510	82	93
 dist.bg	dist	bg	bg_dist	526	352	82	65
 comp.bg	comp	bg	bg_comp	526	417	82	93
-s3m_pcf.bg	s3m_pcf	bg	bg_s3m_pcf	526	510	82	55
-s3m_delay.bg	s3m_delay	bg	bg_s3m_delay	16	510	82	55
 pattern1.focus	pattern1	focus	focus_off	86	50	4	115	row=0 on=focus_on
 pattern1.row	pattern1	row	-	16	50	510	115	row=0
 pattern2.focus	pattern2	focus	focus_off	86	165	4	115	row=1 on=focus_on
@@ -324,6 +322,9 @@ ondamoler.lane6	ondamoler	toggle	step909_0	252	510.6	16.4	16.8	on=step909_1 off=
 ondamoler.lane7	ondamoler	toggle	step909_0	270	510.6	16.4	16.8	on=step909_1 off=step909_0
 ondamoler.lane8	ondamoler	toggle	step909_0	288	510.6	16.4	16.8	on=step909_1 off=step909_0
 ondamoler.load	ondamoler	trigger	btn_pill_17x10_rest	298	514	17	10
+ondamoler.bar	ondamoler	display	seg_0..9,seg_blank	394	513	19	16
+ondamoler.bar_up	ondamoler	repeat	arrow_inc_rest	414	512	11	9
+ondamoler.bar_down	ondamoler	repeat	arrow_dec_rest	414	521	11	9
 ondamoler.mode_oneshot	ondamoler	radio	mixsw_on	260	537	24	11
 ondamoler.mode_autocut	ondamoler	radio	mixsw_off	260	549.5	24	11
 ondamoler.mode_gate	ondamoler	radio	mixsw_off	260	562	24	11
@@ -402,24 +403,24 @@ master.meter_l	master	meter	meter_15x56_6	542	74	15	56
 master.meter_r	master	meter	meter_15x56_6	577	74	15	56
 master.fader	master	fader	fader_track	559	75	15	54	handle=11
 master.comp	master	radio	mixsw_on	568	131	24	11
-pcf.on	pcf	toggle	power_fx_on	529	150	16	16
-pcf.meter	pcf	meter	meter_14x14_0	589	151	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-pcf.pattern	pcf	display	seg_0..9,seg_blank	536	171	18	16
-pcf.pattern_up	pcf	repeat	arrow_inc_rest	555	170	11	9
-pcf.pattern_down	pcf	repeat	arrow_dec_rest	555	179	11	9
-pcf.mode	pcf	vswitch	switch_fx_1	575	169	9	18
-pcf.freq	pcf	fader	fader_track	530	198	15	54	handle=11
-pcf.q	pcf	fader	fader_track	549	198	15	54	handle=11
-pcf.amt	pcf	fader	fader_track	568	198	15	54	handle=11
-pcf.dec	pcf	fader	fader_track	587	198	15	54	handle=11
-delay.on	delay	toggle	power_fx_on	529	261.5	16	16
-delay.meter	delay	meter	meter_14x14_4	589	262.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-delay.steps	delay	display	seg_0..9,seg_blank	535	282	19	16
-delay.steps_up	delay	repeat	arrow_inc_rest	555	281	11	9
-delay.steps_down	delay	repeat	arrow_dec_rest	555	290	11	9
-delay.triplet	delay	vswitch	switch_fx_1	575	281	9	18
-delay.pan	delay	knob	knob_gray	538	317	18	19	span=64
-delay.feedback	delay	knob	knob_gray	579	317	18	19	span=64
+pcf.on	pcf	toggle	power_fx_on	529	512	16	16
+pcf.meter	pcf	meter	meter_14x14_0	589	513	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+pcf.pattern	pcf	display	seg_0..9,seg_blank	536	533	18	16
+pcf.pattern_up	pcf	repeat	arrow_inc_rest	555	532	11	9
+pcf.pattern_down	pcf	repeat	arrow_dec_rest	555	541	11	9
+pcf.mode	pcf	vswitch	switch_fx_1	575	531	9	18
+pcf.freq	pcf	fader	fader_track	530	560	15	54	handle=11
+pcf.q	pcf	fader	fader_track	549	560	15	54	handle=11
+pcf.amt	pcf	fader	fader_track	568	560	15	54	handle=11
+pcf.dec	pcf	fader	fader_track	587	560	15	54	handle=11
+delay.on	delay	toggle	power_fx_on	19	512.5	16	16
+delay.meter	delay	meter	meter_14x14_4	79	513.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+delay.steps	delay	display	seg_0..9,seg_blank	25	533	19	16
+delay.steps_up	delay	repeat	arrow_inc_rest	45	532	11	9
+delay.steps_down	delay	repeat	arrow_dec_rest	45	541	11	9
+delay.triplet	delay	vswitch	switch_fx_1	65	532	9	18
+delay.pan	delay	knob	knob_gray	28	568	18	19	span=64
+delay.feedback	delay	knob	knob_gray	69	568	18	19	span=64
 dist.on	dist	toggle	power_fx_on	529	354.5	16	16
 dist.meter	dist	meter	meter_14x14_1	589	355.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 dist.amount	dist	knob	knob_gray	538	380	18	19	span=64
@@ -437,26 +438,8 @@ comp.gr8	comp	meter	gr_led_off_r	583	443.5	7	7	on=gr_led_red off=gr_led_off_r
 comp.gr9	comp	meter	gr_led_off_r	590	443.5	7	7	on=gr_led_red off=gr_led_off_r
 comp.ratio	comp	knob	knob_gray	538	474	18	19	span=64
 comp.threshold	comp	knob	knob_gray	579	474	18	19	span=64
-s3m_pcf.on	s3m_pcf	toggle	power_fx_on	529	512	16	16
-s3m_pcf.meter	s3m_pcf	meter	meter_14x14_0	589	513	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-s3m_pcf.pattern	s3m_pcf	display	seg_0..9,seg_blank	536	523	18	16
-s3m_pcf.pattern_up	s3m_pcf	repeat	arrow_inc_rest	555	522	11	9
-s3m_pcf.pattern_down	s3m_pcf	repeat	arrow_dec_rest	555	531	11	9
-s3m_pcf.freq	s3m_pcf	knob	knob_909s	532	549	19	19	span=64
-s3m_pcf.q	s3m_pcf	knob	knob_909s	554	549	19	19	span=64
-s3m_pcf.amt	s3m_pcf	knob	knob_909s	576	549	19	19	span=64
-s3m_pcf.dec	s3m_pcf	knob	knob_909s	598	549	19	19	span=64
-s3m_delay.on	s3m_delay	toggle	power_fx_on	19	512	16	16
-s3m_delay.meter	s3m_delay	meter	meter_14x14_4	79	513	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-s3m_delay.steps	s3m_delay	display	seg_0..9,seg_blank	26	523	18	16
-s3m_delay.steps_up	s3m_delay	repeat	arrow_inc_rest	45	522	11	9
-s3m_delay.steps_down	s3m_delay	repeat	arrow_dec_rest	45	531	11	9
-s3m_delay.pan	s3m_delay	knob	knob_909s	22	549	19	19	span=64
-s3m_delay.feedback	s3m_delay	knob	knob_909s	44	549	19	19	span=64
-s3m_delay.level	s3m_delay	knob	knob_909s	66	549	19	19	span=64
-s3m_delay.damp	s3m_delay	knob	knob_909s	88	549	19	19	span=64
 tr808.fg	tr808	fg	fg_tr808	168	324	107	10
-pcf.fg	pcf	fg	fg_pcf	530	251	76	7
+pcf.fg	pcf	fg	fg_pcf	530	613	76	7
 tr808.strip	tr808	strip	-	104	370	256	20	cells=16
 tr909.strip	tr909	strip	-	116	480	336	18	cells=16
 tr808.legend	tr808	select	-	100	351	264	14	cells=100:22:0 count=12
