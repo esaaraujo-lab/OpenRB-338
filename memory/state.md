@@ -3,6 +3,56 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-03 (Fit mobile da web — Frente A: as bandas preenchem a altura do celular)
+
+- **Delivered** (branch `web-mobile-fit`, worktree `OpenRB-338-web-mobile`,
+  commit `e21d86f`, sobre o main `65e2e3f`): a versão web em celulares
+  preenche a tela. O `View` ganhou a elasticidade vertical (`fit_spread`,
+  `crates/orb-ui/src/app.rs`): a escala continua a do fit à largura, e a
+  altura vazia é dividida igualmente em vãos depois do topo de cada fileira
+  (cortes 165, 280, 395, 510, 625) — cada banda mantém a altura, nenhum
+  controle cresce, encolhe ou é cortado; um clique num vão cai na banda de
+  baixo. Ativado só em wasm32 e só numa skin que espalha (`Skin::spreads`, a
+  moderna `SvgSkin` → true, a clássica fica no fit de antes); o standalone e
+  o plugin não mudam. O `backdrop` carrega o spread na sua view em pixels do
+  painel (`View::rescaled`), então as sombras laterais e a cor da junta seguem
+  o painel esticado; o fade de troca de skin usa o mesmo fit na vista moderna
+  e mantém o fit simples na clássica (um bitmap não pode esticar).
+- **Números (390×844 em pé, menos a barra de menu de 24 pt → 390×820):**
+  escala 0,625; painel 390×820, sem faixas; fileiras de 115 unidades =
+  71,875 pt; vãos iguais de 71,5 pt entre as bandas; rails de madeira com 820
+  pt de altura. Em paisagem (844×390 → 844×366) não há spread: o painel já
+  preenche a altura e o desk fica nas laterais — não há corte horizontal limpo
+  para espalhar para os lados sem fatiar uma parte. Desktop (standalone) sem
+  mudança; a página web num navegador de desktop espalha do mesmo jeito quando
+  a janela é mais alta que o painel.
+- **Testes:** `view_spread_tests` (retrato, paisagem, desktop/painel) e o
+  guarda da tabela `the_rows_leave_clean_cuts_for_the_spread` (só o `panel` e
+  os rails de madeira podem cruzar um corte) — os 4 passam. Gates no commit:
+  fmt nightly limpo, clippy wasm ok, engine 343 passed / 0 failed, orb-ui 253
+  passed / 1 failed. Docs: `docs/web.md` §7 ("Mobile fit") e `docs/ui_spec.md`
+  §19 (o desk).
+- **O 1 failed NÃO é deste branch (pré-existente no main):**
+  `orb-ui --test crash`, `a_deliberate_panic_exits_101_and_writes_the_log` —
+  o teste espera o cabeçalho `"OpenRB-338 crash log"` (`tests/crash.rs`,
+  desde `b72e8fc`), mas o hook escreve `"Reason 338 crash log"`
+  (`src/crash.rs:84`, trocado pelo rename `d3cc390`, que não atualizou o
+  teste). Este branch não toca nenhum ficheiro do crash. O valor certo vai
+  mudar de novo com o rename para Reborn 338 — fica para quem é dono do
+  rename, não para a Frente A.
+- **Fronteira com a Frente B (decisão do Elton, 2026-12-03):** este branch não
+  muda nenhum layout de painel/instrumento — nenhuma fileira, controle ou
+  posição foi alterada; a única coisa em `layout.rs` é o teste-guarda. O
+  spread lê os cortes de `layout.rows` em tempo de execução, então se a
+  Frente B mover as fileiras o spread acompanha sozinho; se uma parte ficar
+  atravessando um corte, o teste-guarda acusa.
+- **Pendente para o próximo agente:** a checagem visual é no celular do Elton
+  após o deploy do Pages (não há navegador neste agente); em paisagem o desk
+  lateral permanece — se o Elton quiser outra coisa aí, é outro trabalho. A
+  VM reiniciou no meio dos gates (2026-12-03 ~23:57 UTC): o `qc.sh` foi morto
+  com SIGTERM e o `/tmp` limpo; relançado depois, com o cache de build
+  intacto.
+
 ## 2026-12-03 (Módulo 6 — host VST3, Fase 0: o spike, GO para o `vst3-host`)
 
 - **Delivered, Fase 0 do host VST3** (branch `vst3-host-spike`, worktree

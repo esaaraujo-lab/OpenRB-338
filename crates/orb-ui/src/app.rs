@@ -6,7 +6,8 @@
 //! egui_extras' SVG loader does it (usvg + resvg) at the displayed size in physical pixels; a
 //! scale change gives a new, crisp raster. The panel keeps its aspect ratio (624 x 740: the
 //! original's 624 x 510 plus the fork's 3-M4T1C row and the top effects strip); the
-//! space around it is the desk of `backdrop` (task-179).
+//! space around it is the desk of `backdrop` (task-179), except on the web page, where a
+//! spreading skin's bands fill a taller window instead (the mobile fit).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -30,7 +31,7 @@ use crate::menu::{Cmd, Job, MENU_H, ModEntry, Then};
 use crate::model::Panel;
 use crate::settings::Settings;
 use crate::shortcuts;
-use crate::skin::{Frame, Skin};
+use crate::skin::{Frame, Layout, Skin};
 
 /// Where the panel is on screen: the point of the panel's origin and points per panel pixel
 /// (per skin unit, for a skin whose units are not the panel's pixels).
@@ -38,6 +39,13 @@ use crate::skin::{Frame, Skin};
 pub struct View {
     pub origin: Pos2,
     pub scale: f32,
+    /// Panel y coordinates after which `gap` panel units of empty space are inserted, so the
+    /// panel's bands spread to fill a taller window (the web page's mobile fit): at most 8,
+    /// ascending. Empty: no spread, the panel is fitted as before.
+    cuts: [f32; 8],
+    n_cuts: u8,
+    /// The empty space after each cut, in panel units.
+    gap: f32,
 }
 
 impl View {
@@ -59,20 +67,121 @@ impl View {
         Self {
             origin: (avail.center() - on_screen / 2.0).round_to_pixels(ppp),
             scale,
+            cuts: [0.0; 8],
+            n_cuts: 0,
+            gap: 0.0,
         }
     }
 
+    /// [`View::fit_size`] with the panel's bands spread to fill a taller `avail`: the scale
+    /// is the width's fit, and the empty height is shared equally as gaps after each of
+    /// `cuts` (panel y coordinates, ascending), so every band keeps its height and no part
+    /// grows or moves within its band. An `avail` no taller than the fit: the fit as before.
+    pub fn fit_spread(avail: Rect, ppp: f32, size: Vec2, cuts: &[f32]) -> Self {
+        let mut view = Self::fit_size(avail, ppp, size);
+        let extra = avail.height() - size.y * view.scale;
+        if extra > 0.0 && !cuts.is_empty() {
+            let n = cuts.len().min(8);
+            view.gap = extra / (n as f32 * view.scale);
+            view.n_cuts = n as u8;
+            view.cuts[..n].copy_from_slice(&cuts[..n]);
+            // the spread panel fills the height: recenter on the stretched size
+            let stretched = (size.y + view.gap * n as f32) * view.scale;
+            view.origin = Pos2::new(
+                view.origin.x,
+                (avail.center().y - stretched / 2.0).round_to_pixels(ppp),
+            );
+        }
+        view
+    }
+
+    /// How many of the cuts are at or before panel y `y`.
+    fn cuts_le(&self, y: f32) -> f32 {
+        self.cuts[..self.n_cuts as usize]
+            .iter()
+            .filter(|c| **c <= y)
+            .count() as f32
+    }
+
+    /// How many of the cuts are strictly before panel y `y`.
+    fn cuts_lt(&self, y: f32) -> f32 {
+        self.cuts[..self.n_cuts as usize]
+            .iter()
+            .filter(|c| **c < y)
+            .count() as f32
+    }
+
+    /// The screen y of a panel y that is the top of a rect: the gaps at or before it are below.
+    fn map_top(&self, y: f32) -> f32 {
+        self.origin.y + (y + self.gap * self.cuts_le(y)) * self.scale
+    }
+
+    /// The screen y of a panel y that is the bottom of a rect: the gaps strictly before it
+    /// are below, so a part ending exactly at a cut does not stretch.
+    fn map_bottom(&self, y: f32) -> f32 {
+        self.origin.y + (y + self.gap * self.cuts_lt(y)) * self.scale
+    }
+
+    /// The panel y of a screen y: inside a gap, the gap's cut (a click between two bands
+    /// lands on the band below it).
+    fn unmap(&self, ys: f32) -> f32 {
+        if self.gap == 0.0 || self.n_cuts == 0 {
+            return (ys - self.origin.y) / self.scale;
+        }
+        let mut y = (ys - self.origin.y) / self.scale;
+        for i in 0..self.n_cuts as usize {
+            let c = self.cuts[i];
+            let gap_top = self.origin.y + (c + self.gap * i as f32) * self.scale;
+            let gap_bottom = self.origin.y + (c + self.gap * (i + 1) as f32) * self.scale;
+            if ys >= gap_bottom {
+                y -= self.gap;
+            } else if ys >= gap_top {
+                return c;
+            } else {
+                break;
+            }
+        }
+        y
+    }
+
+    /// The same view with the scale multiplied by `factor` (the backdrop's view in panel
+    /// pixels): the cuts and the gap scale with it, so the mapping is unchanged.
+    pub(crate) fn rescaled(&self, factor: f32) -> Self {
+        let mut v = *self;
+        v.scale *= factor;
+        for c in v.cuts[..v.n_cuts as usize].iter_mut() {
+            *c /= factor;
+        }
+        v.gap /= factor;
+        v
+    }
+
+    /// The rect a panel rect paints into: the top and the bottom map separately, so a part
+    /// that straddles a cut stretches with the gap and one that ends at a cut does not.
     pub fn rect(&self, x: f32, y: f32, w: f32, h: f32) -> Rect {
-        Rect::from_min_size(
-            self.origin + Vec2::new(x, y) * self.scale,
-            Vec2::new(w, h) * self.scale,
+        Rect::from_min_max(
+            Pos2::new(self.origin.x + x * self.scale, self.map_top(y)),
+            Pos2::new(self.origin.x + (x + w) * self.scale, self.map_bottom(y + h)),
         )
     }
 
     /// Screen point to panel pixels.
     pub fn to_panel(&self, p: Pos2) -> Pos2 {
-        ((p - self.origin) / self.scale).to_pos2()
+        Pos2::new((p.x - self.origin.x) / self.scale, self.unmap(p.y))
     }
+}
+
+/// The panel's view in `area`: fitted as before, except on the web page, where a spreading
+/// skin's bands fill a taller window (the mobile fit): the cuts are the rows' tops, so the
+/// extra height becomes the gaps between the bands.
+fn fit_panel_view(area: Rect, ppp: f32, layout: &Layout, spreads: bool) -> View {
+    if cfg!(target_arch = "wasm32") && spreads {
+        let mut cuts: Vec<f32> = layout.rows.iter().map(|r| r.y).collect();
+        cuts.sort_by(f32::total_cmp);
+        cuts.dedup();
+        return View::fit_spread(area, ppp, layout.size, &cuts);
+    }
+    View::fit_size(area, ppp, layout.size)
 }
 
 /// The top-left corner that centers a block of `size` (a text galley, wrapped lines included)
@@ -900,6 +1009,70 @@ mod frame_stats_tests {
     }
 }
 
+#[cfg(test)]
+mod view_spread_tests {
+    use super::{PANEL_H, PANEL_W, View};
+
+    use egui::{Pos2, Rect, Vec2};
+
+    /// A phone in portrait, below the menu bar (390 x 820): the panel fills the width and
+    /// the height, every band keeps its height, the gaps between the bands share the rest.
+    #[test]
+    fn a_portrait_phone_spreads_the_bands_to_fill_the_height() {
+        let avail = Rect::from_min_size(Pos2::ZERO, Vec2::new(390.0, 820.0));
+        let cuts = [165.0, 280.0, 395.0, 510.0, 625.0];
+        let view = View::fit_spread(avail, 1.0, Vec2::new(PANEL_W, PANEL_H), &cuts);
+        assert!((view.scale - 390.0 / 624.0).abs() < 1e-6);
+        assert_eq!(view.rect(0.0, 0.0, PANEL_W, PANEL_H), avail);
+        // each band keeps its height: the rows are 115 panel units, 71.875 points
+        let row = |r: usize| view.rect(16.0, 165.0 + 115.0 * r as f32, 510.0, 115.0);
+        for r in 0..5 {
+            assert!((row(r).height() - 71.875).abs() < 1e-3, "row {r}");
+        }
+        // the bands do not overlap, and the gaps between them are equal
+        let mut gaps = vec![];
+        for r in 0..4 {
+            gaps.push(row(r + 1).top() - row(r).bottom());
+        }
+        assert!(gaps.iter().all(|g| (*g - gaps[0]).abs() < 1e-3), "{gaps:?}");
+        assert!(gaps[0] > 0.0, "{gaps:?}");
+        // the wood rails stretch the full height
+        assert!((view.rect(0.0, 0.0, 16.0, PANEL_H).height() - 820.0).abs() < 1e-3);
+        // a click in a band maps back to its panel place, a click in a gap to the cut below it
+        assert_eq!(view.to_panel(row(0).center()), Pos2::new(271.0, 222.5));
+        let gap_mid = Pos2::new(200.0, (row(0).bottom() + row(1).top()) / 2.0);
+        assert_eq!(view.to_panel(gap_mid).y, 280.0);
+    }
+
+    /// A phone in landscape, below the menu bar (844 x 366): the panel already fills the
+    /// height, so there is no spread and the desk stays on the sides.
+    #[test]
+    fn a_landscape_phone_keeps_the_fit() {
+        let avail = Rect::from_min_size(Pos2::ZERO, Vec2::new(844.0, 366.0));
+        let cuts = [165.0, 280.0, 395.0, 510.0, 625.0];
+        let spread = View::fit_spread(avail, 1.0, Vec2::new(PANEL_W, PANEL_H), &cuts);
+        let fit = View::fit_size(avail, 1.0, Vec2::new(PANEL_W, PANEL_H));
+        assert!((spread.scale - fit.scale).abs() < 1e-3);
+        assert!((spread.origin.x - fit.origin.x).abs() < 1e-3);
+        assert!((spread.origin.y - fit.origin.y).abs() < 1e-3);
+        assert!((spread.rect(0.0, 0.0, PANEL_W, PANEL_H).height() - 366.0).abs() < 1e-3);
+    }
+
+    /// A desktop window and a panel-shaped window: no spread, the fit as before.
+    #[test]
+    fn a_desktop_window_and_a_panel_shaped_window_keep_the_fit() {
+        for (w, h) in [(1280.0, 800.0), (PANEL_W, PANEL_H)] {
+            let avail = Rect::from_min_size(Pos2::ZERO, Vec2::new(w, h));
+            let cuts = [165.0, 280.0, 395.0, 510.0, 625.0];
+            let spread = View::fit_spread(avail, 1.0, Vec2::new(PANEL_W, PANEL_H), &cuts);
+            let fit = View::fit_size(avail, 1.0, Vec2::new(PANEL_W, PANEL_H));
+            assert!((spread.scale - fit.scale).abs() < 1e-3, "{w}x{h}");
+            assert!((spread.origin.x - fit.origin.x).abs() < 1e-3, "{w}x{h}");
+            assert!((spread.origin.y - fit.origin.y).abs() < 1e-3, "{w}x{h}");
+        }
+    }
+}
+
 /// An image of the embedded part `name` painted into `rect` (the windows and the plugin's
 /// own parts; a skin paints from its part set, [`paint_part_in`]).
 pub(crate) fn paint_part(ui: &Ui, name: &str, rect: Rect) {
@@ -1468,7 +1641,7 @@ impl App {
         } else {
             avail
         };
-        let view = View::fit_size(area, ppp, layout.size);
+        let view = fit_panel_view(area, ppp, layout, skin.spreads());
         let now = ui.input(|i| i.time);
         self.track_resize(ui.ctx(), view.scale * ppp, now);
         // the desk and the panel's shadows, around any skin
@@ -1579,7 +1752,7 @@ impl App {
                 // The crossfade (task-268): the modern skin, then the classic image over it.
                 // Both are live; the desk and the shadows above are the target skin's.
                 let modern = crate::skin::svg::modern();
-                let mview = View::fit_size(area, ppp, modern.layout().size);
+                let mview = fit_panel_view(area, ppp, modern.layout(), modern.spreads());
                 modern.paint(ui, &mview, &frame);
                 let cview = View::fit_size(area, ppp, classic.layout().size);
                 classic.paint_over(ui, &cview, &frame, *alpha);

@@ -335,6 +335,12 @@ impl Skin for SvgSkin {
         &self.layout
     }
 
+    /// The modern skin is drawn part by part, so its bands spread to fill a taller window
+    /// on the web page (the mobile fit).
+    fn spreads(&self) -> bool {
+        true
+    }
+
     /// The layers: the backgrounds and the wordmark, the focus bars, the controls (each in its
     /// state), the static art over them, the step keys and the selection marks.
     fn paint(&self, ui: &mut Ui, view: &View, f: &Frame) {

@@ -31,10 +31,9 @@ pub const TILE: f32 = 256.0;
 /// aspect, and the shadows are laid in the panel's 624 x 740 proportions around any skin).
 pub fn paint(ui: &Ui, avail: Rect, view: &View, size: Vec2) {
     // the view in the panel's pixels (a skin in the panel's units: the same)
-    let view = &View {
-        origin: view.origin,
-        scale: view.scale / (PANEL_W / size.x),
-    };
+    // the backdrop's view in panel pixels: the scale grows by size.x / PANEL_W, and the
+    // spread scales with it, so the shadows and the seam follow the spread panel
+    let view = &view.rescaled(size.x / PANEL_W);
     let painter = ui.painter();
     let mut m = Mesh::default();
     for (p, c) in [

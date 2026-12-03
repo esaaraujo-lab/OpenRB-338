@@ -2035,6 +2035,11 @@ the shadows are meshes with colored vertices and the tile is rasterized once, at
 point, so a resize rasterizes nothing of the desk. Under the panel the app paints the panel's
 seam color `#14181b`.
 
+On the web page a spreading skin's bands fill a taller window instead of the desk (the mobile
+fit, `docs/web.md` section 7): the scale is the width's fit and the empty height becomes the
+gaps between the bands, so no desk shows above or below the panel. The classic skin does not
+spread, and in landscape the panel already fills the height, so the desk stays on the sides.
+
 **What the panel differs in from the approved mockup** (`preview/panel_2x.png` against the
 mockup's render, the mod window left out: with the mockup's speckle laid in panel coordinates
 0.28 % of the pixels differed by more than 8 of 255, mean 0.09; with the fine speckle as a

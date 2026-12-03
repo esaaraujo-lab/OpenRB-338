@@ -65,6 +65,31 @@ mod tests {
         assert_eq!(play.name(), "play");
     }
 
+    /// The web page's mobile fit spreads the bands after each row's top: no row but the
+    /// panel's own and the wood rails may straddle a cut, or the part would stretch with
+    /// the gap. A part that ends exactly at a cut does not straddle it.
+    #[test]
+    fn the_rows_leave_clean_cuts_for_the_spread() {
+        let rows = rows();
+        let cuts: Vec<f32> = rows
+            .iter()
+            .filter(|r| r.kind == "row")
+            .map(|r| r.y)
+            .collect();
+        for r in &rows {
+            if r.kind == "panel" || r.id == "wood_left.bg" || r.id == "wood_right.bg" {
+                continue;
+            }
+            for c in &cuts {
+                assert!(
+                    !(r.y < *c && *c < r.y + r.h),
+                    "{} straddles the cut at {c}",
+                    r.id
+                );
+            }
+        }
+    }
+
     /// The backgrounds the modern skin draws, the foregrounds and the focus bars are the art
     /// generator's places, the parts' sizes.
     #[test]
