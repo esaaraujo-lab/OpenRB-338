@@ -111,6 +111,38 @@ The rack's foundation, as amended by the owner's orders of 2026-12-03 17:03/17:2
 - **Order.** Engine routing + model + persistence + tests first, then the UI rows (the UI
   depends on the top-strip skin layout). Not implemented yet at this writing.
 
+## Interaction design: rack menus, VSTi slots, pattern editor per plugin
+## (owner's decision 2026-12-03 18:12 — APPROVED, move to implementation)
+
+- **Add instrument / rack.** Right-click on the rack (empty slot or background)
+  opens "Add instrument" (303, 808, 909, 3-M4T1C, VSTi); a **+ button at the
+  end of the rack** does the same (right-click alone nobody discovers).
+  Right-click ON a module opens its menu: duplicate, remove, add dedicated FX
+  rack, collapse, pattern editor, load mod/kit.
+- **VSTi in the rack.** The plugin occupies a slot like any instrument. Width
+  adjusts to the plugin editor's width, with a limit + horizontal scroll if
+  wider than the rack. Height is the editor's needed size. Collapse: button on
+  the module bar; collapsed shows only the header with the name and the level.
+  Collapse applies to **ALL** modules, not just plugins.
+- **Pattern editor per plugin.** Via right-click, "Pattern editor" opens the
+  floating editor linked to that instance (piano roll/grid, like the existing
+  303/808/909 editors). Notes become MIDI and go to the plugin; the plugin's
+  audio returns to the module's channel, passes through the dedicated FX rack
+  if any, then to Master. Each plugin's pattern notes are saved in the .rbse,
+  per instance.
+- **VST3 host (FUTURE, docs only this round).** OpenRB becomes a VST3 host:
+  loads the .vst3, embeds its editor in the slot, sends the pattern editor's
+  MIDI, receives audio. VST3 only; VST2 is out (discontinued). What gets ready
+  NOW: the generic module slot with MIDI input and audio output (what a VSTi
+  needs) and the routing (module → dedicated rack → Master). The host itself —
+  VST3 library, .vst3 loading, embedded editor per platform, MIDI in, audio
+  out — is the next phase; its architecture design is recorded here and in the
+  ROADMAP as future work, not implemented now.
+- A planner subagent (read-only) is producing the implementation plan in
+  memory/rack-interaction-plano.md (menus, collapse, generic slot MIDI/audio,
+  pattern editor per plugin, dedicated routing, VST3 host design, chunk shape,
+  tests, order of work). Implementation follows from that plan + the skin plan.
+
 ## Stages
 
 - **T9.1 rack slots (engine)**: the frame holds N devices instead of the fixed 303/303/808/

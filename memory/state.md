@@ -393,3 +393,81 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   (the UI depends on the top-strip skin layout). NOT implemented yet at this writing.
   The skin planner subagent was sent this as an addendum (placement + geometry + focus
   rows + the sampler-FX precedent) to include in memory/skin-topo-plano.md.
+
+## Task 2 — verified details (Subagent B investigation report, 2026-12-03)
+
+Read-only report, no files changed. It corrects two premises and pins the
+implementation details; the skin planner (memory/skin-topo-plano.md §5) already
+folded most of this in — this entry is the checklist to verify against when
+implementing:
+- Wood is **16** wide (0..16, 608..624), not 0..8; `bg_ondamoler` is **358x115
+  at (98,510)**, not 366 at (90,510). No overlap exists today: s3m_delay 16..98
+  meets the sampler exactly at 98; its defect is only the alignment break with
+  the 70-wide pattern sections.
+- s3m_delay reflow (70x115 at (16,510)): header bar 64 wide; title `S·DLY`
+  centre x=35, letter-spacing 0.4; meter at local (51,3) (the 82-wide
+  `fx_header` hardcodes meter x=63 — must take a meter-x param, in both
+  parts.rs and layout.rs); triplet vswitch at local **(45,22)** (moved left 4
+  so the glyph fits); triplet glyph arc shifted −4.6; knobs pan **(6,78)**,
+  feedback **(38,78)** (`knob_gray`, y=78 not 58 — at 58 the titles end at
+  89.2 and leave ~26 px dead gray at the bottom; at 78 the titles land at
+  109.2, on the pattern sections' bottom rhythm; fallback y=68).
+- Engine: `OwnPcf.mode` is **inverted vs the master** — master 1 = LP, OwnPcf
+  0 = LP / 1 = BP. Stored switch 1 (LP) → `mode: u8::from(switch == 0)`.
+  `OwnDelay` level/damp ARE used (wet gain, feedback lowpass); keep the fields,
+  pin at defaults. **Divergence:** briefing says level 0.8, but today's knob
+  default is **0.7** (model.rs) and `OwnDelaySettings::default()` is 0.0 with
+  `sanitize()` only repairing non-finite values — writing `..Default::default()`
+  would make the delay silent. Recommendation: pin **0.7** (preserve the sound),
+  0.8 is a `Decide` for Elton if he wants it. Fader defaults 0/550/**999**/300
+  (FADER_MAX is 999, not 1000) with `/999.0` conversion. Switch defaults:
+  mode=1 (LP), triplet=1 (sixteenth) — the blanket 0 would mean BP + triplet
+  at first boot. Own FX on/off default is OFF today — keep.
+- UI wiring: `app.rs` reads s3m_pcf faders + `switch_position` for mode/triplet
+  and writes level/damp as literals; `model.rs` needs an explicit s3m_pcf fader
+  branch, an s3m arm in `set_fader` and in `set_switch` (Studio Edit emission,
+  no `Set` event), removal of the s3m knob defaults, and `Panel::display()` arms
+  for `s3m_pcf.pattern` / `s3m_delay.steps` (today the S displays paint only
+  demo text). `behavior::switch_position` needs no change. Counts: 423 stays,
+  switches 10 → 12.
+- **Open questions:** (1) triplet fold formula — Round 2's `((2N+2)/3)` disagrees
+  with the master's `length()` 3/4 ratio; re-derive from `delay.rs:19,49-56`
+  before implementing (the skin plan §5.3 says scale the step length by 4/3);
+  (2) level 0.7 vs 0.8 (Decide above); (3) fader defaults/conversion; (4) own-FX
+  off default; (5) keep level/damp fields vs remove; (6) s3m header meters sit
+  at 0 — wire `Bus::meter()` or accept; (7) knob height +20 vs +10, and the
+  12 px seam gap 86..98 is accepted as-is (SEAM, same language as the focus
+  bars).
+
+## Interaction design: rack menus, VSTi slots, pattern editor per plugin
+## (owner's decision 2026-12-03 18:12 — APPROVED, move to implementation)
+
+1. **Add instrument / rack:** right-click on the rack (empty slot or background)
+   opens "Add instrument" (303, 808, 909, 3-M4T1C, VSTi); a **+ button at the
+   end of the rack** does the same (right-click alone nobody discovers).
+   Right-click ON a module opens its menu: duplicate, remove, add dedicated FX
+   rack, collapse, pattern editor, load mod/kit.
+2. **VSTi in the rack:** the plugin occupies a slot like any instrument. Width
+   adjusts to the plugin editor's width, with a limit + horizontal scroll if
+   wider than the rack. Height is the editor's needed size. Collapse: button
+   on the module bar; collapsed shows only the header with the name and the
+   level. Collapse applies to **ALL** modules, not just plugins.
+3. **Pattern editor per plugin:** via right-click, "Pattern editor" opens the
+   floating editor linked to that instance (piano roll/grid, like the existing
+   303/808/909 editors). Notes become MIDI and go to the plugin; the plugin's
+   audio returns to the module's channel, passes through the dedicated FX rack
+   if any, then to Master. Each plugin's pattern notes are saved in the .rbse,
+   per instance.
+4. **VST in the future:** OpenRB becomes a VST3 host — loads the .vst3, embeds
+   its editor in the slot, sends the pattern editor's MIDI, receives audio.
+   Focus on VST3; VST2 is out (discontinued). **What gets ready NOW:** the
+   generic module slot with MIDI input and audio output (what a VSTi needs)
+   and the routing (module → dedicated rack → Master). **The VST3 host itself
+   is the next phase** — architecture design to be recorded in memory/t9-rack.md
+   and the ROADMAP as future work (VST3 library, .vst3 loading, embedded editor
+   per platform, MIDI in, audio out), not implemented now.
+- A second planner subagent was spawned (read-only, no cargo) to produce the
+  implementation plan in memory/rack-interaction-plano.md (menus, collapse,
+  generic slot MIDI/audio, pattern editor per plugin, dedicated routing, VST3
+  host design, chunk shape, tests, order of work). Implementation follows from
+  that plan + the skin plan; the VST3 host stays docs-only this round.
