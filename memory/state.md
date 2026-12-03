@@ -3,6 +3,46 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-03 (Módulo 6 — host VST3, Fase 0: o spike, GO para o `vst3-host`)
+
+- **Delivered, Fase 0 do host VST3** (branch `vst3-host-spike`, worktree
+  `OpenRB-338-vst3-host`): o crate novo `crates/orb-vst3-host` sobre o
+  `vst3-host` 0.11.2 (MIT) + `vst3` 0.3.0 — `HostedVsti` (load, parâmetros,
+  MIDI com `sampleOffset`, process 64 @ 44,1 kHz, save/load state, latência,
+  editor) + `RealtimeVsti` (`play_realtime`) + scan por `moduleinfo.json` +
+  scan seguro fora do processo. Registo no workspace `Cargo.toml` (só isso);
+  nenhuma feature nova (as features são do módulo das flags); nada do motor,
+  da UI ou dos workflows foi tocado. O plugin de teste é o **Dexed 1.1.1**
+  (JUCE, componente duplo), em `/tmp/vst3-spike` — não vai para o git; sem
+  ele os testes saltam (`ORB_VST3_TEST_PLUGIN_DIR`).
+- **Números do spike (Linux x86_64):** scan sem DSP + scan seguro (1 plugin,
+  0 saltados); render 1 s nota 60 pico 0.131 RMS 0.0419, primeiro som em
+  64/90 (offset 32); 2264 parâmetros do controlador; estado 12694 bytes com
+  volta completa; editor 866×674 sem anexar; realtime 200 blocos, **0
+  alocações**, média 4–23 µs (orçamento 1,45 ms); IIDs byte a byte iguais
+  aos do SDK (o `IAudioProcessor` termina em `0x3D`). Gates: fmt do crate
+  limpo, clippy `-D warnings` limpo, `cargo test -p orb-vst3-host` 6/6 (3
+  corridas seguidas). O `fmt --all` falha em 2 ficheiros pré-existentes fora
+  do módulo (`orb-engine/.../s3m_fx.rs`, `orb-ui-art/.../layout.rs`) — não
+  tocados, ficam para quem é dono deles.
+- **Defeito encontrado e corrigido no probe:** o `discover_plugins_safe` do
+  `vst3-host` 0.11.2 falha em plugins que escrevem no stdout ao carregar (o
+  banner do Dexed): o pai lê só a primeira linha e o `println!` do probe
+  entra em pânico com EPIPE (exit 101). O nosso `src/bin/probe.rs` (mesmo
+  nome e protocolo do `vst3-host-probe`) desvia o stdout do plugin para
+  `/dev/null` no Unix e escreve o JSON com `writeln!` no fd guardado.
+- **Ressalvas para a Fase 1:** (1) o caminho realtime NÃO é totalmente
+  lock-free — o `process_audio` trava o mutex do medidor de nível por bloco
+  (curto, sem contenção, mas existe); medir a contenção no alvo antes do
+  callback de áudio; se for preciso zero travas, o plano B é a resposta.
+  (2) Abrir o editor numa janela NÃO foi provado (sem display nesta VM) —
+  Fase 2, Windows/macOS. (3) O teste de integração no Windows/macOS (o
+  critério de aceite original) também está por provar. Detalhe completo em
+  `memory/vst3-plano.md` §5, Fase 0.
+- **Next:** Fase 1 (módulo VSTi no rack) depois do trabalho "AGORA" do plano
+  de interação; o Windows precisa do `SetStdHandle` no probe (o desvio de
+  stdout hoje é só Unix).
+
 ## 2026-12-02 (session: T10 opened — the sampler into the rack, its own FX, the DAW arc)
 
 - **Planned, T10** (`memory/t10-daw.md`): the owner's order — the 3-M4T1C row must sit

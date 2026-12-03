@@ -1,0 +1,38 @@
+[package]
+name = "orb-vst3-host"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "orb_vst3_host"
+path = "src/lib.rs"
+
+# O probe do scan seguro, com o mesmo nome e protocolo do `vst3-host-probe`
+# do `vst3-host` (argv[1] = o `.vst3`, uma linha de JSON no stdout): o
+# `discover_plugins_safe` procura-o ao lado do executável, e o pacote
+# `vst3-host` não é membro do workspace, por isso o `cargo build -p` dele
+# falha — o nosso binário é a mesma introspecção (`get_detailed_plugin_info`
+# da mesma versão da biblioteca), construída a partir deste crate.
+[[bin]]
+name = "vst3-host-probe"
+path = "src/bin/probe.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Base do host (pesquisa memory/vst3-host-pesquisa.md §0): sem o backend cpal
+# (o spike renderiza offline; nada de dispositivo de áudio aqui) e sem a
+# entrada MIDI; com o isolamento de processo, que traz o binário
+# `vst3-host-probe` usado pelo scan seguro.
+vst3-host = { version = "0.11.2", default-features = false, features = [
+    "process-isolation",
+] }
+# Só o probe (`src/bin/probe.rs`): desviar o stdout do plugin para /dev/null
+# durante a introspecção (Unix).
+libc = "0.2"
+
+[dev-dependencies]
+# Só o teste dos IIDs (checklist 4 da Fase 0) lê as constantes do `vst3`.
+vst3 = "0.3.0"
