@@ -1214,6 +1214,16 @@ impl crate::app::App {
             o.as_ref()
                 .map_or((false, false), |o| (o.take_stopped(), o.audible()))
         });
+        // The boot's Studio settings box rode a transport whose port only connects at the
+        // first gesture, which dropped it: once the audio runs (and again after every
+        // rebuild), the box goes once more, so a LOAD before the first row edit finds its
+        // Studio frame on the audio side.
+        if audible && !self.studio_booted {
+            self.studio_booted = true;
+            self.studio_start();
+        } else if !audible {
+            self.studio_booted = false;
+        }
         let action = media::take_action();
         let name = self.doc.name();
         if let Some(link) = &mut self.link {

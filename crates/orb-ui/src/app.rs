@@ -295,6 +295,10 @@ pub struct App {
     /// The lane the web's LOAD pick is open for ([`crate::web::Pick::Sample`]).
     #[cfg(target_arch = "wasm32")]
     pub(crate) sampler_pick_lane: Option<usize>,
+    /// The web's Studio settings box went again once the audio runs (the boot's send rides
+    /// a transport whose port only connects at the first gesture, which drops it).
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) studio_booted: bool,
     /// Options > Radio Mode (task-338).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_radio: crate::web::Radio,
@@ -340,6 +344,7 @@ impl App {
             sampler_decode: None,
             #[cfg(target_arch = "wasm32")]
             sampler_pick_lane: None,
+            studio_booted: false,
             drum_editors: Default::default(),
             edit_items: Vec::new(),
             key_mode: KeyMode::default(),

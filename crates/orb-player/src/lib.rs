@@ -1054,23 +1054,27 @@ impl Audio {
             }
             Command::StudioSample { lane, wave } => {
                 let lane = usize::from(lane).min(studio::sampler::LANES - 1);
-                let has_studio = self.target().frame.studio.is_some();
-                if !has_studio {
-                    // No Studio yet (nothing can have loaded): a wave dropped here would
-                    // free up to 240 MiB on the audio thread, so hand it to the garbage.
-                    if let Some(w) = wave {
-                        self.throw(Garbage::Wave(w));
-                    }
-                } else {
-                    let old = self
-                        .target()
-                        .frame
-                        .studio
-                        .as_mut()
-                        .and_then(|s| s.sampler.replace(lane, wave));
-                    if let Some(old) = old {
-                        self.throw(Garbage::Wave(old));
-                    }
+                // The wave's Studio, built if absent: the first sample can arrive before any
+                // StudioSettings (the web's boot message rides a transport whose port only
+                // connects at the first gesture, which drops it), and a picked wave must not
+                // be lost to "no Studio yet".
+                if wave.is_some() && self.target().frame.studio.is_none() {
+                    let room = convolution::synthetic(0, 2.0);
+                    let convolver = convolution::Convolver::new(&room).unwrap_or_else(|_| {
+                        convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
+                    });
+                    self.target().frame.studio = Some(Box::new(studio::Studio::new(Box::new(
+                        convolver,
+                    ))));
+                }
+                let old = self
+                    .target()
+                    .frame
+                    .studio
+                    .as_mut()
+                    .and_then(|s| s.sampler.replace(lane, wave));
+                if let Some(old) = old {
+                    self.throw(Garbage::Wave(old));
                 }
             }
             Command::Preview(p) => {
