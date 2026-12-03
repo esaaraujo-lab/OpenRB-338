@@ -2599,7 +2599,7 @@ fn the_about_window_opens_centered_and_closes() {
         shapes.contains(orb_ui::about::VERSION),
         "the version is drawn"
     );
-    assert_eq!(orb_ui::about::NAME, "Rebirth");
+    assert_eq!(orb_ui::about::NAME, "Reason 338");
     assert!(
         shapes.contains(orb_ui::about::BASED_ON),
         "the attribution is drawn"
@@ -2842,7 +2842,7 @@ fn the_standalone_has_no_plugin_usage() {
         shapes = h.frame_shapes(vec![]);
     }
     assert!(shapes.contains("Keyboard Shortcuts..."), "{shapes}");
-    assert!(shapes.contains("About Rebirth..."), "{shapes}");
+    assert!(shapes.contains("About Reason 338..."), "{shapes}");
     assert!(!shapes.contains("Plugin Usage"), "{shapes}");
 }
 
@@ -2920,11 +2920,11 @@ fn the_startup_sound_plays_only_when_the_kit_changes() {
 fn the_window_title_is_the_app_name_the_song_and_the_modified_mark() {
     let mut h = Harness::new();
     h.frame(vec![]);
-    assert_eq!(h.app.title, "Rebirth - Untitled");
+    assert_eq!(h.app.title, "Reason 338 - Untitled");
     h.app.panel.set_knob("tb303_1.cutoff", 900);
     h.frame(vec![]);
     assert!(h.app.doc.modified);
-    assert_eq!(h.app.title, "Rebirth - Untitled *");
+    assert_eq!(h.app.title, "Reason 338 - Untitled *");
 }
 
 /// A ReBirth 1.x song (a MIDI file, docs/song_load.md section 12) whose import gives the mixer
@@ -4330,11 +4330,11 @@ fn alt_is_exact_and_the_page_title_has_the_song_first() {
 
     let name = h.app.doc.name().to_string();
     h.app.doc.modified = false;
-    assert_eq!(h.app.page_title_text(), format!("{name} - Rebirth"));
-    assert_eq!(h.app.title_text(), format!("Rebirth - {name}"));
+    assert_eq!(h.app.page_title_text(), format!("{name} - Reason 338"));
+    assert_eq!(h.app.title_text(), format!("Reason 338 - {name}"));
     h.app.doc.modified = true;
-    assert_eq!(h.app.page_title_text(), format!("{name}* - Rebirth"));
-    assert_eq!(h.app.title_text(), format!("Rebirth - {name} *"));
+    assert_eq!(h.app.page_title_text(), format!("{name}* - Reason 338"));
+    assert_eq!(h.app.title_text(), format!("Reason 338 - {name} *"));
 }
 
 /// task-336: Cmd+Shift+I opens Mods > Info only (it needs no song), Cmd+I File > Info only.

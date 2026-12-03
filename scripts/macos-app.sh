@@ -87,9 +87,9 @@ cat > "$app/Contents/Info.plist" <<EOF
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>OpenRB-338</string>
+    <string>Reason 338</string>
     <key>CFBundleDisplayName</key>
-    <string>OpenRB-338</string>
+    <string>Reason 338</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

@@ -16,7 +16,7 @@
     script is not in the repository; after the 56 captures are joined into a full-quality
     740 x 216 GIF (not a lossy one), run `gifsicle --crop 0,0+740x215 IN.gif -o crop.gif` and
     `gif2webp -lossy -q 50 -m 6 crop.gif -o logo.webp` (libwebp's gif2webp).
-  - `screenshot.png`: the README's screenshot of OpenRB-338 on macOS (2026-11-13, task-179's
+  - `screenshot.png`: the README's screenshot of Reason 338 on macOS (2026-11-13, task-179's
     redesign; `OpenRB-338 --demo --size 1100x700 --ppp 2 --screenshot`), then
     `pngquant --quality=80-95 --strip --speed 1` and `oxipng -o max --strip all` (task-180: 4.6
     MB to 1.1 MB).

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Rebirth
+Name=Reason 338
 GenericName=Bass line and drum machine
 Comment=A rebranded fork of OpenRB-338: a reimplementation of the audio engine of Propellerhead ReBirth RB-338, with MIDI Clock sync and the Standard Mapping
 Exec=@EXEC@ %f

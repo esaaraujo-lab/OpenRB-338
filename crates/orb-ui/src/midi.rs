@@ -26,8 +26,8 @@ use orb_player::{Command, Snapshot};
 use crate::settings::MidiSettings;
 
 /// The names of the virtual ports the app creates when no real port is chosen.
-pub const VIRTUAL_IN: &str = "Rebirth Virtual In";
-pub const VIRTUAL_OUT: &str = "Rebirth Virtual Out";
+pub const VIRTUAL_IN: &str = "Reason 338 Virtual In";
+pub const VIRTUAL_OUT: &str = "Reason 338 Virtual Out";
 
 /// The standalone app's MIDI subsystem: input port + output port (master clock) + router.
 pub struct MidiRuntime {

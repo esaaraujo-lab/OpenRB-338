@@ -209,7 +209,7 @@ mod skin_query_tests {
 /// and Sync to MIDI Clock are off by default (`docs/midi.md` §2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct MidiSettings {
-    /// The input port name to open (`None`: a virtual port the app creates, "Rebirth Virtual
+    /// The input port name to open (`None`: a virtual port the app creates, "Reason 338 Virtual
     /// In" on macOS/Linux; on Windows choose a loopback port such as loopMIDI).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub input_port: Option<String>,
@@ -222,7 +222,7 @@ pub struct MidiSettings {
     pub channel: u8,
     /// Whether the app emits MIDI Clock (the master): other instances follow this one's tempo.
     pub send_clock: bool,
-    /// The output port name for the master clock (`None`: a virtual port "Rebirth Virtual
+    /// The output port name for the master clock (`None`: a virtual port "Reason 338 Virtual
     /// Out").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_port: Option<String>,

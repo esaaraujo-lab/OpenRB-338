@@ -3,10 +3,10 @@
 # `cargo build --release --target <target>` into a .zip (Windows) or .tar.gz (macOS/Linux),
 # WITHOUT the VST3 plugin — the standalone-only package, for the standalone.yml workflow.
 #
-# The archive and its README.txt are branded "Rebirth" (a rebranded fork of OpenRB-338 by
+# The archive and its README.txt are branded "Reason 338" (a rebranded fork of OpenRB-338 by
 # pingw33n, with MIDI Clock sync and the Standard Mapping by Black Tie). The binary keeps its
 # OpenRB-338 name internally (so the full-release scripts that reference it stay consistent);
-# on macOS a Rebirth.app wrapper makes the Dock show "Rebirth".
+# on macOS a Rebirth.app wrapper makes the Dock show "Reason 338".
 #
 #   scripts/package-standalone.sh TARGET
 #
@@ -46,7 +46,7 @@ for b in orb orb-play OpenRB-338; do
 done
 cp "$root/LICENSE" "$stage/LICENSE"
 
-# macOS: a Rebirth.app wrapper so the Dock shows "Rebirth" (CFBundleName). The executable inside
+# macOS: a Rebirth.app wrapper so the Dock shows "Reason 338" (CFBundleName). The executable inside
 # is the OpenRB-338 binary (the bin name is unchanged, so the full-release scripts stay consistent).
 if [ "$os" = macos ]; then
     app=$stage/Rebirth.app
@@ -56,8 +56,8 @@ if [ "$os" = macos ]; then
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Rebirth</string>
-  <key>CFBundleDisplayName</key><string>Rebirth</string>
+  <key>CFBundleName</key><string>Reason 338</string>
+  <key>CFBundleDisplayName</key><string>Reason 338</string>
   <key>CFBundleExecutable</key><string>OpenRB-338</string>
   <key>CFBundleIdentifier</key><string>io.blacktie.rebirth</string>
   <key>CFBundleVersion</key><string>$version</string>
@@ -70,12 +70,12 @@ EOF
 fi
 
 case "$os" in
-    windows) run="Rebirth (OpenRB-338.exe, the app), orb.exe (the command line) and orb-play.exe (its player)" ;;
+    windows) run="Reason 338 (OpenRB-338.exe, the app), orb.exe (the command line) and orb-play.exe (its player)" ;;
     macos)   run="Rebirth.app (the app), orb (the command line) and orb-play (its player)" ;;
-    *) run="Rebirth (the app, the OpenRB-338 binary), orb (the command line) and orb-play (its player)" ;;
+    *) run="Reason 338 (the app, the OpenRB-338 binary), orb (the command line) and orb-play (its player)" ;;
 esac
 cat > "$stage/README.txt" <<EOF
-Rebirth $version ($target)
+Reason 338 $version ($target)
 
 A rebranded fork of OpenRB-338 (by pingw33n) — a reimplementation of the audio engine of
 Propellerhead ReBirth RB-338 2.01 — with MIDI Clock sync (master/slave) and the Standard Mapping
@@ -87,15 +87,15 @@ Keep orb-play in the folder of orb: 'orb play' runs it from there.
 
 EOF
 case "$os" in
-    windows) printf '%s\n' '  Rebirth (OpenRB-338.exe)            the desktop UI' \
+    windows) printf '%s\n' '  Reason 338 (OpenRB-338.exe)            the desktop UI' \
                               '  orb render SONG.rbs -o SONG.flac   render a song to FLAC, Ogg Vorbis or WAV' \
                               '  orb --help                         all commands' \
                               '  orb-play SONG.rbs                  play a song (also: orb play SONG.rbs)' >> "$stage/README.txt" ;;
-    macos) printf '%s\n' '  Rebirth.app                         the desktop UI (open it; the Dock shows Rebirth)' \
+    macos) printf '%s\n' '  Rebirth.app                         the desktop UI (open it; the Dock shows Reason 338)' \
                           '  orb render SONG.rbs -o SONG.flac    render a song to FLAC, Ogg Vorbis or WAV' \
                           '  orb --help                          all commands' \
                           '  orb-play SONG.rbs                   play a song (also: orb play SONG.rbs)' >> "$stage/README.txt" ;;
-    *) printf '%s\n' '  Rebirth (OpenRB-338)                  the desktop UI' \
+    *) printf '%s\n' '  Reason 338 (OpenRB-338)                  the desktop UI' \
                      '  orb render SONG.rbs -o SONG.flac      render a song to FLAC, Ogg Vorbis or WAV' \
                      '  orb --help                           all commands' \
                      '  orb-play SONG.rbs                    play a song (also: orb play SONG.rbs)' >> "$stage/README.txt" ;;
@@ -112,7 +112,7 @@ Remote MIDI Control  the Standard Mapping is on: CC 7-127 and notes move the pan
 Send MIDI Clock      the app is a MIDI Clock master: it emits 0xF8 pulses and Start/Stop so
                      other instances follow this one's tempo.
 
-To sync two Rebirth instances: A -> Options > Send MIDI Clock (creates a virtual out port on
+To sync two Reason 338 instances: A -> Options > Send MIDI Clock (creates a virtual out port on
 macOS/Linux; on Windows use a loopback driver such as loopMIDI); B sets [midi] input_port to
 A's port and Options > Sync to MIDI Clock.
 

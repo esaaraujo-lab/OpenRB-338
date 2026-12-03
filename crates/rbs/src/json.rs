@@ -1288,7 +1288,7 @@ pub fn song_from_json(text: &str, base: &Song) -> Result<Song, JsonError> {
         Some(x) => {
             return bad(
                 "/$schema",
-                format!("not an OpenRB-338 song document: {}", shown(x)),
+                format!("not a Reason 338 song document: {}", shown(x)),
             );
         }
         None => {

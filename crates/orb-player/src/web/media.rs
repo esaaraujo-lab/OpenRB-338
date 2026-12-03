@@ -119,7 +119,7 @@ pub fn set(title: &str, playing: bool) {
         if m.title != title || m.state.is_empty() {
             let init = Object::new();
             let _ = Reflect::set(&init, &"title".into(), &title.into());
-            let _ = Reflect::set(&init, &"artist".into(), &"OpenRB-338".into());
+            let _ = Reflect::set(&init, &"artist".into(), &"Reason 338".into());
             let meta = web_sys::window()
                 .and_then(|w| Reflect::get(&w, &"MediaMetadata".into()).ok())
                 .and_then(|c| c.dyn_into::<Function>().ok())

@@ -26,7 +26,7 @@ fn help_shows_only_the_song_and_exits_0() {
         let o = run(&[flag]);
         assert_eq!(o.status.code(), Some(0), "{flag}");
         let out = String::from_utf8(o.stdout).unwrap();
-        assert!(out.contains("usage: Rebirth [SONG]"), "{out}");
+        assert!(out.contains("usage: Reason 338 [SONG]"), "{out}");
         for hidden in [
             "--demo",
             "--size",
@@ -49,7 +49,7 @@ fn a_bad_option_exits_2_with_the_same_usage() {
         let o = run(args);
         assert_eq!(o.status.code(), Some(2), "{args:?}");
         let err = String::from_utf8(o.stderr).unwrap();
-        assert!(err.contains("usage: Rebirth [SONG]"), "{err}");
+        assert!(err.contains("usage: Reason 338 [SONG]"), "{err}");
         assert!(!err.contains("--demo"), "{err}");
     }
 }

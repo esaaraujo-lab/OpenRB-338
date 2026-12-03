@@ -1,12 +1,12 @@
-//! `Rebirth`: the panel window, wired to the real-time player (task-045). The binary has this
+//! `Reason 338`: the panel window, wired to the real-time player (task-045). The binary has this
 //! name (crate `orb-ui`) because the macOS Dock and Activity Monitor show the executable's name.
 //!
 //! ```text
-//! Rebirth [SONG]
+//! Reason 338 [SONG]
 //! ```
 //! `--help` shows only this. The options below are for developers, tests and screenshots
 //! (task-137): hidden from `--help` and the usage text, but they all work (docs/building.md,
-//! "Rebirth developer options"):
+//! "Reason 338 developer options"):
 //!
 //! ```text
 //! --demo  --size WxH  --ppp S  --browse open|save|export|mod  --about  --info  --audio
@@ -58,7 +58,7 @@ use orb_ui::session;
 use orb_ui::settings::Settings;
 
 /// The visible help: only the song. The developer options are hidden (task-137).
-const USAGE: &str = "usage: Rebirth [SONG]\n\
+const USAGE: &str = "usage: Reason 338 [SONG]\n\
                      SONG is a ReBirth song (.rbs, RBS 4.x or ReBirth 1.x) to open";
 
 /// The command line, parsed.
@@ -256,7 +256,7 @@ fn main() -> eframe::Result {
                 Ok(o) => startup = Some((path.clone(), o)),
                 // the app starts on the new song, with the error in its message box
                 Err(e) => {
-                    eprintln!("Rebirth: {e}");
+                    eprintln!("Reason 338: {e}");
                     start_errors.push(e);
                 }
             }
@@ -265,20 +265,20 @@ fn main() -> eframe::Result {
         for e in events {
             match e {
                 orb_player::control::Event::Note(n) => {
-                    eprintln!("Rebirth: {n}");
+                    eprintln!("Reason 338: {n}");
                     start_notes.push(n);
                 }
                 // the one failure at the launch is an error the user expects to hear of: the
                 // box. Later audio errors repeat: `App::notify`.
                 orb_player::control::Event::Error(e) => {
-                    eprintln!("Rebirth: {e}");
+                    eprintln!("Reason 338: {e}");
                     start_errors.push(e);
                 }
             }
         }
         if let Some(s) = c.stream() {
             eprintln!(
-                "Rebirth: audio on {} {} ({} Hz{}, {} channels, {}, {})",
+                "Reason 338: audio on {} {} ({} Hz{}, {} channels, {}, {})",
                 s.driver,
                 s.device,
                 s.config.sample_rate,
@@ -373,14 +373,14 @@ fn main() -> eframe::Result {
         }))));
 
     let renderers = renderers(std::env::var("ORB_RENDERER").ok().as_deref()).unwrap_or_else(|w| {
-        eprintln!("Rebirth: {w}");
+        eprintln!("Reason 338: {w}");
         DEFAULT_RENDERERS.to_vec()
     });
     let mut failed: Vec<(Renderer, eframe::Error)> = Vec::new();
     for (n, &renderer) in renderers.iter().enumerate() {
         let cell = Rc::clone(&make_app);
         let result = eframe::run_native(
-            "Rebirth",
+            "Reason 338",
             native_options(renderer, size, sized),
             Box::new(move |cc| {
                 let make = cell.borrow_mut().take().expect("the app is made once");
@@ -400,7 +400,7 @@ fn main() -> eframe::Result {
                 let retry = next.is_some() && retries(&e, make_app.borrow().is_none());
                 if let (true, Some(next)) = (retry, next) {
                     eprintln!(
-                        "Rebirth: the {} renderer could not open the window ({e}); trying {}",
+                        "Reason 338: the {} renderer could not open the window ({e}); trying {}",
                         renderer_name(renderer),
                         renderer_name(next)
                     );
@@ -456,7 +456,7 @@ fn renderer_name(r: Renderer) -> &'static str {
 /// at that size instead.
 fn native_options(renderer: Renderer, size: [f32; 2], sized: bool) -> eframe::NativeOptions {
     let viewport = egui::ViewportBuilder::default()
-        .with_title("Rebirth")
+        .with_title("Reason 338")
         .with_app_id("Rebirth")
         .with_icon(Arc::new(orb_ui::art::app_icon(256)))
         // the menu bar is above the panel
@@ -513,7 +513,7 @@ fn backend_hint(e: &eframe::Error) -> Option<&'static str> {
 /// What the user is told when the window cannot be made: eframe's error of each renderer
 /// tried, and for a wgpu error that found no adapter how to pick another backend.
 fn start_error_text(failed: &[(Renderer, eframe::Error)]) -> String {
-    let mut text = String::from("Rebirth could not open its window");
+    let mut text = String::from("Reason 338 could not open its window");
     match failed {
         [] => text.push('.'),
         [(_, e)] => text.push_str(&format!(": {e}")),
@@ -545,7 +545,7 @@ fn report_start_error(failed: &[(Renderer, eframe::Error)]) {
     if !orb_ui::crash::no_dialog() {
         let _ = rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
-            .set_title("Rebirth")
+            .set_title("Reason 338")
             .set_description(text)
             .set_buttons(rfd::MessageButtons::Ok)
             .show();
@@ -630,7 +630,7 @@ mod tests {
         let glow = eframe::Error::NoGlutinConfigs(Default::default(), "no OpenGL".into());
         let t = start_error_text(&[(Renderer::Wgpu, device_lost()), (Renderer::Glow, glow)]);
         assert!(
-            t.starts_with("Rebirth could not open its window.\n\nWith wgpu: "),
+            t.starts_with("Reason 338 could not open its window.\n\nWith wgpu: "),
             "{t}"
         );
         assert!(t.contains(&device_lost().to_string()), "{t}");

@@ -1675,7 +1675,7 @@ fn pulse_interval_us(tempo: u32) -> u64 {
 
 /// The master side of MIDI Clock sync: schedules 0xF8 pulses (24 per quarter note) at the
 /// engine's own tempo, and Start (0xFA) / Continue (0xFB) / Stop (0xFC) on transport changes, so
-/// other OpenRB-338 instances (or any MIDI Clock slave) follow this one.
+/// other Reason 338 instances (or any MIDI Clock slave) follow this one.
 ///
 /// Pure: [`ClockMaster::tick`] takes the caller's monotonic `now` (microseconds), the engine's
 /// tempo (BPM*1000) and whether it plays, and returns the raw MIDI bytes to send over the output

@@ -471,3 +471,51 @@ implementing:
   generic slot MIDI/audio, pattern editor per plugin, dedicated routing, VST3
   host design, chunk shape, tests, order of work). Implementation follows from
   that plan + the skin plan; the VST3 host stays docs-only this round.
+
+## Rename: Reason 338 (owner's decision 2026-12-03 18:14, display name only)
+
+- **What changed.** The product's display name is **Reason 338** (it was "Rebirth" in
+  the app — window title, About, CLI usage — and "OpenRB-338" on the site). Changed
+  in this round: window title + `run_native` name + start-error dialog title
+  (`main.rs`, `.with_title("Reason 338")`), About `NAME` (`about.rs`), window/page
+  titles (`menu.rs` `title_text`/`page_title_text`, "Reason 338 - <song>"),
+  CLI usage + stderr prefixes (`main.rs`, `app.rs`), crash dialog + log header +
+  stopped message (`crash.rs`, `web.rs`), VST3 plugin `NAME` + `VENDOR`
+  (`orb-plugin/src/lib.rs`, shown in DAWs), web page title + loading/error screens
+  (`orb-web/index.html`, `web.rs`), media-session artist (`media.rs`), MIDI client
+  + virtual port names ("Reason 338", "Reason 338 Virtual In/Out",
+  `midi_io.rs`/`midi.rs`), JSON song-document error (`json.rs`), the REAPER test
+  fixtures (VST line + track name), README (title, prose, disclaimers), the site
+  (title, og tags, alt texts, footer disclaimer), the Linux desktop `Name=`,
+  macOS `CFBundleName`/`CFBundleDisplayName` (both packaging scripts), the
+  standalone release title, and the package README.txt text.
+- **Trademark warning (recorded).** "Reason" is a registered trademark of Reason
+  Studios (formerly Propellerhead). **Elton was warned of the trademark risk and
+  decided so anyway.** The disclaimers were strengthened to match: README and the
+  site footer now say “Reason” is a trademark of Reason Studios and Reason 338 is
+  not affiliated with or endorsed by them. The rename is display-only for now.
+- **What did NOT change (internal names).** Repo `esaaraujo-lab/OpenRB-338`,
+  crates `orb-*`, binaries `orb`/`orb-play`/`OpenRB-338`, `ORB_*` variables,
+  `.rbs`/`.rbse` format, JSON schema URLs, config/log/temp paths
+  (`OpenRB-338.toml`, `OpenRB-338.portable`, log/state folders), LRU/storage keys,
+  diagnostic console/`say()` prefixes, the `with_app_id("Rebirth")` OS identifier,
+  `StartupWMClass`, `CFBundleIdentifier` (`io.blacktie.rebirth`), the plugin `URL`
+  const (upstream page), the `BASED_ON` attribution ("Based on OpenRB-338 by
+  pingw33n"), `docs/building.md` (dev docs describing artifacts), `backlog/` history.
+- **Deferred (needs Elton's call on the filename form).** Archive/folder/binary
+  filenames still carry the old forms: `Rebirth-<version>-<target>.tar.gz|zip`,
+  `Rebirth.app`, `Rebirth.svg`, `Rebirth.desktop`, `OpenRB-338.exe`,
+  `OpenRB-338.vst3`, `OpenRB-338.clap` (removed by the installers). "Reason 338"
+  has a space, so the filename form ("Reason-338"? "Reason338"?) is undecided —
+  the display strings above already say Reason 338 while the files keep their
+  names. Same for the release workflow globs (`Rebirth-*.zip`).
+- **Silkscreen — NEXT BUILD, not this one (Elton 2026-12-03 18:15).** The name
+  "Reason 338" is to be **silkscreened on the panel**, hardware-silkscreen style,
+  in the **rack header / top effects strip**, in the theme's typography and colors
+  (**amber on the dark panel, like the TB-303 / TR-808 / TR-909 titles**). The
+  current skin build continues as-is: the panel wordmark art (`logo_anim.rs`
+  `LOGO_PART`, `site/img/logo.svg`, `assets/readme/logo.webp`), the site images
+  (`og.jpg`, `skin-openrb338.webp` and the theme mockups) and the About window's
+  wordmark image still show the old name until that build. The silkscreen work
+  belongs to the skin implementation (memory/skin-topo-plano.md), after the
+  current build lands.
