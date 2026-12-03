@@ -22,8 +22,15 @@ fn a_reopen_keeps_the_engine_running() {
     assert!(u.follows_default);
     eprintln!("opened: {u:?}");
     player.send(Command::Play).ok().unwrap();
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    let before = player.snapshot().tick;
+    // the callback's first run may lag on a loaded runner: give it up to two seconds
+    let mut before = player.snapshot().tick;
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        before = player.snapshot().tick;
+        if before > 0 {
+            break;
+        }
+    }
     assert!(before > 0, "the engine does not run in the stream");
 
     // another buffer on the same device: the engine goes on from where it was
@@ -36,11 +43,15 @@ fn a_reopen_keeps_the_engine_running() {
     let u = c.in_use().unwrap();
     assert_eq!(c.request(), &r);
     assert!(u.granted.is_some() || u.requested == Some(512), "{u:?}");
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    assert!(
-        player.snapshot().tick > before,
-        "the song stopped across the reopen"
-    );
+    let mut after = player.snapshot().tick;
+    for _ in 0..40 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        after = player.snapshot().tick;
+        if after > before {
+            break;
+        }
+    }
+    assert!(after > before, "the song stopped across the reopen");
 
     // a rate the device lists
     let caps = devices::caps(None, None).unwrap();

@@ -684,6 +684,10 @@ fn the_classic_skin_has_the_modern_controls() {
                 && c.kind != "area"
                 && !c.id.starts_with("ondamoler.")
                 && !c.id.starts_with("mixer5.")
+                // the row's own FX plates: the same fork's additions, only in the modern
+                // skin's layout
+                && !c.id.starts_with("s3m_pcf.")
+                && !c.id.starts_with("s3m_delay.")
         })
         .map(key)
         .collect();

@@ -440,7 +440,8 @@ fn space_toggles_play_and_arrows_move_the_focus() {
     tap(&mut h, egui::Key::Space);
     assert!(!h.app.panel.transport.playing);
     tap(&mut h, egui::Key::ArrowUp);
-    assert_eq!(h.app.panel.focus, 3);
+    // the fork's 3-M4T1C row is the fifth: up from the first wraps to it
+    assert_eq!(h.app.panel.focus, 4);
     tap(&mut h, egui::Key::ArrowDown);
     assert_eq!(h.app.panel.focus, 0);
 }
@@ -540,8 +541,9 @@ fn the_window_draws_at_any_size_and_density() {
 #[test]
 fn view_keeps_the_aspect_ratio_and_letterboxes() {
     use orb_ui::app::View;
+    // the panel is 624 x 625 (the wood rails reach the rack's row)
     let wide = View::fit(
-        Rect::from_min_size(Pos2::ZERO, Vec2::new(1248.0, 510.0)),
+        Rect::from_min_size(Pos2::ZERO, Vec2::new(1248.0, 625.0)),
         1.0,
     );
     assert_eq!(wide.scale, 1.0);
@@ -552,7 +554,7 @@ fn view_keeps_the_aspect_ratio_and_letterboxes() {
     );
     assert_eq!(tall.scale, 0.5);
     assert_eq!(tall.origin.x, 0.0);
-    assert_eq!(tall.origin.y, ((600.0_f32 - 255.0) / 2.0).round());
+    assert_eq!(tall.origin.y, ((600.0_f32 - 312.5) / 2.0).round());
     let p = wide.to_panel(wide.origin + Vec2::new(100.0, 50.0));
     assert_eq!(p, Pos2::new(100.0, 50.0));
 }

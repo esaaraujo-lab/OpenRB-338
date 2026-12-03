@@ -20,7 +20,7 @@ pub(super) fn output_frames(count: usize, rate: usize) -> Result<usize, String> 
     Ok(output)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Wave {
     pub frames: Vec<[f32; 2]>,
 }

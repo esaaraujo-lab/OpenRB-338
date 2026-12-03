@@ -645,7 +645,7 @@ async fn browser_decode(bytes: &[u8]) -> Result<orb_engine::studio::audio_file::
     let ctx = web_sys::OfflineAudioContext::new_with_number_of_channels_and_length_and_sample_rate(
         2,
         1,
-        ENGINE_RATE as f64,
+        ENGINE_RATE,
     )
     .map_err(|e| js_text(e))?;
     let ab = js_sys::Uint8Array::from(bytes).buffer();
@@ -666,13 +666,13 @@ async fn browser_decode(bytes: &[u8]) -> Result<orb_engine::studio::audio_file::
     }
     let l = audio
         .get_channel_data(0)
-        .ok_or("the decoder returned no channel")?;
-    let r = audio.get_channel_data(1).unwrap_or_else(|| l.clone());
+        .map_err(|_| "the decoder returned no channel")?;
+    let r = audio.get_channel_data(1).unwrap_or_else(|_| l.clone());
     let wave = |frames: Vec<[f32; 2]>| orb_engine::studio::audio_file::Wave { frames };
-    if (rate - f64::from(ENGINE_RATE)).abs() < 0.5 {
+    if (rate - ENGINE_RATE).abs() < 0.5 {
         Ok(wave((0..len).map(|i| [l[i], r[i]]).collect()))
     } else {
-        let n = ((len as f64) * f64::from(ENGINE_RATE) / rate)
+        let n = ((len as f64) * f64::from(ENGINE_RATE) / f64::from(rate))
             .round()
             .max(1.0) as usize;
         let step = (len as f64 - 1.0) / (n as f64 - 1.0).max(1.0);
