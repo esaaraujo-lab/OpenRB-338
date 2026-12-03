@@ -520,12 +520,12 @@ implementing:
   belongs to the skin implementation (memory/skin-topo-plano.md), after the
   current build lands.
 
-  **Nota (push 2026-12-03):** a mudança de título do release em
-  `.github/workflows/standalone.yml` ("Rebirth standalone (continuous)" →
-  "Reason 338 standalone (continuous)") ficou **fora** do commit `d3cc390`:
+  **Nota (push 2026-12-03):** as mudanças de nome no
+  `.github/workflows/standalone.yml` (título do release + texto das notas,
+  "Rebirth" → "Reason 338") ficaram **fora** do commit `d3cc390`:
   o push foi rejeitado pelo GitHub — o token OAuth usado aqui não tem o
-  escopo `workflow`, e o GitHub recusa criar/atualizar workflow sem ele. A
-  mudança está no working tree, não commitada; precisa de um push com
+  escopo `workflow`, e o GitHub recusa criar/atualizar workflow sem ele. As
+  mudanças estão no working tree, não commitadas; precisam de um push com
   escopo `workflow` (ou de `gh auth refresh -s workflow`).
 
 ## Plano do host VST3 — T10 no ROADMAP (Elton, 2026-12-03 18:25)
