@@ -13,6 +13,7 @@
 
 use crate::svg::{Part, Svg, n, pal, polar};
 use crate::text::{self, Anchor, Label};
+use base64::Engine as _;
 
 /// The sweep of a knob: the pointer turns from -KNOB_SWEEP to +KNOB_SWEEP degrees (0 =
 /// straight up, clockwise positive) as the value goes 0 to 1.
@@ -29,7 +30,7 @@ pub struct KnobDesign {
     pub bleed: f32,
 }
 
-pub const KNOBS: [KnobDesign; 5] = [
+pub const KNOBS: [KnobDesign; 6] = [
     KnobDesign {
         name: "knob_303",
         w: 30.0,
@@ -70,6 +71,16 @@ pub const KNOBS: [KnobDesign; 5] = [
         cx: 9.0,
         cy: 9.5,
         bleed: 3.0,
+    },
+    // The 3-M4T1C row's own FX plates' knob: a frame of the community 909 skin's small
+    // knob sprite (the pointer baked at 65 angles), no body/pointer of its own.
+    KnobDesign {
+        name: "knob_909s",
+        w: 19.0,
+        h: 19.0,
+        cx: 9.5,
+        cy: 9.5,
+        bleed: 0.0,
     },
 ];
 
@@ -352,6 +363,10 @@ fn wedge(r: f32, mid: f32, half: f32) -> String {
 /// The knobs' two layers: the static body (ticks, cast shadow, wall, top) and the pointer.
 fn knobs(out: &mut Vec<Part>) {
     for k in &KNOBS {
+        // the sprite knob carries its state in its own frames (knob_909s)
+        if k.name == "knob_909s" {
+            continue;
+        }
         let (cx, cy) = (k.cx, k.cy);
         out.push(Part::with_bleed(
             format!("{}_body", k.name),
@@ -371,6 +386,40 @@ fn knobs(out: &mut Vec<Part>) {
                 "knob_808_white" => pointer(s, cx, cy, -2.1, -4.8, "#101112", 1.2, false),
                 "knob_909" => pointer(s, cx, cy, -1.9, -4.4, "#ff7a1c", 1.25, false),
                 _ => pointer(s, cx, cy, -0.7, -5.2, "#fff", 1.1, true),
+            },
+        ));
+    }
+}
+
+/// The community 909 skin's small knob sprite (65 frames of 50 x 50, the pointer baked
+/// at -135..135 degrees left to right), the fork's `assets/ui/skins/909/knobS.png`: each
+/// frame embeds as a data-URI image and is the S·PCF and S·DLY plates' knob at one state.
+/// The frame index follows `behavior::knob_angle` (frame 0 at the full left).
+const KNOB_909S_FRAMES: usize = 65;
+
+fn knob_909s(out: &mut Vec<Part>) {
+    let sprite = image::load_from_memory(include_bytes!("../../../assets/ui/skins/909/knobS.png"))
+        .expect("the 909 knob sprite parses")
+        .to_rgba8();
+    let f = sprite.width() / KNOB_909S_FRAMES as u32;
+    let h = sprite.height();
+    for i in 0..KNOB_909S_FRAMES {
+        let frame = image::imageops::crop_imm(&sprite, f * i as u32, 0, f, h).to_image();
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgba8(frame)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .expect("the knob frame encodes");
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+        out.push(Part::new(
+            format!("knob_909s_{i}"),
+            f as f32,
+            h as f32,
+            move |s| {
+                s.raw(&format!(
+                    r#"<image x="0" y="0" width="{}" height="{}" href="data:image/png;base64,{b64}"/>"#,
+                    n(f as f32),
+                    n(h as f32),
+                ));
             },
         ));
     }
@@ -2948,6 +2997,7 @@ pub fn all_parts() -> Vec<Part> {
     master_bg(&mut v);
     fx_bg(&mut v);
     knobs(&mut v);
+    knob_909s(&mut v);
     fader(&mut v);
     transport_buttons(&mut v);
     tb303_controls(&mut v);

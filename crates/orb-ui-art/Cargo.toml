@@ -16,3 +16,6 @@ path = "src/main.rs"
 [dependencies]
 # resvg re-exports usvg and tiny-skia: the same renderer egui_extras' SVG loader uses.
 resvg = "0.49.0"
+# The community skins' sprite strips (assets/ui/skins): frames slice into parts.
+image = { version = "0.25", default-features = false, features = ["png"] }
+base64 = "0.22.1"

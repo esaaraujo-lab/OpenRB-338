@@ -42,8 +42,9 @@ eframe = { version = "0.37.0", optional = true }
 egui = { version = "0.37.0", features = ["default_fonts"] }
 egui_extras = { version = "0.37.0", features = ["svg"] }
 # Renders the window icon and gives the panel's part rasterizing its options; the version
-# egui_extras' SVG loader uses.
-resvg = { version = "0.45.1", default-features = false }
+# egui_extras' SVG loader uses. The raster images (the community skins' sprite frames
+# embedded as data URIs) need the feature.
+resvg = { version = "0.45.1", default-features = false, features = ["raster-images"] }
 # Saves the --screenshot PNG; decodes the mods' splash.jpg.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 # The pattern as JSON on the clipboard (task-287); the web's collection index (task-174).

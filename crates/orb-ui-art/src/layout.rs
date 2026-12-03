@@ -165,6 +165,9 @@ pub const KNOB_808_RED: usize = 1;
 pub const KNOB_808_WHITE: usize = 2;
 pub const KNOB_909: usize = 3;
 pub const KNOB_GRAY: usize = 4;
+/// The community 909 skin's small knob sprite (the frames `knob_909s_0..64`), the
+/// 3-M4T1C row's own FX plates' knob.
+pub const KNOB_909S: usize = 5;
 
 /// The pixels of vertical drag for a knob's full range, by section: the original's (the
 /// knob ctor's fourth argument, docs/ui_spec.md section 2): TB-303 62, TR-808 36, TR-909 41,
@@ -753,15 +756,15 @@ fn effects(b: &mut Builder) {
         .into_iter()
         .enumerate()
     {
-        b.knob(id, KNOB_GRAY, 6.0 + 22.0 * i as f32, 39.0, v);
+        b.knob(id, KNOB_909S, 6.0 + 22.0 * i as f32, 39.0, v);
     }
 
     b.section("s3m_delay", "bg_s3m_delay", 526.0, 568.0);
     fx_header(b, 2.5, true, 4);
     b.display("steps", 10.0, 13.0, 19.0, 2, " 3");
     b.arrows("steps", "repeat", 30.0, 12.0);
-    b.knob("pan", KNOB_GRAY, 20.0, 39.0, 0.5);
-    b.knob("feedback", KNOB_GRAY, 58.0, 39.0, 0.42);
+    b.knob("pan", KNOB_909S, 20.0, 39.0, 0.5);
+    b.knob("feedback", KNOB_909S, 58.0, 39.0, 0.42);
 }
 
 /// The `layout.tsv` text, the modern skin's layout table (assets/ui/README.md): the panel's
@@ -1063,11 +1066,25 @@ pub fn compose(parts: &[Part], l: &Layout) -> String {
             Extra::Knob { design, v } => {
                 let k = &KNOBS[*design];
                 s.g_at(c.x, c.y);
-                s.raw(&get(&format!("{}_body", k.name)).body);
-                let a = -KNOB_SWEEP + v * 2.0 * KNOB_SWEEP;
-                s.g_rotate(a, k.cx, k.cy);
-                s.raw(&get(&format!("{}_pointer", k.name)).body);
-                s.end_g().end_g();
+                // the sprite knobs carry their pointer in the 65 frames (knob_909s): the
+                // frame index follows the same sweep the app paints by
+                if k.name == "knob_909s" {
+                    // the frame's native 50 x 50 scales to the knob's rectangle
+                    let i = (v * 64.0).round().clamp(0.0, 64.0) as usize;
+                    s.raw(&format!(
+                        r#"<g transform="scale({})">{}"#,
+                        n(k.w / 50.0),
+                        get(&format!("knob_909s_{i}")).body
+                    ));
+                    s.raw("</g>");
+                    s.end_g();
+                } else {
+                    s.raw(&get(&format!("{}_body", k.name)).body);
+                    let a = -KNOB_SWEEP + v * 2.0 * KNOB_SWEEP;
+                    s.g_rotate(a, k.cx, k.cy);
+                    s.raw(&get(&format!("{}_pointer", k.name)).body);
+                    s.end_g().end_g();
+                }
             }
             Extra::Fader { v } => {
                 s.g_at(c.x, c.y).raw(&get("fader_track").body).end_g();

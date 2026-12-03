@@ -442,17 +442,17 @@ s3m_pcf.meter	s3m_pcf	meter	meter_14x14_0	589	513	14	14	map=0,1,1,1,2,2,2,3,3,4,
 s3m_pcf.pattern	s3m_pcf	display	seg_0..9,seg_blank	536	523	18	16
 s3m_pcf.pattern_up	s3m_pcf	repeat	arrow_inc_rest	555	522	11	9
 s3m_pcf.pattern_down	s3m_pcf	repeat	arrow_dec_rest	555	531	11	9
-s3m_pcf.freq	s3m_pcf	knob	knob_gray	532	549	18	19	span=64
-s3m_pcf.q	s3m_pcf	knob	knob_gray	554	549	18	19	span=64
-s3m_pcf.amt	s3m_pcf	knob	knob_gray	576	549	18	19	span=64
-s3m_pcf.dec	s3m_pcf	knob	knob_gray	598	549	18	19	span=64
+s3m_pcf.freq	s3m_pcf	knob	knob_909s	532	549	19	19	span=64
+s3m_pcf.q	s3m_pcf	knob	knob_909s	554	549	19	19	span=64
+s3m_pcf.amt	s3m_pcf	knob	knob_909s	576	549	19	19	span=64
+s3m_pcf.dec	s3m_pcf	knob	knob_909s	598	549	19	19	span=64
 s3m_delay.on	s3m_delay	toggle	power_fx_on	529	570	16	16
 s3m_delay.meter	s3m_delay	meter	meter_14x14_4	589	571	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 s3m_delay.steps	s3m_delay	display	seg_0..9,seg_blank	536	581	19	16
 s3m_delay.steps_up	s3m_delay	repeat	arrow_inc_rest	556	580	11	9
 s3m_delay.steps_down	s3m_delay	repeat	arrow_dec_rest	556	589	11	9
-s3m_delay.pan	s3m_delay	knob	knob_gray	546	607	18	19	span=64
-s3m_delay.feedback	s3m_delay	knob	knob_gray	584	607	18	19	span=64
+s3m_delay.pan	s3m_delay	knob	knob_909s	546	607	19	19	span=64
+s3m_delay.feedback	s3m_delay	knob	knob_909s	584	607	19	19	span=64
 tr808.fg	tr808	fg	fg_tr808	168	324	107	10
 pcf.fg	pcf	fg	fg_pcf	530	251	76	7
 tr808.strip	tr808	strip	-	104	370	256	20	cells=16

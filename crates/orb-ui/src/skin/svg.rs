@@ -131,19 +131,28 @@ impl SvgSkin {
             }
             "knob" => {
                 let p = f.panel.knob(&c.id);
-                self.paint_row(ui, &format!("{}_body", c.part), view, c);
-                let angle = behavior::knob_angle(p).to_radians();
-                let rect = view.rect(c.x, c.y, c.w, c.h);
-                let pointer = format!("{}_pointer", c.part);
-                let pivot = Vec2::splat(0.5);
-                paint_part_in(
-                    ui,
-                    &self.parts,
-                    &pointer,
-                    rect,
-                    Some((angle, pivot)),
-                    Color32::WHITE,
-                );
+                // The sprite knobs (the community 909 skin's, `knob_909s`) carry their
+                // pointer in the 65 frames: the index follows knob_angle, no body/turn.
+                if self.parts.part(&format!("{}_0", c.part)).is_some() {
+                    let k = ((behavior::knob_angle(p) + 135.0) / 270.0 * 64.0)
+                        .round()
+                        .clamp(0.0, 64.0) as usize;
+                    self.paint_row(ui, &format!("{}_{}", c.part, k), view, c);
+                } else {
+                    self.paint_row(ui, &format!("{}_body", c.part), view, c);
+                    let angle = behavior::knob_angle(p).to_radians();
+                    let rect = view.rect(c.x, c.y, c.w, c.h);
+                    let pointer = format!("{}_pointer", c.part);
+                    let pivot = Vec2::splat(0.5);
+                    paint_part_in(
+                        ui,
+                        &self.parts,
+                        &pointer,
+                        rect,
+                        Some((angle, pivot)),
+                        Color32::WHITE,
+                    );
+                }
             }
             "fader" => {
                 self.paint_row(ui, &c.part, view, c);
@@ -365,8 +374,13 @@ mod tests {
             match r.kind.as_str() {
                 "panel" | "row" | "strip" | "select" | "display" => {}
                 "knob" => {
-                    assert!(has(&format!("{}_body", r.part)), "{}", r.id);
-                    assert!(has(&format!("{}_pointer", r.part)), "{}", r.id);
+                    // the sprite knobs carry their state in the frames (`knob_909s_0..64`)
+                    if has(&format!("{}_0", r.part)) {
+                        assert!(has(&format!("{}_64", r.part)), "{}", r.id);
+                    } else {
+                        assert!(has(&format!("{}_body", r.part)), "{}", r.id);
+                        assert!(has(&format!("{}_pointer", r.part)), "{}", r.id);
+                    }
                 }
                 _ => assert!(has(&r.part), "{}: {}", r.id, r.part),
             }

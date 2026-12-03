@@ -135,7 +135,7 @@ pub struct KnobDesign {
     pub cy: f32,
 }
 
-pub const KNOBS: [KnobDesign; 5] = [
+pub const KNOBS: [KnobDesign; 6] = [
     KnobDesign {
         name: "knob_303",
         w: 30.0,
@@ -169,6 +169,15 @@ pub const KNOBS: [KnobDesign; 5] = [
         w: 18.0,
         h: 19.0,
         cx: 9.0,
+        cy: 9.5,
+    },
+    // The 3-M4T1C row's own FX plates' knob: the community 909 skin's sprite, its state
+    // in the frames `knob_909s_0..64` (svg.rs paints the frame, no pointer turn).
+    KnobDesign {
+        name: "knob_909s",
+        w: 19.0,
+        h: 19.0,
+        cx: 9.5,
         cy: 9.5,
     },
 ];
