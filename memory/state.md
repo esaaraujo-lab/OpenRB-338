@@ -181,3 +181,22 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   per module. Phase 1: two 303s (the fork already has Tb303_1/Tb303_2!) and the second
   808; phase 2: the effects instances; phase 3: the drag-and-drop rack editor. The 707
   ships as the first NEW kind.
+- **Round 3** (dc0fa2a): the running light is HONEST now — the sampler publishes the
+  transport's absolute sixteenth (Sampler::playing_step), the frame carries it as
+  (sampler_bar, sampler_step) display-only fields in MixerState next to master_meter,
+  the player's snapshot + wire carry them (2 bytes appended, parse symmetric), and the
+  link feeds panel.playing_step_sampler/playing_bar_sampler. The keys lamp Some(i-1) ==
+  the playing sixteenth (the 909's exact mechanism) and the edited bar CHASES the
+  transport's bar while playing (Panel::chase_bar, the display follows). The arrows
+  browse while stopped. Also fixed the broken build from round 2 (Panel::stored_number
+  — `numbers` was private; CI caught it, the alsa-less sandbox couldn't run clippy).
+  Lesson re-learned: without alsa headers the local clippy of orb-player/orb-ui cannot
+  run — orb-engine/orb-ui-art CAN, and clippy there was clean.
+- **The modular plan SHIPPED as a document**: download/Plano_OpenRB-338_Modular.docx
+  (R4/GO-1 cover, TOC, 8 sections, 3 tables — phases 0..4 with acceptance criteria).
+  The core decisions: modules live in the fork's OWN state (never in the .rbs/.rbm
+  binary — serde-default empty keeps old files byte-identical); the engine spawns each
+  module from the SAME device code (the Tb303_2 mold); mixer channels 4 stay exe-mirrored,
+  extras ride their own structures (the sampler's path); the UI gets an exclusive MOD bay
+  + an A/B selector in the existing panels; the wire appends bytes at the end. Phase 1 =
+  the second 808 end-to-end. Next round starts Phase 0 on approval.
