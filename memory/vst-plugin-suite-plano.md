@@ -47,7 +47,7 @@ direta:
 
 **Consequências que o plano assume (não esconder):**
 - Inserir o plugin separado na track de destino é um passo manual da DAW
-  (o utilizador insere `Reason 338 TR-808` na track, como qualquer plugin).
+  (o utilizador insere `Reborn 338 TR-808` na track, como qualquer plugin).
   O botão Import vive **dentro** do plugin separado; sem a instância
   inserida, não há onde clicar.
 - O arrastar do SO já existe e está provado no repo (`docs/plugin.md` §12,
@@ -69,7 +69,7 @@ direta:
   mixer), motor `orb-engine` a 44,1 kHz em blocos de 64, 119 parâmetros
   (86 contínuos + 33 stepped), modos Latch/Gate/Note, per-device outputs
   (Mix + 303-1/303-2/808/909) e drum outputs (task-300).
-- **Identidade do plugin atual:** nome/vendor `Reason 338` (renomeado
+- **Identidade do plugin atual:** nome/vendor `Reborn 338` (renomeado
   2026-12-03), VST3 class ID `EFAB08AF-B39D-4399-8A80-3DC1F84ED3D6`,
   categoria Instrument|Synth, saída estéreo, uma entrada MIDI. **Cada plugin
   novo precisa do seu próprio class ID** (gerar 4+ UUIDs novos na
@@ -120,14 +120,14 @@ direta:
   + `RPLG` + `RFXD` — é o pré-requisito da suíte (ver §13); sem ele não há
   módulo separado que faça sentido.
 - **O host VST3 (T10, `memory/vst3-plano.md`) NÃO é pré-requisito da suíte.**
-  A suíte é o lado plugin (o Reason 338 como hóspede na DAW), que já existe;
+  A suíte é o lado plugin (o Reborn 338 como hóspede na DAW), que já existe;
   o host é o lado inverso. A única intersecção é o slot VSTi: quando o host
   existir, um módulo VSTi no rack pode virar um plugin separado da suíte —
   ver §3.3 e o `Decide` D6.
-- **Nomes:** produto Reason 338 (nome de exibição; internos não mudam: repo
+- **Nomes:** produto Reborn 338 (nome de exibição; internos não mudam: repo
   `OpenRB-338`, crates `orb-*`, binário `orb`, `.rbs`/`.rbse`). A forma do
-  nome em ficheiros ("Reason-338"? "Reason338"?) está por decidir (nota da
-  renomeação em `memory/state.md`) — a suíte usa `Reason-338-<instrumento>`
+  nome em ficheiros ("Reborn-338"? "Reborn338"?) está por decidir (nota da
+  renomeação em `memory/state.md`) — a suíte usa `Reborn-338-<instrumento>`
   como proposta e confirma no `Decide` D4.
 
 ## 3. A suíte — os produtos
@@ -140,11 +140,11 @@ escalas. O que muda por plugin é quantos instrumentos lá estão dentro.
 
 | Plugin (bundle) | Class ID | O que lá está dentro | Canais MIDI (note mode) | Editor |
 |---|---|---|---|---|
-| **Reason 338 Rack** (`Reason-338-Rack.vst3`) | o atual `EFAB08AF-…-D3D6` | O rack completo: 2× 303, 808, 909, 3-M4T1C + módulos do rack (incl. VSTi, quando o host existir) + Master | 1..4 (303-1, 303-2, 808, 909) + sampler | o painel atual (`orb-ui`) |
-| **Reason 338 TB-303** (`Reason-338-303.vst3`) | novo UUID | Uma 303 + Master | 1 (a 303 é o canal 1 do plugin) | o painel da 303 + Master |
-| **Reason 338 TR-808** (`Reason-338-808.vst3`) | novo UUID | Uma 808 + Master | 1 | o painel da 808 + Master |
-| **Reason 338 TR-909** (`Reason-338-909.vst3`) | novo UUID | Uma 909 + Master | 1 | o painel da 909 + Master |
-| **Reason 338 3-M4T1C** (`Reason-338-3M4T1C.vst3`) | novo UUID | O sampler (8 lanes, slices 8/16/32/64) + Master | 1 (lanes → notas, §3.2) | o painel do sampler + Master |
+| **Reborn 338 Rack** (`Reborn-338-Rack.vst3`) | o atual `EFAB08AF-…-D3D6` | O rack completo: 2× 303, 808, 909, 3-M4T1C + módulos do rack (incl. VSTi, quando o host existir) + Master | 1..4 (303-1, 303-2, 808, 909) + sampler | o painel atual (`orb-ui`) |
+| **Reborn 338 TB-303** (`Reborn-338-303.vst3`) | novo UUID | Uma 303 + Master | 1 (a 303 é o canal 1 do plugin) | o painel da 303 + Master |
+| **Reborn 338 TR-808** (`Reborn-338-808.vst3`) | novo UUID | Uma 808 + Master | 1 | o painel da 808 + Master |
+| **Reborn 338 TR-909** (`Reborn-338-909.vst3`) | novo UUID | Uma 909 + Master | 1 | o painel da 909 + Master |
+| **Reborn 338 3-M4T1C** (`Reborn-338-3M4T1C.vst3`) | novo UUID | O sampler (8 lanes, slices 8/16/32/64) + Master | 1 (lanes → notas, §3.2) | o painel do sampler + Master |
 
 ### 3.1 Como se constrói um plugin separado (uma base, não 4 reescritas)
 
@@ -373,7 +373,7 @@ ROADMAP §5.2).
    — ou nenhuma track? **Decisão deste plano:** gera a track vazia com o
    nome, para a DAW criar a track correspondente mesmo sem notas (o
    utilizador vê as 5 tracks; se não quiser uma, apaga-a na DAW).
-2. Escreve o ficheiro em `OpenRB-338/clips/<pid>-<ms>-<n>/Reason-338-full.mid`
+2. Escreve o ficheiro em `OpenRB-338/clips/<pid>-<ms>-<n>/Reborn-338-full.mid`
    (a mesma pasta temporária do drag-out, com o mesmo `sweep` de 10 minutos).
 3. Inicia o **arrastar do SO** desse ficheiro (`drag::start`, o mecanismo da
    task-203).
@@ -518,7 +518,7 @@ existe (`release.yml`, `scripts/package-installer.sh`,
 
 | Plataforma | Instalador | O que muda para a suíte |
 |---|---|---|
-| Windows x64 + ARM64 | NSIS `.exe` (`scripts/package-installer.sh`) | O componente opcional "VST3 plugin" (hoje: um bundle, `OpenRB-338.vst3`) passa a instalar **5 bundles**: `Reason-338-Rack.vst3`, `Reason-338-303.vst3`, `Reason-338-808.vst3`, `Reason-338-909.vst3`, `Reason-338-3M4T1C.vst3` — todos para `%COMMONPROGRAMFILES%\VST3`. Um componente por plugin (cada um ligável/desligável, todos ligados por defeito) ou um só componente "VST3 plugins" com os 5? **Decisão deste plano:** um componente por plugin — o utilizador que só quer a 808 não instala o resto; o instalador continua a ser um só ficheiro. O desinstalador remove os 5 + o velho `OpenRB-338.vst3` + o velho `.clap` (a remoção do CLAP já existe, task-278). |
+| Windows x64 + ARM64 | NSIS `.exe` (`scripts/package-installer.sh`) | O componente opcional "VST3 plugin" (hoje: um bundle, `OpenRB-338.vst3`) passa a instalar **5 bundles**: `Reborn-338-Rack.vst3`, `Reborn-338-303.vst3`, `Reborn-338-808.vst3`, `Reborn-338-909.vst3`, `Reborn-338-3M4T1C.vst3` — todos para `%COMMONPROGRAMFILES%\VST3`. Um componente por plugin (cada um ligável/desligável, todos ligados por defeito) ou um só componente "VST3 plugins" com os 5? **Decisão deste plano:** um componente por plugin — o utilizador que só quer a 808 não instala o resto; o instalador continua a ser um só ficheiro. O desinstalador remove os 5 + o velho `OpenRB-338.vst3` + o velho `.clap` (a remoção do CLAP já existe, task-278). |
 | macOS (x64 + ARM64) | `.pkg` (`scripts/package-pkg.sh`, task-238) | O `.pkg` passa a instalar os 5 bundles em `~/Library/Audio/Plug-Ins/VST3` (ou o caminho do sistema) + o standalone no `.dmg` como hoje. O `.pkg` continua a apagar o velho bundle CLAP. |
 | Linux x86_64 + ARM64 | AppImage | **Nada** — o AppImage é só o standalone; os plugins VST3 no Linux instalam-se por cópia manual dos bundles (documentar o caminho `~/.vst3` no README do release). Um instalador Linux fica fora deste plano. |
 
@@ -526,7 +526,7 @@ existe (`release.yml`, `scripts/package-installer.sh`,
   a suíte, faz **um bundle por feature** de `orb-plugin-single` + o do
   `orb-plugin` (o `release.yml` já descarrega os artefactos `plugins-<target>`
   dos package jobs; passam a ser 5 bundles por target). Os nomes dos bundles
-  são os da tabela do §3 (a forma `Reason-338-…` é a proposta do `Decide` D4).
+  são os da tabela do §3 (a forma `Reborn-338-…` é a proposta do `Decide` D4).
 - **Validação:** cada bundle passa pelo `pluginval` (task-204) como o atual.
   O `tests/exports.rs` do `orb-plugin-single` verifica os 4+ class IDs, os
   nomes e que cada bundle carrega e toca uma nota pela API C do VST3 (o mesmo
@@ -545,7 +545,7 @@ faça sentido; sem o `RACK` v2 não há FX dedicado que viaje.
 
 | Fase | O que entrega | Critério de aceite (testável) |
 |---|---|---|
-| **0 — Spike: um plugin separado toca** | `orb-plugin-single` com a feature `808`: bundle `Reason-338-808.vst3`, um device + Master, note mode no canal 1, estado `orb` mínimo. | O bundle carrega no REAPER (Windows + macOS), toca notas MIDI no canal 1, o editor abre; `exports.rs` do crate novo passa (class ID + nome + uma nota pela API C). Se a feature-gating não servir (o `nice-plug` exigir um plugin por crate), a fase 0 prova-o e cai-se para 4 crates — a decisão sai do spike, não de uma discussão. |
+| **0 — Spike: um plugin separado toca** | `orb-plugin-single` com a feature `808`: bundle `Reborn-338-808.vst3`, um device + Master, note mode no canal 1, estado `orb` mínimo. | O bundle carrega no REAPER (Windows + macOS), toca notas MIDI no canal 1, o editor abre; `exports.rs` do crate novo passa (class ID + nome + uma nota pela API C). Se a feature-gating não servir (o `nice-plug` exigir um plugin por crate), a fase 0 prova-o e cai-se para 4 crates — a decisão sai do spike, não de uma discussão. |
 | **1 — Os 4 separados + o rack completo lado a lado** | Features `303`/`808`/`909`/`sampler` + o rack completo sem regressões; cada separado com o seu editor filtrado e o seu Master. | Os 5 bundles carregam no REAPER; cada separado toca o seu instrumento em note mode; o rack completo continua byte-idêntico (`corpus_golden` + `reaper.rs` verdes); um projeto com os 5 plugins renderiza. |
 | **2 — Carregar .rbs nos separados + Import de um clique** | §4.2 (filtrar a song) + §6.2 (botão Import → clip → arrastar) + "Exportar .mid" em cada separado. | Abrir um `.rbse` completo na 808 separada dá os patterns/controlos/kit da 808; o Import de um clique + drop desenha o item MIDI na track do REAPER (teste `reaper.rs` novo: o `.mid` gerado é o clip certo — notas, canal, nome, shuffle); o teste S-4 (§11) prova que guardar no separado não destrói os outros instrumentos. |
 | **3 — Arrastar o instrumento do rack completo** | §6.3: arrastar multi-ficheiro (`.mid` + `.rbse` do módulo) + o Import do separado a ler a pasta do último arrastar + o FX dedicado a viajar. | Arrastar a 808 do rack completo para uma track do REAPER cria o item MIDI; um clique no Import da 808 separada nessa track repõe patterns + kit (ou Standard + aviso sem o `.rbm`) + FX dedicado (o áudio com o dedicado difere do sem ele); o `.rbse` do módulo abre no rack completo como um módulo só. |
@@ -594,8 +594,8 @@ testes com `ORB_CD_ISO`).
    clique fica, o seletor sai). E se o REAPER importar o `.rbse` solto como
    item estranho, o arrastar passa a levar só o `.mid` e o `.rbse` vai por
    um botão "Exportar estado do módulo". **Pedir ao Elton antes da Fase 3.**
-4. **D4 — A forma do nome em ficheiros.** Proposta: `Reason-338-303.vst3`
-   etc. A renomeação deixou a forma por decidir ("Reason-338"? "Reason338"?).
+4. **D4 — A forma do nome em ficheiros.** Proposta: `Reborn-338-303.vst3`
+   etc. A renomeação deixou a forma por decidir ("Reborn-338"? "Reborn338"?).
    Confirmar antes da Fase 5 (o instalador grava os nomes).
 5. **D5 — O sampler separado e as waves.** A persistência do estado do
    3-M4T1C no `.rbs` é um item aberto do T8. O sampler separado espera por
@@ -687,7 +687,7 @@ repo: To Do → Done no seu único commit; assunto `<area>: <what>` ≤ 72 chars
   outputs); `docs/midi.md` §5 — o mapeamento de notas.
 - `crates/orb-plugin/src/clip.rs` + `drag.rs` + `instance.rs`
   (`set_mod`, `SavedMod` com sha256, `load_song`) + `lib.rs` (NAME/VENDOR
-  `Reason 338`, `VST3_CLASS_ID`, `OUTPUT_NAMES`).
+  `Reborn 338`, `VST3_CLASS_ID`, `OUTPUT_NAMES`).
 - `crates/rbm/src/lib.rs` (parse/pack/recrypt) + `assets/Standard.rbm` +
   `ORB_MOD_DIR` — o suporte a `.rbm`.
 - `crates/rbs/src/lib.rs` (`RKIT`/`RACK` v1) + `crates/orb-engine/src/rack.rs`

@@ -62,7 +62,7 @@ same on every machine). The SVGs of this folder hold no `<text>`, and the app ne
 the font files themselves are not shipped with the app. The wordmark keeps its own stroke glyphs
 (`crates/orb-ui-art/src/font.rs`); the digits of the displays are shapes.
 
-## The Reason 338 skin (2026-12-03)
+## The Reborn 338 skin (2026-12-03)
 
 The panel is the approved mockup `site/img/tela-efeitos-topo-full.webp`, rebuilt as vector
 panels (the plan is `memory/skin-topo-plano.md`, the spec is `docs/ui_spec.md` section 19.1):

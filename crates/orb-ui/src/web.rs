@@ -996,7 +996,7 @@ pub fn write_target(what: SaveFor, target: &SaveTarget, bytes: Vec<u8>) {
 pub fn box_text(message: &str, location: Option<&str>) -> String {
     let at = location.map(|l| format!(" ({l})")).unwrap_or_default();
     format!(
-        "Reason 338 stopped because of an internal error. The browser's console has the \
+        "Reborn 338 stopped because of an internal error. The browser's console has the \
          details.\n\n{message}{at}\n\nUnsaved changes were lost. Reload the page to start again."
     )
 }
@@ -1030,7 +1030,7 @@ pub fn install_panic_hook(version: &'static str) {
         let location = info.location().map(|l| l.to_string());
         web_sys::console::error_1(
             &format!(
-                "Reason 338 {version}: panic: {message} ({})",
+                "Reborn 338 {version}: panic: {message} ({})",
                 location.as_deref().unwrap_or("?")
             )
             .into(),

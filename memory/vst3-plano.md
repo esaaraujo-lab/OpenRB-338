@@ -1,4 +1,4 @@
-# Plano — host VST3: o Reason 338 como host (módulos VSTi no rack)
+# Plano — host VST3: o Reborn 338 como host (módulos VSTi no rack)
 
 Data: 2026-12-03. Estado: **plano, nada implementado**. Branch main, HEAD `cd58f8a`
 (+ a renomeação para Reason 338 em curso na mesma sessão, ainda não commitada
@@ -8,11 +8,11 @@ concorrentes são proibidos). Nenhum arquivo-fonte foi editado; só este plano.
 
 ## Decisões fechadas (não re-litigar)
 
-- **Objetivo.** O Reason 338 vira **host VST3**: carregar instrumentos VST3 de
+- **Objetivo.** O Reborn 338 vira **host VST3**: carregar instrumentos VST3 de
   terceiros (`.vst3`) como módulos do rack, com o editor do plugin embutido no
   slot, MIDI entrando (do nosso pattern editor) e áudio saindo para o canal do
   módulo. É o inverso do lado plugin, que já existe (`crates/orb-plugin`, VST3
-  com nice-plug): lá o Reason 338 é o hóspede; aqui ele é o anfitrião.
+  com nice-plug): lá o Reborn 338 é o hóspede; aqui ele é o anfitrião.
 - **Base (da pesquisa, `memory/vst3-host-pesquisa.md` §0):** o crate
   **`vst3-host` 0.11.2 (MIT)** como base do host, dentro de um crate novo
   **`orb-vst3-host`**, construído sobre o crate `vst3` 0.3.0, que já está na
@@ -29,7 +29,7 @@ concorrentes são proibidos). Nenhum arquivo-fonte foi editado; só este plano.
   Master), desenhados no plano de interação (`memory/rack-interaction-plano.md`
   §§3, 5, 10 — passos 4 e 5). O host VST3 é a **próxima fase**, depois desse
   trabalho; as fases abaixo dependem dele (ver §3, tabela de dependências).
-- **Nome do produto:** Reason 338 (nome de exibição; nomes técnicos internos
+- **Nome do produto:** Reborn 338 (nome de exibição; nomes técnicos internos
   não mudam: repo `OpenRB-338`, crates `orb-*`, binário `orb`, `.rbs`/`.rbse`).
 - **Licença do SDK:** o VST3 SDK 3.8.0 (31/10/2025) é MIT — não há barreira
   de licença para hospedar VST3 em projeto aberto. Não usar `vst3-sys` (GPLv3,
@@ -57,7 +57,7 @@ não existe neste checkout") está **stale** desde que o ficheiro pousou.
 - **Lado plugin pronto** (`crates/orb-plugin`): nice-plug 0.4.2 (fork do
   nih-plug) com feature `vst3`, bindings do crate `vst3` 0.3.0, editor em
   nice-plug-egui 0.6.0 + egui-baseview 0.9 + wgpu 30 (`docs/plugin.md` §1).
-  O plugin é o Reason 338 inteiro como instrumento VST3.
+  O plugin é o Reborn 338 inteiro como instrumento VST3.
 - **Um mini-host já existe nos testes:** `crates/orb-plugin/tests/exports.rs`
   carrega a biblioteca compilada com `libloading`, lê a factory VST3 pelo
   crate `vst3` e toca uma nota pela API C do VST3. É a prova de que a nossa

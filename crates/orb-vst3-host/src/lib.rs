@@ -1,4 +1,4 @@
-//! Fase 0 (spike) — o Reason 338 como host VST3, fora do app.
+//! Fase 0 (spike) — o Reborn 338 como host VST3, fora do app.
 //!
 //! Base: o crate `vst3-host` 0.11.2 (MIT), sobre o `vst3` 0.3.0, como decide o
 //! plano (`memory/vst3-plano.md` §5, Fase 0). O spike prova, sem tocar no rack:

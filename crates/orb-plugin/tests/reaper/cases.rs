@@ -479,7 +479,7 @@ pub fn fx_block(f: Format, json: &str, outputs: u32) -> String {
             // REAPER's id of the class (the decimal before the GUID), as it saved it
             let id: u32 = 1_476_801_187;
             s.push_str(&format!(
-                "      <VST \"VST3i: Reason 338 (Reason 338) ({outputs} out)\" OpenRB-338.vst3 0 \
+                "      <VST \"VST3i: Reborn 338 (Reborn 338) ({outputs} out)\" OpenRB-338.vst3 0 \
                  \"\" \
                  {id}{{EFAB08AFB39D43998A803DC1F84ED3D6}} \"\"\n"
             ));
@@ -521,7 +521,7 @@ fn num(x: f64) -> String {
 /// The instrument track: the plugin, and the MIDI item of [`notes`] (its division a quarter
 /// note's frames, [`ppq`], so an event's position is its frame).
 fn instrument_track(c: &Case, f: Format, p: &OrbParams) -> String {
-    let mut s = String::from("  <TRACK\n    NAME \"Reason 338\"\n");
+    let mut s = String::from("  <TRACK\n    NAME \"Reborn 338\"\n");
     // the outputs on the track's channels (two each) when the output tracks take them
     s.push_str(&format!(
         "    NCHAN {}\n",

@@ -31,7 +31,7 @@ const ICON_Y: f32 = 28.0;
 const ROW0: f32 = 110.0;
 
 /// The name of the app.
-pub const NAME: &str = "Reason 338";
+pub const NAME: &str = "Reborn 338";
 /// Attribution: this fork keeps the original authors credited while the MIDI work is Black
 /// Tie's (Options > MIDI: Clock sync and the Standard Mapping).
 pub const BASED_ON: &str = "Based on OpenRB-338 by pingw33n";

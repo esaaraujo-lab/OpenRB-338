@@ -929,7 +929,7 @@ fn capped_hint(pixels: Vec2, max: usize) -> Option<egui::load::SizeHint> {
 
 fn missing_part(name: &str) {
     if art::report_missing(name) {
-        eprintln!("Reason 338: no art part {name}; drawn as nothing");
+        eprintln!("Reborn 338: no art part {name}; drawn as nothing");
     }
 }
 

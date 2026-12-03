@@ -2082,7 +2082,7 @@ after. A resize drag of 40 frames, headless (`crates/orb-ui/tests/startup_resize
 284 ms (1x) and 611 ms (2x) before, every frame rasterizing everything; 52 and 86 ms after,
 plus one rasterizing of 63 and 128 ms when the size settles.
 
-### 19.1 The Reason 338 skin (2026-12-03)
+### 19.1 The Reborn 338 skin (2026-12-03)
 
 The owner's decision (2026-12-03): the panel is the approved mockup
 `site/img/tela-efeitos-topo-full.webp` — the effects rack as a horizontal strip at the top, the

@@ -1,10 +1,10 @@
-# Pesquisa: hospedagem VST3 no Reason 338 (OpenRB-338)
+# Pesquisa: hospedagem VST3 no Reborn 338 (OpenRB-338)
 
 Data: 2026-12-03. Só pesquisa — nada foi alterado no código.
-Produto: **Reason 338** (nome de exibição; nomes técnicos internos não mudam:
+Produto: **Reborn 338** (nome de exibição; nomes técnicos internos não mudam:
 repo `OpenRB-338`, crates `orb-*`, binário `orb`, `.rbs`/`.rbse`).
 
-Objetivo: o lado **HOST** — o Reason 338 carregar instrumentos VST3 de
+Objetivo: o lado **HOST** — o Reborn 338 carregar instrumentos VST3 de
 terceiros (`.vst3`) como módulos do rack, com o editor do plugin embutido
 no slot, MIDI entrando (do nosso pattern editor) e áudio saindo para o
 canal do módulo. O lado plugin já existe (`crates/orb-plugin`, VST3 com
@@ -42,7 +42,7 @@ Rust; só como referência de leitura).
 - **Lado plugin pronto:** `crates/orb-plugin` — nice-plug 0.4.2 (fork
   do nih-plug) com feature `vst3`, bindings do crate `vst3` 0.3.0,
   editor em nice-plug-egui 0.6.0 + egui-baseview 0.9 + wgpu 30
-  (`docs/plugin.md` §1). O plugin é o Reason 338 inteiro como
+  (`docs/plugin.md` §1). O plugin é o Reborn 338 inteiro como
   instrumento VST3 (303s, 808, 909, efeitos, mixer).
 - **Um mini-host já existe nos testes:** `crates/orb-plugin/tests/exports.rs`
   carrega a biblioteca compilada com `libloading`, lê a factory VST3

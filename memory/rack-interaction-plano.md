@@ -27,7 +27,7 @@ Decisão aprovada que este plano executa (Elton, 03/12/2026 18:12, registrada em
    arquitetura, sem implementar.
 
 Nota de nome (Elton, 03/12/2026 18:14, `MEMORY.md`): o produto passa a se chamar
-**Reason 338** (nome de exibição: título, painel, site, README); nomes técnicos
+**Reborn 338** (nome de exibição: título, painel, site, README); nomes técnicos
 internos não mudam (repo OpenRB-338, crates `orb-*`, binário `orb`, `.rbs`/`.rbse`).
 Este plano usa "OpenRB-338" para o código e não propõe nenhuma renomeação.
 

@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="assets/readme/logo.webp" alt="Reason 338" width="378">
+  <img src="assets/readme/logo.webp" alt="Reborn 338" width="378">
 </p>
 
 <div align="center">
 
-# Reason 338
+# Reborn 338
 
 </div>
 
 <p align="center">
-  <a href="https://github.com/esaaraujo-lab/OpenRB-338/releases"><b>Download</b></a>
+  <a href="https://github.com/esaaraujo-lab/Reborn-338/releases"><b>Download</b></a>
 </p>
 
-Reason 338 is a rebranded fork of OpenRB-338 (by pingw33n) — a reimplementation of
+Reborn 338 is a rebranded fork of OpenRB-338 (by pingw33n) — a reimplementation of
 [ReBirth RB-338](https://en.wikipedia.org/wiki/ReBirth_RB-338), the 1997 software synth of two
 303 bass lines, an 808 and a 909, for today's macOS, Linux and Windows — with MIDI Clock sync
 (master/slave) and the Standard Mapping (MIDI control of the panel) added to the standalone app
@@ -43,7 +43,7 @@ by Black Tie.
   external MIDI Clock (slave) or sends one (master), and CC 7-127 plus notes drive the whole
   panel — the two 303s, the 808, the 909, the mixer and the effects — exactly as ReBirth's
   Standard MIDI Mapping (see [docs/standard_midi_mapping.md](docs/standard_midi_mapping.md)). Two
-  Reason 338 instances sync over MIDI: one sends clock, the other follows.
+  Reborn 338 instances sync over MIDI: one sends clock, the other follows.
 - **A VST 3 instrument plugin** with the same engine and panel (see The plugin below).
   Besides the Mix it has outputs for the 303-1, 303-2, 808 and 909, tapped like ReBirth's
   ReWire channels, after each channel's effects and before its level and pan.
@@ -70,7 +70,7 @@ by Black Tie.
 
 ## The plugin
 
-Reason 338 also comes as an instrument plugin in the VST 3 format (`OpenRB-338.vst3`), with the
+Reborn 338 also comes as an instrument plugin in the VST 3 format (`OpenRB-338.vst3`), with the
 same engine and panel inside a DAW. Quick start step 2 installs it;
 [docs/plugin_usage.md](docs/plugin_usage.md) is the guide to its modes and MIDI mappings (also
 in the plugin: Help > Plugin Usage), and docs/plugin.md describes how it works.
@@ -78,7 +78,7 @@ in the plugin: Help > Plugin Usage), and docs/plugin.md describes how it works.
 ## Quick start
 
 1. **Download** the standalone archive for your system from
-   [Releases](https://github.com/esaaraujo-lab/OpenRB-338/releases):
+   [Releases](https://github.com/esaaraujo-lab/Reborn-338/releases):
 
    | System | File |
    |---|---|
@@ -86,7 +86,7 @@ in the plugin: Help > Plugin Usage), and docs/plugin.md describes how it works.
    | macOS, Apple silicon | `Rebirth-<version>-aarch64-apple-darwin.tar.gz` |
    | macOS, Intel | `Rebirth-<version>-x86_64-apple-darwin.tar.gz` |
 
-   Each archive holds Reason 338 (the app — `OpenRB-338.exe` on Windows, `Rebirth.app` on macOS),
+   Each archive holds Reborn 338 (the app — `OpenRB-338.exe` on Windows, `Rebirth.app` on macOS),
    `orb` (the command line) and `orb-play` (its player), plus `LICENSE` and `README.txt`. It is
    the standalone-only build — no VST3 plugin. The standard drum kit is built in, so no file of
    the original program is needed.
@@ -107,14 +107,14 @@ in the plugin: Help > Plugin Usage), and docs/plugin.md describes how it works.
 
 6. **Play:** press Play, or Space.
 
-## Making mods work in Reason 338
+## Making mods work in Reborn 338
 
 The mods of the [mod collection](https://github.com/pingw33n/rb-mods) already work: open them
 as they are.
 
 Other mods need one step first. A ReBirth mod's samples are encrypted with a key that ReBirth
 reads from `RB20FUL.DAT`, a file on the ReBirth CD. Instead of making you keep that file around,
-Reason 338 carries the small part of the key that mods use, and needs mods re-encrypted with that
+Reborn 338 carries the small part of the key that mods use, and needs mods re-encrypted with that
 part. `orb mod recrypt` does this:
 
 ```sh
@@ -139,9 +139,9 @@ See [docs/building.md](docs/building.md).
 
 ## License
 
-Reason 338 is free software under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
+Reborn 338 is free software under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only).
 
-Copyright (C) 2026 Black Tie. Reason 338 is a rebranded fork of OpenRB-338, Copyright (C) 2026 the
+Copyright (C) 2026 Black Tie. Reborn 338 is a rebranded fork of OpenRB-338, Copyright (C) 2026 the
 OpenRB-338 authors (pingw33n), on which it is based and to which it owes its audio engine, UI and
 file formats. The MIDI Clock sync (master/slave) and the Standard Mapping in the standalone app
 are © 2026 Black Tie.
@@ -151,7 +151,7 @@ Version 3 option of its license ([third_party/asiosdk](third_party/asiosdk/READM
 ASIO is a trademark and software of Steinberg Media Technologies GmbH.
 
 ReBirth RB-338 is a trademark of Propellerhead Software (now Reason Studios). “Reason” is a
-trademark of Reason Studios. Reason 338 is not affiliated with or endorsed by them. The built-in standard kit (`assets/Standard.rbm`) holds
+trademark of Reason Studios. Reborn 338 is not affiliated with or endorsed by them. The built-in standard kit (`assets/Standard.rbm`) holds
 ReBirth's own drum samples and panel pictures. See [assets/README.md](assets/README.md). The
 panel's labels are outlines of the Inter typeface (SIL Open Font License 1.1,
 [crates/orb-ui-art/fonts/LICENSE.txt](crates/orb-ui-art/fonts/LICENSE.txt)).

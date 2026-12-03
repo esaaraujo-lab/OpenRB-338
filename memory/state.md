@@ -568,6 +568,60 @@ implementing:
   mudanças estão no working tree, não commitadas; precisam de um push com
   escopo `workflow` (ou de `gh auth refresh -s workflow`).
 
+## Rename: Reborn 338 (owner's decision 2026-12-03 20:26, display name only)
+
+- **What changed.** The product's display name is **Reborn 338** (it was
+  "Reason 338" since 18:14 today). Same scope as `d3cc390`, every "Reason 338"
+  display string → "Reborn 338": window title + `run_native` name + start-error
+  dialog (`main.rs`), About `NAME` (`about.rs`), window/page titles (`menu.rs`,
+  "Reborn 338 - \<song\>"), CLI usage + stderr prefixes (`main.rs`, `app.rs`),
+  crash dialog + log header + stopped message (`crash.rs`, `web.rs`, and the
+  `crash.rs` test expectation), VST3 plugin `NAME` + `VENDOR`
+  (`orb-plugin/src/lib.rs`, shown in DAWs), web page title + loading/error
+  screens (`orb-web/index.html`, `web.rs`), media-session artist (`media.rs`),
+  MIDI client + virtual port names ("Reborn 338", "Reborn 338 Virtual In/Out",
+  `midi_io.rs`/`midi.rs`), JSON song-document error (`json.rs`), the REAPER test
+  fixtures (VST line + track name), README (title, prose), the site (title, og
+  tags, alt texts, footer disclaimer), the Linux desktop `Name=`, macOS
+  `CFBundleName`/`CFBundleDisplayName` (both packaging scripts), the standalone
+  release title, the package README.txt text, and the docs/plans
+  (`docs/ui_spec.md`, `ROADMAP.md`, `memory/*.md`).
+- **Why.** Elton chose **Reborn 338** from 4 suggestions (Reborn 338, Fênix 338,
+  Acid Rebirth 338, Reasonix 338). "Reborn" is a generic word, so the trademark
+  risk that attached to "Reason 338" is gone — the README/site-footer
+  disclaimers still say "Reason" is a trademark of Reason Studios, because
+  those refer to the other company's product, not ours. The approved logo is
+  the phoenix plate `site/img/logo-reborn-338-phoenix.webp` (amber on dark
+  metal, no subtitle).
+- **What did NOT change (internal names).** Same list as the 18:14 rename, except
+  the repo itself (see below): crates `orb-*`, binaries `orb`/`orb-play`/
+  `OpenRB-338`, `ORB_*` variables, `.rbs`/`.rbse` format, JSON schema URLs,
+  config/log/temp paths, LRU/storage keys, `with_app_id("Rebirth")`,
+  `CFBundleIdentifier` (`io.blacktie.rebirth`), the plugin `URL` const (the
+  upstream page), the `BASED_ON` attribution, `docs/building.md`, `backlog/`
+  history. The VST suite plan's proposed bundle filenames follow the new name
+  (`Reborn-338-Rack.vst3` etc., `memory/vst-plugin-suite-plano.md` §3/D4); the
+  filename form ("Reborn-338"? "Reborn338"?) is still Elton's call.
+- **Repo renamed too (Elton 2026-12-03 20:37).** GitHub `esaaraujo-lab/OpenRB-338`
+  → `esaaraujo-lab/Reborn-338` (local remote already points at the new URL);
+  the repo description is "Reborn 338 — bass line and drum machine: a modular
+  ReBirth RB-338 recreation with TB-303, TR-808, TR-909 and the 3-M4T1C
+  sampler". The repo + Pages URLs in code/docs/site follow the new name
+  (`tools/build_site.py` `REPO`/`SITE_URL`, README releases links, `ROADMAP.md`);
+  the site is now `https://esaaraujo-lab.github.io/Reborn-338/`. The local
+  checkout folder, the crate/binary names and the upstream (`pingw33n/`) links
+  do not change. The logo reference is now the approved phoenix plate
+  `site/img/logo-reborn-338-phoenix.webp` (2736x912; + `.png` lossless and
+  `-2x.png` 5472x1824), and the phoenix icon `site/img/icon-fenix.webp`
+  (amber phoenix on dark) is the favicon / app icon.
+- **Silkscreen — NOW, in the skin work (Elton 2026-12-03 20:23/20:26).** The
+  18:15 decision ("Reason 338" silkscreened, next build) is superseded: the
+  panel serigraphy is **"Reborn 338"**, in **both skins**, hardware-silkscreen
+  style, in the rack header / top effects strip, theme typography and colors
+  (amber on dark metal, per the logo). Nothing silkscreens "OpenRB-338" or
+  "Reason 338" anywhere. The serigraphy lands in the skin implementation
+  (`memory/skin-topo-plano.md`), this session, after this rename.
+
 ## Plano do host VST3 — T10 no ROADMAP (Elton, 2026-12-03 18:25)
 
 - **O que pousou.** O plano completo da próxima fase — o Reason 338 como host
@@ -646,7 +700,7 @@ implementing:
   o módulo 5 (interação do rack) tem como critério de aceite os testes de
   adicionar instrumento passando nas duas skins (clássica e moderna).
 
-## Skin real Reason 338 — implementada (Elton, 2026-12-03, commits cd057a5 + 15b3197 + cf8acb3)
+## Skin real Reborn 338 — implementada (Elton, 2026-12-03, commits cd057a5 + 15b3197 + cf8acb3)
 
 - **O que é.** O mockup aprovado (`site/img/tela-efeitos-topo-full.webp`)
   montado de verdade como painéis vetoriais (`orb-ui-art`): painel 624 x 740,
@@ -654,9 +708,9 @@ implementing:
   para 44 px, PCF/DELAY/DIST/COMP 82 px — e as máquinas uma embaixo da outra
   (303, 303, 808, 909, 3-M4T1C) nas fileiras y 165/280/395/510/625. A segunda
   303 é idêntica à primeira e a 909 é a 909 certa (os erros da IA no mockup
-  não entraram). O nome "Reason 338" NÃO está serigrafado no painel — fica
-  para a próxima build. Plano em `memory/skin-topo-plano.md`, spec em
-  `docs/ui_spec.md` §19.1.
+  não entraram). O nome "Reborn 338" NÃO está serigrafado no painel ainda —
+  a serigrafia entra nesta sessão (decisão 20:26), nas duas skins. Plano em
+  `memory/skin-topo-plano.md`, spec em `docs/ui_spec.md` §19.1.
 - **Cores.** Dígitos âmbar em tudo (`#ffb02e`); 303 prateada com títulos
   laranja escuro `#c14a00`, knobs pretos com ponteiro laranja e botões
   down/up/accent/slide verdes; 808 preta; 909 cinza escura com o hit

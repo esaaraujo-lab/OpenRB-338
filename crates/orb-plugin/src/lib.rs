@@ -39,9 +39,9 @@ use crate::core::{AuxOut, Core, HostEvent, HostTransport};
 use crate::instance::OrbParams;
 
 /// The plugin's name, permanent after the first release (task-185).
-pub const NAME: &str = "Reason 338";
+pub const NAME: &str = "Reborn 338";
 /// The vendor, permanent.
-pub const VENDOR: &str = "Reason 338";
+pub const VENDOR: &str = "Reborn 338";
 /// The VST3 class id, the GUID EFAB08AF-B39D-4399-8A80-3DC1F84ED3D6 made once with `uuidgen`
 /// (2026-11-16, task-197). It never changes: hosts find the plugin in saved projects by it.
 pub const VST3_CLASS_ID: [u8; 16] = [

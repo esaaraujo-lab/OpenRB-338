@@ -1,4 +1,4 @@
-# ROADMAP — Reason 338 (fork OpenRB-338)
+# ROADMAP — Reborn 338 (fork OpenRB-338)
 
 > **Agent brief.** Read this file before doing anything else. It is the single source of truth
 > for the fork's goals, its state, and the work still open. It lets a fresh session or a new
@@ -9,7 +9,7 @@
 
 ## 0. Resumo para o dono (PT-BR)
 
-Este fork é o **Reason 338**: um fork "rebrand" do OpenRB-338 (pingw33n), a reimplementação fiel do
+Este fork é o **Reborn 338**: um fork "rebrand" do OpenRB-338 (pingw33n), a reimplementação fiel do
 ReBirth RB-338. Até hoje o fork já tem: o motor de áudio bit-a-bit, a UI completa, mods (`.rbm`),
 RBS 4.x, o `orb` CLI, o plugin VST3, e **MIDI Clock sync + Standard Mapping no app standalone**
 (adicionado no fork em 2026-11-30), com CI que publica builds standalone (Windows x64 + macOS)
@@ -40,10 +40,10 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
 
 ## 1. What this repository is
 
-- `esaaraujo-lab/OpenRB-338` (private fork; upstream `pingw33n/OpenRB-338`, public). The fork is
+- `esaaraujo-lab/Reborn-338` (private fork; upstream `pingw33n/OpenRB-338`, public). The fork is
   5 commits ahead of upstream `1bee17b` (2026-11-30): MIDI clock sync + Standard Mapping in the
   standalone app, the rebrand to **Rebirth**, a plugin-test fix, and two CI packaging fixes.
-- The user-visible app name is **Reason 338**; the binary and crate names stay `OpenRB-338` /
+- The user-visible app name is **Reborn 338**; the binary and crate names stay `OpenRB-338` /
   `orb-ui` on purpose (release pipeline consistency). The VST3 identity stays `OpenRB-338.vst3`.
 - A Rust workspace: `crates/rbs` (RBS 4.x format), `crates/rbm` (mod format + recrypt),
   `crates/orb-engine` (the bit-exact audio engine), `crates/orb-cli` (`orb`), `crates/orb-play`
@@ -172,7 +172,7 @@ The owner's requests, verbatim (PT-BR), with the task that delivers each:
 > "o OpenRB vira host VST3 — carrega o .vst3, embute o editor dele no slot, manda o MIDI do
 > pattern editor e recebe o áudio. Foco em VST3; VST2 fica fora" →
 > **T10 the VST3 host** (the plan in `memory/vst3-plano.md`, from the research in
-> `memory/vst3-host-pesquisa.md`): Reason 338 as a VST3 host — third-party `.vst3`
+> `memory/vst3-host-pesquisa.md`): Reborn 338 as a VST3 host — third-party `.vst3`
 > instruments as rack modules. Base: crate `vst3-host` 0.11.2 in a new crate `orb-vst3-host`
 > over `vst3` 0.3.0 (plan B: a hand-rolled host over `vst3` 0.3.0). Phases 0–4: 0 spike the
 > host outside the app (Dexed/Surge XT, Windows + macOS), 1 a VSTi module in the rack
@@ -219,7 +219,7 @@ Decisões do dono em 2026-12-03 (detalhes e atas em `memory/state.md`):
   pattern editor por plugin via botão direito (notas viram MIDI para o plugin).
 - Arquitetura aberta a mais instrumentos e mais efeitos; compatível com VST e
   VSTi; MIDI para teclados, periféricos e control surfaces no futuro.
-- Skin/tema: o nome do produto é **Reason 338** (serigrafado no painel na
+- Skin/tema: o nome do produto é **Reborn 338** (serigrafado no painel na
   build seguinte à da skin); a web entra exatamente como o mockup aprovado
   (faixa no topo, máquinas uma embaixo da outra, cores do tema); o 303 tem a
   cara do 303. **Duas skins, nomes trocados** (19:42, corrigido): a moderna da
@@ -351,12 +351,12 @@ depois"). O texto fica como registro do plano antigo.
 Upstream `release.yml` already produces, on a `v*` tag: NSIS `.exe` installers (Windows x64 +
 ARM64), AppImages (Linux x86_64 + ARM64), DMGs (macOS both) and the VST3 packages. The fork's
 `standalone.yml` adds the continuous standalone. T6 = verify those workflows run on this fork
-(secret-free), rebrand installer texts to "Reason 338" where visible, and cut `v2026.12*` releases.
+(secret-free), rebrand installer texts to "Reborn 338" where visible, and cut `v2026.12*` releases.
 If a target cannot build on the fork's runners, keep the standalone-only release and record why.
 
 ### 5.7 VST3 host (T10)
 
-Reason 338 as a VST3 host (the full plan in `memory/vst3-plano.md`):
+Reborn 338 as a VST3 host (the full plan in `memory/vst3-plano.md`):
 
 - New crate `orb-vst3-host` (not in `orb-plugin`, the plugin side, and not in `orb-engine`,
   pure DSP). It depends on `vst3-host` 0.11.2 over `vst3` 0.3.0 (already in the tree as a
@@ -380,7 +380,7 @@ Reason 338 as a VST3 host (the full plan in `memory/vst3-plano.md`):
 
 ### 5.8 VST plugin suite (T11)
 
-Reason 338 as a suite of VST3 plugins in one installer (the full plan in
+Reborn 338 as a suite of VST3 plugins in one installer (the full plan in
 `memory/vst-plugin-suite-plano.md`):
 
 - One installer (NSIS on Windows, `.pkg` on macOS, extending `release.yml` /

@@ -11,7 +11,7 @@
 //! bytes MIDI Clock needs (0xF8/0xFA/0xFB/0xFC) and Song Position Pointer (0xF2) come through.
 //!
 //! [`MidiOutputPort`] is the master side of MIDI Clock sync: a real or virtual output port the
-//! app sends 0xF8 pulses and Start/Stop/Continue to, so other Reason 338 instances (or any MIDI
+//! app sends 0xF8 pulses and Start/Stop/Continue to, so other Reborn 338 instances (or any MIDI
 //! Clock slave) follow this one's tempo and transport.
 //!
 //! Errors are strings an error box can show (no panic): a missing port, a failed open, a port
@@ -50,7 +50,7 @@ impl MidiInputPort {
     /// The MIDI input ports the system has, by name (the order midir reports them). Empty if
     /// MIDI is not available on the platform/build.
     pub fn list() -> Vec<String> {
-        let Ok(input) = MidiInput::new("Reason 338 (probe)") else {
+        let Ok(input) = MidiInput::new("Reborn 338 (probe)") else {
             return Vec::new();
         };
         input
@@ -63,7 +63,7 @@ impl MidiInputPort {
     /// Open `name` if given, else create a virtual port named `virtual_name`. The packets that
     /// arrive are drained with [`MidiInputPort::drain`].
     pub fn open(name: Option<&str>, virtual_name: &str) -> Result<Self, String> {
-        let input = MidiInput::new("Reason 338").map_err(|e| e.to_string())?;
+        let input = MidiInput::new("Reborn 338").map_err(|e| e.to_string())?;
         let (tx, rx) = bounded::<MidiPacket>(CHANNEL);
         let conn = match name {
             Some(wanted) => {
@@ -135,7 +135,7 @@ pub struct MidiOutputPort {
 impl MidiOutputPort {
     /// The MIDI output ports the system has, by name.
     pub fn list() -> Vec<String> {
-        let Ok(output) = MidiOutput::new("Reason 338 (probe)") else {
+        let Ok(output) = MidiOutput::new("Reborn 338 (probe)") else {
             return Vec::new();
         };
         output
@@ -147,7 +147,7 @@ impl MidiOutputPort {
 
     /// Open `name` if given, else create a virtual port named `virtual_name`.
     pub fn open(name: Option<&str>, virtual_name: &str) -> Result<Self, String> {
-        let output = MidiOutput::new("Reason 338").map_err(|e| e.to_string())?;
+        let output = MidiOutput::new("Reborn 338").map_err(|e| e.to_string())?;
         let conn = match name {
             Some(wanted) => {
                 let port = output

@@ -39,7 +39,7 @@ fn a_deliberate_panic_exits_101_and_writes_the_log() {
     );
     let log = std::fs::read_to_string(&files[0]).unwrap();
     for want in [
-        "OpenRB-338 crash log",
+        "Reborn 338 crash log",
         "UTC",
         "version:  ",
         "thread:   main",
