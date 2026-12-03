@@ -557,3 +557,36 @@ implementing:
   dele. VST2 fora; CLAP descartado; v1 sem isolamento de processo (o
   isolamento é `Decide` do Elton antes da Fase 1); scan sempre fora do
   processo; Wayland puro documentado como "XWayland obrigatório".
+
+## Suíte de plugins VST — T11 no ROADMAP (Elton, 2026-12-03 18:55)
+
+- **O que pousou.** O plano completo da suíte de plugins VST em
+  `memory/vst-plugin-suite-plano.md` (701 linhas), com a seção T11 no
+  `ROADMAP.md` (§4 citação do pedido, §5.8, item 9 da §6) e referência
+  cruzada entre os dois. Nada implementado; só o plano.
+- **A suíte.** Um instalador com o rack completo + os separados (TB-303,
+  TR-808, TR-909, 3-M4T1C, qualquer instrumento futuro) — todos com o rack
+  Master com os efeitos. Base: crate novo `orb-plugin-single`, uma feature
+  Cargo por instrumento, 4 class IDs novos (o rack mantém o atual).
+  `.rbs`/`.rbse` abre no rack completo e nos separados (o módulo assume só o
+  seu instrumento e preserva os outros byte a byte ao guardar). MIDI: o botão
+  do rack completo gera um `.mid` tipo 1 (uma track por instrumento) e
+  arrasta-o para a DAW; o Import do separado gera o clip do pattern com um
+  clique; arrastar o instrumento do rack completo leva `.mid` + `.rbse` do
+  módulo (patterns, kit/mod, FX dedicado colado) e o Import do separado lê-o.
+- **Honestidade técnica (o ponto central).** Um VST3 não cria tracks nem
+  instancia plugins na DAW — o mecanismo real é o arrastar do clip MIDI
+  (`clip.rs`/`drag.rs`, task-203) + o ficheiro de estado do módulo + o botão
+  Import. O fluxo C são dois gestos (arrastar + um clique no Import), não um.
+- **.rbm.** Um `.rbm` por instrumento; viaja por referência (INFO name +
+  SHA-256, resolvido na pasta de mods do plugin) no `.rbse` e embutido em
+  base64 só no estado guardado no projeto da DAW; sem o mod, Standard +
+  aviso, nunca falha o load. Risco aberto: as waves do sampler dependem do
+  trabalho T8 de persistir o estado do 3-M4T1C no `.rbs` (`Decide` D5).
+- **Pré-requisito.** O trabalho "AGORA" do plano de interação (editor de
+  pattern por plugin, rack dedicado, `RACK` v2 + `RPLG`) + a setting de pasta
+  de mods no plugin. O host T10 NÃO é pré-requisito (a suíte é o lado plugin).
+- **Decides pendentes para o Elton (plano §12):** D1 fonte do Import, D2 o
+  Master viaja no arrastar?, D3 os dois gestos do fluxo C, D4 forma do nome
+  em ficheiros, D5 sampler sem waves?, D6 VSTi como plugin separado (só após
+  T10), D7 dois 303s na song, D8 embutir o `.rbm` no estado do módulo?

@@ -153,6 +153,24 @@ The owner's requests, verbatim (PT-BR), with the task that delivers each:
 > automation + latency compensation. VST2 out of scope; CLAP discarded. The generic module
 > slot with MIDI in + audio out (the interaction plan, `memory/rack-interaction-plano.md`)
 > is the prerequisite, ready now.
+> "E vamos criar os plugins VST de cada instrumento, num único instalador. Um plugin com o
+> rack completo e os plugins separados, o 808 909 303 todos com o rack Master com os efeitos.
+> E consigo carregar o RBS no rack completo e nos módulos separados. Um botão para ele criar
+> a trilha Midi completa na daw. Um único clique no botão de import do instrumento separado,
+> já cria a trilha Midi já desenhada ... Se abrir o rack completo no Vst na daw e eu arrastar
+> um instrumento ele se destaca e arrastando para uma faixa Midi e vai o rack de efeitos
+> colado nele e aí é só clicar no botão para exportar a Midi com o botão ... Isso para
+> qualquer um dos instrumentos" → **T11 the VST plugin suite** (the plan in
+> `memory/vst-plugin-suite-plano.md`): one installer with the full-rack plugin plus the
+> separate plugins (TB-303, TR-808, TR-909, 3-M4T1C, any future rack instrument), all with
+> the Master rack and its effects; `.rbs` loads in the full rack and in the separate modules
+> (a module takes only its instrument); one button creates the complete MIDI track in the DAW;
+> one click on a separate module's Import draws its MIDI track; dragging an instrument out
+> of the full rack to a MIDI track carries its dedicated FX rack with it, and the Export MIDI
+> button follows. A VST3 plugin cannot create DAW tracks or instantiate other plugins — the
+> real mechanism is dragging the MIDI clip out of the plugin (plan §1) plus the module-state
+> file (`.rbse`) and the Import button. The suite must be `.rbm`-compatible: one `.rbm` per
+> instrument, referenced by path + SHA-256, Standard kit + warning when the mod is missing.
 
 Notes the next agent needs:
 - The IPA file itself is the owner's; the tooling must be built so the owner can drop an IPA in
@@ -289,6 +307,39 @@ Reason 338 as a VST3 host (the full plan in `memory/vst3-plano.md`):
   the dual-component (JUCE) case is resolved via `getControllerClassId` + factory +
   `IConnectionPoint`.
 
+### 5.8 VST plugin suite (T11)
+
+Reason 338 as a suite of VST3 plugins in one installer (the full plan in
+`memory/vst-plugin-suite-plano.md`):
+
+- One installer (NSIS on Windows, `.pkg` on macOS, extending `release.yml` /
+  `scripts/package-installer.sh` / `scripts/package-pkg.sh`) with five plugins:
+  the full rack plus the separate TB-303, TR-808, TR-909 and 3-M4T1C — each with
+  its own VST3 class ID (the rack keeps `EFAB08AF-…-D3D6`; four new UUIDs for the
+  separate ones) and all with the Master rack and its effects. One codebase
+  (`orb-plugin-single`, one Cargo feature per instrument) builds the four separate
+  bundles; future rack instruments join the same way (+1 feature + 1 class ID +
+  1 installer entry).
+- `.rbs`/`.rbse` loads in the full rack (whole song) and in a separate module (only
+  its instrument: patterns, controls, kit/mod, dedicated FX; the rest is ignored on
+  load and preserved byte for byte on save — a separate module never rewrites
+  another module's `RACK` entries).
+- MIDI out of the plugin is by dragging the MIDI clip to the DAW (the `clip.rs` /
+  `drag.rs` mechanism of task-203), not by creating tracks: the full rack's button
+  generates a type-1 multi-track `.mid` (one track per instrument) and starts the
+  OS drag; a separate module's Import button generates its pattern clip and starts
+  the drag with one click; dragging an instrument out of the full rack carries two
+  files (the `.mid` clip + a one-module `.rbse` with patterns, kit/mod reference
+  and the dedicated FX rack), and the separate plugin's Import button loads the
+  state file. A VST3 plugin cannot create DAW tracks or instantiate other plugins —
+  the Import click after the drop is part of the flow, not a workaround.
+- `.rbm` compatibility: one `.rbm` per instrument (the `RKIT`/`RACK` kit refs);
+  the mod travels by reference (INFO name + SHA-256, resolved in the plugin's mod
+  folder setting) in the module-state file and embedded (base64) in the DAW project
+  state, as the plugin already does; a missing mod falls back to the Standard kit
+  with a visible warning, never a load failure. The sampler's lane waves depend on
+  the open T8 work of persisting the 3-M4T1C state in `.rbs` (plan `Decide` D5).
+
 ## 6. Execution order (do it in this order)
 
 Each item lists its acceptance criteria (AC). One commit per task per AGENTS.md rules.
@@ -328,6 +379,20 @@ Each item lists its acceptance criteria (AC). One commit per task per AGENTS.md 
    write zero new chunks; 4 automation renders identically in two runs and plugin latency is
    compensated. Depends on the interaction plan's NOW work (menus, collapse, generic slot,
    pattern editor per plugin, dedicated rack, `RACK` v2 + `RPLG`).
+9. **T11 VST plugin suite** (`orb-plugin-single`, `memory/vst-plugin-suite-plano.md`
+   §§10–11). AC per phase: 0 the spike passes (one separate 808 bundle loads in REAPER,
+   plays notes on channel 1, editor opens; feature-gating vs 4 crates decided with
+   evidence); 1 the four separate plugins + the full rack side by side with no regressions
+   (`corpus_golden` EQUAL, `reaper.rs` green); 2 a separate module loads a full `.rbse`
+   and takes only its instrument, the one-click Import draws the MIDI track, saving in a
+   separate module leaves the other instruments byte-identical; 3 dragging an instrument
+   out of the full rack carries its dedicated FX rack (Import restores it; audio with the
+   dedicated rack differs from without); 4 the full-MIDI button produces a type-1 file
+   with 5 tracks and dropping it in REAPER creates the tracks; 5 the single installer
+   installs all five plugins and the uninstaller removes them; 6 `.rbm` end to end (mod
+   present = mod sound, mod missing = Standard + warning). Depends on the interaction
+   plan's NOW work (pattern editor per plugin, dedicated rack, `RACK` v2 + `RPLG`) and
+   on the plugin's mod-folder setting.
 
 ## 7. Deploy discipline
 
