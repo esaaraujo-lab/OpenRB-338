@@ -1351,6 +1351,21 @@ impl Link {
         panel.playing_step303 = [step(Device::Tb303_1, 9), step(Device::Tb303_2, 9)];
         panel.playing_step808 = step(Device::Tr808, 29);
         panel.playing_step909 = step(Device::Tr909, 30);
+        // the sampler's running light: the transport's absolute step, bar by bar — the
+        // same sixteenth the 909's lamp shows, and the bar chase repletes the running bar
+        panel.playing_step_sampler = if s.playing {
+            Some(usize::from(s.sampler_step.min(15)))
+        } else {
+            None
+        };
+        panel.playing_bar_sampler = if s.playing {
+            Some(usize::from(s.sampler_bar.min(31)))
+        } else {
+            None
+        };
+        if let Some(bar) = panel.playing_bar_sampler {
+            panel.chase_bar(bar);
+        }
 
         // the values only from a call that ran the commands sent, and not of a waiting song
         if s.frames > self.mark && !s.pending && self.player.unapplied() == 0 {

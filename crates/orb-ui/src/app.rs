@@ -779,7 +779,7 @@ impl App {
                 own_delay: orb_engine::studio::OwnDelaySettings {
                     enabled: p.toggle_on("delay.on"),
                     steps: {
-                        let steps = p.numbers.get("delay.steps").copied().unwrap_or(3);
+                        let steps = p.stored_number("delay.steps", 3);
                         // the plate's triplet switch: the steps count in triplets
                         let triplet = p.toggle_on("delay.triplet");
                         ((if triplet { steps * 2 + 2 } else { steps * 3 }) / 3).clamp(1, 16) as u8

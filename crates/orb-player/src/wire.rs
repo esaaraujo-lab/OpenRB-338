@@ -989,6 +989,8 @@ fn write_snapshot(w: &mut W, s: &Snapshot) {
     write_mixer(w, &s.mixer);
     w.0.extend_from_slice(&s.channel_meters);
     w.0.extend_from_slice(&s.master_meters);
+    w.u8(s.sampler_bar);
+    w.u8(s.sampler_step);
     for p in &s.patterns {
         match p {
             None => w.u8(0),
@@ -1036,6 +1038,8 @@ fn read_snapshot(r: &mut Rd) -> R<Snapshot> {
         mixer: read_mixer(r)?,
         channel_meters: r.arr()?,
         master_meters: r.arr()?,
+        sampler_bar: r.u8()?,
+        sampler_step: r.u8()?,
         ..Snapshot::default()
     };
     for p in &mut s.patterns {

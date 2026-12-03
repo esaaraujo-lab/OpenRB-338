@@ -894,6 +894,11 @@ pub struct MixerState {
     pub master_peak: [f32; 2],
     /// The master meter bytes (mixer device `+0x3C`, `+0x3D`).
     pub master_meter: [u8; 2],
+    /// The sampler's playing bar (0..32) and sixteenth (0..16) of the transport's absolute
+    /// step; 0, 0 when stopped (not in the original, display only: the UI's running light
+    /// and the bar chase).
+    pub sampler_bar: u8,
+    pub sampler_step: u8,
     /// `song+0x160C`: the send bus (the delay's input), filled with 1e-6 at load and by msg 33.
     pub send: Block,
 }
@@ -910,6 +915,8 @@ impl Default for MixerState {
             master_comp: false,
             master_peak: [0.0; 2],
             master_meter: [0; 2],
+            sampler_bar: 0,
+            sampler_step: 0,
             send: [GUARD; BLOCK],
         }
     }
@@ -1494,6 +1501,16 @@ impl Frame {
                 self.state.master_peak[k] = v;
             }
         }
+        // the sampler's running light position: the bar and the sixteenth of the absolute
+        // transport step, for the UI's lamps and the bar chase (0, 0 when stopped)
+        let (bar, step) = self
+            .studio
+            .as_ref()
+            .and_then(|s| s.sampler.playing_step())
+            .map(|a| ((a.rem_euclid(512) / 16) as u8, a.rem_euclid(16) as u8))
+            .unwrap_or((0, 0));
+        self.state.sampler_bar = bar;
+        self.state.sampler_step = step;
         Ok(())
     }
 }

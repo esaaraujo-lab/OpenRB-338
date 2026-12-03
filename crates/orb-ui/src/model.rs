@@ -291,6 +291,11 @@ pub struct Panel {
     /// The playing step (the running light), from the engine; `None` when stopped.
     pub playing_step808: Option<usize>,
     pub playing_step909: Option<usize>,
+    /// The sampler's playing sixteenth and bar, from the engine; `None` when stopped. The
+    /// step keys lamp it (the same running light the 909's show) and the edited bar chases
+    /// it while playing, bar by bar.
+    pub playing_step_sampler: Option<usize>,
+    pub playing_bar_sampler: Option<usize>,
     /// The playing step of each 303 (live byte 9); `None` when stopped. Tab and Shift+Tab
     /// edit it (docs/ui_spec.md section 10).
     pub playing_step303: [Option<usize>; 2],
@@ -436,6 +441,8 @@ impl Panel {
             steps909: [[0; 16]; 12],
             playing_step808: None,
             playing_step909: None,
+            playing_step_sampler: None,
+            playing_bar_sampler: None,
             playing_step303: [None; 2],
             pcf_id: 0,
             comp_id: 0,
@@ -686,6 +693,22 @@ impl Panel {
     /// A stored knob position, `d` where it was never touched.
     pub fn stored_knob(&self, id: &str, d: i32) -> i32 {
         self.knobs.get(id).copied().unwrap_or(d)
+    }
+
+    /// A stored display number, `d` where it was never touched.
+    pub fn stored_number(&self, id: &str, d: i32) -> i32 {
+        self.numbers.get(id).copied().unwrap_or(d)
+    }
+
+    /// The sampler's bar chase: while playing, the edited bar follows the transport's bar
+    /// (the step keys and the bar display replete the bar that is running).
+    pub fn chase_bar(&mut self, bar: usize) {
+        let bar = bar.min(31);
+        if self.sampler_bar != bar {
+            self.sampler_bar = bar;
+            self.numbers
+                .insert("ondamoler.bar".into(), bar as i32 + 1);
+        }
     }
 
     pub fn set_fader(&mut self, id: &str, p: i32) {
@@ -1454,8 +1477,9 @@ impl Panel {
                     let on = self.sampler_steps[self.sampler_lane]
                         [self.sampler_bar * 16 + (i - 1).clamp(0, 15)]
                         != 0;
-                    // the 909's running light: the transport's sixteenth lamps its key
-                    if self.playing_step909.map_or(false, |p| p % 16 == i - 1) {
+                    // the running light, aligned with the 909's: the transport's
+                    // sixteenth lamps its key, on the bar that is running
+                    if self.playing_step_sampler == Some(i - 1) {
                         Look::Lit
                     } else {
                         Look::OnOff(on)

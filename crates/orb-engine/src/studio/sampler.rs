@@ -10,6 +10,14 @@ pub use markers::{MAX_WARP_MARKERS, WarpMarker, WarpMarkers};
 pub const LANES: usize = 8;
 pub const STEPS: usize = 64 * 16;
 
+impl Sampler {
+    /// The transport's absolute sixteenth the sampler last hit, `None` when stopped
+    /// (the running light's position; the UI's lamps and the bar chase read it).
+    pub fn playing_step(&self) -> Option<i64> {
+        self.last_step
+    }
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Playhead {
     /// Position in the original whole sample, for source waveforms.

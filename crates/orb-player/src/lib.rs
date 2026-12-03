@@ -466,6 +466,9 @@ pub struct Snapshot {
     pub channel_meters: [u8; 4],
     /// The master meter bytes, left and right.
     pub master_meters: [u8; 2],
+    /// The sampler's playing bar (0..32) and sixteenth (0..16), 0, 0 when stopped.
+    pub sampler_bar: u8,
+    pub sampler_step: u8,
     /// The pattern each channel device plays (303-1, 303-2, 808, 909).
     pub patterns: [Option<u8>; 4],
     /// Each channel device's sounding sounds and their last hit's accent after the last block
@@ -1149,6 +1152,8 @@ impl Audio {
             *m = ch.meter;
         }
         s.master_meters = f.state.master_meter;
+        s.sampler_bar = f.state.sampler_bar;
+        s.sampler_step = f.state.sampler_step;
         for (p, d) in s.patterns.iter_mut().zip(&f.devices.channels) {
             *p = d.playing_pattern();
         }
