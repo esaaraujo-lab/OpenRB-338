@@ -88,6 +88,9 @@ pub const KNOBS: [KnobDesign; 6] = [
 
 /// The gray of the plates.
 pub const GRAY: &str = "#5f7079";
+
+/// The effects strip's dark plate (the strip's panels are dark, not the transport gray).
+pub const GRAY_FX: &str = "#232326";
 /// The panel's dark seams between the plates.
 pub const SEAM: &str = "#14181b";
 
@@ -381,7 +384,7 @@ fn knobs(out: &mut Vec<Part>) {
             k.h,
             k.bleed,
             |s| match k.name {
-                "knob_303" => pointer(s, cx, cy, -1.6, -8.0, "#151617", 1.4, false),
+                "knob_303" => pointer(s, cx, cy, -1.6, -8.0, "#ff7a1c", 1.4, false),
                 "knob_808_red" => pointer(s, cx, cy, -2.1, -4.8, "#210403", 1.2, false),
                 "knob_808_white" => pointer(s, cx, cy, -2.1, -4.8, "#101112", 1.2, false),
                 "knob_909" => pointer(s, cx, cy, -1.9, -4.4, "#ff7a1c", 1.25, false),
@@ -441,15 +444,15 @@ fn knob_body(s: &mut Svg, k: &KnobDesign) {
     let rim = |w: f32| format!(r#"stroke="url(#gRimLight)" stroke-width="{}""#, n(w));
     match k.name {
         "knob_303" => {
-            // a machined aluminum cylinder seen from above: a dark knurled wall and a flat top
-            // whose brushed finish reflects in sectors
+            // a machined black cylinder seen from above: a dark knurled wall and a flat
+            // black top whose brushed finish reflects in dark sectors, the pointer orange
             knob_ticks(s, cx, cy, 11.9, 14.5, 11, "#26282a", 1.25, 1.0);
             let (r, t) = (10.0, 8.5);
             s.g_at(cx, cy);
             knob_shadow(s, 1.7, 2.1, 2.0 * r + 1.4, 0.09, 2.0 * r, 0.24);
-            circle(s, 0.0, 0.0, r, "url(#g303Wall)", &sk("#141516", 0.45));
-            knurl(s, (r + t) / 2.0, "#e8eaec", 0.55, r - t - 0.3, "0.42 0.6");
-            circle(s, 0.0, 0.0, t, "#d9dbde", "");
+            circle(s, 0.0, 0.0, r, "#1b1c1e", &sk("#141516", 0.45));
+            knurl(s, (r + t) / 2.0, "#5a5e63", 0.55, r - t - 0.3, "0.42 0.6");
+            circle(s, 0.0, 0.0, t, "#141516", "");
             let clip = s.uid("top");
             s.raw(&format!(
                 r#"<clipPath id="{clip}"><circle cx="0" cy="0" r="8.5"/></clipPath>"#
@@ -457,8 +460,8 @@ fn knob_body(s: &mut Svg, k: &KnobDesign) {
             s.raw(&format!(
                 concat!(
                     r#"<g clip-path="url(#{})"><g filter="url(#b1)">"#,
-                    r##"<path d="{} {}" fill="#ffffff"/>"##,
-                    r##"<path d="{} {}" fill="#878b90" opacity="0.62"/></g></g>"##
+                    r##"<path d="{} {}" fill="#2e3134"/>"##,
+                    r##"<path d="{} {}" fill="#45484d" opacity="0.62"/></g></g>"##
                 ),
                 clip,
                 wedge(13.0, 315.0, 34.0),
@@ -488,7 +491,9 @@ fn knob_body(s: &mut Svg, k: &KnobDesign) {
             s.end_g();
         }
         "knob_909" => {
-            knob_ticks(s, cx, cy, 5.7, 7.0, 11, "#4b4b48", 0.5, 0.9);
+            // a dark knob on the dark panel: its ticks are light, its body darker than the
+            // panel's mid-gray was
+            knob_ticks(s, cx, cy, 5.7, 7.0, 11, "#d8d6d0", 0.5, 0.9);
             let (r, t) = (5.25, 4.55);
             s.g_at(cx, cy);
             knob_shadow(s, 1.1, 1.4, 2.0 * r + 1.2, 0.08, 2.0 * r, 0.25);
@@ -578,6 +583,32 @@ fn fader(out: &mut Vec<Part>) {
 /// soft shadow; pressed, "variant F, dimmed" (the user's choice, 2026-11-13): the bevel and
 /// the shadow go, the face is flat and a little lighter with a faint gradient.
 fn pill(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, pressed: bool, r: Option<f32>) {
+    pill_face(
+        s,
+        x,
+        y,
+        w,
+        h,
+        pressed,
+        r,
+        "url(#gPill)",
+        "url(#gPillFlatLit)",
+    );
+}
+
+/// A push button's face, silver or green: the same shadow and edge, only the face's
+/// gradient changes (`btn_flag_green` is the 303's green buttons).
+fn pill_face(
+    s: &mut Svg,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    pressed: bool,
+    r: Option<f32>,
+    face: &str,
+    face_lit: &str,
+) {
     let r = r.unwrap_or(w.min(h) * 0.22);
     let fr0 = (r - 0.6).max(0.3);
     if !pressed {
@@ -592,16 +623,7 @@ fn pill(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, pressed: bool, r: Option<f3
             r#"opacity="0.35" filter="url(#b05)""#,
         );
         rect(s, x, y, w, h, r, "#1f2022", "");
-        rect(
-            s,
-            x + 0.8,
-            y + 0.8,
-            w - 1.6,
-            h - 1.6,
-            fr0,
-            "url(#gPill)",
-            "",
-        );
+        rect(s, x + 0.8, y + 0.8, w - 1.6, h - 1.6, fr0, face, "");
         let d = format!(
             "M{} {} V{} H{}",
             n(x + 1.2),
@@ -612,16 +634,7 @@ fn pill(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, pressed: bool, r: Option<f3
         stroke_path(s, &d, "#fff", 0.5, r#"stroke-opacity="0.9""#);
     } else {
         rect(s, x, y, w, h, r, "#1f2022", "");
-        rect(
-            s,
-            x + 0.8,
-            y + 0.8,
-            w - 1.6,
-            h - 1.6,
-            fr0,
-            "url(#gPillFlatLit)",
-            "",
-        );
+        rect(s, x + 0.8, y + 0.8, w - 1.6, h - 1.6, fr0, face_lit, "");
         flat_ring(
             s,
             x + 1.15,
@@ -865,6 +878,23 @@ fn header(
     size: f32,
     ls: f32,
 ) {
+    header_tinted(s, x, y, w, h, grad, title, tx, size, ls, "#f7f7f2");
+}
+
+/// A header bar with the title in `title_color` (the effects strip's titles are orange).
+fn header_tinted(
+    s: &mut Svg,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    grad: &str,
+    title: &str,
+    tx: f32,
+    size: f32,
+    ls: f32,
+    title_color: &'static str,
+) {
     rect(
         s,
         x + 0.5,
@@ -897,7 +927,7 @@ fn header(
         St::plain("#000").ls(ls),
         r#"opacity="0.45""#,
     );
-    text(s, tx, by, title, size, St::plain("#f7f7f2").ls(ls), "");
+    text(s, tx, by, title, size, St::plain(title_color).ls(ls), "");
 }
 
 /// The printed scale and title of a gray knob at (kx, ky).
@@ -910,6 +940,14 @@ fn knob_scale(s: &mut Svg, kx: f32, ky: f32, lo: &str, hi: &str, title: &str) {
 /// A gray plate of w x h at the part's origin, placed at (ox, oy) of the panel.
 fn gray_plate(s: &mut Svg, w: f32, h: f32, ox: f32, oy: f32) {
     plate(s, 0.0, 0.0, w, h, GRAY);
+    grain(s, (0.0, 0.0, w, h), ox, oy, &GRAIN_GRAY);
+    plate_edges(s, 0.0, 0.0, w, h);
+}
+
+/// The effects strip's dark plate: the same grain and edges as `gray_plate`, on the
+/// dark fill (the strip's panels and the sampler row's own FX plates).
+fn fx_plate(s: &mut Svg, w: f32, h: f32, ox: f32, oy: f32) {
+    plate(s, 0.0, 0.0, w, h, GRAY_FX);
     grain(s, (0.0, 0.0, w, h), ox, oy, &GRAIN_GRAY);
     plate_edges(s, 0.0, 0.0, w, h);
 }
@@ -1662,6 +1700,10 @@ pub const WHITE_303: [u8; 8] = [0, 2, 4, 5, 7, 9, 11, 12];
 
 const INK_303: &str = "#1b1c1e";
 
+// the 303's titles in dark orange: the mockup's bright orange reads too low-contrast on
+// the silver top, so the titles use this darker tone
+const ORANGE_303: &str = "#c14a00";
+
 fn tb303_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tb303", 366.0, 115.0, |s| {
         rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
@@ -1669,7 +1711,8 @@ fn tb303_bg(out: &mut Vec<Part>) {
         stroke_path(s, "M1 45 V1 H365", "#fff", 0.7, r#"opacity="0.9""#);
         stroke_path(s, "M365.2 1.4 V45.2 H1.4", "#000", 0.6, r#"opacity="0.3""#);
         let ink = St::plain(INK_303);
-        text(s, 32.65, 8.4, "WAVEFORM", 6.7, ink.ls(0.4), "");
+        let orange = St::plain(ORANGE_303);
+        text(s, 32.65, 8.4, "WAVEFORM", 6.7, orange.ls(0.4), "");
         for d in [
             "M6 29 V20 L13 29 V20 L20 29",
             "M45.3 29 V20 H49.3 V29 H53.3 V20 H57.3 V29 H59.3",
@@ -1693,10 +1736,18 @@ fn tb303_bg(out: &mut Vec<Part>) {
             .into_iter()
             .enumerate()
         {
-            text(s, 87.0 + 33.0 * i as f32, 8.4, name, 6.7, ink.ls(0.3), "");
+            text(
+                s,
+                87.0 + 33.0 * i as f32,
+                8.4,
+                name,
+                6.7,
+                orange.ls(0.3),
+                "",
+            );
         }
-        text(s, 339.5, 13.2, "EDIT", 6.7, ink.ls(0.4), "");
-        text(s, 339.5, 21.2, "STEP", 6.7, ink.ls(0.4), "");
+        text(s, 339.5, 13.2, "EDIT", 6.7, orange.ls(0.4), "");
+        text(s, 339.5, 21.2, "STEP", 6.7, orange.ls(0.4), "");
         display_frame(s, 330.0, 25.0, 19.0, 16.0);
         // the key plate: a silver bezel around an inset frame
         rect(s, 0.5, 46.2, 365.0, 68.3, 1.0, "url(#g303bezel)", "");
@@ -1840,6 +1891,7 @@ fn tb303_controls(out: &mut Vec<Part>) {
         ("key_black", 8.4, 15.4, Some(1.2)),
         ("key_white", 9.0, 16.0, Some(1.2)),
         ("btn_flag", 9.0, 16.0, Some(1.2)),
+        ("btn_flag_green", 9.0, 16.0, Some(1.2)),
     ] {
         for (state, pressed) in [("rest", false), ("pressed", true)] {
             out.push(Part::with_bleed(
@@ -1848,7 +1900,21 @@ fn tb303_controls(out: &mut Vec<Part>) {
                 h,
                 3.0,
                 |s| {
-                    pill(s, 0.0, 0.0, w, h, pressed, r);
+                    if name == "btn_flag_green" {
+                        pill_face(
+                            s,
+                            0.0,
+                            0.0,
+                            w,
+                            h,
+                            pressed,
+                            r,
+                            "url(#gPillGreen)",
+                            "url(#gPillGreenLit)",
+                        );
+                    } else {
+                        pill(s, 0.0, 0.0, w, h, pressed, r);
+                    }
                     if name == "btn_step" {
                         // the grip: a dark and a light line
                         stroke_path(s, "M6.8 1.4 V15.6", "#000", 0.5, r#"stroke-opacity="0.25""#);
@@ -2182,7 +2248,10 @@ fn tr808_controls(out: &mut Vec<Part>) {
 pub const NAMES_909: [&str; 12] = [
     "AC", "BD", "SD", "LT", "MT", "HT", "RS", "CP", "CH", "OH", "CC", "RC",
 ];
-const INK_909: &str = "#3a3a37";
+const INK_909: &str = "#e8e6e0";
+
+// the 909's old ink, kept for text on the pale instrument-name chips
+const INK_909_DARK: &str = "#3a3a37";
 
 /// The 909's instrument chips at the top: (x, w, label x) of each instrument's label, y 4.6,
 /// h 9.2; RS..RC share a chip two by two.
@@ -2358,15 +2427,16 @@ fn tr909_bg(out: &mut Vec<Part>) {
             let x = 28.4 + 42.0 * k as f32;
             rect(s, x, 74.4, 36.4, 7.8, 1.2, "#f6f5f1", cell);
             led_round(s, x + 3.6, 78.3, 1.05, "R", false);
-            text(s, x + 20.6, 79.8, full, 3.9, St::plain(INK_909), "");
+            text(s, x + 20.6, 79.8, full, 3.9, St::plain(INK_909_DARK), "");
         }
         for k in 0..3 {
             let x = 238.4 + 42.0 * k as f32;
             rect(s, x, 74.4, 36.4, 7.8, 1.2, "#f6f5f1", cell);
             led_round(s, x + 3.6, 78.3, 1.05, "R", false);
             led_round(s, x + 32.8, 78.3, 1.05, "R", false);
-            text(s, x + 11.6, 80.0, NAMES_909[6 + 2 * k], 4.6, lab, "");
-            text(s, x + 24.8, 80.0, NAMES_909[7 + 2 * k], 4.6, lab, "");
+            let dark = St::plain(INK_909_DARK);
+            text(s, x + 11.6, 80.0, NAMES_909[6 + 2 * k], 4.6, dark, "");
+            text(s, x + 24.8, 80.0, NAMES_909[7 + 2 * k], 4.6, dark, "");
         }
         // the dark strip under the step keys with their numbers
         rect(s, 26.6, 103.6, 337.0, 7.6, 0.6, "url(#g909hdr)", "");
@@ -2379,12 +2449,13 @@ fn tr909_bg(out: &mut Vec<Part>) {
 }
 
 fn tr909_controls(out: &mut Vec<Part>) {
-    // the step keys, 16.4 x 16.8: a silver key with a light bar, unlit or orange, red or green
-    // for the values 1, 2 and 3
+    // the step keys, 16.4 x 16.8: a silver key with a light bar, unlit or orange, amber or
+    // green for the values 1, 2 and 3 — the main hit (2) is amber, a brighter amber than
+    // the value 1's orange, so the two still read apart
     for (v, col) in [
         (0, None),
         (1, Some(("#ff9a3a", "O"))),
-        (2, Some(("#ff3b2c", "R"))),
+        (2, Some(("#ffb02e", "Y"))),
         (3, Some(("#49e03c", "G"))),
     ] {
         out.push(Part::with_bleed(
@@ -2561,7 +2632,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         // transport's pattern)
         display_frame(s, 296.0, 3.0, 19.0, 16.0);
         arrows_frame(s, 316.0, 2.0);
-        // the wave screen: a dark inset with the 909's screen bezel and its orange center,
+        // the wave screen: a dark inset with the 909's screen bezel and its green center,
         // at the plate's left, the mode and chop stacks beside it
         rect(
             s,
@@ -2591,7 +2662,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             142.0,
             0.5,
             0.0,
-            "#f0732a",
+            "#49e03c",
             r#"opacity="0.55""#,
         );
         text(
@@ -2676,7 +2747,7 @@ fn mixer_bg(out: &mut Vec<Part>) {
             // plate's foot: the header bar holds only the mute lamp and the meter
             // (the "CHn" title does not fit between them in 44 px)
             out.push(Part::new(format!("bg_mixer_{}", c + 1), 44.0, 115.0, |s| {
-                gray_plate(s, 44.0, 115.0, 86.0 + 44.0 * c as f32, 50.0);
+                fx_plate(s, 44.0, 115.0, 86.0 + 44.0 * c as f32, 50.0);
                 header(s, 2.0, 4.0, 40.0, 13.0, "gHdrMix", "", 22.0, 8.4, 0.5);
                 let l = St::label();
                 stext(s, 11.0, 48.5, "PAN", 5.2, l);
@@ -2741,8 +2812,20 @@ fn master_bg(out: &mut Vec<Part>) {
     // the top strip's master, 66 x 115: the two meters flank the fader, the comp radio
     // below them; the old plate's side scales (Clip/-6/-12/-24/-36) do not fit in 66 px
     out.push(Part::new("bg_master", 66.0, 115.0, |s| {
-        gray_plate(s, 66.0, 115.0, 16.0, 50.0);
-        header(s, 3.0, 4.0, 60.0, 14.0, "gHdrMix", "MASTER", 33.0, 9.0, 0.6);
+        fx_plate(s, 66.0, 115.0, 16.0, 50.0);
+        header_tinted(
+            s,
+            3.0,
+            4.0,
+            60.0,
+            14.0,
+            "gHdrMaster",
+            "MASTER",
+            33.0,
+            9.0,
+            0.6,
+            "#ff9a3a",
+        );
         for x in [5.0, 46.0] {
             rect(s, x + 4.2, 26.4, 6.6, 51.2, 0.8, "#0d0f10", "");
         }
@@ -2786,14 +2869,26 @@ fn master_bg(out: &mut Vec<Part>) {
 // ---------------------------------------------------------------- the effects
 
 fn fx_header(s: &mut Svg, title: &str, y: f32, ls: f32, w: f32) {
-    header(s, 3.0, y, w, 15.0, "gHdrFx", title, 3.0 + w / 2.0, 9.2, ls);
+    header_tinted(
+        s,
+        3.0,
+        y,
+        w,
+        15.0,
+        "gHdrFxDark",
+        title,
+        3.0 + w / 2.0,
+        9.2,
+        ls,
+        "#ff9a3a",
+    );
 }
 
 fn fx_bg(out: &mut Vec<Part>) {
     // the top strip's effects: same width (82) and same locals as the old column, only
     // the origins move to the strip and the backgrounds grow to the band's 115 px
     out.push(Part::new("bg_pcf", 82.0, 115.0, |s| {
-        gray_plate(s, 82.0, 115.0, 266.0, 50.0);
+        fx_plate(s, 82.0, 115.0, 266.0, 50.0);
         fx_header(s, "PCF", 2.5, 3.2, 76.0);
         display_frame(s, 10.0, 23.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
@@ -2805,7 +2900,7 @@ fn fx_bg(out: &mut Vec<Part>) {
         // (the fader captions are `fg_pcf`)
     }));
     out.push(Part::new("bg_delay", 82.0, 115.0, |s| {
-        gray_plate(s, 82.0, 115.0, 352.0, 50.0);
+        fx_plate(s, 82.0, 115.0, 352.0, 50.0);
         fx_header(s, "DELAY", 3.0, 0.4, 76.0);
         display_frame(s, 9.0, 23.0, 19.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
@@ -2821,7 +2916,7 @@ fn fx_bg(out: &mut Vec<Part>) {
         knob_scale(s, 53.0, 58.0, "0", "10", "F.BACK");
     }));
     out.push(Part::new("bg_dist", 82.0, 115.0, |s| {
-        gray_plate(s, 82.0, 115.0, 438.0, 50.0);
+        fx_plate(s, 82.0, 115.0, 438.0, 50.0);
         fx_header(s, "DIST", 3.0, 0.6, 76.0);
         // the knobs rise to center them in the 115 px band (they were at y 28 in the
         // 65 px plate); their titles rise with them
@@ -2829,7 +2924,7 @@ fn fx_bg(out: &mut Vec<Part>) {
         knob_scale(s, 53.0, 48.0, "0", "10", "SHAPE");
     }));
     out.push(Part::new("bg_comp", 82.0, 115.0, |s| {
-        gray_plate(s, 82.0, 115.0, 524.0, 50.0);
+        fx_plate(s, 82.0, 115.0, 524.0, 50.0);
         fx_header(s, "COMP", 3.0, 0.8, 76.0);
         for (i, t) in ["-40", "-20", "0", "+20", "+40"].into_iter().enumerate() {
             stext(s, 11.5 + 14.0 * i as f32, 41.4, t, 5.2, St::label().ls(0.0));
@@ -2841,7 +2936,7 @@ fn fx_bg(out: &mut Vec<Part>) {
     // with its faders (its captions are the second `fg_pcf`), the delay 70 wide like the
     // pattern sections, with the triplet glyph shifted left to fit
     out.push(Part::new("bg_s3m_pcf", 82.0, 111.0, |s| {
-        gray_plate(s, 82.0, 111.0, 526.0, 625.0);
+        fx_plate(s, 82.0, 111.0, 526.0, 625.0);
         fx_header(s, "S·PCF", 2.5, 3.2, 76.0);
         display_frame(s, 10.0, 23.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
@@ -2853,7 +2948,7 @@ fn fx_bg(out: &mut Vec<Part>) {
         // (the fader captions are `fg_pcf`)
     }));
     out.push(Part::new("bg_s3m_delay", 70.0, 115.0, |s| {
-        gray_plate(s, 70.0, 115.0, 16.0, 625.0);
+        fx_plate(s, 70.0, 115.0, 16.0, 625.0);
         fx_header(s, "S·DLY", 2.5, 3.2, 64.0);
         display_frame(s, 9.0, 23.0, 19.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
@@ -2980,15 +3075,15 @@ fn digits(out: &mut Vec<Part>) {
             }
             s.g("translate(4.5 8) skewX(-5) translate(-4.5 -8)", "");
             s.raw(&format!(
-                r##"<path d="{}" fill="#4a0f0c"/>"##,
+                r##"<path d="{}" fill="#4a2f0c"/>"##,
                 off.join(" ")
             ));
             if !on.is_empty() {
                 let d = on.join(" ");
                 s.raw(&format!(
-                    r##"<path d="{d}" fill="#ff3020" filter="url(#b05)" opacity="0.7"/>"##
+                    r##"<path d="{d}" fill="#ff8a1c" filter="url(#b05)" opacity="0.7"/>"##
                 ));
-                s.raw(&format!(r##"<path d="{d}" fill="#ff5545"/>"##));
+                s.raw(&format!(r##"<path d="{d}" fill="#ffb02e"/>"##));
             }
             s.end_g();
             rect(s, 0.0, 0.0, 9.0, 7.2, 0.0, "#fff", r#"opacity="0.05""#);

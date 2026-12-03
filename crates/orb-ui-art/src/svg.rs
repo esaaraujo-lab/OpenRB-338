@@ -374,6 +374,18 @@ pub fn defs() -> Vec<(String, String)> {
         &[st(0.0, "#3d62b8"), st(0.5, "#2c4b9c"), st(1.0, "#213a80")],
         down,
     ));
+    // the effects strip's headers: dark, with orange titles (the blue gHdrFx is the
+    // task-179 theme; the strip is black/orange)
+    v.push(lg(
+        "gHdrFxDark",
+        &[st(0.0, "#23252b"), st(1.0, "#121216")],
+        down,
+    ));
+    v.push(lg(
+        "gHdrMaster",
+        &[st(0.0, "#2a2a2e"), st(1.0, "#141416")],
+        down,
+    ));
     v.push(lg(
         "gSheen",
         &[(0.0, "#fff", 0.10), (0.5, "#fff", 0.0), (1.0, "#000", 0.14)],
@@ -395,8 +407,8 @@ pub fn defs() -> Vec<(String, String)> {
         down,
     ));
     v.push(lg("gKeyB", &[st(0.0, "#2a2a2a"), st(1.0, "#0c0c0c")], down));
-    v.push(lg("g808", &[st(0.0, "#4a473d"), st(1.0, "#3a372f")], down));
-    v.push(lg("g909", &[st(0.0, "#efeee9"), st(1.0, "#dddbd3")], down));
+    v.push(lg("g808", &[st(0.0, "#1e1e1e"), st(1.0, "#161616")], down));
+    v.push(lg("g909", &[st(0.0, "#3d3d3a"), st(1.0, "#2b2b29")], down));
     v.push(lg(
         "g909hdr",
         &[st(0.0, "#5b5c5c"), st(1.0, "#3c3d3d")],
@@ -415,6 +427,16 @@ pub fn defs() -> Vec<(String, String)> {
     v.push(lg(
         "gPill",
         &[st(0.0, "#f4f5f6"), st(0.5, "#c3c6ca"), st(1.0, "#8e9297")],
+        diag,
+    ));
+    v.push(lg(
+        "gPillGreen",
+        &[st(0.0, "#8dff7a"), st(0.5, "#3aa832"), st(1.0, "#1e7a1a")],
+        diag,
+    ));
+    v.push(lg(
+        "gPillGreenLit",
+        &[st(0.0, "#c8ffbe"), st(1.0, "#7ddb6f")],
         diag,
     ));
     v.push(lg(
@@ -492,10 +514,10 @@ pub fn defs() -> Vec<(String, String)> {
     ));
     v.push(lg(
         "g909Wall",
-        &[st(0.0, "#4a4a47"), st(1.0, "#141413")],
+        &[st(0.0, "#2a2a28"), st(1.0, "#0f0f0e")],
         tl,
     ));
-    v.push(lg("g909Top", &[st(0.0, "#5a5a56"), st(1.0, "#343431")], tl));
+    v.push(lg("g909Top", &[st(0.0, "#3a3a37"), st(1.0, "#1e1e1c")], tl));
     v.push(lg(
         "gRimLight",
         &[

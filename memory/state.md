@@ -630,3 +630,105 @@ implementing:
   Master viaja no arrastar?, D3 os dois gestos do fluxo C, D4 forma do nome
   em ficheiros, D5 sampler sem waves?, D6 VSTi como plugin separado (só após
   T10), D7 dois 303s na song, D8 embutir o `.rbm` no estado do módulo?
+
+## Rack modular nas duas skins (Elton, 2026-12-03 19:46)
+
+- O rack modular é comportamento do app, independente da skin: AMBAS as
+  skins (clássica e moderna) têm a opção modular de ADICIONAR mais
+  instrumentos — o menu de botão direito + botão + no rack (303, 808, 909,
+  3-M4T1C, VSTi) funciona nas duas, não só na moderna. O que muda entre as
+  skins é o visual/layout.
+- A moderna é a nova skin com o novo layout (faixa no topo, cores do tema,
+  design dos mockups); a clássica é a moderna original renomeada, com o
+  mesmo padrão horizontal e sem a fileira do sampler.
+- Consequência para os módulos: o módulo da skin tem que existir o controle
+  de adicionar instrumento (`rack.add` + menus de contexto) nas DUAS skins;
+  o módulo 5 (interação do rack) tem como critério de aceite os testes de
+  adicionar instrumento passando nas duas skins (clássica e moderna).
+
+## Skin real Reason 338 — implementada (Elton, 2026-12-03, commits cd057a5 + 15b3197 + cf8acb3)
+
+- **O que é.** O mockup aprovado (`site/img/tela-efeitos-topo-full.webp`)
+  montado de verdade como painéis vetoriais (`orb-ui-art`): painel 624 x 740,
+  faixa de efeitos no topo (y 50..165) — MASTER 66 px, mixer CH1–4 reflowados
+  para 44 px, PCF/DELAY/DIST/COMP 82 px — e as máquinas uma embaixo da outra
+  (303, 303, 808, 909, 3-M4T1C) nas fileiras y 165/280/395/510/625. A segunda
+  303 é idêntica à primeira e a 909 é a 909 certa (os erros da IA no mockup
+  não entraram). O nome "Reason 338" NÃO está serigrafado no painel — fica
+  para a próxima build. Plano em `memory/skin-topo-plano.md`, spec em
+  `docs/ui_spec.md` §19.1.
+- **Cores.** Dígitos âmbar em tudo (`#ffb02e`); 303 prateada com títulos
+  laranja escuro `#c14a00`, knobs pretos com ponteiro laranja e botões
+  down/up/accent/slide verdes; 808 preta; 909 cinza escura com o hit
+  principal (valor 2) âmbar `#ffb02e`; sampler escuro com onda verde; faixa
+  escura com títulos laranja (`gHdrFxDark`, `gHdrMaster`).
+- **Placas FX do sampler (Task 2).** S·PCF cópia fiel com os 4 faders
+  (freq/q/amt/dec, 999 = cheio); S·DLY 70 px com steps, triplet e SÓ pan +
+  feedback — os knobs level/damp saíram da UI, o engine mantém level 0.7 e
+  damp 0.3 pinados (o som não muda). Triplet é entrada real do engine: 4/3
+  de semicolcheia. Switches default: PCF em LP, delay em semicolcheias.
+  Controles 423, switches 12.
+- **Decisões registradas.** O nome CHn fica no pé da placa (não cabe entre o
+  mute e o meter nos 44 px); o switch triplet fica em x 45 (49 cruzaria o
+  glifo); os knobs do delay ficam em y 78; os 16 botões de passo continuam
+  brancos (são compartilhados por todas as fileiras — verde neles é pergunta
+  para o Elton); os números de lane/step do sampler continuam escondidos sob
+  as teclas (desenho morto pré-existente, não tocado); a faixa fica fora das
+  áreas de foco das fileiras (o clique no mixer muda o foco na skin clássica,
+  mas não na moderna — o teste `classic.rs` compara o estado sem o foco e
+  testa o foco à parte, por skin).
+- **Screenshot.** `assets/ui/preview/panel_1x.png` (render do gerador, estado
+  demo) — é o "screenshot real" desta skin; a tela viva no app (standalone)
+  e na web fica para a revisão visual do Passo 6 e para os itens da fila
+  (vertical, 303 igual ao mockup, web igual ao mockup).
+
+## Fila depois da skin (Elton, 2026-12-03, ordens aprovadas, nesta ordem)
+
+1. **Ajuste vertical (prioridade, 19:32):** a área dos instrumentos/rack
+   ocupa toda a altura do viewport na web, no celular em pé, sem faixas
+   vazias.
+2. **303 igual ao mockup (19:32):** o TB-303 segue `site/img/tema-303.webp`
+   nos painéis vetoriais; conferir no app web com print real.
+3. **Web exatamente como o mockup (19:31):** o app web fica igual a
+   `site/img/tela-efeitos-topo-full.webp` (layout, ordem, cores, estilo),
+   menos os erros da IA; conferir com print real lado a lado com o mockup.
+4. **Flags de build (18:47):** `rack-modular`, `skin-nova`, `fx-dedicado`,
+   `vst-host` (desligado por padrão até o spike da Fase 0); CI com build
+   estável + experimental e limpeza automática dos arquivos antigos.
+5. **Fit-to-width na web (19:27) + vertical total e standalone fit
+   (19:28):** o painel escala para a largura no celular em pé; o standalone
+   ganha o mesmo fit. (Parte do item 1 acima; o que restar vai aqui.)
+6. **Modo rádio aleatório no standalone (19:29):** autoplay aleatório da
+   coleção (`Open Random from Collection`, rb-songs/rb-mods), com
+   ligar/desligar, próxima música e o que está tocando; abrir uma música
+   manualmente para o rádio.
+7. **Skins clássica/moderna (19:41–19:46):** a moderna da build original
+   vira a CLÁSSICA (mesmo padrão horizontal, sem a fileira do sampler); a
+   interface nova vira a MODERNA; a clássica antiga (visual original do
+   ReBirth) sai. O rack modular funciona nas DUAS skins.
+8. **Deploy por instrumento (19:51):** cada novo instrumento finalizado é
+   deployado na versão web para testes (deploy do Pages após pousar no main).
+
+## Roadmap reordenado (Elton, 2026-12-03 19:48)
+
+- **O que mudou.** A §6 do ROADMAP.md foi reescrita: a ordem antiga
+  (T1 → T11) deu lugar a 9 fases — 1 Skin (em andamento), 2 Flags + limpeza
+  do release (paralelo), 3 Fit web/standalone + rádio (paralelo, vitória
+  visível), 4 Rack: motor (paralelo), 5 Rack: UI (depois de 1 e 4), 6 Host
+  VST3 fases 1–4 (depois de 5), 7 Suíte T11 (depois de 5, paralelo com 6),
+  8 Mods library + MIDI Windows + completar o sampler, 9 Android (por
+  último). Cada fase com entrada e saída testáveis; o motivo de cada posição
+  está escrito na §6.
+- **Divisões e fusões.** A interação do rack foi dividida em motor (Fase 4,
+  sem UI, paralela) e UI (Fase 5, depois da skin); o Passo 1 do plano de
+  interação (layout dinâmico) foi fundido na Fase 1 (é o Passo 1 da skin).
+  T2/T3 marcados como entregues; T5 (IPA) superseded; T6/T7 viraram
+  disciplina permanente (§7). Referências cruzadas atualizadas
+  (vst3-plano e vst-plugin-suite-plano apontavam para os itens antigos da §6).
+- **Fila do agente da skin.** A ordem dentro da fila dele passa a ser: skin
+  (Fase 1, com o 303) → flags (Fase 2) → fit + rádio (Fase 3). A Fase 2
+  continua na fila dele (ele é dono do módulo de flags) — o "paralelo" da §6
+  significa que a fase não depende da Fase 1, não que outro agente a faça.
+- **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
+  novo instrumento finalizado é deployado na versão web para testes (deploy
+  do Pages após o instrumento pousar no main).
