@@ -6,9 +6,9 @@
 mod common;
 
 use common::{manifest, run, samples, send, song, tables};
-use orb_engine::studio::audio_file::Wave;
 use orb_engine::song::Song;
-use orb_player::{Audio, Command, Player};
+use orb_engine::studio::audio_file::Wave;
+use orb_player::{Command, Player};
 
 /// A song of the manifest's diag set, as live.rs's tests load theirs.
 fn diag(name: &str) -> Song {
@@ -37,13 +37,19 @@ fn a_sample_before_any_settings_builds_the_studio() {
     send(&mut p, Command::Play);
     run(&mut a, 1);
     // the LOAD's wave, with no StudioSettings sent before it
-    send(&mut p, Command::StudioSample {
-        lane: 0,
-        wave: Some(Box::new(click())),
-    });
+    send(
+        &mut p,
+        Command::StudioSample {
+            lane: 0,
+            wave: Some(Box::new(click())),
+        },
+    );
     run(&mut a, 1);
     // the pad hit sounds: the wave is in the sampler, not in the garbage
     send(&mut p, Command::StudioAudition { lane: 0 });
     let out = run(&mut a, 2);
-    assert!(peak(&out) > 0, "a sample loaded before any settings must sound");
+    assert!(
+        peak(&out) > 0,
+        "a sample loaded before any settings must sound"
+    );
 }

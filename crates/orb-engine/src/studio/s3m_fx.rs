@@ -40,17 +40,21 @@ impl OwnPcf {
         let depth = s.amt * 4.0;
         let decay = 0.98 + s.dec * 0.0199;
         let octaves = 2.0f64.powf(depth);
-        for j in 0..64 {
+        let [l, r] = dry.each_mut();
+        let [lp0, lp1] = &mut self.lp;
+        let [bp0, bp1] = &mut self.bp;
+        for (l, r) in l.iter_mut().zip(r.iter_mut()) {
             self.env *= decay;
             let fc = (base * (1.0 + (octaves - 1.0) * self.env)).min(RATE * 0.45);
             let f = (core::f64::consts::PI * 2.0 * fc / RATE).clamp(0.0, 1.0);
-            for c in 0..2 {
-                let input = dry[c][j];
-                let high = input - self.lp[c] - damping * self.bp[c];
-                self.bp[c] += f * high;
-                self.lp[c] += f * self.bp[c];
-                dry[c][j] = if s.mode == 0 { self.lp[c] } else { self.bp[c] };
-            }
+            let high = *l - *lp0 - damping * *bp0;
+            *bp0 += f * high;
+            *lp0 += f * *bp0;
+            *l = if s.mode == 0 { *lp0 } else { *bp0 };
+            let high = *r - *lp1 - damping * *bp1;
+            *bp1 += f * high;
+            *lp1 += f * *bp1;
+            *r = if s.mode == 0 { *lp1 } else { *bp1 };
         }
     }
 }
@@ -105,19 +109,18 @@ impl OwnDelay {
             .clamp(64, self.buf.len() - 1);
         let pan = s.pan.clamp(-1.0, 1.0);
         let targets = [(1.0 - pan).min(1.0) * 0.8, (1.0 + pan).min(1.0) * 0.8];
-        for j in 0..64 {
+        let [l, r] = dry.each_mut();
+        let [g0, g1] = &mut self.gain;
+        for (l, r) in l.iter_mut().zip(r.iter_mut()) {
             super::smooth(&mut self.fb, s.feedback.clamp(0.0, 0.95), 0.002);
-            for c in 0..2 {
-                super::smooth(&mut self.gain[c], targets[c], 0.002);
-            }
+            super::smooth(g0, targets[0], 0.002);
+            super::smooth(g1, targets[1], 0.002);
             let read = (self.write + self.buf.len() - len) % self.buf.len();
-            let tap = self.buf[read];
-            for c in 0..2 {
-                let input = dry[c][j];
-                let out = tap[c] * self.gain[c];
-                self.buf[self.write][c] = input + tap[c] * self.fb;
-                dry[c][j] += out;
-            }
+            let (tap_l, tap_r) = (self.buf[read][0], self.buf[read][1]);
+            self.buf[self.write][0] = *l + tap_l * self.fb;
+            self.buf[self.write][1] = *r + tap_r * self.fb;
+            *l += tap_l * *g0;
+            *r += tap_r * *g1;
             self.write = (self.write + 1) % self.buf.len();
         }
     }

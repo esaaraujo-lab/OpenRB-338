@@ -1060,12 +1060,10 @@ impl Audio {
                 // be lost to "no Studio yet".
                 if wave.is_some() && self.target().frame.studio.is_none() {
                     let room = convolution::synthetic(0, 2.0);
-                    let convolver = convolution::Convolver::new(&room).unwrap_or_else(|_| {
-                        convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
-                    });
-                    self.target().frame.studio = Some(Box::new(studio::Studio::new(Box::new(
-                        convolver,
-                    ))));
+                    let convolver = convolution::Convolver::new(&room)
+                        .unwrap_or_else(|_| convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap());
+                    self.target().frame.studio =
+                        Some(Box::new(studio::Studio::new(Box::new(convolver))));
                 }
                 let old = self
                     .target()

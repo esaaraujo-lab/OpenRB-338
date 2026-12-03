@@ -6,11 +6,12 @@ use crate::studio::bus::{OwnDelaySettings, OwnPcfSettings};
 /// A 2 kHz tone of one block, both sides.
 fn block_tone() -> [[f64; 64]; 2] {
     let mut b = [[0.0; 64]; 2];
-    for j in 0..64 {
+    let [l, r] = b.each_mut();
+    for (j, (l, r)) in l.iter_mut().zip(r.iter_mut()).enumerate() {
         let t = j as f64 / 44_100.0;
         let v = (2.0 * std::f64::consts::PI * 2_000.0 * t).sin() * 0.5;
-        b[0][j] = v;
-        b[1][j] = v;
+        *l = v;
+        *r = v;
     }
     b
 }
