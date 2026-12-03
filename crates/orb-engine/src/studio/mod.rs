@@ -59,6 +59,13 @@ pub struct Settings {
     pub high_cut: f64,
     pub width: f64,
     pub lanes: [Lane; LANES],
+    /// The modular rack's module list (Fase 0 / T9.1): the runtime carrier of the `RACK`
+    /// chunk — the song's modules, with a kit per drum module. Empty when absent (old
+    /// JSON loads with no modules); the last field, so it rides at the end of the wire's
+    /// Settings JSON. Persistence is the chunk, not this box (the owner's order of
+    /// 2026-12-03 17:03 overrules the PDF plan's fork-state-only rule).
+    #[serde(default)]
+    pub modules: Vec<crate::rack::ModuleSpec>,
 }
 
 impl Default for Settings {
@@ -75,6 +82,7 @@ impl Default for Settings {
             low_cut: 140.0,
             high_cut: 10000.0,
             width: 1.0,
+            modules: Vec::new(),
         }
     }
 }
@@ -82,6 +90,7 @@ impl Default for Settings {
 impl Settings {
     pub fn sanitize(&mut self) {
         self.sampler_bus.sanitize();
+        self.modules = crate::rack::validate(&self.modules);
         fn finite(v: f64, lo: f64, hi: f64) -> f64 {
             if v.is_finite() { v.clamp(lo, hi) } else { lo }
         }

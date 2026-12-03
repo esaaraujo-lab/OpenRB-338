@@ -27,6 +27,7 @@ pub mod frame;
 pub mod load;
 pub mod pcf;
 pub mod process;
+pub mod rack;
 pub mod samples;
 pub mod seq;
 pub mod sidechain;

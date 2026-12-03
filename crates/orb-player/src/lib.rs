@@ -1046,6 +1046,16 @@ impl Audio {
                         Some(studio) => studio.replace_settings(settings),
                     };
                     engine.frame.sync_studio_drum_banks();
+                    // Fase 0 / T9.1: the rack's modules ride the settings box; rebuild
+                    // the frame's registry from them (a no-op when the list is unchanged,
+                    // and empty for every old session, so nothing sounds yet).
+                    let modules = engine
+                        .frame
+                        .studio
+                        .as_ref()
+                        .map(|studio| studio.settings.modules.clone())
+                        .unwrap_or_default();
+                    engine.frame.set_modules(&modules, None, &|_| None);
                     old
                 };
                 self.throw(Garbage::Settings(old));

@@ -1051,6 +1051,11 @@ pub struct Frame {
     /// Optional Studio instruments (the 3-M4T1C sampler); `None` keeps the original
     /// rendering exactly. Prepared outside the audio callback and swapped in whole.
     pub studio: Option<Box<crate::studio::Studio>>,
+    /// The modular rack's built modules (Fase 0 / T9.1): the registry's instances for
+    /// the settings' module list, empty when the list is empty. Built, not yet sounded
+    /// — the block loop still renders only the fixed four channels (Phase 1 wires them
+    /// in), so an empty list renders exactly as before.
+    pub modules: Vec<crate::rack::ModuleInstance>,
     /// Optional TR-triggered ducking (the sampler's sidechain tool); the default state is
     /// disabled and preserves the original rendering exactly.
     pub sidechain: crate::sidechain::Ducker,
@@ -1151,11 +1156,39 @@ impl Frame {
         }
     }
 
+    /// Rebuild the rack's modules from a module list (Fase 0 / T9.1): a no-op when the
+    /// list is the one already built, so a settings swap that only touches the sampler
+    /// does not reallocate on the audio thread. `kits` resolves a drum module's kit to
+    /// its sample set; the player passes a resolver that knows the mods folder in
+    /// Phase 1, and until then every drum module falls back to the song's kit (or
+    /// builds silent without one).
+    pub fn set_modules(
+        &mut self,
+        specs: &[crate::rack::ModuleSpec],
+        samples: Option<&std::sync::Arc<crate::samples::SampleSet>>,
+        kits: &dyn Fn(
+            &crate::rack::ModuleSpec,
+        ) -> Option<std::sync::Arc<crate::samples::SampleSet>>,
+    ) {
+        let specs = crate::rack::validate(specs);
+        if self
+            .modules
+            .iter()
+            .map(|module| &module.spec)
+            .eq(specs.iter())
+        {
+            return;
+        }
+        let process = self.devices.process.clone();
+        self.modules = crate::rack::build_modules(&specs, samples, kits, &process);
+    }
+
     pub fn new(tables: Arc<Tables>, devices: Devices) -> Self {
         Frame {
             state: MixerState::default(),
             vintage: false,
             studio: None,
+            modules: Vec::new(),
             sidechain: crate::sidechain::Ducker::default(),
             devices,
             seq: Sequencer::default(),

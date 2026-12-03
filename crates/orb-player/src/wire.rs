@@ -1334,6 +1334,49 @@ mod tests {
         }
     }
 
+    /// Fase 0 / T9.1: the module list rides the Settings box at the end of the wire's
+    /// StudioSettings message, and an old box without the field still loads empty.
+    #[test]
+    fn studio_settings_with_modules_round_trip() {
+        use orb_engine::rack::{ModuleKind, ModuleSpec};
+        let mut settings = orb_engine::studio::Settings::default();
+        settings.modules = vec![
+            ModuleSpec {
+                kind: ModuleKind::Tb303,
+                id: 1,
+                kit: orb_engine::rack::KitSource::Standard,
+            },
+            ModuleSpec {
+                kind: ModuleKind::Tr808,
+                id: 2,
+                kit: orb_engine::rack::KitSource::Mod {
+                    name: "Acid Test".into(),
+                },
+            },
+        ];
+        match round_trip(Command::StudioSettings(Box::new(settings))) {
+            Command::StudioSettings(back) => {
+                assert_eq!(back.modules.len(), 2);
+                assert_eq!(back.modules[0].kind, ModuleKind::Tb303);
+                assert_eq!(back.modules[0].id, 1);
+                assert_eq!(back.modules[0].kit, orb_engine::rack::KitSource::Standard);
+                assert_eq!(back.modules[1].kind, ModuleKind::Tr808);
+                assert_eq!(back.modules[1].id, 2);
+                assert_eq!(
+                    back.modules[1].kit,
+                    orb_engine::rack::KitSource::Mod {
+                        name: "Acid Test".into()
+                    }
+                );
+            }
+            _ => panic!("not the settings"),
+        }
+        let mut old = serde_json::to_value(orb_engine::studio::Settings::default()).unwrap();
+        old.as_object_mut().unwrap().remove("modules");
+        let settings: orb_engine::studio::Settings = serde_json::from_value(old).unwrap();
+        assert!(settings.modules.is_empty());
+    }
+
     #[test]
     fn snapshot_round_trip() {
         let mut s = Snapshot {

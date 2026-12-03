@@ -179,6 +179,21 @@ impl SampleSet {
         SampleSet { samples }
     }
 
+    /// A set composed of two kits, one machine per kit (ROADMAP 5.1, T4): the TR-808 half
+    /// (IDs 1000..=1024, the 24 drum slots plus the startup sound) from `tr808`, the
+    /// TR-909 half (IDs 1025..=1045) from `tr909`. The two halves of one kit compose to
+    /// that kit again.
+    pub fn composed(tr808: &SampleSet, tr909: &SampleSet) -> SampleSet {
+        let mut samples = Vec::with_capacity(COUNT);
+        for id in FIRST_ID..=STARTUP_ID {
+            samples.push(tr808.shared(id));
+        }
+        for id in STARTUP_ID + 1..=LAST_ID {
+            samples.push(tr909.shared(id));
+        }
+        SampleSet { samples }
+    }
+
     /// TR-808 sample `i` (an index into [`NAMES_808`]).
     pub fn tr808(&self, i: usize) -> &Sample {
         self.get(id_808(i))
@@ -237,5 +252,31 @@ impl Retired {
     /// The samples kept.
     pub fn samples(&self) -> impl Iterator<Item = &Arc<Sample>> {
         self.samples.iter().flatten()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn set(value: i16) -> SampleSet {
+        SampleSet::from_samples(
+            (0..COUNT)
+                .map(|_| Sample::from_audio(&[value; 8]))
+                .collect(),
+        )
+    }
+
+    #[test]
+    fn composed_takes_each_machine_from_its_own_kit() {
+        let (a, b) = (set(1), set(2));
+        let c = SampleSet::composed(&a, &b);
+        for id in FIRST_ID..=STARTUP_ID {
+            assert_eq!(c.get(id).audio(), &[1; 8]);
+        }
+        for id in STARTUP_ID + 1..=LAST_ID {
+            assert_eq!(c.get(id).audio(), &[2; 8]);
+        }
+        assert_eq!(SampleSet::composed(&a, &a), a);
     }
 }
