@@ -422,7 +422,7 @@ fn tb303(b: &mut Builder, r: usize) {
     b.part("note_pause", "trigger", "btn_pill_17x10_rest", 294.0, 58.0);
     for (i, name) in ["down", "up", "accent", "slide"].into_iter().enumerate() {
         let x = 224.0 + 25.0 * i as f32;
-        b.part(name, "trigger", "btn_flag_rest", x, 89.0);
+        b.part(name, "trigger", "btn_flag_green_rest", x, 89.0);
         let state = led(flags.contains(&name));
         b.part(
             &format!("{name}_led"),
@@ -853,8 +853,19 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     // pattern section and instrument, then the sampler's row, its mixer channel and its
     // own FX plates
     let mut order = vec![
-        "wood_left", "wood_right", "transport", "logo", "master", "mixer1", "mixer2",
-        "mixer3", "mixer4", "pcf", "delay", "dist", "comp",
+        "wood_left",
+        "wood_right",
+        "transport",
+        "logo",
+        "master",
+        "mixer1",
+        "mixer2",
+        "mixer3",
+        "mixer4",
+        "pcf",
+        "delay",
+        "dist",
+        "comp",
     ];
     let rows: Vec<[String; 2]> = (0..4)
         .map(|r| {

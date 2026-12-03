@@ -117,8 +117,8 @@ impl OwnDelay {
         } else {
             frames_per_step
         };
-        let len = ((step * f64::from(s.steps.max(1))).round() as usize)
-            .clamp(64, self.buf.len() - 1);
+        let len =
+            ((step * f64::from(s.steps.max(1))).round() as usize).clamp(64, self.buf.len() - 1);
         let pan = s.pan.clamp(-1.0, 1.0);
         let wet = s.level.clamp(0.0, 1.0);
         // the damp knob: a one-pole lowpass in the feedback path, its coefficient the

@@ -255,13 +255,13 @@ tb303_1.key10_led	tb303_1	led	led_303s_off	259	221	6	6
 tb303_1.note_led	tb303_1	led	led_303_off	337	225	6	6
 tb303_1.rest_led	tb303_1	led	led_303_on	375	225	6	6
 tb303_1.note_pause	tb303_1	trigger	btn_pill_17x10_rest	384	223	17	10
-tb303_1.down	tb303_1	trigger	btn_flag_rest	314	254	9	16
+tb303_1.down	tb303_1	trigger	btn_flag_green_rest	314	254	9	16
 tb303_1.down_led	tb303_1	led	led_303_off	315.5	247	6	6
-tb303_1.up	tb303_1	trigger	btn_flag_rest	339	254	9	16
+tb303_1.up	tb303_1	trigger	btn_flag_green_rest	339	254	9	16
 tb303_1.up_led	tb303_1	led	led_303_off	340.5	247	6	6
-tb303_1.accent	tb303_1	trigger	btn_flag_rest	364	254	9	16
+tb303_1.accent	tb303_1	trigger	btn_flag_green_rest	364	254	9	16
 tb303_1.accent_led	tb303_1	led	led_303_off	365.5	247	6	6
-tb303_1.slide	tb303_1	trigger	btn_flag_rest	389	254	9	16
+tb303_1.slide	tb303_1	trigger	btn_flag_green_rest	389	254	9	16
 tb303_1.slide_led	tb303_1	led	led_303_off	390.5	247	6	6
 tb303_2.wave	tb303_2	hswitch	switch_wave_0	114.65	298.5	16	12
 tb303_2.tune	tb303_2	knob	knob_303	162	292	30	30	span=62
@@ -305,13 +305,13 @@ tb303_2.key10_led	tb303_2	led	led_303s_off	259	336	6	6
 tb303_2.note_led	tb303_2	led	led_303_on	337	340	6	6
 tb303_2.rest_led	tb303_2	led	led_303_off	375	340	6	6
 tb303_2.note_pause	tb303_2	trigger	btn_pill_17x10_rest	384	338	17	10
-tb303_2.down	tb303_2	trigger	btn_flag_rest	314	369	9	16
+tb303_2.down	tb303_2	trigger	btn_flag_green_rest	314	369	9	16
 tb303_2.down_led	tb303_2	led	led_303_off	315.5	362	6	6
-tb303_2.up	tb303_2	trigger	btn_flag_rest	339	369	9	16
+tb303_2.up	tb303_2	trigger	btn_flag_green_rest	339	369	9	16
 tb303_2.up_led	tb303_2	led	led_303_off	340.5	362	6	6
-tb303_2.accent	tb303_2	trigger	btn_flag_rest	364	369	9	16
+tb303_2.accent	tb303_2	trigger	btn_flag_green_rest	364	369	9	16
 tb303_2.accent_led	tb303_2	led	led_303_on	365.5	362	6	6
-tb303_2.slide	tb303_2	trigger	btn_flag_rest	389	369	9	16
+tb303_2.slide	tb303_2	trigger	btn_flag_green_rest	389	369	9	16
 tb303_2.slide_led	tb303_2	led	led_303_off	390.5	362	6	6
 tr808.ac_level	tr808	knob	knob_808_red	104	404	13	13	span=36
 tr808.bd_level	tr808	knob	knob_808_red	126	404	13	13	span=36
