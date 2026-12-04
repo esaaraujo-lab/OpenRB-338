@@ -30,6 +30,17 @@ import android.widget.TextView;
  * saved theme or a {@code ?skin=classic} URL can leave the classic skin
  * active; the APK always opens the modern skin.
  *
+ * <p>Two variants share this one activity, told apart by the package name
+ * (build-apk.sh): the online APK ({@code lab.esaaraujo.reborn338}) loads the
+ * live site, always current, and needs internet; the offline APK
+ * ({@code lab.esaaraujo.reborn338.offline}, "Reborn 338 Offline") loads the
+ * web app embedded in its assets
+ * ({@code file:///android_asset/web/index.html}), so it opens without
+ * internet — but its app is frozen at the build: a web deploy does not
+ * reach it, only a new APK does. The offline page reads its files with
+ * fetch, which the WebView only allows from file:// with file access from
+ * file URLs and universal access from file URLs on.
+ *
  * <p>If the system WebView cannot start (missing or disabled on the phone),
  * the app used to crash on launch with no message. Now it shows a fallback
  * screen with the cause and a button to open the app in the browser.
@@ -39,12 +50,26 @@ public class MainActivity extends Activity {
     private static final String APP_URL =
             "https://esaaraujo-lab.github.io/Reborn-338/web/?skin=modern";
 
+    // The offline variant's page: the web build embedded in the APK's assets
+    // (build-apk.sh offline). The query string survives on a file:// URL:
+    // the page reads ?skin=modern from location.search as usual.
+    private static final String OFFLINE_URL =
+            "file:///android_asset/web/index.html?skin=modern";
+
     private WebView webView;
+
+    // The offline variant is the same activity under another package
+    // (lab.esaaraujo.reborn338.offline): one APK source, two apps that can
+    // sit side by side on the phone.
+    private boolean isOffline() {
+        return getPackageName().endsWith(".offline");
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        final boolean offline = isOffline();
 
         try {
             webView = new WebView(this);
@@ -61,7 +86,16 @@ public class MainActivity extends Activity {
             // The app starts its AudioContext from a tap; no gesture gate so
             // playback works after the first interaction.
             settings.setMediaPlaybackRequiresUserGesture(false);
-            settings.setAllowFileAccess(false);
+            if (offline) {
+                // The embedded page reads its files (wasm, index.json) with
+                // fetch from file://: without these the WebView answers
+                // every local read with a network error.
+                settings.setAllowFileAccess(true);
+                settings.setAllowFileAccessFromFileURLs(true);
+                settings.setAllowUniversalAccessFromFileURLs(true);
+            } else {
+                settings.setAllowFileAccess(false);
+            }
             settings.setAllowContentAccess(false);
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
@@ -70,16 +104,22 @@ public class MainActivity extends Activity {
                 public void onReceivedError(WebView view, WebResourceRequest request,
                         WebResourceError error) {
                     if (request.isForMainFrame()) {
-                        showFallback("Não consegui carregar o app ("
-                                + error.getDescription()
-                                + "). Verifique a internet e toque em tentar de novo.");
+                        if (offline) {
+                            showFallback("Não consegui carregar o app embutido ("
+                                    + error.getDescription()
+                                    + "). Reinstale o APK.");
+                        } else {
+                            showFallback("Não consegui carregar o app ("
+                                    + error.getDescription()
+                                    + "). Verifique a internet e toque em tentar de novo.");
+                        }
                     }
                 }
             });
             webView.setWebChromeClient(new WebChromeClient());
 
             if (savedInstanceState == null) {
-                webView.loadUrl(APP_URL);
+                webView.loadUrl(offline ? OFFLINE_URL : APP_URL);
             } else {
                 webView.restoreState(savedInstanceState);
             }
