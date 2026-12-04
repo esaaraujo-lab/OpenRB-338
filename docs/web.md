@@ -479,7 +479,10 @@ from the desktop app is in `docs/ui_spec.md` section 26.
   On the web the parts are rasterized 30 ms per frame (`app::flush_slice`; natively on all
   cores at once, unchanged). `App::web_frame` hides the screen and gives the canvas the
   keyboard once a complete frame has no part left to rasterize: no half-drawn panel and no menu
-  before then.
+  before then. Once the screen is gone the plate stays in the app: the panel's logo row
+  (transport) paints the same plate (`assets/logo-reborn-338-phoenix.png`, embedded in
+  `crates/orb-ui/src/logo_anim.rs`) as the logo's final state, in both skins, after the
+  startup animation — the wordmark part is the fallback when the plate cannot load.
 - **Redrawing.** After the start, a part whose new size waits for its slice is drawn from the
   last size rasterized (`PartTextures::ready`), so a resize shows the old pixels scaled for a
   moment, never a gap. A part with no rasterized texture of any size (a skin never drawn: View >

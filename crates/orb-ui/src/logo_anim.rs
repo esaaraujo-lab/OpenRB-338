@@ -9,8 +9,9 @@
 //! - in the About window the icon also fades in over [`ICON_FADE_S`].
 //!
 //! It plays once per app start on the panel and at every open of the About window. The final
-//! frame is the whole `logo` part itself, so it equals the static wordmark exactly. The pieces
-//! are the `LOGO_PIECES` of orb-ui-art, each on the whole logo canvas.
+//! frame is the approved plate, in place of the static wordmark (user, 2026-12-04: the plate
+//! is glued in the app). The pieces are the `LOGO_PIECES` of orb-ui-art, each on the whole
+//! logo canvas.
 //!
 //! Developer option: `ORB_LOGO_T=SECONDS` freezes the animation at that time (for screenshots
 //! of a moment); it applies to the panel and to the About window alike.
@@ -33,6 +34,50 @@ pub const SUB_END_S: f32 = 1.85;
 pub const ICON_FADE_S: f32 = 0.6;
 /// The end of the whole animation.
 pub const END_S: f32 = SUB_END_S;
+
+/// The approved Reborn 338 plate, glued in the app (user, 2026-12-04): the panel's logo
+/// row shows the plate once the startup animation is done, in place of the bare wordmark.
+/// Downscaled to 600x200 from `site/img/logo-reborn-338-phoenix.png` (2736x912) so the
+/// wasm stays small.
+const PLATE_PNG: &[u8] = include_bytes!("../../../assets/logo-reborn-338-phoenix.png");
+
+/// The plate decoded, or None when the embedded PNG is unreadable.
+fn plate_image() -> Option<egui::ColorImage> {
+    let rgba = image::load_from_memory(PLATE_PNG).ok()?.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    Some(egui::ColorImage::from_rgba_unmultiplied(
+        [w as usize, h as usize],
+        rgba.as_raw(),
+    ))
+}
+
+/// The plate's texture, loaded once per context and kept in the context's data.
+fn plate_texture(ui: &mut Ui) -> Option<egui::TextureHandle> {
+    let id = egui::Id::new("reborn-338-plate");
+    if let Some(tex) = ui.ctx().data(|d| d.get_temp::<egui::TextureHandle>(id)) {
+        return Some(tex);
+    }
+    let tex = ui
+        .ctx()
+        .load_texture("reborn-338-plate", plate_image()?, Default::default());
+    ui.ctx().data_mut(|d| d.insert_temp(id, tex.clone()));
+    Some(tex)
+}
+
+/// Paints the plate fitted in `rect` (aspect kept, centered): the plate is 3:1, the logo
+/// rect 134x48, so it fits by width with a small margin top and bottom. False when the
+/// plate cannot load.
+fn paint_plate(ui: &mut Ui, rect: Rect) -> bool {
+    let Some(tex) = plate_texture(ui) else {
+        return false;
+    };
+    let [w, h] = tex.size();
+    let size = egui::vec2(w as f32, h as f32);
+    let k = (rect.width() / size.x).min(rect.height() / size.y);
+    let at = Rect::from_center_size(rect.center(), size * k);
+    egui::Image::new((tex.id(), at.size())).paint_at(ui, at);
+    true
+}
 
 /// The whole logo part and its size (a test checks them against orb-ui-art's).
 pub const LOGO_PART: &str = "logo";
@@ -124,7 +169,11 @@ pub fn has_pieces(set: &PartSet, base: &str) -> bool {
 /// `<base>_338`, `<base>_reborn`, `<base>_line_N` and `<base>_sub`.
 pub fn paint_logo_in(ui: &mut Ui, set: &PartSet, base: &str, rect: Rect, t: Option<f32>) {
     let Some(t) = t.filter(|_| has_pieces(set, base)) else {
-        paint_piece(ui, set, base, rect, 1.0);
+        // Final state: the plate, glued in the app; the wordmark part only when the
+        // plate cannot load.
+        if !paint_plate(ui, rect) {
+            paint_piece(ui, set, base, rect, 1.0);
+        }
         return;
     };
     if frozen_time().is_none() {

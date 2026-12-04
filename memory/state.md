@@ -1427,3 +1427,32 @@ implementing:
 - **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
   novo instrumento finalizado é deployado na versão web para testes (deploy
   do Pages após o instrumento pousar no main).
+
+## Logo plate glued in the app (Elton, 2026-12-04 12:39)
+
+- **What.** The phoenix plate (`site/img/logo-reborn-338-phoenix.webp`) was only on the
+  loading screen (`99f0fd4`) and vanished when the app opened. Now it stays in the app:
+  the panel's logo row (transport, both skins) paints the plate as the logo's final
+  state, after the startup animation — the wordmark part is only the fallback when the
+  plate cannot load.
+- **How.** `crates/orb-ui/src/logo_anim.rs`: `paint_logo_in`'s final-state branch paints
+  the plate (`paint_plate`, aspect kept, fitted in the 134x48 logo rect) instead of the
+  whole wordmark part; the plate is `assets/logo-reborn-338-phoenix.png` (600x200,
+  Lanczos downscale of the 2736x912 plate, 118 KB), embedded with `include_bytes!`,
+  decoded with the `image` crate (png feature, already a dependency) and cached as a
+  texture in the egui context's data. The animation itself is untouched, and the About
+  window shows the plate at its final state too. Approach chosen over an HTML overlay:
+  the overlay would cover panel controls on a stretched phone screen, and the egui
+  image works in web, standalone, plugin and the APK (all share the panel). No machine
+  plate or top strip touched.
+- **Docs.** `docs/web.md` (Loading bullet) records the plate in the panel.
+- **Gates.** `cargo check -p orb-ui` SIGTERM-killed after ~16 min (cold build in this
+  worktree, VM with 8+ agents compiling — same as the 808 agent's `cargo test` kill);
+  retried as targeted `cargo test -p orb-ui --lib logo_anim` on the main worktree's
+  warm target dir (`CARGO_TARGET_DIR=~/workspace/src/OpenRB-338/target`): SIGTERM-killed
+  after ~67 min with no output, and a second try after the VM reboot killed after ~4
+  min (tool timeout cleanup). What was observed before the kills: the `rustc` of the
+  `orb-ui` lib ran in codegen writing `.o` files for 40+ min — codegen only starts
+  after analysis, so the code type-checks; no test or wasm-build evidence. fmt with
+  the pinned nightly clean. **QC: REPROVADO (incompleto)** — same wall as the 808
+  plate: the gate must run with a quiet VM (or at integration) before this lands.
