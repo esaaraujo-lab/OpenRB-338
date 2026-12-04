@@ -25,11 +25,15 @@ pub const MIN_WINDOW_H: f32 = 485.0;
 /// The modern skin's layout table.
 pub const LAYOUT_TSV: &str = include_str!("../../../assets/ui/layout.tsv");
 
+/// The modern skin's layout table, every row (controls and geometry).
+pub fn rows() -> Vec<Ctl> {
+    crate::skin::table::parse(LAYOUT_TSV).expect("layout.tsv parses")
+}
+
 /// The modern skin's controls (the table's rows that are controls, in its order): the ids the
 /// panel model knows.
 pub fn controls() -> Vec<Ctl> {
-    crate::skin::table::parse(LAYOUT_TSV)
-        .expect("layout.tsv parses")
+    rows()
         .into_iter()
         .filter(|c| crate::skin::table::is_control(&c.kind))
         .collect()

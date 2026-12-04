@@ -429,7 +429,63 @@ fn index_of(section: &str, prefix: &str) -> Option<usize> {
         .and_then(|n| n.checked_sub(1))
 }
 
+/// The demo value of one control of the layout table, by kind.
+enum ControlDefault {
+    Knob(i32),
+    Fader(i32),
+    Toggle(bool),
+    Switch(u8),
+}
+
 impl Panel {
+    /// The demo value of one control of the layout table (the values `new` seeds the
+    /// fixed rack with): a knob's 500 (420 for the sampler row's delay feedback, 0 for
+    /// a shuffle or delay knob), a fader's 500 (the sampler row's PCF plate's demo
+    /// values, 750 for a mixer or master fader), a toggle's on (a pattern bar's on
+    /// switch and a mixer channel's mute start on, the effects off), a switch's
+    /// position (the sampler row's plates' musical defaults, an 808's switches at 1 —
+    /// a module 808's too).
+    fn control_default(c: &crate::skin::Ctl) -> Option<ControlDefault> {
+        match c.kind.as_str() {
+            "knob" => Some(ControlDefault::Knob(match (c.section.as_str(), c.name()) {
+                // the row's own delay plate's feedback knob at the art's demo value
+                ("s3m_delay", "feedback") => 420,
+                (_, "shuffle" | "delay") => 0,
+                _ => 500,
+            })),
+            "fader" => Some(ControlDefault::Fader(
+                match (c.section.as_str(), c.name()) {
+                    // the row's own PCF plate's faders at the art's demo values (FADER_MAX
+                    // is 999, so the full amt is 999, not 1000)
+                    ("s3m_pcf", "freq") => 0,
+                    ("s3m_pcf", "q") => 550,
+                    ("s3m_pcf", "amt") => 999,
+                    ("s3m_pcf", "dec") => 300,
+                    _ if c.section.starts_with("mixer") || c.section == "master" => 750,
+                    _ => 500,
+                },
+            )),
+            "toggle" => {
+                // Pattern sections and mixer channels start on, the effects off. (Every
+                // toggle has an entry, so that the engine's value is taken: the mixer
+                // channel's distortion insert, the 303's and 909's flags.)
+                let on = (c.name() == "on" || c.name() == "mute")
+                    && (c.section.starts_with("pattern") || c.section.starts_with("mixer"));
+                Some(ControlDefault::Toggle(on))
+            }
+            "hswitch" | "vswitch" => Some(ControlDefault::Switch(
+                match (c.section.as_str(), c.name()) {
+                    // the row's own plates' switches start at their musical defaults: the
+                    // PCF on low-pass (like the master's mode switch at 1) and the delay
+                    // on sixteenths (triplet off)
+                    ("s3m_pcf", "mode") | ("s3m_delay", "triplet") => 1,
+                    _ => u8::from(c.section == "tr808" || c.section.starts_with("tr808_")),
+                },
+            )),
+            _ => None,
+        }
+    }
+
     pub fn new() -> Self {
         let mut p = Self {
             transport: Transport::default(),
@@ -469,53 +525,48 @@ impl Panel {
             flam_button: false,
         };
         for c in crate::layout::controls() {
-            match c.kind.as_str() {
-                "knob" => {
-                    let v = match (c.section.as_str(), c.name()) {
-                        // the row's own delay plate's feedback knob at the art's demo value
-                        ("s3m_delay", "feedback") => 420,
-                        (_, "shuffle" | "delay") => 0,
-                        _ => 500,
-                    };
+            match Self::control_default(&c) {
+                Some(ControlDefault::Knob(v)) => {
                     p.knobs.insert(c.id, v);
                 }
-                "fader" => {
-                    // the row's own PCF plate's faders at the art's demo values (FADER_MAX
-                    // is 999, so the full amt is 999, not 1000)
-                    let v = match (c.section.as_str(), c.name()) {
-                        ("s3m_pcf", "freq") => 0,
-                        ("s3m_pcf", "q") => 550,
-                        ("s3m_pcf", "amt") => 999,
-                        ("s3m_pcf", "dec") => 300,
-                        _ if c.section.starts_with("mixer") || c.section == "master" => 750,
-                        _ => 500,
-                    };
+                Some(ControlDefault::Fader(v)) => {
                     p.faders.insert(c.id, v);
                 }
-                "toggle" => {
-                    // Pattern sections and mixer channels start on, the effects off. (Every
-                    // toggle has an entry, so that the engine's value is taken: the mixer
-                    // channel's distortion insert, the 303's and 909's flags.)
-                    let on = (c.name() == "on" || c.name() == "mute")
-                        && (c.section.starts_with("pattern") || c.section.starts_with("mixer"));
-                    p.toggles.insert(c.id, on);
+                Some(ControlDefault::Toggle(v)) => {
+                    p.toggles.insert(c.id, v);
                 }
-                "hswitch" | "vswitch" => {
-                    // the row's own plates' switches start at their musical defaults: the
-                    // PCF on low-pass (like the master's mode switch at 1) and the delay
-                    // on sixteenths (triplet off)
-                    let v = match (c.section.as_str(), c.name()) {
-                        ("s3m_pcf", "mode") | ("s3m_delay", "triplet") => 1,
-                        _ => u8::from(c.section == "tr808"),
-                    };
+                Some(ControlDefault::Switch(v)) => {
                     p.switches.insert(c.id, v);
                 }
-                _ => {}
+                None => {}
             }
         }
         p.numbers.insert("delay.steps".into(), 3);
         p.numbers.insert("pcf.pattern".into(), 0);
         p
+    }
+
+    /// Seeds the demo values of the controls of `controls` that have none yet (a module
+    /// band's knobs must start at 500 like the fixed machines', not at the 0 `knob()`
+    /// returns for an unknown id; a module pattern bar's on switch starts on).
+    pub fn ensure_controls(&mut self, controls: &[crate::skin::Ctl]) {
+        for c in controls {
+            match Self::control_default(c) {
+                Some(ControlDefault::Knob(v)) => {
+                    self.knobs.entry(c.id.clone()).or_insert(v);
+                }
+                Some(ControlDefault::Fader(v)) => {
+                    self.faders.entry(c.id.clone()).or_insert(v);
+                }
+                Some(ControlDefault::Toggle(v)) => {
+                    self.toggles.entry(c.id.clone()).or_insert(v);
+                }
+                Some(ControlDefault::Switch(v)) => {
+                    self.switches.entry(c.id.clone()).or_insert(v);
+                }
+                None => {}
+            }
+        }
     }
 
     /// A lively state for screenshots: song mode, playing, some steps, levels and meters.
@@ -973,11 +1024,22 @@ impl Panel {
             ("transport", "record") => self.transport.recording,
             ("tr909", "flam_button") => self.flam_button,
             (_, "shuffle") if sec.starts_with("pattern") => {
-                let r = index_of(sec, "pattern").unwrap_or(0).min(3);
-                self.rows[r].shuffle[self.rows[r].pattern as usize]
+                let r = index_of(sec, "pattern").unwrap_or(0);
+                if r >= 4 {
+                    // a module band's shuffle switch is its own toggle, not a fixed row's
+                    self.toggles.get(id).copied().unwrap_or(false)
+                } else {
+                    self.rows[r].shuffle[self.rows[r].pattern as usize]
+                }
             }
             (_, "on") if sec.starts_with("pattern") => {
-                self.rows[index_of(sec, "pattern").unwrap_or(0).min(3)].enabled
+                let r = index_of(sec, "pattern").unwrap_or(0);
+                if r >= 4 {
+                    // a module pattern bar's on switch is its own toggle, seeded on
+                    self.toggles.get(id).copied().unwrap_or(false)
+                } else {
+                    self.rows[r].enabled
+                }
             }
             (_, "pcf") if sec.starts_with("mixer") => {
                 self.pcf_id as usize == index_of(sec, "mixer").unwrap_or(0) + 1
@@ -996,6 +1058,15 @@ impl Panel {
         let Some((sec, name)) = id.split_once('.') else {
             return;
         };
+        // A module band's controls are visual only until their sequencer lands (Module 5,
+        // Fase 1): a module's pattern buttons or keys must never rewrite a fixed row's
+        // state through the clamped indices below (pattern5 would be row 3, tb303_3 the
+        // second 303).
+        if index_of(sec, "pattern").is_some_and(|n| n >= 4)
+            || index_of(sec, "tb303_").is_some_and(|k| k >= 2)
+        {
+            return;
+        }
         match sec {
             "transport" => self.press_transport(name),
             s if s.starts_with("pattern") => {
@@ -1516,8 +1587,11 @@ impl Panel {
                 }
             }
             "grid" => {
-                let r = index_of(sec, "pattern").unwrap_or(0).min(3);
-                if let Some(n) = name.strip_prefix("pattern") {
+                let r = index_of(sec, "pattern").unwrap_or(0);
+                if r >= 4 {
+                    // a module band's pattern buttons are unlit until its sequencer lands
+                    Look::OnOff(false)
+                } else if let Some(n) = name.strip_prefix("pattern") {
                     let n: u8 = n.parse().unwrap_or(1);
                     Look::OnOff(self.rows[r].lit_button() == Some(n.max(1) - 1))
                 } else {
@@ -1559,8 +1633,11 @@ impl Panel {
         let Some(k) = index_of(section, "tb303_") else {
             return false;
         };
-        let k = k.min(1);
-        let s = &self.synth[k.min(1)];
+        // a module 303's LEDs mirror nothing: the fixed machines' are theirs alone
+        if k >= 2 {
+            return false;
+        }
+        let s = &self.synth[k];
         let pattern = self.rows[k].pattern;
         let step = s.step(pattern);
         match name {
@@ -1590,7 +1667,7 @@ impl Panel {
         if c.section == "tr808" {
             let lit = self.steps808[self.inst808][step];
             Look::OnOff(lit != (self.playing_step808 == Some(step)))
-        } else {
+        } else if c.section == "tr909" {
             let mut v = self.steps909[self.inst909][step];
             if self.playing_step909 == Some(step) {
                 v = if v == 0 { 2 } else { 0 };
@@ -1600,6 +1677,13 @@ impl Panel {
             // engine plays: the flam pass retriggers every value above 2 (tr909.rs, 0x1002B320),
             // so 4 is an accent with a flam and 5..=255 the flam hit alone.
             Look::Value(v.min(3))
+        } else if c.section.starts_with("tr808") {
+            // a module 808's steps are off until its sequencer lands (the 808's steps are
+            // on/off frames, so an off step is OnOff, not a value frame)
+            Look::OnOff(false)
+        } else {
+            // a module 909's steps are 0 until its sequencer lands
+            Look::Value(0)
         }
     }
 }
@@ -1608,6 +1692,47 @@ impl Panel {
 mod tests {
     use super::*;
     use crate::behavior::Mods;
+
+    fn ctl(id: &str, section: &str, kind: &str) -> crate::skin::Ctl {
+        crate::skin::Ctl {
+            id: id.into(),
+            section: section.into(),
+            kind: kind.into(),
+            ..Default::default()
+        }
+    }
+
+    /// A module band's controls never rewrite a fixed row's state (Module 5, Passo 1):
+    /// the clamped indices would map pattern5 to the 909's row and tb303_3 to the
+    /// second 303.
+    #[test]
+    fn module_bands_never_rewrite_a_fixed_row() {
+        let mut p = Panel::new();
+        let edit = p.synth[1].edit;
+        p.press("tb303_3.key4", 0.0);
+        assert_eq!(p.synth[1].edit, edit);
+        assert!(p.events.is_empty());
+        let pattern = p.rows[3].pattern;
+        p.press("pattern5.pattern3", 0.0);
+        assert_eq!(p.rows[3].pattern, pattern);
+        assert!(p.events.is_empty());
+        assert!(!p.led_lit("tb303_3.key1_led", 0.0));
+        assert_eq!(
+            p.look(&ctl("pattern5.pattern1", "pattern5", "grid"), 0.0),
+            Look::OnOff(false)
+        );
+        assert_eq!(
+            p.look(&ctl("tr808_2.step1", "tr808_2", "steps"), 0.0),
+            Look::OnOff(false)
+        );
+        assert_eq!(
+            p.look(&ctl("tr909_2.step1", "tr909_2", "steps"), 0.0),
+            Look::Value(0)
+        );
+        // a module pattern bar's on switch is its own toggle, seeded on
+        p.ensure_controls(&[ctl("pattern5.on", "pattern5", "toggle")]);
+        assert!(p.toggle_on("pattern5.on"));
+    }
 
     #[test]
     fn tempo_clamps_and_steps_by_one_bpm() {

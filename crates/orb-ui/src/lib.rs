@@ -42,6 +42,8 @@ pub mod pattern_editor;
 pub mod pattern_json;
 pub mod plugin_usage;
 pub mod portable;
+#[cfg(feature = "rack-modular")]
+pub mod rack_layout;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod radio;
 pub mod routing_window;

@@ -177,6 +177,15 @@ pub enum Cmd {
     /// Edit > Initialize Song from Pattern Mode, the original's command 307: asks first
     /// ([`App::init_song_ui`]).
     InitSong,
+    /// The modular rack (Module 5): adds an instrument of `kind` to the rack.
+    #[cfg(feature = "rack-modular")]
+    AddModule(orb_engine::rack::ModuleKind),
+    /// The modular rack (Module 5): duplicates the module `id`, right after it.
+    #[cfg(feature = "rack-modular")]
+    DuplicateModule(u32),
+    /// The modular rack (Module 5): removes the module `id` from the rack.
+    #[cfg(feature = "rack-modular")]
+    RemoveModule(u32),
 }
 
 /// What Edit > Undo puts back: pattern `pattern` of row `row` held `bytes` before the command
@@ -1535,6 +1544,18 @@ impl App {
                 if self.can_init() {
                     self.confirm_init = true;
                 }
+            }
+            #[cfg(feature = "rack-modular")]
+            Cmd::AddModule(kind) => {
+                self.add_module(kind);
+            }
+            #[cfg(feature = "rack-modular")]
+            Cmd::DuplicateModule(id) => {
+                self.duplicate_module(id);
+            }
+            #[cfg(feature = "rack-modular")]
+            Cmd::RemoveModule(id) => {
+                self.remove_module(id);
             }
         }
     }

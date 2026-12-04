@@ -142,6 +142,10 @@ pub struct App {
     /// chunk, empty for the fixed rack. The settings box carries it to the engine; the
     /// save writes it back through [`crate::document::compose`].
     pub modules: Vec<orb_engine::rack::ModuleSpec>,
+    /// The rack the runtime skin was last built for (Module 5, Passo 1): when it
+    /// differs from `modules`, the next frame rebuilds the skin.
+    #[cfg(feature = "rack-modular")]
+    rack_layout: Vec<orb_engine::rack::ModuleSpec>,
     /// Whether a song has settled yet; until then the "previous kit" of the startup sound's
     /// rule is none and the first song's mod plays (task-099).
     pub(crate) settled: bool,
@@ -354,6 +358,8 @@ impl App {
             browser: None,
             doc: Document::new(),
             modules: Vec::new(),
+            #[cfg(feature = "rack-modular")]
+            rack_layout: Vec::new(),
             settled: false,
             errors: Default::default(),
             notified: Default::default(),
@@ -483,6 +489,59 @@ impl App {
     /// input (task-266).
     pub fn set_skin(&mut self, skin: Arc<dyn Skin>) {
         self.skin = skin;
+    }
+
+    /// Adds a module of `kind` to the rack (Module 5): the next free id, the standard
+    /// kit for a drum machine; the skin is rebuilt on the next frame. Returns the id.
+    #[cfg(feature = "rack-modular")]
+    pub fn add_module(&mut self, kind: orb_engine::rack::ModuleKind) -> u32 {
+        let id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
+        self.modules.push(orb_engine::rack::ModuleSpec {
+            kind,
+            id,
+            kit: Default::default(),
+        });
+        id
+    }
+
+    /// Duplicates the module `id` (Module 5): a copy with the next free id, right after
+    /// the original in the rack. None: no such module.
+    #[cfg(feature = "rack-modular")]
+    pub fn duplicate_module(&mut self, id: u32) -> Option<u32> {
+        let at = self.modules.iter().position(|m| m.id == id)?;
+        let new_id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
+        let mut spec = self.modules[at].clone();
+        spec.id = new_id;
+        self.modules.insert(at + 1, spec);
+        Some(new_id)
+    }
+
+    /// Removes the module `id` from the rack (Module 5). False: no such module.
+    #[cfg(feature = "rack-modular")]
+    pub fn remove_module(&mut self, id: u32) -> bool {
+        let before = self.modules.len();
+        self.modules.retain(|m| m.id != id);
+        self.modules.len() != before
+    }
+
+    /// The modular rack's runtime skin (Module 5, Passo 1): when the rack changed, the
+    /// modern skin is rebuilt from the base table plus one band per module, and the
+    /// panel seeds the new controls' demo values. The classic skin has no module bands
+    /// (its bitmaps cannot split), so it keeps the fixed rack.
+    #[cfg(feature = "rack-modular")]
+    fn rebuild_rack_skin(&mut self) {
+        if self.theme() == crate::settings::Theme::Classic || self.rack_layout == self.modules {
+            return;
+        }
+        let layout = crate::rack_layout::build(&crate::layout::rows(), &self.modules);
+        if let Ok(skin) = crate::skin::svg::SvgSkin::from_rows(
+            layout.rows,
+            crate::art::PartSet::embedded().clone(),
+        ) {
+            self.panel.ensure_controls(&skin.layout().controls);
+            self.skin = Arc::new(skin);
+            self.rack_layout = self.modules.clone();
+        }
     }
 
     /// The skin stretched to a panel `height` units high, from the cache when the skin
@@ -1589,6 +1648,10 @@ impl App {
         let ppp = ui.ctx().pixels_per_point();
         // the classic theme shows the classic skin
         self.apply_theme();
+        // the modular rack's runtime skin (Module 5, Passo 1): the modern skin is rebuilt
+        // from the base table plus one band per module when the rack changed
+        #[cfg(feature = "rack-modular")]
+        self.rebuild_rack_skin();
         let skin = self.skin.clone();
         // a plugin's panel keeps a margin of desk on each side (task-234)
         let area = if self.is_plugin() {
@@ -1603,7 +1666,14 @@ impl App {
         // stretch (the classic's bitmaps) keeps its letterbox, and the crossfade
         // stretches both skins alike so they stay aligned.
         let tall = tall_height(area.size(), skin.layout().size);
-        let skin = if tall > skin.layout().size.y {
+        // The tall fit stretches the base five rows only: with modules the bands would
+        // not follow, so the rack keeps its letterbox (Module 5, Passo 1; without the
+        // flag there are no bands to follow).
+        #[cfg(feature = "rack-modular")]
+        let stretchable = self.modules.is_empty();
+        #[cfg(not(feature = "rack-modular"))]
+        let stretchable = true;
+        let skin = if tall > skin.layout().size.y && stretchable {
             self.tall_skin(&skin, tall).unwrap_or(skin)
         } else {
             skin

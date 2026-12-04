@@ -3,6 +3,61 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Módulo 5 — rack modular UI, início)
+
+- **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir
+  para o Módulo 5 sem esperar nova ordem, até finalizar. Plano:
+  `memory/rack-interaction-plano.md` (1.443 linhas, escrito no HEAD `8ebc71a` —
+  os números de linha dele estão desatualizados; re-verificar cada âncora no
+  código atual antes de usar) + ROADMAP T9. Passos: 1 layout dinâmico (cursor
+  de Y) → 2 menus + botão `+` → 3 collapse → 4 slot genérico MIDI/áudio
+  (engine) → 5 rack dedicado → 6 editor de pattern por plugin → 7 slot VSTi
+  → 9 entrega. O host VST3 (§7 do plano) já tem spike provado (T10 Fase 0,
+  merge `7f2c4a0`, crate `orb-vst3-host`, Dexed 1.1.1) — o §7 do plano está
+  desatualizado nesse ponto. Um commit por item, push direto ao main (ordem
+  do dono). Flag `rack-modular` (declarada em `4514cb2`, nada ligado) é a
+  desta fase.
+- **Decide — Passo 0 do plano (7, registradas; nenhuma trava o trabalho, segue
+  a recomendação do plano):** 1. VSTi no menu antes do host integrado: mostrar
+  desabilitado ("VSTi (next phase)") até o slot com host pousar; depois, o
+  item abre o seletor de `.vst3`. 2. Botão direito sobre um controle NÃO abre
+  o menu do módulo — só no fundo/placa da fileira fora dos controles.
+  3. Ordem do rack dedicado: PCF → Delay → Dist → Comp. 4. Botões do mixer
+  com dedicado presente continuam no Master (i). 5. Host VST3 v1 sem
+  isolamento de processo (in-process). 6. Nomes de exibição dos módulos
+  derivados (kind + ordem + nome do plugin), não editáveis. 7. Mixer na faixa:
+  4 ou 5 canais — pergunta da skin, fora deste trabalho (passos 1–4 não tocam
+  na faixa).
+- **Baseline:** `cargo test -p orb-ui --no-fail-fast` no main tem as 9 falhas
+  pré-existentes (1 `part_textures` 188 vs 189 + 2 `skin` + 6 `wired`, Round 5)
+  — o Módulo 5 não pode aumentar essa lista. (Linha de base re-confirmada
+  2026-12-04 antes do Passo 1: os mesmos 9 nomes.)
+- **Passo 1 — layout dinâmico (`ui: dynamic rack layout (Module 5, Passo 1)`):** o cursor de Y. Novo
+  `crates/orb-ui/src/rack_layout.rs`: `build(base, modules)` clona a fileira
+  fixa de cada módulo (seção da máquina + barra de pattern, seção e ids
+  retargetados, y deslocado), 115 por banda; a fileira do painel cresce e as
+  madeiras escalam com ela. O filtro de clone deixa fora strip, select, mark,
+  focus, row, logo e modview (uma strip/select/mark de módulo corromperia os
+  passos/instrumento da máquina fixa; o foco fica nas 5 fileiras base).
+  `SvgSkin::from_rows` (o `new` virou parse + `from_rows`). `App` reconstrói
+  a skin moderna quando o rack muda (`rack_layout` guarda o último; a clássica
+  não tem bandas) e o tall fit desliga com módulos (ele estica só as 5
+  fileiras base). A janela NÃO cresce com o rack: o painel encolhe para caber
+  (o `fit` existente) — redimensionar a janela/editor para a altura viva fica
+  para depois (`embed::window_height`, `orb-plugin` `DEFAULT_SIZE`). `Panel::ensure_controls` (os defaults do `new` extraídos
+  para `control_default`; o switch da 808 vale para `tr808_*` também) semeia
+  os controles novos (knob de módulo começa em 500, não 0). Guardas no
+  `Panel`: `press`, `toggle_on`, `look` (grid), `led_lit` e `step_look`
+  ignoram `pattern5+` e `tb303_3+` — sem elas, um botão de módulo reescrevia
+  a fileira da 909 e uma tecla de módulo, a segunda 303. `Cmd::AddModule` /
+  `DuplicateModule` / `RemoveModule` (atrás da flag `rack-modular`) +
+  `App::add_module` / `duplicate_module` / `remove_module`; o sampler e o
+  VSTi não têm banda ainda (o sampler não é adicionável; a do VSTi chega no
+  Passo 7). Testes: `crates/orb-ui/tests/rack.rs` (5, com a flag) + 1
+  unitário em `model.rs` (os guardas). Limitação conhecida: com módulos, o
+  painel não estica em janela alta (letterbox); o crossfade de troca de tema
+  usa a skin moderna base (sem bandas) enquanto o tema é clássico.
+
 ## 2026-12-04 (Standalone fit + modo rádio — Fase 3, item 5 da skin)
 
 - **Delivered** (main, 2026-12-04, `ui: standalone fit and radio mode`): o item 5 fecha a skin — clássica e

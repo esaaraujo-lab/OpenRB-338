@@ -47,7 +47,12 @@ pub struct SvgSkin {
 impl SvgSkin {
     /// The skin of the layout table `table` (the text of a `layout.tsv`) drawn with `parts`.
     pub fn new(table: &str, parts: Arc<PartSet>) -> Result<Self, String> {
-        let rows = table::parse(table)?;
+        Self::from_rows(table::parse(table)?, parts)
+    }
+
+    /// The skin of the layout `rows` (parsed, or built at run time by the modular rack's
+    /// layout), drawn with `parts`.
+    pub fn from_rows(rows: Vec<Ctl>, parts: Arc<PartSet>) -> Result<Self, String> {
         let of = |kinds: &[&str]| -> Vec<Ctl> {
             rows.iter()
                 .filter(|r| kinds.contains(&r.kind.as_str()))
