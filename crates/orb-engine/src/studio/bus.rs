@@ -3,6 +3,7 @@
 #[cfg(test)]
 mod tests;
 
+use super::dedicated::{OwnCompSettings, OwnDistSettings, param};
 use super::s3m_fx::{OwnDelay, OwnPcf};
 use crate::comp::Compressor;
 use crate::dist::Distortion;
@@ -27,6 +28,12 @@ pub struct SamplerBusSettings {
     /// the bus before the shared routing.
     pub own_pcf: OwnPcfSettings,
     pub own_delay: OwnDelaySettings,
+    /// The row's own DIST and COMP (Module 5, Passo 5): the sampler's dedicated rack,
+    /// after its own delay and before the shared routing — the same order as the
+    /// dedicated racks' PCF → Delay → Dist → Comp. Always in the path, gated by
+    /// `enabled`, like the row's own PCF and delay.
+    pub own_dist: OwnDistSettings,
+    pub own_comp: OwnCompSettings,
 }
 
 /// The row's own PCF (the S·PCF plate): a state-variable filter with an envelope, the
@@ -82,6 +89,8 @@ impl Default for SamplerBusSettings {
             reverb_send: 0.0,
             own_pcf: OwnPcfSettings::default(),
             own_delay: OwnDelaySettings::default(),
+            own_dist: OwnDistSettings::default(),
+            own_comp: OwnCompSettings::default(),
         }
     }
 }
@@ -108,6 +117,10 @@ impl SamplerBusSettings {
         self.own_delay.feedback = finite(self.own_delay.feedback, 0.0, 0.0, 1.0);
         self.own_delay.level = finite(self.own_delay.level, 0.8, 0.0, 1.0);
         self.own_delay.damp = finite(self.own_delay.damp, 0.3, 0.0, 1.0);
+        self.own_dist.amount = finite(self.own_dist.amount, 0.0, 0.0, 1.0);
+        self.own_dist.shape = finite(self.own_dist.shape, 0.0, 0.0, 1.0);
+        self.own_comp.ratio = finite(self.own_comp.ratio, 0.0, 0.0, 1.0);
+        self.own_comp.threshold = finite(self.own_comp.threshold, 0.0, 0.0, 1.0);
     }
 }
 
@@ -132,6 +145,8 @@ pub(super) struct Bus {
     comp: [Compressor; 2],
     own_pcf: OwnPcf,
     own_delay: OwnDelay,
+    own_dist: [Distortion; 2],
+    own_comp: [Compressor; 2],
 }
 
 impl Default for Bus {
@@ -149,6 +164,8 @@ impl Default for Bus {
             comp: std::array::from_fn(|_| Compressor::new()),
             own_pcf: OwnPcf::default(),
             own_delay: OwnDelay::default(),
+            own_dist: std::array::from_fn(|_| Distortion::new()),
+            own_comp: std::array::from_fn(|_| Compressor::new()),
         }
     }
 }
@@ -166,6 +183,7 @@ impl Bus {
         legacy_delay: &mut Block,
         space: &mut [[f64; 64]; 2],
         frames_per_step: f64,
+        ctx: Option<&BlockContext<'_>>,
     ) {
         // The row's own inserts first (the S·PCF and S·DLY plates): they belong to the row
         // alone, so they run before the shared routing, whether the machines' inserts are
@@ -173,6 +191,34 @@ impl Bus {
         self.own_pcf.process(&mut self.dry, &settings.own_pcf);
         self.own_delay
             .process(&mut self.dry, &settings.own_delay, frames_per_step);
+        // The row's own DIST and COMP (its dedicated rack, after its own delay): the
+        // parameters come from the plates' knobs, not from a shared insert, so they
+        // need the block's context — without one (the Studio's standalone process,
+        // which has no tables) they stay off, as the shared mirrors do.
+        if let Some(ctx) = ctx {
+            if settings.own_dist.enabled {
+                for (channel, dist) in self.dry.iter_mut().zip(&mut self.own_dist) {
+                    Self::own_mirror(
+                        dist,
+                        channel,
+                        ctx,
+                        param(settings.own_dist.amount),
+                        param(settings.own_dist.shape),
+                    );
+                }
+            }
+            if settings.own_comp.enabled {
+                for (channel, comp) in self.dry.iter_mut().zip(&mut self.own_comp) {
+                    Self::own_mirror(
+                        comp,
+                        channel,
+                        ctx,
+                        param(settings.own_comp.ratio),
+                        param(settings.own_comp.threshold),
+                    );
+                }
+            }
+        }
         if let Some(effects) = effects {
             // The inserts run in the mixer rows' order (dist, PCF, compressor). Each mirror
             // copies the shared insert's parameter block (its set_param ignores the meter
@@ -227,6 +273,29 @@ impl Bus {
                     space[j] += reverb;
                 }
             }
+        }
+    }
+
+    /// One settings-driven mirror (the row's own DIST/COMP plates): the parameters come
+    /// from the plate's knobs as the protocol's 0..127 bytes, not from a shared insert's
+    /// live block. Both effects take enabled/amount/shape-or-threshold at indices 0/1/2
+    /// (dist 0/1/2, comp 0/1/2). Like [`Self::mirror`], a silent side stays silent
+    /// without losing its state.
+    fn own_mirror(
+        effect: &mut dyn InsertEffect,
+        channel: &mut [f64; 64],
+        ctx: &BlockContext<'_>,
+        amount: u8,
+        shape: u8,
+    ) {
+        effect.set_param(0, 1);
+        effect.set_param(1, amount);
+        effect.set_param(2, shape);
+        let input = channel.iter().any(|&v| v != 0.0);
+        let mut mono: Block = std::array::from_fn(|j| channel[j] as f32);
+        effect.process(&mut mono, ctx);
+        for (output, sample) in channel.iter_mut().zip(mono) {
+            *output = if input { f64::from(sample) } else { 0.0 };
         }
     }
 

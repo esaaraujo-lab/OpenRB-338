@@ -159,6 +159,75 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   corridas completas desta sessão e expirada sem resposta nas duas, sem
   retentativa; as suítes terminaram offline. Próximo: Passo 4 (slot genérico
   MIDI/áudio, engine).
+- **Passo 5 — rack dedicado de FX (em andamento, gates pendentes):** o rack
+  dedicado por instrumento existe: engine (`crates/orb-engine/src/studio/
+  dedicated.rs`: `DedicatedFxSettings/State/Spec`, `OwnDist/CompSettings`,
+  PCF → Delay → Dist → Comp em série no bus, antes dos inserts partilhados;
+  `Frame.dedicated` + `dedicated_state`, `set_dedicated`, `block_taps` com
+  `frames_per_step`; sampler ganha `own_dist`/`own_comp` em
+  `SamplerBusSettings`/`Bus::route`) + `rbs` (`Rack::VERSION = 2` com flags
+  por entrada — bit 0 dedicado, bit 1 padrões de plugin → Unknown — +
+  level/pan; `Rfxd` v1 só para os 4 fixos + sampler; ordem de escrita RKIT,
+  RACK, RFXD) + UI (`rack_layout::build` com banda `fx_bands` 592×115 abaixo
+  da fileira, `Panel::apply_dedicated`/`dedicated_fx`, menu "Add/Remove
+  dedicated FX rack" habilitado nas duas skins, `App.dedicated_fx`,
+  `Cmd::ToggleDedicatedFx`, `document::dedicated_fx_of`/`rack_of`/`rfxd_of`/
+  `compose`) + arte (`bg_fx_label_303/808/909/s3m`, seta desenhada — a fonte
+  não tem "→" — + display `fxindex`). Testes novos: `frame/tests.rs` 5,
+  `rack.rs` 7, `rack_menu.rs` 3, `rack_layout.rs` 4, `rbs` 5, `document.rs` 1,
+  unitários `dedicated.rs` (+ 1 `From<&rbs::DedicatedFx>`).
+  Decisões (D1–D12): D1 estado no Frame, não no ModuleSlot; D2 dedicado do
+  sampler = own_pcf + own_delay (já existiam) + own_dist + own_comp novos;
+  D3 fileira recolhida esconde a banda; D4 o `+` não desce para a banda
+  dedicada; D5 duplicar não herda o dedicado; D6 bit 1 (padrões) no parse →
+  erro/Unknown (formato é do Passo 6, RPLG); D7 level/pan no RACK v2 com
+  padrão 800/500, resetados no save até a Fase 1; D8 medidor dedicado escuro
+  na v1 e GR do dedicado não mostra o do Master; D9 item do menu habilitado
+  nas duas skins (só a banda é moderna); D10 rótulo por kind + `fxindex`
+  com o número da ordem; D11 ordem de escrita RKIT, RACK, RFXD; D12 Frente C
+  vai ocupar a margem direita da 909 onde hoje vive o `+` — quando pousar,
+  o `+` precisa de outro lugar. Mais: triplet do `DedicatedFx::default`
+  `true` para igualar o painel; `fxindex` em y+24, não no header.
+  Gates até aqui: fmt nightly ok; `cargo check -p orb-ui --features
+  rack-modular` ok; `rbs` 36+4 ok; `corpus_golden` 4/4 ok (músicas antigas
+  byte-idênticas). Clippy wasm achou 2 `collapsible_if` em
+  `frame/mod.rs:1516,1617` (corrigidos com let-chain) e 8 erros reais:
+  `document.rs` usa `crate::rack_layout::Owner` sem a flag `rack-modular`,
+  mas o módulo era gated por ela — o build estável quebrava. Correção:
+  `lib.rs` tira o gate do `pub mod rack_layout` (o módulo não tem `cfg`
+  interno; todos os chamadores que montam bandas/menus continuam gated,
+  então o comportamento sem a flag não muda). Engine lib 328/332: 2 falhas,
+  ambas minhas, corrigidas — (1) `a_modules_dedicated_rack_changes_only_
+  the_module`: o dist dobra o DC e os ganhos (dist + mix) rampam 0,93/0,07
+  por bloco, então no bloco 1 a saída fica < 0,001; o teste agora aquece
+  1 bloco e mede no bloco 2 (~0,002, calculado das tabelas do repo);
+  (2) `settings_json_round_trip_carries_the_module_list`: o JSON agora
+  termina com `,"dedicated":[]}` (o campo novo é o último do Settings) —
+  sufixo esperado atualizado. Re-runs pendentes: clippy wasm, engine lib
+  (os 2 testes), orb-ui `--no-fail-fast` (tem que ficar nas 9 conhecidas),
+  orb-plugin, e o `check` completo da arte
+  (só o escopo das 4 partes novas rodou: 4×3 escalas, 0 problemas). Evidência
+  final antes do commit: fmt nightly ok; clippy wasm ok (re-run após os
+  3 fixes); `rbs` 36+4 ok; engine lib verde — os 2 testes corrigidos
+  re-rodados (dedicated 10/10, settings_json 1/1) sobre os 328/332 da
+  corrida anterior; `corpus_golden` 4/4 ok. PENDENTE (a suíte orb-ui
+  completa estava compilando quando o commit saiu; carga 16–67 e restarts
+  não deixaram terminar): orb-ui `--no-fail-fast` (tem que ficar nas 9
+  conhecidas), orb-plugin, testes do orb-ui-art e o `check` completo da
+  arte. O veredicto da QC fica para o principal, com esses gates.
+  NÃO reportado como APROVADO.
+  A VM reiniciou 04/12 ~13:43 (o log da primeira cadeia de gates veio vazio) e a
+  carga ficou em 16–32 com os agentes paralelos: o `corpus` travou 30 min
+  numa leitura de disco e foi morto; o cargo desta sessão ficou 20 min com
+  0 CPU esperando o lock de build do `target` principal, segurado pelo
+  agente da moderna (15482, `cargo test -p orb-ui --test landscape ...`),
+  que aponta `CARGO_TARGET_DIR=~/workspace/src/OpenRB-338/target` — os
+  worktrees partilham o `target` principal e serializam todos os builds.
+  Conhecido, não é defeito do Passo 5: a ação "Exportar.rbs padrão" não
+  existe no código (só citada em ROADMAP.md:280 e aqui); a regra da skill
+  de QC "agentes nunca dão push no main" conflita com a ordem direta do
+  Elton (push direto ao main), que prevalece, como nos Passos 1–4.
+  Próximo: terminar os gates, veredicto da QC, um commit, push ao main.
 - **Passo 4 — slot genérico MIDI/áudio (`engine: generic MIDI/audio module slot
   (Module 5, Passo 4)`):** o slot genérico existe no engine: `MidiEvent` (o
   `Message` do player, do lado do engine — NoteOn/NoteOff com o frame 0..64 do

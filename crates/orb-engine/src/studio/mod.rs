@@ -4,6 +4,11 @@ pub mod audio_file;
 mod bus;
 pub use bus::{Effects, OwnDelaySettings, OwnPcfSettings, SamplerBusSettings};
 pub mod convolution;
+pub mod dedicated;
+pub use dedicated::{
+    DedicatedFxSettings, DedicatedFxSpec, DedicatedFxState, DedicatedOwner, OwnCompSettings,
+    OwnDistSettings,
+};
 pub mod drums;
 mod fft;
 pub mod meter;
@@ -66,6 +71,13 @@ pub struct Settings {
     /// 2026-12-03 17:03 overrules the PDF plan's fork-state-only rule).
     #[serde(default)]
     pub modules: Vec<crate::rack::ModuleSpec>,
+    /// The dedicated FX racks (Module 5, Passo 5): which instruments have one and with
+    /// which settings — the runtime carrier of the `RACK` v2 flags (modules) and the
+    /// `RFXD` chunk (fixed machines). Empty when absent (old JSON loads with no
+    /// dedicated rack, and the sampler's own inserts live in `sampler_bus`, not here).
+    /// The last field, after `modules`.
+    #[serde(default)]
+    pub dedicated: Vec<DedicatedFxSpec>,
 }
 
 impl Default for Settings {
@@ -83,6 +95,7 @@ impl Default for Settings {
             high_cut: 10000.0,
             width: 1.0,
             modules: Vec::new(),
+            dedicated: Vec::new(),
         }
     }
 }
@@ -91,6 +104,10 @@ impl Settings {
     pub fn sanitize(&mut self) {
         self.sampler_bus.sanitize();
         self.modules = crate::rack::validate(&self.modules);
+        self.dedicated = dedicated::validate_dedicated(&self.dedicated);
+        for spec in &mut self.dedicated {
+            spec.settings.sanitize();
+        }
         fn finite(v: f64, lo: f64, hi: f64) -> f64 {
             if v.is_finite() { v.clamp(lo, hi) } else { lo }
         }
@@ -293,12 +310,16 @@ impl Studio {
         } else {
             0.0
         };
+        // the row's own DIST/COMP read the block's context from the shared inserts'
+        // (they all see the same block); without effects there is none to read
+        let ctx = effects.as_ref().map(|e| e.dist.1);
         self.sampler_bus.route(
             self.settings.sampler_bus,
             effects,
             delay,
             &mut self.send,
             frames_per_step,
+            ctx,
         );
     }
 

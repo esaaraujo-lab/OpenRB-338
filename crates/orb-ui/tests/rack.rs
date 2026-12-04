@@ -6,10 +6,12 @@
 
 use eframe::egui::{self, Event, Modifiers, Pos2, RawInput, Rect, Vec2};
 use orb_engine::rack::ModuleKind;
+use orb_engine::studio::DedicatedOwner;
 use orb_ui::app::App;
 use orb_ui::layout::{PANEL_H, PANEL_W};
 use orb_ui::menu::Cmd;
 use orb_ui::model::Panel;
+use orb_ui::rack_layout::Owner;
 use orb_ui::settings::Theme;
 
 struct Harness {
@@ -151,4 +153,126 @@ fn adding_instruments_works_in_both_skins() {
     h.frame(vec![]);
     assert!(h.layout_has("tb303_3.cutoff"));
     assert_eq!(h.panel_height(), PANEL_H + 115.0);
+}
+
+#[test]
+fn adding_a_dedicated_rack_adds_its_band() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H + 230.0);
+    assert!(h.layout_has("fx_tb303_3.label"));
+    assert!(h.layout_has("fx_tb303_3.fxindex"));
+    assert!(h.layout_has("fx_tb303_3_pcf.freq"));
+    assert!(h.layout_has("fx_tb303_3_delay.feedback"));
+    assert!(h.layout_has("fx_tb303_3_dist.amount"));
+    assert!(h.layout_has("fx_tb303_3_comp.ratio"));
+    // the rack's knobs start at the plates' demo values, every effect off
+    assert_eq!(h.app.panel.knob("fx_tb303_3_dist.amount"), 500);
+    assert_eq!(h.app.panel.knob("fx_tb303_3_delay.feedback"), 420);
+    assert!(!h.app.panel.toggle_on("fx_tb303_3_pcf.on"));
+    assert!(h.app.doc.modified);
+}
+
+#[test]
+fn removing_a_dedicated_rack_removes_its_band() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H + 230.0);
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H + 115.0);
+    assert!(!h.layout_has("fx_tb303_3_pcf.freq"));
+    assert!(!h.layout_has("fx_tb303_3.label"));
+}
+
+#[test]
+fn a_dedicated_rack_on_a_fixed_row_adds_a_band_below_it() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Fixed(2)));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H + 115.0);
+    assert!(h.layout_has("fx_tr808.label"));
+    assert!(h.layout_has("fx_tr808_pcf.freq"));
+    assert!(h.layout_has("fx_tr808_comp.ratio"));
+    // the rack reaches the settings box: one spec, the 808's owner
+    let dedicated = h.app.sampler_settings().dedicated;
+    assert_eq!(dedicated.len(), 1);
+    assert_eq!(dedicated[0].owner, DedicatedOwner::Fixed(2));
+    // removing it takes the spec out of the settings box again
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Fixed(2)));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H);
+    assert!(h.app.sampler_settings().dedicated.is_empty());
+}
+
+#[test]
+fn the_samplers_dedicated_rack_moves_its_plates_to_the_band() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Fixed(4)));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H + 115.0);
+    // its own plates moved down, ids unchanged, and gained DIST and COMP
+    let freq = h
+        .app
+        .skin()
+        .layout()
+        .control("s3m_pcf.freq")
+        .expect("the sampler's pcf freq fader");
+    assert_eq!((freq.x, freq.y), (284.0, 790.0));
+    assert!(h.layout_has("s3m_dist.amount"));
+    assert!(h.layout_has("s3m_comp.ratio"));
+    // its DIST/COMP knobs reach the sampler bus's own inserts
+    h.app.panel.set_knob("s3m_dist.amount", 750);
+    h.app.panel.set_knob("s3m_comp.ratio", 250);
+    let bus = h.app.sampler_settings().sampler_bus;
+    assert_eq!(bus.own_dist.amount, 0.75);
+    assert_eq!(bus.own_comp.ratio, 0.25);
+    assert!(!bus.own_dist.enabled && !bus.own_comp.enabled);
+}
+
+#[test]
+fn duplicating_a_module_does_not_inherit_its_dedicated_rack() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
+    h.app.command(Cmd::DuplicateModule(1));
+    h.frame(vec![]);
+    assert_eq!(h.app.modules.len(), 2);
+    // the original keeps its rack; the copy starts without one (like patterns)
+    assert!(h.layout_has("fx_tb303_3_pcf.freq"));
+    assert!(!h.layout_has("fx_tb303_4_pcf.freq"));
+    assert_eq!(h.panel_height(), PANEL_H + 345.0);
+    assert_eq!(h.app.sampler_settings().dedicated.len(), 1);
+}
+
+#[test]
+fn removing_a_module_removes_its_dedicated_rack() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
+    h.frame(vec![]);
+    assert_eq!(h.app.sampler_settings().dedicated.len(), 1);
+    h.app.command(Cmd::RemoveModule(1));
+    h.frame(vec![]);
+    assert_eq!(h.panel_height(), PANEL_H);
+    assert!(h.app.sampler_settings().dedicated.is_empty());
+}
+
+#[test]
+fn a_dedicated_rack_sounds_in_the_classic_without_a_band() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::SetTheme(Theme::Classic));
+    h.frame(vec![]);
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Fixed(2)));
+    h.frame(vec![]);
+    // no band in the classic skin, but the rack is there: it sounds (the
+    // settings box carries it) and persists (the save writes it)
+    assert!(!h.layout_has("fx_tr808_pcf.freq"));
+    assert_eq!(h.panel_height(), 625.0);
+    assert_eq!(h.app.sampler_settings().dedicated.len(), 1);
+    assert!(h.app.doc.modified);
 }

@@ -177,6 +177,21 @@ pub struct App {
     /// when it differs from `collapsed`, the next frame rebuilds the skin.
     #[cfg(feature = "rack-modular")]
     collapsed_layout: std::collections::HashSet<crate::rack_layout::Owner>,
+    /// The owners with a dedicated FX rack in the session (Module 5, Passo 5):
+    /// their instrument sounds through its own PCF/Delay/Dist/Comp before the
+    /// Master. Persists in the `.rbse` (`RACK` for modules, `RFXD` for the fixed
+    /// rack); the panel's `fx_*`/`s3m_*` controls carry the settings.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) dedicated_fx: std::collections::HashSet<crate::rack_layout::Owner>,
+    /// The dedicated set the runtime skin was last built for (Module 5, Passo 5):
+    /// when it differs from `dedicated_fx`, the next frame rebuilds the skin.
+    #[cfg(feature = "rack-modular")]
+    dedicated_layout: std::collections::HashSet<crate::rack_layout::Owner>,
+    /// The dedicated FX bands of the last built runtime skin (Module 5, Passo 5):
+    /// the rack menu's hit areas, in rack order. Empty in the classic skin (no bands)
+    /// and with no dedicated racks.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) rack_fx_bands: Vec<crate::rack_layout::FxBand>,
     /// Whether a song has settled yet; until then the "previous kit" of the startup sound's
     /// rule is none and the first song's mod plays (task-099).
     pub(crate) settled: bool,
@@ -405,6 +420,12 @@ impl App {
             collapsed: Default::default(),
             #[cfg(feature = "rack-modular")]
             collapsed_layout: Default::default(),
+            #[cfg(feature = "rack-modular")]
+            dedicated_fx: Default::default(),
+            #[cfg(feature = "rack-modular")]
+            dedicated_layout: Default::default(),
+            #[cfg(feature = "rack-modular")]
+            rack_fx_bands: Vec::new(),
             settled: false,
             errors: Default::default(),
             notified: Default::default(),
@@ -588,8 +609,10 @@ impl App {
         let removed = self.modules.len() != before;
         if removed {
             // the satellite state goes with the module, so a re-added module with
-            // the same id cannot inherit it (no satellite yet in Passo 2)
+            // the same id cannot inherit it: its collapse and its dedicated rack
             self.collapsed
+                .remove(&crate::rack_layout::Owner::Module(id));
+            self.dedicated_fx
                 .remove(&crate::rack_layout::Owner::Module(id));
             self.doc.modified = true;
             self.studio_start();
@@ -609,7 +632,9 @@ impl App {
 
     /// The owner of the module or fixed row a control's `section` belongs to
     /// (Module 5, Passo 3): the fixed machine sections first, else the module
-    /// band with that section. None: the control is not in a collapsible row.
+    /// band with that section. A dedicated rack's sections (`fx_<owner>_<plate>`,
+    /// the sampler's `s3m_dist`/`s3m_comp`) belong to their rack's owner. None:
+    /// the control is not in a collapsible row.
     #[cfg(feature = "rack-modular")]
     pub(crate) fn owner_for_section(&self, section: &str) -> Option<crate::rack_layout::Owner> {
         use crate::rack_layout::Owner;
@@ -618,7 +643,15 @@ impl App {
             "tb303_2" => Some(Owner::Fixed(1)),
             "tr808" => Some(Owner::Fixed(2)),
             "tr909" => Some(Owner::Fixed(3)),
-            "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(Owner::Fixed(4)),
+            "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" | "s3m_dist" | "s3m_comp" => {
+                Some(Owner::Fixed(4))
+            }
+            _ if let Some(rest) = section.strip_prefix("fx_") => {
+                // `fx_tb303_3_pcf` belongs to the `tb303_3` band's owner: the
+                // plate is the last `_`-word of the section
+                let owner_section = rest.rsplit_once('_').map(|(s, _)| s).unwrap_or(rest);
+                self.owner_for_section(owner_section)
+            }
             _ => self
                 .rack_bands
                 .iter()
@@ -647,6 +680,129 @@ impl App {
         }
     }
 
+    /// Adds or removes an owner's dedicated FX rack (Module 5, Passo 5): the skin
+    /// is rebuilt on the next frame. Persists in the `.rbse` and marks the
+    /// document modified; removing it returns the instrument to the Master.
+    #[cfg(feature = "rack-modular")]
+    pub fn toggle_dedicated_fx(&mut self, owner: crate::rack_layout::Owner) {
+        if !self.dedicated_fx.remove(&owner) {
+            self.dedicated_fx.insert(owner);
+        }
+        self.doc.modified = true;
+        self.studio_start();
+    }
+
+    /// Whether the owner has a dedicated FX rack (Module 5, Passo 5): the rack
+    /// menu's label toggles on it.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn has_dedicated_fx(&self, owner: crate::rack_layout::Owner) -> bool {
+        self.dedicated_fx.contains(&owner)
+    }
+
+    /// The machine section of the module `id` (Module 5, Passo 5): the same
+    /// numbering `rack_layout::build` uses for its bands, so the dedicated rack's
+    /// panel prefix (`fx_<section>`) matches the band even in the classic skin,
+    /// where the bands are never built.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn module_section(&self, id: u32) -> Option<String> {
+        use orb_engine::rack::ModuleKind;
+        let (mut seen_303, mut seen_808, mut seen_909) = (0, 0, 0);
+        for m in &self.modules {
+            let section = match m.kind {
+                ModuleKind::Tb303 => {
+                    seen_303 += 1;
+                    format!("tb303_{}", 2 + seen_303)
+                }
+                ModuleKind::Tr808 => {
+                    seen_808 += 1;
+                    format!("tr808_{}", 1 + seen_808)
+                }
+                ModuleKind::Tr909 => {
+                    seen_909 += 1;
+                    format!("tr909_{}", 1 + seen_909)
+                }
+                _ => continue,
+            };
+            if m.id == id {
+                return Some(section);
+            }
+        }
+        None
+    }
+
+    /// The panel prefix of an owner's dedicated rack (Module 5, Passo 5):
+    /// `fx_tb303_1`, `fx_tr808`, `fx_tb303_3` for a module, `s3m` for the sampler.
+    /// None when the module is gone.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn dedicated_prefix(&self, owner: crate::rack_layout::Owner) -> Option<String> {
+        use crate::rack_layout::Owner;
+        Some(match owner {
+            Owner::Fixed(0) => "fx_tb303_1".to_string(),
+            Owner::Fixed(1) => "fx_tb303_2".to_string(),
+            Owner::Fixed(2) => "fx_tr808".to_string(),
+            Owner::Fixed(3) => "fx_tr909".to_string(),
+            Owner::Fixed(4) => "s3m".to_string(),
+            Owner::Module(id) => format!("fx_{}", self.module_section(id)?),
+            // no row 5: a fixed owner is always one of the five rows
+            Owner::Fixed(_) => return None,
+        })
+    }
+
+    /// The engine's dedicated racks of the session (Module 5, Passo 5): one spec
+    /// per owner in `dedicated_fx`, read from the panel (the panel is the single
+    /// source of truth for the settings, like the sampler's own plates). The
+    /// sampler's dedicated rack is not here: its `own_dist`/`own_comp` ride in
+    /// `sampler_settings` with its `own_pcf`/`own_delay`. Fixed owners first,
+    /// then modules by id, so the settings box is stable across frames.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn dedicated_specs(&self) -> Vec<orb_engine::studio::DedicatedFxSpec> {
+        use crate::rack_layout::Owner;
+        use orb_engine::studio::{DedicatedFxSpec, DedicatedOwner};
+        let mut specs: Vec<DedicatedFxSpec> = Vec::new();
+        for owner in &self.dedicated_fx {
+            if *owner == Owner::Fixed(4) {
+                continue; // the sampler's own_dist/own_comp
+            }
+            let Some(prefix) = self.dedicated_prefix(*owner) else {
+                continue; // the module is gone; its rack goes with it
+            };
+            let ded_owner = match owner {
+                Owner::Fixed(row) => DedicatedOwner::Fixed(*row as u8),
+                Owner::Module(id) => DedicatedOwner::Module(*id),
+            };
+            specs.push(DedicatedFxSpec {
+                owner: ded_owner,
+                settings: orb_engine::studio::DedicatedFxSettings::from(
+                    &self.panel.dedicated_fx(&prefix),
+                ),
+            });
+        }
+        specs.sort_by_key(|s| match s.owner {
+            DedicatedOwner::Fixed(row) => u32::from(row),
+            DedicatedOwner::Module(id) => 1000 + id,
+        });
+        specs
+    }
+
+    /// The dedicated racks of the session as chunk blocks, for the save (Module 5,
+    /// Passo 5): one pair per owner in `dedicated_fx`, read from the panel. Fixed
+    /// owners first, then modules by id, so the save is stable across frames.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn dedicated_pairs(&self) -> Vec<(crate::rack_layout::Owner, rbs::DedicatedFx)> {
+        use crate::rack_layout::Owner;
+        let mut pairs: Vec<(Owner, rbs::DedicatedFx)> = Vec::new();
+        for owner in &self.dedicated_fx {
+            if let Some(prefix) = self.dedicated_prefix(*owner) {
+                pairs.push((*owner, self.panel.dedicated_fx(&prefix)));
+            }
+        }
+        pairs.sort_by_key(|(owner, _)| match owner {
+            Owner::Fixed(row) => *row as u32,
+            Owner::Module(id) => 1000 + id,
+        });
+        pairs
+    }
+
     /// The next module id after the rack changed (Module 5, Passo 2): one past the
     /// highest id in the rack.
     #[cfg(feature = "rack-modular")]
@@ -663,12 +819,18 @@ impl App {
     #[cfg(feature = "rack-modular")]
     fn rebuild_rack_skin(&mut self) {
         if self.theme() == crate::settings::Theme::Classic
-            || (self.rack_layout == self.modules && self.collapsed_layout == self.collapsed)
+            || (self.rack_layout == self.modules
+                && self.collapsed_layout == self.collapsed
+                && self.dedicated_layout == self.dedicated_fx)
         {
             return;
         }
-        let layout =
-            crate::rack_layout::build(&crate::layout::rows(), &self.modules, &self.collapsed);
+        let layout = crate::rack_layout::build(
+            &crate::layout::rows(),
+            &self.modules,
+            &self.collapsed,
+            &self.dedicated_fx,
+        );
         if let Ok(skin) = crate::skin::svg::SvgSkin::from_rows(
             layout.rows,
             crate::art::PartSet::embedded().clone(),
@@ -677,7 +839,9 @@ impl App {
             self.skin = Arc::new(skin);
             self.rack_layout = self.modules.clone();
             self.collapsed_layout = self.collapsed.clone();
+            self.dedicated_layout = self.dedicated_fx.clone();
             self.rack_bands = layout.bands;
+            self.rack_fx_bands = layout.fx_bands;
             // a collapsed row keeps no focus: the keyboard focus and the focus
             // mode move to the nearest visible row above, else below
             // (Module 5, Passo 3)
@@ -1136,10 +1300,27 @@ impl App {
                     level: 0.7,
                     damp: 0.3,
                 },
+                // the row's own DIST/COMP (its dedicated rack, Module 5, Passo 5):
+                // after its own delay, before the shared routing — the same order
+                // as the dedicated racks' PCF → Delay → Dist → Comp. Always in the
+                // path, gated by `enabled`, like its own PCF and delay; without a
+                // dedicated rack the plates do not exist and the knobs read 0
+                own_dist: orb_engine::studio::OwnDistSettings {
+                    enabled: p.toggle_on("s3m_dist.on"),
+                    amount: p.knob("s3m_dist.amount") as f64 / 1000.0,
+                    shape: p.knob("s3m_dist.shape") as f64 / 1000.0,
+                },
+                own_comp: orb_engine::studio::OwnCompSettings {
+                    enabled: p.toggle_on("s3m_comp.on"),
+                    ratio: p.knob("s3m_comp.ratio") as f64 / 1000.0,
+                    threshold: p.knob("s3m_comp.threshold") as f64 / 1000.0,
+                },
                 ..orb_engine::studio::SamplerBusSettings::default()
             },
             lanes,
             modules: self.modules.clone(),
+            #[cfg(feature = "rack-modular")]
+            dedicated: self.dedicated_specs(),
             ..orb_engine::studio::Settings::default()
         }
     }
@@ -1846,8 +2027,11 @@ impl App {
         // not follow, so the rack keeps its letterbox (Module 5, Passo 1; without the
         // flag there are no bands to follow). A collapsed row's bar would not follow
         // either, so the fit is off while anything is collapsed (Module 5, Passo 3).
+        // A dedicated band would not follow either, so the fit is off while any
+        // instrument has one (Module 5, Passo 5).
         #[cfg(feature = "rack-modular")]
-        let stretchable = self.modules.is_empty() && self.collapsed.is_empty();
+        let stretchable =
+            self.modules.is_empty() && self.collapsed.is_empty() && self.dedicated_fx.is_empty();
         #[cfg(not(feature = "rack-modular"))]
         let stretchable = true;
         let skin = if tall > skin.layout().size.y && stretchable {

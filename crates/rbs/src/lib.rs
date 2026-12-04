@@ -1009,36 +1009,158 @@ impl RackKind {
     }
 }
 
+/// One dedicated FX rack's settings in the fork's chunks (Module 5, Passo 5): the
+/// four effects' settings as the protocol's values — the plates' faders and knobs
+/// 0..1000 as `u16`, the delay's length in sixteenth steps 1..16 and the PCF's
+/// pattern 1..25 as `u8`, the mode/triplet switches and the on switches as `u8`.
+/// The delay's level and damp knobs are gone from the plate (the engine keeps
+/// 0.7/0.3), so the block carries no bytes for them. 28 bytes on the wire.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DedicatedFx {
+    pub pcf_enabled: bool,
+    pub pcf_pattern: u8,
+    pub pcf_mode: u8,
+    pub pcf_freq: u16,
+    pub pcf_q: u16,
+    pub pcf_amt: u16,
+    pub pcf_dec: u16,
+    pub delay_enabled: bool,
+    pub delay_steps: u8,
+    pub delay_triplet: bool,
+    pub delay_pan: u16,
+    pub delay_feedback: u16,
+    pub dist_enabled: bool,
+    pub dist_amount: u16,
+    pub dist_shape: u16,
+    pub comp_enabled: bool,
+    pub comp_ratio: u16,
+    pub comp_threshold: u16,
+}
+
+impl Default for DedicatedFx {
+    /// A fresh rack: every effect off, every knob at the plate's demo value (the
+    /// PCF's faders 0/550/999/300, the pattern 25, the delay's length 3, the
+    /// triplet on, the pan centered, the delay's feedback at the art's 420).
+    fn default() -> Self {
+        DedicatedFx {
+            pcf_enabled: false,
+            pcf_pattern: 25,
+            pcf_mode: 1,
+            pcf_freq: 0,
+            pcf_q: 550,
+            pcf_amt: 999,
+            pcf_dec: 300,
+            delay_enabled: false,
+            delay_steps: 3,
+            delay_triplet: true,
+            delay_pan: 500,
+            delay_feedback: 420,
+            dist_enabled: false,
+            dist_amount: 500,
+            dist_shape: 500,
+            comp_enabled: false,
+            comp_ratio: 500,
+            comp_threshold: 500,
+        }
+    }
+}
+
+impl DedicatedFx {
+    /// The block's wire size.
+    pub const SIZE: usize = 28;
+
+    fn parse(body: &[u8], off: usize, chunk: &str, start: usize) -> Result<Self, Error> {
+        if body.len() < off + Self::SIZE {
+            return err(chunk, start, "dedicated FX block overruns the chunk");
+        }
+        let u16_at = |i: usize| u16::from_le_bytes(body[off + i..off + i + 2].try_into().unwrap());
+        Ok(DedicatedFx {
+            pcf_enabled: body[off] != 0,
+            pcf_pattern: body[off + 1],
+            pcf_mode: body[off + 2],
+            pcf_freq: u16_at(3),
+            pcf_q: u16_at(5),
+            pcf_amt: u16_at(7),
+            pcf_dec: u16_at(9),
+            delay_enabled: body[off + 11] != 0,
+            delay_steps: body[off + 12],
+            delay_triplet: body[off + 13] != 0,
+            delay_pan: u16_at(14),
+            delay_feedback: u16_at(16),
+            dist_enabled: body[off + 18] != 0,
+            dist_amount: u16_at(19),
+            dist_shape: u16_at(21),
+            comp_enabled: body[off + 23] != 0,
+            comp_ratio: u16_at(24),
+            comp_threshold: u16_at(26),
+        })
+    }
+
+    fn build(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(Self::SIZE);
+        out.push(u8::from(self.pcf_enabled));
+        out.push(self.pcf_pattern);
+        out.push(self.pcf_mode);
+        out.extend_from_slice(&self.pcf_freq.to_le_bytes());
+        out.extend_from_slice(&self.pcf_q.to_le_bytes());
+        out.extend_from_slice(&self.pcf_amt.to_le_bytes());
+        out.extend_from_slice(&self.pcf_dec.to_le_bytes());
+        out.push(u8::from(self.delay_enabled));
+        out.push(self.delay_steps);
+        out.push(u8::from(self.delay_triplet));
+        out.extend_from_slice(&self.delay_pan.to_le_bytes());
+        out.extend_from_slice(&self.delay_feedback.to_le_bytes());
+        out.push(u8::from(self.dist_enabled));
+        out.extend_from_slice(&self.dist_amount.to_le_bytes());
+        out.extend_from_slice(&self.dist_shape.to_le_bytes());
+        out.push(u8::from(self.comp_enabled));
+        out.extend_from_slice(&self.comp_ratio.to_le_bytes());
+        out.extend_from_slice(&self.comp_threshold.to_le_bytes());
+        out
+    }
+}
+
 /// One module of the fork's `RACK` chunk: its kind, its unique id in the session, and —
 /// for a drum machine only — the kit it plays. Any other kind carries no kit reference.
+/// Since v2: its dedicated FX rack, when it has one, and its mixer level and pan
+/// (0..1000; the engine's defaults 800/500 — the mixer strips that would edit them
+/// land in Fase 1, so a v2 entry written today always carries the defaults).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RackEntry {
     pub kind: RackKind,
     pub id: u32,
     pub kit: Option<KitRef>,
+    pub dedicated: Option<DedicatedFx>,
+    pub level: u16,
+    pub pan: u16,
 }
 
 /// The fork's `RACK` chunk (memory/t9-rack.md, T9.1): the modular rack's module list.
-/// Body: `u16` version = 1, `u8` count, then per entry a `u8` kind, a `u32` id and, for
-/// a drum machine, its kit reference. Absent, the rack is the fixed one (no modules).
-/// A parse failure (an unknown kind byte, trailing bytes, a bad version) does not fail
-/// the song: `Song::parse` keeps the chunk as an [`Unknown`] instead, so a newer fork's
-/// rack survives an older fork's save byte for byte.
+/// Body: `u16` version, `u8` count, then per entry a `u8` kind, a `u32` id and, for
+/// a drum machine, its kit reference. Version 1 ends there. Version 2 (Module 5,
+/// Passo 5) adds per entry a `u8` flags (bit 0: the entry has a dedicated FX rack,
+/// bit 1: it has plugin patterns — Passo 6's `RPLG`, an error here), the rack's
+/// 28-byte block when bit 0 is set, and two `u16` (the mixer's level and pan).
+/// Absent, the rack is the fixed one (no modules). A parse failure (an unknown kind
+/// byte, trailing bytes, a bad version, a v2 entry with plugin patterns) does not
+/// fail the song: `Song::parse` keeps the chunk as an [`Unknown`] instead, so a
+/// newer fork's rack survives an older fork's save byte for byte.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rack {
     pub entries: Vec<RackEntry>,
 }
 
 impl Rack {
-    /// The only version written and read so far.
-    pub const VERSION: u16 = 1;
+    /// The version written: 2 (1 is still read).
+    pub const VERSION: u16 = 2;
 
     fn parse(c: &RawChunk) -> Result<Self, Error> {
         let body = c.body;
         if body.len() < 3 {
             return err("RACK", c.start - 8, "chunk too short for a module list");
         }
-        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+        let version = u16::from_le_bytes(body[..2].try_into().unwrap());
+        if version != 1 && version != Self::VERSION {
             return err("RACK", c.start - 8, "unsupported version");
         }
         let mut entries = Vec::new();
@@ -1061,7 +1183,46 @@ impl Rack {
             } else {
                 None
             };
-            entries.push(RackEntry { kind, id, kit });
+            // version 2: the flags, the dedicated rack's block and the mixer's
+            // level and pan; version 1 has none of them
+            let (dedicated, level, pan) = if version == Self::VERSION {
+                if body.len() < off + 1 {
+                    return err("RACK", c.start - 8, "module entry overruns the chunk");
+                }
+                let flags = body[off];
+                off += 1;
+                if flags & 0b10 != 0 {
+                    return err(
+                        "RACK",
+                        c.start - 8,
+                        "plugin patterns are Passo 6 (RPLG), not RACK v2",
+                    );
+                }
+                let dedicated = if flags & 1 != 0 {
+                    let fx = DedicatedFx::parse(body, off, "RACK", c.start - 8)?;
+                    off += DedicatedFx::SIZE;
+                    Some(fx)
+                } else {
+                    None
+                };
+                if body.len() < off + 4 {
+                    return err("RACK", c.start - 8, "module entry overruns the chunk");
+                }
+                let level = u16::from_le_bytes(body[off..off + 2].try_into().unwrap());
+                let pan = u16::from_le_bytes(body[off + 2..off + 4].try_into().unwrap());
+                off += 4;
+                (dedicated, level, pan)
+            } else {
+                (None, 800, 500)
+            };
+            entries.push(RackEntry {
+                kind,
+                id,
+                kit,
+                dedicated,
+                level,
+                pan,
+            });
         }
         if off != body.len() {
             return err("RACK", c.start - 8, "trailing bytes after the module list");
@@ -1083,6 +1244,85 @@ impl Rack {
                 let kit = entry.kit.as_ref().unwrap_or(&KitRef::Standard);
                 out.extend_from_slice(&kit.build("RACK")?);
             }
+            let mut flags = 0u8;
+            if entry.dedicated.is_some() {
+                flags |= 1;
+            }
+            out.push(flags);
+            if let Some(fx) = &entry.dedicated {
+                out.extend_from_slice(&fx.build());
+            }
+            out.extend_from_slice(&entry.level.to_le_bytes());
+            out.extend_from_slice(&entry.pan.to_le_bytes());
+        }
+        Ok(out)
+    }
+}
+
+/// One fixed machine's dedicated FX rack in the fork's `RFXD` chunk (Module 5,
+/// Passo 5): the owner (0 the first 303, 1 the second, 2 the 808, 3 the 909, 4 the
+/// 3-M4T1C sampler) and its rack's settings.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RfxdEntry {
+    pub owner: u8,
+    pub fx: DedicatedFx,
+}
+
+/// The fork's `RFXD` chunk (Module 5, Passo 5): the fixed machines' dedicated FX
+/// racks. Body: `u16` version = 1, `u8` count, then per rack a `u8` owner and its
+/// 28-byte settings block. Absent, no fixed machine has a dedicated rack. A parse
+/// failure (a bad version, an unknown owner, a duplicate owner, trailing bytes)
+/// does not fail the song: `Song::parse` keeps the chunk as an [`Unknown`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rfxd {
+    pub entries: Vec<RfxdEntry>,
+}
+
+impl Rfxd {
+    /// The only version written and read so far.
+    pub const VERSION: u16 = 1;
+
+    fn parse(c: &RawChunk) -> Result<Self, Error> {
+        let body = c.body;
+        if body.len() < 3 {
+            return err("RFXD", c.start - 8, "chunk too short for a rack list");
+        }
+        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+            return err("RFXD", c.start - 8, "unsupported version");
+        }
+        let mut entries = Vec::new();
+        let mut off = 3;
+        for _ in 0..body[2] {
+            if body.len() < off + 1 + DedicatedFx::SIZE {
+                return err("RFXD", c.start - 8, "rack entry overruns the chunk");
+            }
+            let owner = body[off];
+            if owner > 4 {
+                return err("RFXD", c.start - 8, format!("unknown rack owner {owner}"));
+            }
+            if entries.iter().any(|e: &RfxdEntry| e.owner == owner) {
+                return err("RFXD", c.start - 8, format!("duplicate rack owner {owner}"));
+            }
+            let fx = DedicatedFx::parse(body, off + 1, "RFXD", c.start - 8)?;
+            off += 1 + DedicatedFx::SIZE;
+            entries.push(RfxdEntry { owner, fx });
+        }
+        if off != body.len() {
+            return err("RFXD", c.start - 8, "trailing bytes after the rack list");
+        }
+        Ok(Rfxd { entries })
+    }
+
+    fn build(&self) -> Result<Vec<u8>, Error> {
+        if self.entries.len() > u8::MAX as usize {
+            return err("RFXD", 0, "too many racks for one chunk");
+        }
+        let mut out = Vec::new();
+        out.extend_from_slice(&Self::VERSION.to_le_bytes());
+        out.push(self.entries.len() as u8);
+        for entry in &self.entries {
+            out.push(entry.owner);
+            out.extend_from_slice(&entry.fx.build());
         }
         Ok(out)
     }
@@ -1107,6 +1347,9 @@ pub struct Song {
     pub rkit: Option<Rkit>,
     /// The fork's `RACK` chunk when present: the modular rack's module list.
     pub rack: Option<Rack>,
+    /// The fork's `RFXD` chunk when present (Module 5, Passo 5): the fixed
+    /// machines' dedicated FX racks.
+    pub rfxd: Option<Rfxd>,
     pub unknown: Vec<Unknown>,
 }
 
@@ -1205,6 +1448,7 @@ impl Song {
             tracks: Default::default(),
             rkit: None,
             rack: None,
+            rfxd: None,
             unknown: Vec::new(),
         }
     }
@@ -1217,7 +1461,7 @@ impl Song {
         let (start, size) = (top[0].start, top[0].body.len());
         let items = read_chunks(data, start + 4, start + size, "RB40")?;
         let (mut head, mut glob, mut usri, mut devl, mut trkl) = (None, None, None, None, None);
-        let (mut rkit, mut rack) = (None, None);
+        let (mut rkit, mut rack, mut rfxd) = (None, None, None);
         let mut unknown = Vec::new();
         for (index, c) in items.iter().enumerate() {
             let dup = || err(&tag_str(&c.tag), c.start - 8, "duplicate chunk");
@@ -1239,12 +1483,17 @@ impl Song {
                 b"USRI" => usri = Some(Usri::parse(c)?),
                 b"RKIT" if rkit.is_some() => dup()?,
                 b"RACK" if rack.is_some() => dup()?,
+                b"RFXD" if rfxd.is_some() => dup()?,
                 b"RKIT" => match Rkit::parse(c) {
                     Ok(r) => rkit = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
                 },
                 b"RACK" => match Rack::parse(c) {
                     Ok(r) => rack = Some(r),
+                    Err(_) => keep_unknown(&mut unknown),
+                },
+                b"RFXD" => match Rfxd::parse(c) {
+                    Ok(r) => rfxd = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
                 },
                 _ if is_cat(c, b"DEVL") && devl.is_some() => dup()?,
@@ -1310,6 +1559,7 @@ impl Song {
             tracks,
             rkit,
             rack,
+            rfxd,
             unknown,
         })
     }
@@ -1354,6 +1604,9 @@ impl Song {
         }
         if let Some(rack) = &self.rack {
             items.push(chunk(b"RACK", &rack.build()?));
+        }
+        if let Some(rfxd) = &self.rfxd {
+            items.push(chunk(b"RFXD", &rfxd.build()?));
         }
         Ok(cat(b"RB40", &items))
     }
@@ -1609,6 +1862,9 @@ mod tests {
                     kind: RackKind::Tb303,
                     id: 1,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Tr808,
@@ -1616,6 +1872,9 @@ mod tests {
                     kit: Some(KitRef::Mod {
                         name: "Acid Test".into(),
                     }),
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Tr909,
@@ -1623,31 +1882,49 @@ mod tests {
                     kit: Some(KitRef::User {
                         dir: "kits/909-live".into(),
                     }),
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Sampler,
                     id: 4,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Pcf,
                     id: 5,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Delay,
                     id: 6,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Dist,
                     id: 7,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 RackEntry {
                     kind: RackKind::Comp,
                     id: 8,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
             ],
         });
@@ -1719,6 +1996,9 @@ mod tests {
                 kit: Some(KitRef::Mod {
                     name: "Acid Test".into(),
                 }),
+                dedicated: None,
+                level: 800,
+                pan: 500,
             }],
         });
         let bytes = forked.write().unwrap();
@@ -1769,5 +2049,135 @@ mod tests {
         it.push(chunk(b"RKIT", &rkit.build().unwrap()));
         it.push(chunk(b"RKIT", &rkit.build().unwrap()));
         assert!(Song::parse(&assemble(&it)).is_err());
+    }
+
+    /// RACK v2 (Module 5, Passo 5): a module's dedicated rack, its level and its
+    /// pan round-trip, and the written chunk reads back byte for byte.
+    #[test]
+    fn rack_v2_round_trips_with_a_dedicated_rack() {
+        let mut song = Song::empty();
+        song.rack = Some(Rack {
+            entries: vec![RackEntry {
+                kind: RackKind::Tb303,
+                id: 3,
+                kit: None,
+                dedicated: Some(DedicatedFx {
+                    pcf_enabled: true,
+                    pcf_pattern: 7,
+                    pcf_mode: 1,
+                    pcf_freq: 400,
+                    pcf_q: 600,
+                    pcf_amt: 800,
+                    pcf_dec: 200,
+                    delay_enabled: true,
+                    delay_steps: 3,
+                    delay_triplet: true,
+                    delay_pan: 700,
+                    delay_feedback: 420,
+                    dist_enabled: true,
+                    dist_amount: 900,
+                    dist_shape: 100,
+                    comp_enabled: true,
+                    comp_ratio: 300,
+                    comp_threshold: 650,
+                }),
+                level: 900,
+                pan: 300,
+            }],
+        });
+        let bytes = song.write().unwrap();
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.rack, song.rack);
+        assert_eq!(back.write().unwrap(), bytes);
+    }
+
+    /// RACK v1 still reads: no dedicated rack, the mixer's defaults.
+    #[test]
+    fn rack_v1_reads_without_a_dedicated_rack() {
+        // version 1, count 1, kind Tb303, id 1 — no flags, no block, no level/pan
+        let body = [1, 0, 1, 0, 1, 0, 0, 0];
+        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
+        it.push(chunk(b"RACK", &body));
+        let song = Song::parse(&assemble(&it)).unwrap();
+        assert_eq!(
+            song.rack,
+            Some(Rack {
+                entries: vec![RackEntry {
+                    kind: RackKind::Tb303,
+                    id: 1,
+                    kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
+                }],
+            })
+        );
+    }
+
+    /// RACK v2 with the plugin-patterns flag set is Passo 6's format: the chunk
+    /// is kept as unknown, so it survives the save byte for byte.
+    #[test]
+    fn rack_v2_with_plugin_patterns_is_kept_as_unknown() {
+        // version 2, count 1, kind Tb303, id 1, flags bit 1
+        let body = [2, 0, 1, 0, 1, 0, 0, 0, 0b10];
+        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
+        it.push(chunk(b"RACK", &body));
+        let odd = assemble(&it);
+        let song = Song::parse(&odd).unwrap();
+        assert_eq!(song.rack, None);
+        assert_eq!(song.unknown.len(), 1);
+        assert_eq!(song.unknown[0].tag, *b"RACK");
+        assert_eq!(song.write().unwrap(), odd);
+    }
+
+    /// RFXD (Module 5, Passo 5): the fixed machines' dedicated racks round-trip,
+    /// written after RACK.
+    #[test]
+    fn rfxd_round_trips_after_rack() {
+        let mut song = forked();
+        song.rfxd = Some(Rfxd {
+            entries: vec![
+                RfxdEntry {
+                    owner: 2,
+                    fx: DedicatedFx {
+                        dist_enabled: true,
+                        dist_amount: 900,
+                        ..DedicatedFx::default()
+                    },
+                },
+                RfxdEntry {
+                    owner: 4,
+                    fx: DedicatedFx {
+                        pcf_enabled: true,
+                        ..DedicatedFx::default()
+                    },
+                },
+            ],
+        });
+        let bytes = song.write().unwrap();
+        let tags: Vec<[u8; 4]> = items(&bytes).into_iter().map(|(t, _)| t).collect();
+        assert_eq!(tags[tags.len() - 3], *b"RKIT");
+        assert_eq!(tags[tags.len() - 2], *b"RACK");
+        assert_eq!(tags[tags.len() - 1], *b"RFXD");
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.rfxd, song.rfxd);
+        assert_eq!(back.write().unwrap(), bytes);
+    }
+
+    /// An RFXD with an unknown owner is kept as unknown, like any unparsable
+    /// fork chunk.
+    #[test]
+    fn rfxd_with_an_unknown_owner_is_kept_as_unknown() {
+        // version 1, count 1, owner 5, then a 28-byte block
+        let mut body = vec![1, 0, 1, 5];
+        body.resize(4 + DedicatedFx::SIZE, 0);
+        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
+        it.push(chunk(b"RFXD", &body));
+        let odd = assemble(&it);
+        let song = Song::parse(&odd).unwrap();
+        assert_eq!(song.rfxd, None);
+        assert_eq!(song.unknown.len(), 1);
+        assert_eq!(song.unknown[0].tag, *b"RFXD");
+        assert_eq!(song.write().unwrap(), odd);
     }
 }

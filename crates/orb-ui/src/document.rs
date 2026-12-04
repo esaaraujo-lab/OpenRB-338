@@ -159,18 +159,76 @@ pub fn modules_of(source: &rbs::Song) -> Vec<orb_engine::rack::ModuleSpec> {
         .unwrap_or_default()
 }
 
-/// The `RACK` chunk of a module list: `None` when the list is empty, so a song with no
-/// modules writes no new chunk and stays byte-clean of the fork's extension.
-pub fn rack_of(modules: &[orb_engine::rack::ModuleSpec]) -> Option<rbs::Rack> {
+/// The `RACK` chunk of a module list and its dedicated racks: `None` when the list
+/// is empty, so a song with no modules writes no new chunk and stays byte-clean
+/// of the fork's extension. A module's dedicated rack rides in its entry (`RACK`
+/// v2); a rack for a module that is not in the list is dropped.
+pub fn rack_of(
+    modules: &[orb_engine::rack::ModuleSpec],
+    dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)],
+) -> Option<rbs::Rack> {
     if modules.is_empty() {
         return None;
     }
     Some(rbs::Rack {
         entries: modules
             .iter()
-            .map(orb_engine::rack::ModuleSpec::to_rbs)
+            .map(|m| {
+                let mut entry = orb_engine::rack::ModuleSpec::to_rbs(m);
+                entry.dedicated = dedicated
+                    .iter()
+                    .find(|(owner, _)| *owner == crate::rack_layout::Owner::Module(m.id))
+                    .map(|(_, fx)| *fx);
+                entry
+            })
             .collect(),
     })
+}
+
+/// The session's dedicated racks, from the `RACK` chunk (modules) and the `RFXD`
+/// chunk (the fixed rack) of the song as read: one pair per owner that has one.
+/// Empty when the song has none.
+pub fn dedicated_fx_of(source: &rbs::Song) -> Vec<(crate::rack_layout::Owner, rbs::DedicatedFx)> {
+    use crate::rack_layout::Owner;
+    let mut pairs: Vec<(Owner, rbs::DedicatedFx)> = Vec::new();
+    if let Some(rack) = &source.rack {
+        for entry in &rack.entries {
+            if let Some(fx) = &entry.dedicated {
+                pairs.push((Owner::Module(entry.id), *fx));
+            }
+        }
+    }
+    if let Some(rfxd) = &source.rfxd {
+        for entry in &rfxd.entries {
+            pairs.push((Owner::Fixed(entry.owner as usize), entry.fx));
+        }
+    }
+    pairs.sort_by_key(|(owner, _)| match owner {
+        Owner::Fixed(row) => *row as u32,
+        Owner::Module(id) => 1000 + id,
+    });
+    pairs
+}
+
+/// The `RFXD` chunk of the fixed rack's dedicated racks: `None` when no fixed
+/// instrument has one, so a song without dedicated racks writes no new chunk.
+/// A module's rack never lands here (it rides in its `RACK` entry).
+pub fn rfxd_of(dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)]) -> Option<rbs::Rfxd> {
+    let entries: Vec<rbs::RfxdEntry> = dedicated
+        .iter()
+        .filter_map(|(owner, fx)| match owner {
+            crate::rack_layout::Owner::Fixed(row) if *row <= 4 => Some(rbs::RfxdEntry {
+                owner: *row as u8,
+                fx: *fx,
+            }),
+            _ => None,
+        })
+        .collect();
+    if entries.is_empty() {
+        None
+    } else {
+        Some(rbs::Rfxd { entries })
+    }
 }
 
 /// The `RKIT` chunk of a song's mod: `None` when the mod is the built-in kit, so a song
@@ -192,13 +250,16 @@ pub fn rkit_for_mod(mod_name: &str) -> Option<rbs::Rkit> {
 }
 
 /// The song to write: `base` with the panel's state (`link` has the patterns) over it.
-/// `modules` is the session's rack (the `RACK` chunk); `mod_name` is the song's mod.
+/// `modules` is the session's rack (the `RACK` chunk); `dedicated` is the session's
+/// dedicated racks (the `RACK` chunk for modules, the `RFXD` chunk for the fixed
+/// rack); `mod_name` is the song's mod.
 pub fn compose(
     base: &rbs::Song,
     panel: &Panel,
     link: &Link,
     mod_name: &str,
     modules: &[orb_engine::rack::ModuleSpec],
+    dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)],
 ) -> rbs::Song {
     let mut s = base.clone();
     // What the load made of the file's bytes, for a file of the current version: a controller
@@ -362,7 +423,10 @@ pub fn compose(
     // kits from the song's mod — except that a kit assignment read from the file is
     // kept while the mod has not changed, so a divergent per-machine assignment (one
     // mod on the 808, another on the 909) survives a save that only touches the panel.
-    s.rack = rack_of(modules);
+    // A module's dedicated rack rides in its `RACK` entry, a fixed instrument's in
+    // the `RFXD` chunk; a song with neither writes no new chunk.
+    s.rack = rack_of(modules, dedicated);
+    s.rfxd = rfxd_of(dedicated);
     s.rkit = if mod_name == base.glob.mod_name {
         base.rkit.clone()
     } else {
@@ -439,7 +503,7 @@ mod tests {
         use orb_engine::rack::{KitSource, ModuleKind, ModuleSpec};
         let mut source = rbs::Song::empty();
         assert!(modules_of(&source).is_empty());
-        assert_eq!(rack_of(&[]), None);
+        assert_eq!(rack_of(&[], &[]), None);
         assert_eq!(rkit_for_mod(STANDARD), None);
         assert_eq!(
             rkit_for_mod("Acid Test"),
@@ -458,6 +522,9 @@ mod tests {
                     kind: rbs::RackKind::Tb303,
                     id: 1,
                     kit: None,
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
                 rbs::RackEntry {
                     kind: rbs::RackKind::Tr808,
@@ -465,6 +532,9 @@ mod tests {
                     kit: Some(rbs::KitRef::Mod {
                         name: "Acid Test".into(),
                     }),
+                    dedicated: None,
+                    level: 800,
+                    pan: 500,
                 },
             ],
         });
@@ -488,6 +558,48 @@ mod tests {
                 },
             ]
         );
-        assert_eq!(rack_of(&modules), source.rack);
+        assert_eq!(rack_of(&modules, &[]), source.rack);
+    }
+
+    #[test]
+    fn dedicated_racks_round_trip_through_the_chunks() {
+        use crate::rack_layout::Owner;
+        use orb_engine::rack::{KitSource, ModuleKind, ModuleSpec};
+        let fx = rbs::DedicatedFx {
+            dist_enabled: true,
+            dist_amount: 750,
+            ..rbs::DedicatedFx::default()
+        };
+        // fixed owners first, then modules by id — the order `dedicated_fx_of` reads
+        let dedicated = vec![
+            (Owner::Fixed(2), fx.clone()),
+            (Owner::Fixed(4), fx.clone()),
+            (Owner::Module(2), fx.clone()),
+        ];
+        let modules = vec![ModuleSpec {
+            kind: ModuleKind::Tr808,
+            id: 2,
+            kit: KitSource::Standard,
+            plugin: None,
+        }];
+        // the module's rack rides in its `RACK` entry; the fixed ones' in `RFXD`
+        let rack = rack_of(&modules, &dedicated).expect("a rack with a module");
+        assert_eq!(rack.entries[0].dedicated, Some(fx.clone()));
+        let rfxd = rfxd_of(&dedicated).expect("an RFXD with fixed racks");
+        assert_eq!(rfxd.entries.len(), 2);
+        assert_eq!(rfxd.entries[0].owner, 2);
+        assert_eq!(rfxd.entries[0].fx, fx);
+        assert_eq!(rfxd.entries[1].owner, 4);
+        // and back: both chunks read as the same pairs
+        let mut source = rbs::Song::empty();
+        source.rack = Some(rack);
+        source.rfxd = Some(rfxd);
+        assert_eq!(dedicated_fx_of(&source), dedicated);
+        // no dedicated racks: the entries carry none, and no `RFXD` is written
+        assert_eq!(rack_of(&modules, &[]).unwrap().entries[0].dedicated, None);
+        assert_eq!(rfxd_of(&[]), None);
+        assert!(dedicated_fx_of(&rbs::Song::empty()).is_empty());
+        // a rack for a module that is not in the list is dropped
+        assert_eq!(rack_of(&[], &dedicated), None, "no modules, no RACK chunk");
     }
 }

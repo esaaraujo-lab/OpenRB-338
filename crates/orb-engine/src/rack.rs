@@ -125,6 +125,12 @@ impl ModuleSpec {
                 ModuleKind::Tr808 | ModuleKind::Tr909 => Some(self.kit.to_rbs()),
                 _ => None,
             },
+            // The spec carries no dedicated rack: the session's racks ride
+            // `document::rack_of` (Module 5, Passo 5), which fills this in.
+            // The mixer level/pan are Fase 1's strips: the defaults until then.
+            dedicated: None,
+            level: 800,
+            pan: 500,
         }
     }
 
@@ -473,7 +479,7 @@ mod tests {
         settings.modules = vec![spec(ModuleKind::Tb303, 1), spec(ModuleKind::Tr808, 2)];
         let json = serde_json::to_string(&settings).unwrap();
         assert!(json.ends_with(
-            "\"modules\":[{\"kind\":\"tb303\",\"id\":1,\"kit\":\"standard\",\"plugin\":null},{\"kind\":\"tr808\",\"id\":2,\"kit\":\"standard\",\"plugin\":null}]}"
+            "\"modules\":[{\"kind\":\"tb303\",\"id\":1,\"kit\":\"standard\",\"plugin\":null},{\"kind\":\"tr808\",\"id\":2,\"kit\":\"standard\",\"plugin\":null}],\"dedicated\":[]}"
         ));
         let back: crate::studio::Settings = serde_json::from_str(&json).unwrap();
         assert_eq!(back.modules, settings.modules);

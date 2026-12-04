@@ -1071,6 +1071,16 @@ impl Audio {
                         .map(|studio| studio.settings.modules.clone())
                         .unwrap_or_default();
                     engine.frame.set_modules(&modules, None, &|_| None);
+                    // Module 5, Passo 5: the dedicated racks ride the same box, after the
+                    // modules (a removed module's rack state is pruned with it); a no-op
+                    // when the list is unchanged, and empty for every old session.
+                    let dedicated = engine
+                        .frame
+                        .studio
+                        .as_ref()
+                        .map(|studio| studio.settings.dedicated.clone())
+                        .unwrap_or_default();
+                    engine.frame.set_dedicated(&dedicated);
                     old
                 };
                 self.throw(Garbage::Settings(old));

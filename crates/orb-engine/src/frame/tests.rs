@@ -1932,4 +1932,128 @@ mod routing {
         assert_eq!(notes.borrow().len(), crate::rack::MODULE_MIDI_QUEUE);
         assert!(e.frame.modules[0].midi.is_empty());
     }
+
+    /// One channel sounding alone: the channel's constant at full level, every
+    /// other gain at zero, the master at a steady 1.0, outside the update phase.
+    fn sounding_engine_on(channel: usize, constant: f32) -> Engine {
+        let mut d = Devices::placeholders();
+        d.channels[channel] = Box::new(Const(constant));
+        let mut s = quiet_state();
+        s.mixer.channels[channel].target_l = 1.0;
+        s.mixer.channels[channel].target_r = 1.0;
+        engine_with(d, s)
+    }
+
+    /// A dedicated rack's spec for one owner, with only the distortion on.
+    fn dist_spec(
+        owner: crate::studio::DedicatedOwner,
+        amount: f64,
+    ) -> crate::studio::DedicatedFxSpec {
+        crate::studio::DedicatedFxSpec {
+            owner,
+            settings: crate::studio::DedicatedFxSettings {
+                dist: crate::studio::dedicated::OwnDistSettings {
+                    enabled: true,
+                    amount,
+                    shape: 0.5,
+                },
+                ..crate::studio::DedicatedFxSettings::default()
+            },
+        }
+    }
+
+    /// Passo 5: a dedicated rack with every effect off leaves the music untouched —
+    /// the rack is in the path but gates off, so the block is bit for bit the same.
+    #[test]
+    fn a_dedicated_rack_off_is_byte_identical() {
+        let mut bare = sounding_engine_on(0, 0.5);
+        let (l0, r0) = block_once(&mut bare);
+        let mut with = sounding_engine_on(0, 0.5);
+        with.frame.set_dedicated(&[crate::studio::DedicatedFxSpec {
+            owner: crate::studio::DedicatedOwner::Fixed(0),
+            settings: crate::studio::DedicatedFxSettings::default(),
+        }]);
+        let (l1, r1) = block_once(&mut with);
+        assert_eq!(l0, l1);
+        assert_eq!(r0, r1);
+    }
+
+    /// Passo 5: with the distortion on, the owner's sound changes — and only that
+    /// instrument's: a rack on channel 0 leaves channel 1 alone bit for bit.
+    #[test]
+    fn a_dedicated_distortion_changes_only_its_own_channel() {
+        let mut bare = sounding_engine_on(0, 0.5);
+        let (l0, _) = block_once(&mut bare);
+        let mut with = sounding_engine_on(0, 0.5);
+        with.frame
+            .set_dedicated(&[dist_spec(crate::studio::DedicatedOwner::Fixed(0), 1.0)]);
+        let (l1, _) = block_once(&mut with);
+        assert_ne!(l0, l1);
+        let mut bare = sounding_engine_on(1, 0.25);
+        let (l0, r0) = block_once(&mut bare);
+        let mut with = sounding_engine_on(1, 0.25);
+        with.frame
+            .set_dedicated(&[dist_spec(crate::studio::DedicatedOwner::Fixed(0), 1.0)]);
+        let (l1, r1) = block_once(&mut with);
+        assert_eq!(l0, l1);
+        assert_eq!(r0, r1);
+    }
+
+    /// Passo 5: the dedicated rack sits before the Master — with the master gain at
+    /// zero the rack's distortion is silent too.
+    #[test]
+    fn a_dedicated_rack_passes_through_the_master() {
+        let mut e = sounding_engine_on(0, 0.5);
+        e.frame
+            .set_dedicated(&[dist_spec(crate::studio::DedicatedOwner::Fixed(0), 1.0)]);
+        e.frame.state.master = 0.0;
+        e.frame.state.master_target = 0.0;
+        let (l, r) = block_once(&mut e);
+        assert_eq!(l, [0.0; BLOCK]);
+        assert_eq!(r, [0.0; BLOCK]);
+    }
+
+    /// Passo 5: a module's own rack changes the module and nothing else — and a rack
+    /// on a fixed channel leaves a module untouched.
+    #[test]
+    fn a_modules_dedicated_rack_changes_only_the_module() {
+        // One warm-up block first: the distortion's input/output gains and the
+        // module mix gain all ramp 0.93/0.07 per block from zero, so the first
+        // block's output stays under 0.001 even when the rack works; the second
+        // block is where the rack's sound is measurable (~0.002).
+        let (mut bare, _) = probe_engine(7, 0.5);
+        let _ = block_once(&mut bare);
+        let (l0, r0) = block_once(&mut bare);
+        let (mut with, _) = probe_engine(7, 0.5);
+        with.frame
+            .set_dedicated(&[dist_spec(crate::studio::DedicatedOwner::Fixed(0), 1.0)]);
+        let _ = block_once(&mut with);
+        let (l1, r1) = block_once(&mut with);
+        assert_eq!(l0, l1);
+        assert_eq!(r0, r1);
+        let (mut with, _) = probe_engine(7, 0.5);
+        with.frame
+            .set_dedicated(&[dist_spec(crate::studio::DedicatedOwner::Module(7), 0.5)]);
+        let _ = block_once(&mut with);
+        let (l1, _) = block_once(&mut with);
+        assert_ne!(l0, l1);
+        assert!(l1[63] > 0.001);
+    }
+
+    /// Passo 5: removing the rack returns the channel to the Master — the next
+    /// block is bit for bit the block of an engine that never had a rack.
+    #[test]
+    fn removing_a_dedicated_rack_returns_the_channel_to_the_master() {
+        let mut a = sounding_engine_on(0, 0.5);
+        a.frame
+            .set_dedicated(&[dist_spec(crate::studio::DedicatedOwner::Fixed(0), 1.0)]);
+        let _ = block_once(&mut a);
+        a.frame.set_dedicated(&[]);
+        let (l1, r1) = block_once(&mut a);
+        let mut b = sounding_engine_on(0, 0.5);
+        let _ = block_once(&mut b);
+        let (l2, r2) = block_once(&mut b);
+        assert_eq!(l1, l2);
+        assert_eq!(r1, r2);
+    }
 }

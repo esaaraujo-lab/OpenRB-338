@@ -42,7 +42,10 @@ pub mod pattern_editor;
 pub mod pattern_json;
 pub mod plugin_usage;
 pub mod portable;
-#[cfg(feature = "rack-modular")]
+/// The modular rack's runtime layout (Module 5, Passo 1). Ungated on purpose:
+/// `document.rs` needs `rack_layout::Owner` for the dedicated-FX chunks in both
+/// configurations; every caller that builds bands or menus stays behind
+/// `rack-modular`, so a build without the flag behaves exactly as before.
 pub mod rack_layout;
 #[cfg(feature = "rack-modular")]
 pub mod rack_menu;

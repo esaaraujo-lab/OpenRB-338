@@ -3160,6 +3160,27 @@ fn rack_add(out: &mut Vec<Part>) {
 /// the title sits at x 44. The gradient is the mixer headers' dark one; the
 /// title is the headers' near-white. One part per kind: the instance number
 /// rides a display next to the name (the art is static, it cannot carry it).
+fn fx_label(out: &mut Vec<Part>) {
+    // a dedicated rack's label plate (Module 5, Passo 5): 264 px with the rack's
+    // name in the effects header and `→ MASTER` below it, centered. The arrow is
+    // drawn, not typed (the outline font has no arrow glyph); the plate's
+    // top-right stays clear for the rack's number display (`fxindex`, at x 240).
+    for (name, title) in [
+        ("bg_fx_label_303", "FX — TB-303"),
+        ("bg_fx_label_808", "FX — TR-808"),
+        ("bg_fx_label_909", "FX — TR-909"),
+        ("bg_fx_label_s3m", "FX — 3-M4T1C"),
+    ] {
+        out.push(Part::new(name, 264.0, 115.0, |s| {
+            fx_plate(s, 264.0, 115.0, 16.0, 0.0);
+            fx_header(s, title, 3.0, 1.0, 258.0);
+            s.raw(r##"<rect x="100" y="88.5" width="12" height="3" fill="#edf1f3"/>"##);
+            s.raw(r##"<path d="M112 85 L122 90 L112 95 Z" fill="#edf1f3"/>"##);
+            stext(s, 146.0, 93.0, "MASTER", 9.0, St::label());
+        }));
+    }
+}
+
 fn collapse_bar(out: &mut Vec<Part>) {
     for (name, title) in [
         ("bar_303", "TB-303"),
@@ -3197,6 +3218,7 @@ pub fn all_parts() -> Vec<Part> {
     transport_buttons(&mut v);
     rack_add(&mut v);
     collapse_bar(&mut v);
+    fx_label(&mut v);
     tb303_controls(&mut v);
     tr808_controls(&mut v);
     tr909_controls(&mut v);

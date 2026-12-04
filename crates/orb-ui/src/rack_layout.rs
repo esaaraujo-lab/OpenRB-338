@@ -54,16 +54,30 @@ pub struct Band {
     pub height: f32,
 }
 
+/// One dedicated FX band of the runtime layout (Module 5, Passo 5): the
+/// instrument's own PCF/Delay/Dist/Comp plates, below its row or band.
+#[derive(Clone, Debug)]
+pub struct FxBand {
+    /// The band's owner: the fixed row or the module it belongs to.
+    pub owner: Owner,
+    /// The band's top in skin units.
+    pub y: f32,
+    /// The band's height in skin units (one row, 115).
+    pub height: f32,
+}
+
 /// The runtime layout: the base rows plus the module bands, and the panel's live height.
 #[derive(Clone, Debug)]
 pub struct RackLayout {
     /// Every row of the skin, base rows first, then the bands in rack order.
     pub rows: Vec<Ctl>,
-    /// The panel's live height: the base 740 plus 115 per band, minus 91 per
-    /// collapsed row or band.
+    /// The panel's live height: the base 740 plus 115 per module band and per
+    /// dedicated FX band, minus 91 per collapsed row or band.
     pub height: f32,
     /// The module bands, in rack order.
     pub bands: Vec<Band>,
+    /// The dedicated FX bands, in rack order (Module 5, Passo 5).
+    pub fx_bands: Vec<FxBand>,
 }
 
 /// A module band's height in skin units: one row, like the fixed rows (`skin::ROW_H`).
@@ -119,14 +133,35 @@ fn fixed_row(row: usize) -> Option<(&'static [&'static str], &'static str, Modul
 /// the row is gone, so a click where a knob was reaches nothing of the row. The
 /// rows below move up by 91 per collapsed row or band, and the live height falls
 /// by the same.
-pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -> RackLayout {
+///
+/// A dedicated FX rack (Passo 5) adds one 115 band directly below its owner's row
+/// or band: the label plate (`FX — <owner>`, `→ MASTER`) and the four plates
+/// (PCF, Delay, Dist, Comp), cloned from the top strip — or, for the sampler,
+/// its own plates moved down, plus its DIST and COMP. A collapsed row hides its
+/// band with it. The band is not a focus row: no pattern section, no mixer strip,
+/// no focus bar, no `row` area, so `row_at` finds nothing on it.
+pub fn build(
+    base: &[Ctl],
+    modules: &[ModuleSpec],
+    collapsed: &HashSet<Owner>,
+    dedicated: &HashSet<Owner>,
+) -> RackLayout {
     // the base rows, rebuilt with a Y cursor (the plan's option A): the transport
     // and the top strip stay put, each machine row is 115 expanded or 24 collapsed
     let mut rows: Vec<Ctl> = Vec::with_capacity(base.len());
+    let mut fx_bands: Vec<FxBand> = Vec::new();
     let mut cursor = crate::skin::ROW_TOP;
     let mut row_tops = [0.0; 5];
+    let sampler_dedicated = dedicated.contains(&Owner::Fixed(4));
     for (r, top) in row_tops.iter_mut().enumerate() {
         let (sections, machine, kind) = fixed_row(r).expect("five base rows");
+        // the sampler's own plates move to its dedicated band when it has one:
+        // the row keeps only its machine and its mixer strip
+        let sections: &[&str] = if r == 4 && sampler_dedicated {
+            &["ondamoler", "mixer5"]
+        } else {
+            sections
+        };
         let orig_top = crate::skin::ROW_TOP + BAND_H * r as f32;
         *top = cursor;
         if collapsed.contains(&Owner::Fixed(r)) {
@@ -156,10 +191,24 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -
             rows.push(c);
         }
         cursor += BAND_H;
+        if dedicated.contains(&Owner::Fixed(r)) {
+            emit_fx_band(
+                base,
+                &mut rows,
+                &mut fx_bands,
+                Owner::Fixed(r),
+                machine,
+                kind,
+                cursor,
+            );
+            cursor += BAND_H;
+        }
     }
     // everything that is not a machine row: the transport, the top strip, the
     // wood, the panel and the `+` button (the panel and the wood are resized
-    // below, the `+` is repositioned after the bands)
+    // below, the `+` is repositioned after the bands). The sampler's own plates
+    // are not here (they moved to its band), and neither is their foreground
+    // (filed under the top strip's section in the base table, it moves with them).
     for c in base.iter().filter(|c| {
         !matches!(
             c.section.as_str(),
@@ -175,7 +224,10 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -
                 | "mixer5"
                 | "s3m_pcf"
                 | "s3m_delay"
-        )
+        ) && !(sampler_dedicated
+            && c.section == "pcf"
+            && c.kind == "fg"
+            && c.y >= crate::skin::ROW_TOP)
     }) {
         rows.push(c.clone());
     }
@@ -244,17 +296,32 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -
         bands.push(Band {
             id: m.id,
             kind: m.kind,
-            section,
+            section: section.clone(),
             y: band_y,
             height: BAND_H,
         });
         cursor += BAND_H;
+        // the module's dedicated rack (Passo 5): its band below the band, never
+        // moving the `+` button (D4: the button stays in the last instrument band)
+        if dedicated.contains(&Owner::Module(m.id)) {
+            emit_fx_band(
+                base,
+                &mut rows,
+                &mut fx_bands,
+                Owner::Module(m.id),
+                &section,
+                m.kind,
+                cursor,
+            );
+            cursor += BAND_H;
+        }
     }
     // the rack's `+` button follows the end of the rack (Module 5, Passo 2): with
     // no modules it stays in the 909 row's free right margin; with modules it moves
     // to the last band's. It is centered in its band (41 into a 115 band, as the
     // base table puts it; a collapsed band's 24 holds it centered, 4 overhanging
-    // the band on each side into the margins' empty space).
+    // the band on each side into the margins' empty space). A dedicated band never
+    // moves it (D4): it stays in the last instrument band, not below its rack.
     let add_y = if let Some(last) = bands.last() {
         last.y
             + if last.height >= BAND_H {
@@ -287,6 +354,7 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -
         rows,
         height: cursor,
         bands,
+        fx_bands,
     }
 }
 
@@ -349,6 +417,187 @@ fn emit_bar(out: &mut Vec<Ctl>, section: &str, kind: ModuleKind, y: f32, fixed: 
     }
 }
 
+/// A dedicated rack's label plate part, by machine kind (Module 5, Passo 5):
+/// the 264 px plate with the rack's name and `→ MASTER` (`orb-ui-art`, `fx_label`).
+/// The top-right corner stays clear for the rack's number display.
+fn fx_label_part(kind: ModuleKind) -> &'static str {
+    match kind {
+        ModuleKind::Tb303 => "bg_fx_label_303",
+        ModuleKind::Tr808 => "bg_fx_label_808",
+        ModuleKind::Tr909 => "bg_fx_label_909",
+        ModuleKind::Sampler => "bg_fx_label_s3m",
+        // the dedicated rack's kinds have no band of their own, and the VSTi's
+        // band comes with its slot (Passo 7): the 303's label if one ever gets here
+        ModuleKind::Pcf
+        | ModuleKind::Delay
+        | ModuleKind::Dist
+        | ModuleKind::Comp
+        | ModuleKind::Vsti => "bg_fx_label_303",
+    }
+}
+
+/// The control kinds a dedicated rack's band keeps from a plate.
+const KEPT_FX_KINDS: &[&str] = &[
+    "bg", "fg", "knob", "fader", "toggle", "vswitch", "display", "meter", "repeat",
+];
+
+/// Clones one plate into a dedicated band: the plate's controls, retargeted to
+/// `target` and shifted so the plate's top-left lands at (`x0`, `y0`). With
+/// `strip_only`, only the controls above the rows come along (the top strip's
+/// plates, whose section also files a foreground below the rows). Returns the
+/// shift, so a caller can move a stray control with the same plate.
+fn clone_plate(
+    base: &[Ctl],
+    source: &str,
+    target: &str,
+    x0: f32,
+    y0: f32,
+    strip_only: bool,
+    out: &mut Vec<Ctl>,
+) -> (f32, f32) {
+    let src: Vec<&Ctl> = base
+        .iter()
+        .filter(|c| {
+            c.section == source
+                && KEPT_FX_KINDS.contains(&c.kind.as_str())
+                && (!strip_only || c.y < crate::skin::ROW_TOP)
+        })
+        .collect();
+    let Some(top) = src.iter().map(|c| c.y).reduce(f32::min) else {
+        return (0.0, 0.0);
+    };
+    let Some(left) = src.iter().map(|c| c.x).reduce(f32::min) else {
+        return (0.0, 0.0);
+    };
+    let shift = (x0 - left, y0 - top);
+    for c in src {
+        let mut c = c.clone();
+        c.section = target.into();
+        c.id = format!("{target}.{}", c.name());
+        c.x += shift.0;
+        c.y += shift.1;
+        out.push(c);
+    }
+    shift
+}
+
+/// One owner's dedicated FX band (Module 5, Passo 5): the label plate and the
+/// four plates, at `y` (one row, 115). `section` is the owner's machine section
+/// (`tb303_1`, `tr808`, `tb303_3`, `ondamoler` for the sampler); the plates'
+/// sections are `fx_<section>_pcf|delay|dist|comp` — except the sampler's, whose
+/// own plates keep their `s3m_*` ids and only move down, gaining `s3m_dist` and
+/// `s3m_comp`.
+fn emit_fx_band(
+    base: &[Ctl],
+    out: &mut Vec<Ctl>,
+    fx_bands: &mut Vec<FxBand>,
+    owner: Owner,
+    section: &str,
+    kind: ModuleKind,
+    y: f32,
+) {
+    let ctl =
+        |id: String, section: String, kind: &str, part: &str, x: f32, y: f32, w: f32, h: f32| Ctl {
+            id,
+            section,
+            kind: kind.to_string(),
+            part: part.to_string(),
+            x,
+            y,
+            w,
+            h,
+            params: Default::default(),
+        };
+    let label_section = format!("fx_{section}");
+    // the label plate: 264 px with the rack's name and `→ MASTER`
+    out.push(ctl(
+        format!("{label_section}.label"),
+        label_section.clone(),
+        "bg",
+        fx_label_part(kind),
+        16.0,
+        y,
+        264.0,
+        BAND_H,
+    ));
+    // the owner's number, at the label's top-right below the header — the
+    // sampler has none, like its bar
+    if kind != ModuleKind::Sampler {
+        out.push(ctl(
+            format!("{label_section}.fxindex"),
+            label_section.clone(),
+            "display",
+            "seg_0..9,seg_blank",
+            240.0,
+            y + 24.0,
+            9.0,
+            16.0,
+        ));
+    }
+    if kind == ModuleKind::Sampler {
+        // the sampler's own plates move down, ids unchanged, and gain DIST/COMP
+        let shift = clone_plate(base, "s3m_pcf", "s3m_pcf", 280.0, y, false, out);
+        // the s3m_pcf plate's foreground lives under the top strip's section in
+        // the base table (a table quirk): it moves with the plate, retargeted
+        for c in base
+            .iter()
+            .filter(|c| c.section == "pcf" && c.kind == "fg" && c.y >= crate::skin::ROW_TOP)
+        {
+            let mut c = c.clone();
+            c.section = "s3m_pcf".into();
+            c.id = "s3m_pcf.fg".into();
+            c.x += shift.0;
+            c.y += shift.1;
+            out.push(c);
+        }
+        clone_plate(base, "s3m_delay", "s3m_delay", 362.0, y, false, out);
+        clone_plate(base, "dist", "s3m_dist", 444.0, y, true, out);
+        clone_plate(base, "comp", "s3m_comp", 526.0, y, true, out);
+    } else {
+        clone_plate(
+            base,
+            "pcf",
+            &format!("{label_section}_pcf"),
+            280.0,
+            y,
+            true,
+            out,
+        );
+        clone_plate(
+            base,
+            "delay",
+            &format!("{label_section}_delay"),
+            362.0,
+            y,
+            true,
+            out,
+        );
+        clone_plate(
+            base,
+            "dist",
+            &format!("{label_section}_dist"),
+            444.0,
+            y,
+            true,
+            out,
+        );
+        clone_plate(
+            base,
+            "comp",
+            &format!("{label_section}_comp"),
+            526.0,
+            y,
+            true,
+            out,
+        );
+    }
+    fx_bands.push(FxBand {
+        owner,
+        y,
+        height: BAND_H,
+    });
+}
+
 /// The control kinds a module band keeps from its source row.
 const KEPT_MACHINE_KINDS: &[&str] = &[
     "bg", "fg", "knob", "fader", "toggle", "hswitch", "vswitch", "radio", "trigger", "grid",
@@ -408,7 +657,7 @@ mod tests {
     #[test]
     fn no_modules_is_the_base_panel() {
         let base = layout::rows();
-        let l = build(&base, &[], &HashSet::new());
+        let l = build(&base, &[], &HashSet::new(), &HashSet::new());
         assert_eq!(l.height, PANEL_H);
         assert!(l.bands.is_empty());
         assert_eq!(l.rows.len(), base.len());
@@ -419,6 +668,7 @@ mod tests {
         let l = build(
             &layout::rows(),
             &specs(&[ModuleKind::Tb303]),
+            &HashSet::new(),
             &HashSet::new(),
         );
         assert_eq!(l.height, PANEL_H + BAND_H);
@@ -443,7 +693,7 @@ mod tests {
     fn the_add_button_follows_the_last_band() {
         let base = layout::rows();
         // no modules: where the base table puts it, the 909 row's free right margin
-        let l = build(&base, &[], &HashSet::new());
+        let l = build(&base, &[], &HashSet::new(), &HashSet::new());
         let add = l
             .rows
             .iter()
@@ -451,7 +701,12 @@ mod tests {
             .expect("rack.add");
         assert_eq!((add.x, add.y), (551.0, 551.0));
         // one module: after the last band, centered in its free right margin
-        let l = build(&base, &specs(&[ModuleKind::Tb303]), &HashSet::new());
+        let l = build(
+            &base,
+            &specs(&[ModuleKind::Tb303]),
+            &HashSet::new(),
+            &HashSet::new(),
+        );
         let add = l
             .rows
             .iter()
@@ -462,6 +717,7 @@ mod tests {
         let l = build(
             &base,
             &specs(&[ModuleKind::Tb303, ModuleKind::Tr808]),
+            &HashSet::new(),
             &HashSet::new(),
         );
         let add = l
@@ -476,7 +732,7 @@ mod tests {
     fn a_collapsed_row_is_only_its_bar() {
         let base = layout::rows();
         let collapsed: HashSet<Owner> = [Owner::Fixed(0)].into_iter().collect();
-        let l = build(&base, &[], &collapsed);
+        let l = build(&base, &[], &collapsed, &HashSet::new());
         assert_eq!(l.height, PANEL_H - (BAND_H - COLLAPSED_H));
         assert!(l.bands.is_empty());
         // the bar, its button and its displays stay; the plate's controls go
@@ -503,22 +759,135 @@ mod tests {
     }
 
     #[test]
-    fn a_collapsed_band_is_only_its_bar() {
+    fn a_dedicated_rack_adds_a_band_below_its_row() {
         let base = layout::rows();
-        let collapsed: HashSet<Owner> = [Owner::Module(1)].into_iter().collect();
-        let l = build(&base, &specs(&[ModuleKind::Tb303]), &collapsed);
-        assert_eq!(l.height, PANEL_H + COLLAPSED_H);
-        assert_eq!(l.bands.len(), 1);
-        assert_eq!(l.bands[0].height, COLLAPSED_H);
-        assert!(l.rows.iter().any(|c| c.id == "tb303_3.bar"));
-        assert!(l.rows.iter().any(|c| c.id == "tb303_3.collapse"));
-        assert!(!l.rows.iter().any(|c| c.id == "tb303_3.cutoff"));
-        // the `+` button follows the collapsed band, centered in it
+        let dedicated: HashSet<Owner> = [Owner::Fixed(2)].into_iter().collect();
+        let l = build(&base, &[], &HashSet::new(), &dedicated);
+        assert_eq!(l.height, PANEL_H + BAND_H);
+        assert_eq!(l.fx_bands.len(), 1);
+        assert_eq!(l.fx_bands[0].owner, Owner::Fixed(2));
+        assert_eq!((l.fx_bands[0].y, l.fx_bands[0].height), (510.0, BAND_H));
+        // the label plate and the owner's number, then the four plates cloned
+        // from the top strip (the pcf plate lands at x 280, the comp ends at 608)
+        let label = l
+            .rows
+            .iter()
+            .find(|c| c.id == "fx_tr808.label")
+            .expect("the rack's label plate");
+        assert_eq!(
+            (label.x, label.y, label.w, label.h),
+            (16.0, 510.0, 264.0, 115.0)
+        );
+        assert!(l.rows.iter().any(|c| c.id == "fx_tr808.fxindex"));
+        let freq = l
+            .rows
+            .iter()
+            .find(|c| c.id == "fx_tr808_pcf.freq")
+            .expect("the rack's pcf freq fader");
+        assert_eq!((freq.x, freq.y), (284.0, 560.0));
+        let comp = l
+            .rows
+            .iter()
+            .find(|c| c.id == "fx_tr808_comp.ratio")
+            .expect("the rack's comp ratio knob");
+        assert_eq!((comp.x, comp.y), (536.0 + 2.0, 510.0 + 57.0));
+        // 35 controls per rack (10 + 8 + 4 + 13) plus the 4 plate backgrounds,
+        // the label plate and the number display
+        assert_eq!(
+            l.rows
+                .iter()
+                .filter(|c| c.section.starts_with("fx_tr808"))
+                .count(),
+            41
+        );
+        // the band is not a focus row: no `row` area inside it
+        assert!(
+            !l.rows
+                .iter()
+                .any(|c| c.kind == "row" && c.y >= 510.0 && c.y < 625.0)
+        );
+        // the rows below moved down by one band
+        assert!(
+            l.rows
+                .iter()
+                .filter(|c| c.section == "tr909")
+                .all(|c| c.y >= 625.0)
+        );
+    }
+
+    #[test]
+    fn a_collapsed_row_hides_its_dedicated_band() {
+        let base = layout::rows();
+        let dedicated: HashSet<Owner> = [Owner::Fixed(0)].into_iter().collect();
+        let collapsed: HashSet<Owner> = [Owner::Fixed(0)].into_iter().collect();
+        let l = build(&base, &[], &collapsed, &dedicated);
+        assert_eq!(l.height, PANEL_H - (BAND_H - COLLAPSED_H));
+        assert!(l.fx_bands.is_empty());
+        assert!(!l.rows.iter().any(|c| c.section.starts_with("fx_tb303_1")));
+    }
+
+    #[test]
+    fn the_samplers_dedicated_rack_moves_its_plates_to_the_band() {
+        let base = layout::rows();
+        let dedicated: HashSet<Owner> = [Owner::Fixed(4)].into_iter().collect();
+        let l = build(&base, &[], &HashSet::new(), &dedicated);
+        assert_eq!(l.height, PANEL_H + BAND_H);
+        assert_eq!(l.fx_bands.len(), 1);
+        assert_eq!((l.fx_bands[0].y, l.fx_bands[0].height), (740.0, BAND_H));
+        // the sampler's own plates moved down, ids unchanged
+        let freq = l
+            .rows
+            .iter()
+            .find(|c| c.id == "s3m_pcf.freq")
+            .expect("the sampler's pcf freq fader");
+        assert_eq!((freq.x, freq.y), (284.0, 790.0));
+        // the foreground filed under the top strip's section moved with its plate
+        let fg = l
+            .rows
+            .iter()
+            .find(|c| c.id == "s3m_pcf.fg")
+            .expect("the sampler's pcf foreground");
+        assert_eq!((fg.x, fg.y), (284.0, 843.0));
+        assert!(!l.rows.iter().any(|c| c.id == "pcf.fg" && c.y >= 165.0));
+        // and it gains DIST and COMP, cloned from the top strip
+        assert!(l.rows.iter().any(|c| c.id == "s3m_dist.amount"));
+        assert!(l.rows.iter().any(|c| c.id == "s3m_comp.ratio"));
+        // nothing of the sampler's plates stays in the row
+        assert!(
+            !l.rows
+                .iter()
+                .any(|c| (c.section == "s3m_pcf" || c.section == "s3m_delay")
+                    && c.y >= 625.0
+                    && c.y < 740.0)
+        );
+    }
+
+    #[test]
+    fn a_modules_dedicated_rack_adds_a_band_below_its_band() {
+        let base = layout::rows();
+        let dedicated: HashSet<Owner> = [Owner::Module(1)].into_iter().collect();
+        let l = build(
+            &base,
+            &specs(&[ModuleKind::Tb303]),
+            &HashSet::new(),
+            &dedicated,
+        );
+        assert_eq!(l.height, PANEL_H + 2.0 * BAND_H);
+        assert_eq!(l.fx_bands.len(), 1);
+        assert_eq!(l.fx_bands[0].owner, Owner::Module(1));
+        assert_eq!((l.fx_bands[0].y, l.fx_bands[0].height), (855.0, BAND_H));
+        let freq = l
+            .rows
+            .iter()
+            .find(|c| c.id == "fx_tb303_3_pcf.freq")
+            .expect("the module rack's pcf freq fader");
+        assert_eq!((freq.x, freq.y), (284.0, 905.0));
+        // the `+` button stays in the last instrument band, not below the rack
         let add = l
             .rows
             .iter()
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H - 4.0));
+        assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
     }
 }

@@ -1061,6 +1061,17 @@ pub struct Frame {
     /// fixed channels, before the sampler. An empty list (the default, and what every
     /// old song loads with) renders exactly the fixed rack.
     pub modules: Vec<crate::rack::ModuleSlot>,
+    /// The dedicated FX racks' settings, by owner (Module 5, Passo 5): the frame's
+    /// carrier of the `RACK` v2 flags (modules) and the `RFXD` chunk (fixed
+    /// machines) — which instruments have a dedicated rack and with which settings.
+    /// Empty for every old song; the sampler's own inserts live in the Studio's bus,
+    /// not here.
+    pub dedicated: Vec<crate::studio::DedicatedFxSpec>,
+    /// The dedicated racks' DSP state, one instance per owner: created with the rack
+    /// and destroyed with it, never rebuilt by a settings change that keeps the owner
+    /// (the filter and delay tails survive it).
+    dedicated_state:
+        std::collections::HashMap<crate::studio::DedicatedOwner, crate::studio::DedicatedFxState>,
     /// Optional TR-triggered ducking (the sampler's sidechain tool); the default state is
     /// disabled and preserves the original rendering exactly.
     pub sidechain: crate::sidechain::Ducker,
@@ -1218,6 +1229,35 @@ impl Frame {
                 slot
             })
             .collect();
+        // a removed module takes its dedicated rack's state with it (D1); the fixed
+        // machines' state is untouched, and the rack list itself is `set_dedicated`'s
+        let ids: Vec<u32> = self
+            .modules
+            .iter()
+            .map(|slot| slot.instance.spec.id)
+            .collect();
+        self.dedicated_state.retain(|owner, _| match owner {
+            crate::studio::DedicatedOwner::Module(id) => ids.contains(id),
+            crate::studio::DedicatedOwner::Fixed(_) => true,
+        });
+    }
+
+    /// Rebuild the dedicated racks from a rack list (Module 5, Passo 5): a no-op when
+    /// the list is the one already built, so a settings swap that only touches the
+    /// sampler does not reallocate on the audio thread. A rack that appears gets fresh
+    /// state; one that disappears loses its state; a settings change that keeps the
+    /// owner keeps its state (the filter and delay tails survive it).
+    pub fn set_dedicated(&mut self, specs: &[crate::studio::DedicatedFxSpec]) {
+        let specs = crate::studio::dedicated::validate_dedicated(specs);
+        if self.dedicated == specs {
+            return;
+        }
+        for spec in &specs {
+            self.dedicated_state.entry(spec.owner).or_default();
+        }
+        self.dedicated_state
+            .retain(|owner, _| specs.iter().any(|spec| &spec.owner == owner));
+        self.dedicated = specs;
     }
 
     /// Enqueue one note for a module by id (the player's `Command::ModuleMidi`
@@ -1246,6 +1286,8 @@ impl Frame {
             vintage: false,
             studio: None,
             modules: Vec::new(),
+            dedicated: Vec::new(),
+            dedicated_state: std::collections::HashMap::new(),
             sidechain: crate::sidechain::Ducker::default(),
             devices,
             seq: Sequencer::default(),
@@ -1407,6 +1449,16 @@ impl Frame {
         let bus = &mut self.bus;
         let routing = self.routing;
         let copy = taps.is_some();
+        // the dedicated racks' delay reads the tempo like the sampler's own delay:
+        // a sixteenth step in frames (48 ticks per sixteenth at 768 ticks per bar)
+        let ticks_per_frame = f64::from(self.seq.globals.tempo)
+            * f64::from_bits(0x3ED3_7A72_81B2_2126)
+            / BLOCK as f64;
+        let frames_per_step = if ticks_per_frame > 0.0 {
+            48.0 / ticks_per_frame
+        } else {
+            0.0
+        };
         for (c, ch) in self.state.channels.iter_mut().enumerate() {
             // task-300: the drum machine's own outputs, when they are tapped or some leave the
             // bus; else the export's render
@@ -1455,6 +1507,16 @@ impl Frame {
             // it for the PCF after it
             if let Some(w) = self.devices.channels[c].stack_word() {
                 self.stack_word = Some(w);
+            }
+            // the channel's dedicated rack (Module 5, Passo 5): after the device fills
+            // the bus, before the shared inserts — the rack belongs to this instrument
+            // alone, and the shared inserts still apply after it. Without a rack the
+            // bus is untouched, so old songs render byte-identically.
+            let owner = crate::studio::DedicatedOwner::Fixed(c as u8);
+            if let Some(spec) = self.dedicated.iter().find(|spec| spec.owner == owner)
+                && let Some(state) = self.dedicated_state.get_mut(&owner)
+            {
+                state.process(&mut *bus, &spec.settings, frames_per_step, &ctx);
             }
             let inserts = [
                 (ch.routing.dist, &mut self.devices.dist),
@@ -1549,6 +1611,14 @@ impl Frame {
                 continue;
             };
             device.process(bus, &ctx);
+            // the module's dedicated rack (Module 5, Passo 5): after the device, before
+            // its meter, send and mix — as the fixed channels' racks run before theirs
+            let owner = crate::studio::DedicatedOwner::Module(slot.instance.spec.id);
+            if let Some(spec) = self.dedicated.iter().find(|spec| spec.owner == owner)
+                && let Some(state) = self.dedicated_state.get_mut(&owner)
+            {
+                state.process(&mut *bus, &spec.settings, frames_per_step, &ctx);
+            }
             let v = abs_bits(bus[mi]);
             if v > slot.mix.peak {
                 slot.mix.peak = v;

@@ -194,6 +194,10 @@ pub enum Cmd {
     /// module `owner` — its 24 px bar, or its plate back.
     #[cfg(feature = "rack-modular")]
     ToggleCollapse(crate::rack_layout::Owner),
+    /// The modular rack (Module 5, Passo 5): adds or removes the row or module
+    /// `owner`'s dedicated FX rack — its own PCF/Delay/Dist/Comp before the Master.
+    #[cfg(feature = "rack-modular")]
+    ToggleDedicatedFx(crate::rack_layout::Owner),
 }
 
 /// What Edit > Undo puts back: pattern `pattern` of row `row` held `bytes` before the command
@@ -775,6 +779,18 @@ impl App {
         self.modules = document::modules_of(&opened.source);
         #[cfg(feature = "rack-modular")]
         self.reset_next_module_id();
+        // the dedicated racks come with the song too (its RACK/RFXD chunks): the
+        // panel carries their settings, the settings box their sound
+        #[cfg(feature = "rack-modular")]
+        {
+            self.dedicated_fx.clear();
+            for (owner, fx) in document::dedicated_fx_of(&opened.source) {
+                if let Some(prefix) = self.dedicated_prefix(owner) {
+                    self.panel.apply_dedicated(&prefix, &fx);
+                    self.dedicated_fx.insert(owner);
+                }
+            }
+        }
         // the song document's constructor `sub_425C4D` opens the mod, then `sub_426C67`
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
@@ -975,6 +991,12 @@ impl App {
     }
 
     pub(crate) fn song_for_save(&mut self) -> Result<rbs::Song, String> {
+        // the dedicated racks first: they read the panel, before `link` borrows
+        // the app mutably below
+        #[cfg(feature = "rack-modular")]
+        let dedicated = self.dedicated_pairs();
+        #[cfg(not(feature = "rack-modular"))]
+        let dedicated: Vec<(crate::rack_layout::Owner, rbs::DedicatedFx)> = Vec::new();
         let Some(link) = &mut self.link else {
             return Err("There is no song to save.".into());
         };
@@ -987,6 +1009,7 @@ impl App {
             link,
             &self.doc.mod_name,
             &self.modules,
+            &dedicated,
         ))
     }
 
@@ -1576,6 +1599,10 @@ impl App {
             #[cfg(feature = "rack-modular")]
             Cmd::ToggleCollapse(owner) => {
                 self.toggle_collapse(owner);
+            }
+            #[cfg(feature = "rack-modular")]
+            Cmd::ToggleDedicatedFx(owner) => {
+                self.toggle_dedicated_fx(owner);
             }
         }
     }

@@ -435,6 +435,21 @@ enum ControlDefault {
     Fader(i32),
     Toggle(bool),
     Switch(u8),
+    /// A display's number (the pattern and length the plates show).
+    Number(i32),
+}
+
+/// Whether `section` is a dedicated rack's plate (`fx_<owner>_pcf|delay|dist|comp`).
+fn is_fx_section(section: &str) -> bool {
+    section.starts_with("fx_")
+}
+
+/// The dedicated rack's plate kind of `section` (`pcf`, `delay`, `dist`, `comp`).
+fn fx_plate(section: &str) -> Option<&str> {
+    section
+        .strip_prefix("fx_")?
+        .rsplit_once('_')
+        .map(|(_, plate)| plate)
 }
 
 impl Panel {
@@ -450,17 +465,23 @@ impl Panel {
             "knob" => Some(ControlDefault::Knob(match (c.section.as_str(), c.name()) {
                 // the row's own delay plate's feedback knob at the art's demo value
                 ("s3m_delay", "feedback") => 420,
+                (s, "feedback") if is_fx_section(s) && fx_plate(s) == Some("delay") => 420,
                 (_, "shuffle" | "delay") => 0,
                 _ => 500,
             })),
             "fader" => Some(ControlDefault::Fader(
                 match (c.section.as_str(), c.name()) {
                     // the row's own PCF plate's faders at the art's demo values (FADER_MAX
-                    // is 999, so the full amt is 999, not 1000)
+                    // is 999, so the full amt is 999, not 1000); a dedicated rack's PCF
+                    // plate carries the same values
                     ("s3m_pcf", "freq") => 0,
                     ("s3m_pcf", "q") => 550,
                     ("s3m_pcf", "amt") => 999,
                     ("s3m_pcf", "dec") => 300,
+                    (s, "freq") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 0,
+                    (s, "q") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 550,
+                    (s, "amt") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 999,
+                    (s, "dec") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 300,
                     _ if c.section.starts_with("mixer") || c.section == "master" => 750,
                     _ => 500,
                 },
@@ -477,11 +498,26 @@ impl Panel {
                 match (c.section.as_str(), c.name()) {
                     // the row's own plates' switches start at their musical defaults: the
                     // PCF on low-pass (like the master's mode switch at 1) and the delay
-                    // on sixteenths (triplet off)
+                    // on sixteenths (triplet off); a dedicated rack's plates the same
                     ("s3m_pcf", "mode") | ("s3m_delay", "triplet") => 1,
+                    (s, "mode") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 1,
+                    (s, "triplet") if is_fx_section(s) && fx_plate(s) == Some("delay") => 1,
                     _ => u8::from(c.section == "tr808" || c.section.starts_with("tr808_")),
                 },
             )),
+            "display" => match (c.section.as_str(), c.name()) {
+                // the master's pattern and length, and a dedicated rack's (the pattern
+                // 25, the length 3 — the plates' demo values)
+                ("pcf", "pattern") => Some(ControlDefault::Number(0)),
+                ("delay", "steps") => Some(ControlDefault::Number(3)),
+                (s, "pattern") if is_fx_section(s) && fx_plate(s) == Some("pcf") => {
+                    Some(ControlDefault::Number(25))
+                }
+                (s, "steps") if is_fx_section(s) && fx_plate(s) == Some("delay") => {
+                    Some(ControlDefault::Number(3))
+                }
+                _ => None,
+            },
             _ => None,
         }
     }
@@ -538,11 +574,12 @@ impl Panel {
                 Some(ControlDefault::Switch(v)) => {
                     p.switches.insert(c.id, v);
                 }
+                Some(ControlDefault::Number(v)) => {
+                    p.numbers.insert(c.id, v);
+                }
                 None => {}
             }
         }
-        p.numbers.insert("delay.steps".into(), 3);
-        p.numbers.insert("pcf.pattern".into(), 0);
         p
     }
 
@@ -563,6 +600,9 @@ impl Panel {
                 }
                 Some(ControlDefault::Switch(v)) => {
                     self.switches.entry(c.id.clone()).or_insert(v);
+                }
+                Some(ControlDefault::Number(v)) => {
+                    self.numbers.entry(c.id.clone()).or_insert(v);
                 }
                 None => {}
             }
@@ -729,6 +769,24 @@ impl Panel {
             }
             return;
         }
+        if id.starts_with("s3m_dist.") || id.starts_with("s3m_comp.") {
+            // the row's own DIST/COMP plates (its dedicated rack, Module 5, Passo 5):
+            // the settings box carries them to the engine, never the protocol
+            let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
+        if id.starts_with("fx_") {
+            // a dedicated rack's knobs (Module 5, Passo 5): the settings box
+            // carries them to the engine, never the original's protocol
+            let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
         if id == SELECTOR_808 {
             let v = behavior::knob_send(p);
             self.inst808 = ((11 * v + 63) / 127).clamp(0, 11) as usize;
@@ -788,6 +846,15 @@ impl Panel {
             }
             return;
         }
+        if id.starts_with("fx_") {
+            // a dedicated rack's faders (its PCF plate, Module 5, Passo 5): the
+            // settings box carries them to the engine, never the protocol
+            let old = self.faders.insert(id.into(), p).unwrap_or(-1);
+            if old < 0 || old != p {
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+            return;
+        }
         let old = self.faders.insert(id.into(), p).unwrap_or(-1);
         if old < 0 || behavior::fader_send(old) != behavior::fader_send(p) {
             self.set_event(id, behavior::fader_send(p));
@@ -828,10 +895,118 @@ impl Panel {
             self.emit(Event::Studio(StudioUiEvent::Edit));
             return;
         }
+        // a dedicated rack's switches (Module 5, Passo 5): the same, never the protocol
+        if id.starts_with("fx_") {
+            if self.switches.insert(id.into(), v) == Some(v) {
+                return;
+            }
+            self.emit(Event::Studio(StudioUiEvent::Edit));
+            return;
+        }
         if self.switches.insert(id.into(), v) == Some(v) {
             return;
         }
         self.set_event(id, v as i32);
+    }
+
+    /// Seeds a dedicated rack's plate values from a chunk's block (no events): the
+    /// values a load read, into the knobs, faders, switches, toggles and numbers the
+    /// plates draw from. `prefix` is the plates' section prefix (`fx_tb303_1` for a
+    /// machine's rack, `s3m` for the sampler's — whose pattern and length also land
+    /// in the struct fields the displays read).
+    pub fn apply_dedicated(&mut self, prefix: &str, fx: &rbs::DedicatedFx) {
+        let pcf = format!("{prefix}_pcf");
+        let delay = format!("{prefix}_delay");
+        let dist = format!("{prefix}_dist");
+        let comp = format!("{prefix}_comp");
+        for (id, v) in [
+            (format!("{pcf}.freq"), i32::from(fx.pcf_freq)),
+            (format!("{pcf}.q"), i32::from(fx.pcf_q)),
+            (format!("{pcf}.amt"), i32::from(fx.pcf_amt)),
+            (format!("{pcf}.dec"), i32::from(fx.pcf_dec)),
+        ] {
+            self.faders.insert(id, v);
+        }
+        for (id, v) in [
+            (format!("{delay}.pan"), i32::from(fx.delay_pan)),
+            (format!("{delay}.feedback"), i32::from(fx.delay_feedback)),
+            (format!("{dist}.amount"), i32::from(fx.dist_amount)),
+            (format!("{dist}.shape"), i32::from(fx.dist_shape)),
+            (format!("{comp}.ratio"), i32::from(fx.comp_ratio)),
+            (format!("{comp}.threshold"), i32::from(fx.comp_threshold)),
+        ] {
+            self.knobs.insert(id, v);
+        }
+        for (id, v) in [
+            (format!("{pcf}.on"), fx.pcf_enabled),
+            (format!("{delay}.on"), fx.delay_enabled),
+            (format!("{dist}.on"), fx.dist_enabled),
+            (format!("{comp}.on"), fx.comp_enabled),
+        ] {
+            self.toggles.insert(id, v);
+        }
+        self.switches.insert(format!("{pcf}.mode"), fx.pcf_mode);
+        self.switches
+            .insert(format!("{delay}.triplet"), u8::from(fx.delay_triplet));
+        self.numbers
+            .insert(format!("{pcf}.pattern"), i32::from(fx.pcf_pattern));
+        self.numbers
+            .insert(format!("{delay}.steps"), i32::from(fx.delay_steps));
+        if prefix == "s3m" {
+            self.s3m_pcf_pattern = fx.pcf_pattern;
+            self.s3m_delay_steps = fx.delay_steps;
+        }
+    }
+
+    /// A dedicated rack's plate values as a chunk's block, for the save: the knobs,
+    /// faders, switches, toggles and numbers the plates hold, in the chunk's scales.
+    /// `prefix` as in [`apply_dedicated`]. A value never touched reads as the
+    /// plate's demo value.
+    pub fn dedicated_fx(&self, prefix: &str) -> rbs::DedicatedFx {
+        let pcf = format!("{prefix}_pcf");
+        let delay = format!("{prefix}_delay");
+        let dist = format!("{prefix}_dist");
+        let comp = format!("{prefix}_comp");
+        let fader = |id: &str, d: i32| self.faders.get(id).copied().unwrap_or(d);
+        let knob = |id: &str, d: i32| self.knobs.get(id).copied().unwrap_or(d);
+        let switch = |id: &str, d: u8| self.switches.get(id).copied().unwrap_or(d);
+        let toggle = |id: &str| self.toggles.get(id).copied().unwrap_or(false);
+        let pattern = if prefix == "s3m" {
+            i32::from(self.s3m_pcf_pattern)
+        } else {
+            self.numbers
+                .get(&format!("{pcf}.pattern"))
+                .copied()
+                .unwrap_or(25)
+        };
+        let steps = if prefix == "s3m" {
+            i32::from(self.s3m_delay_steps)
+        } else {
+            self.numbers
+                .get(&format!("{delay}.steps"))
+                .copied()
+                .unwrap_or(3)
+        };
+        rbs::DedicatedFx {
+            pcf_enabled: toggle(&format!("{pcf}.on")),
+            pcf_pattern: pattern as u8,
+            pcf_mode: switch(&format!("{pcf}.mode"), 1),
+            pcf_freq: fader(&format!("{pcf}.freq"), 0) as u16,
+            pcf_q: fader(&format!("{pcf}.q"), 550) as u16,
+            pcf_amt: fader(&format!("{pcf}.amt"), 999) as u16,
+            pcf_dec: fader(&format!("{pcf}.dec"), 300) as u16,
+            delay_enabled: toggle(&format!("{delay}.on")),
+            delay_steps: steps as u8,
+            delay_triplet: switch(&format!("{delay}.triplet"), 1) != 0,
+            delay_pan: knob(&format!("{delay}.pan"), 500) as u16,
+            delay_feedback: knob(&format!("{delay}.feedback"), 420) as u16,
+            dist_enabled: toggle(&format!("{dist}.on")),
+            dist_amount: knob(&format!("{dist}.amount"), 500) as u16,
+            dist_shape: knob(&format!("{dist}.shape"), 500) as u16,
+            comp_enabled: toggle(&format!("{comp}.on")),
+            comp_ratio: knob(&format!("{comp}.ratio"), 500) as u16,
+            comp_threshold: knob(&format!("{comp}.threshold"), 500) as u16,
+        }
     }
 
     /// A lane's stored knob value: 500 where nothing was touched yet, except the region
@@ -1139,9 +1314,10 @@ impl Panel {
                 }
                 _ => {}
             },
-            // The row's own FX plates (the S·PCF and S·DLY): their toggles flip, the
-            // displays' arrows step the pattern and the length
-            "s3m_pcf" | "s3m_delay" => match name {
+            // The row's own FX plates (the S·PCF and S·DLY, and the S·DIST and
+            // S·COMP of its dedicated rack): their toggles flip, the displays'
+            // arrows step the pattern and the length
+            "s3m_pcf" | "s3m_delay" | "s3m_dist" | "s3m_comp" => match name {
                 "on" => {
                     let v = !self.toggles.get(id).copied().unwrap_or(false);
                     self.toggles.insert(id.into(), v);
@@ -1155,6 +1331,31 @@ impl Panel {
                 "steps_up" | "steps_down" => {
                     let d = if name.ends_with("up") { 1 } else { -1 };
                     self.s3m_delay_steps = (i16::from(self.s3m_delay_steps) + d).clamp(1, 16) as u8;
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                _ => {}
+            },
+            // A dedicated rack's plates (Module 5, Passo 5): their toggles flip, the
+            // displays' arrows step the pattern and the length, which live in the
+            // numbers map (one per rack, not a struct field like the sampler's)
+            s if s.starts_with("fx_") => match name {
+                "on" => {
+                    let v = !self.toggles.get(id).copied().unwrap_or(false);
+                    self.toggles.insert(id.into(), v);
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                "pattern_up" | "pattern_down" => {
+                    let d = if name.ends_with("up") { 1 } else { -1 };
+                    let key = format!("{s}.pattern");
+                    let v = self.numbers.get(&key).copied().unwrap_or(25);
+                    self.numbers.insert(key, (v + d).clamp(1, 25));
+                    self.emit(Event::Studio(StudioUiEvent::Edit));
+                }
+                "steps_up" | "steps_down" => {
+                    let d = if name.ends_with("up") { 1 } else { -1 };
+                    let key = format!("{s}.steps");
+                    let v = self.numbers.get(&key).copied().unwrap_or(3);
+                    self.numbers.insert(key, (v + d).clamp(1, 16));
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 _ => {}
@@ -1563,6 +1764,12 @@ impl Panel {
             {
                 s.rsplit('_').next().and_then(|n| n.parse().ok())
             }
+            // A dedicated rack's index display (Module 5, Passo 5): the owner's
+            // number, the same trailing digits (`fx_tb303_3` is the third 303's
+            // rack; `fx_tr808` has none, like its bar).
+            (s, "fxindex") if s.starts_with("fx_") => {
+                s.rsplit('_').next().and_then(|n| n.parse().ok())
+            }
             _ => self.numbers.get(id).copied(),
         }
     }
@@ -1620,11 +1827,14 @@ impl Panel {
                 }
             }
             "steps" => self.step_look(c),
-            // the gain-reduction LEDs: a bar from the left
-            "meter" if name.starts_with("gr") => {
+            // the gain-reduction LEDs: a bar from the left. A dedicated rack's
+            // comp has no meter source in the protocol, so its LEDs stay dark
+            // (Module 5, Passo 5, D8).
+            "meter" if name.starts_with("gr") && !sec.starts_with("fx_") && sec != "s3m_comp" => {
                 let i: usize = name[2..].parse::<usize>().unwrap_or(1).clamp(1, 9);
                 Look::OnOff(i <= gr_lit(self.gr_byte))
             }
+            "meter" if name.starts_with("gr") => Look::OnOff(false),
             "meter" => Look::Meter(self.meters.get(&c.id).copied().unwrap_or(0)),
             _ => Look::Plain,
         }

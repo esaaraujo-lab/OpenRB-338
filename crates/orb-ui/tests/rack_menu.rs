@@ -8,11 +8,14 @@
 
 use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use orb_engine::rack::{KitSource, ModuleKind};
+use orb_engine::studio::DedicatedOwner;
 use orb_ui::app::App;
 use orb_ui::browser::Mode;
 use orb_ui::layout;
+use orb_ui::layout::PANEL_H;
 use orb_ui::menu::Cmd;
 use orb_ui::model::Panel;
+use orb_ui::rack_layout::Owner;
 use orb_ui::settings::Theme;
 
 struct Harness {
@@ -314,6 +317,92 @@ fn the_plus_button_follows_the_rack() {
     for item in ADD_ITEMS {
         assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
     }
+}
+
+/// The dedicated item adds the rack from a module's menu, in both skins.
+#[test]
+fn the_dedicated_item_adds_the_rack_from_the_menu() {
+    for theme in [Theme::Modern, Theme::Classic] {
+        let mut h = Harness::new();
+        h.set_theme(theme);
+        h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+        h.frame(vec![]);
+        h.frame(vec![]);
+        // the module's menu: its band's empty space in modern; in classic there
+        // is no band, so the fixed 808 row's free margin (its row's menu)
+        let p = if theme == Theme::Modern {
+            Pos2::new(490.0, 797.0)
+        } else {
+            let row = h
+                .app
+                .skin()
+                .layout()
+                .rows
+                .iter()
+                .find(|r| r.row() == Some(2))
+                .expect("the classic 808 row");
+            Pos2::new(490.0, row.y + row.h / 2.0)
+        };
+        h.secondary_click_at(p);
+        h.frame(vec![]);
+        h.click_menu_item("Add dedicated FX rack");
+        let dedicated = h.app.sampler_settings().dedicated;
+        assert_eq!(dedicated.len(), 1, "{theme:?}");
+        assert!(h.app.doc.modified, "{theme:?}");
+        // modern: the module's rack, with its band below the module's band;
+        // classic: the fixed 808's rack, no band, but it still sounds and persists
+        if theme == Theme::Modern {
+            assert_eq!(dedicated[0].owner, DedicatedOwner::Module(1), "{theme:?}");
+            assert_eq!(h.app.skin().layout().size.y, PANEL_H + 230.0);
+        } else {
+            assert_eq!(dedicated[0].owner, DedicatedOwner::Fixed(2), "{theme:?}");
+            assert_eq!(h.app.skin().layout().size.y, 625.0);
+        }
+    }
+}
+
+/// The dedicated item toggles to Remove once the owner has a rack.
+#[test]
+fn the_dedicated_item_toggles_to_remove() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    h.frame(vec![]);
+    h.frame(vec![]);
+    h.secondary_click_at(Pos2::new(490.0, 797.0));
+    h.frame(vec![]);
+    h.click_menu_item("Add dedicated FX rack");
+    assert_eq!(h.app.sampler_settings().dedicated.len(), 1);
+    // the menu again, on the same band: the item reads Remove now
+    h.secondary_click_at(Pos2::new(490.0, 797.0));
+    h.frame(vec![]);
+    assert!(h.app.rack_menu_hit("Remove dedicated FX rack").is_some());
+    h.click_menu_item("Remove dedicated FX rack");
+    assert!(h.app.sampler_settings().dedicated.is_empty());
+    assert_eq!(h.app.skin().layout().size.y, PANEL_H + 115.0);
+}
+
+/// A right-click on a dedicated band opens its owner's menu.
+#[test]
+fn right_click_on_a_dedicated_band_opens_the_owners_menu() {
+    let mut h = Harness::new();
+    h.app.command(Cmd::ToggleDedicatedFx(Owner::Fixed(2)));
+    h.frame(vec![]);
+    h.frame(vec![]);
+    // the 808's band: the label plate's middle, on no control but the plate
+    h.secondary_click_at(Pos2::new(100.0, 567.0));
+    h.frame(vec![]);
+    for item in [
+        "Duplicate",
+        "Remove dedicated FX rack",
+        "Collapse",
+        "Pattern editor",
+    ] {
+        assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
+    }
+    // the menu targeted the 808 row: Duplicate adds a module of its kind
+    h.click_menu_item("Duplicate");
+    assert_eq!(h.app.modules.len(), 1);
+    assert_eq!(h.app.modules[0].kind, ModuleKind::Tr808);
 }
 
 /// A minimal `.rbm`: a CAT with one INFO chunk whose name is `name`.

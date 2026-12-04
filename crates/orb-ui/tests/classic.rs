@@ -63,7 +63,8 @@ fn ctl<'a>(cs: &'a [Ctl], id: &str, kind: &str) -> &'a Ctl {
 
 /// The classic skin has every control of the modern skin but the sampler row's (the fork's
 /// 3-M4T1C row with its mixer strip and its own FX plates, `ondamoler.*`, `mixer5.*`,
-/// `s3m_pcf.*`, `s3m_delay.*`) and the modular rack's (`rack.*`); nothing else differs.
+/// `s3m_pcf.*`, `s3m_delay.*`), the modular rack's (`rack.*`) and the dedicated racks'
+/// (`fx_*`, runtime-only bands — neither base table carries them); nothing else differs.
 #[test]
 fn the_classic_skin_has_the_modern_controls() {
     let modern = controls(&*orb_ui::skin::svg::modern());
@@ -76,7 +77,11 @@ fn the_classic_skin_has_the_modern_controls() {
                 && !c.id.starts_with("mixer5.")
                 && !c.id.starts_with("s3m_pcf.")
                 && !c.id.starts_with("s3m_delay.")
+                && !c.id.starts_with("s3m_dist.")
+                && !c.id.starts_with("s3m_comp.")
                 && !c.id.starts_with("rack.")
+                && !c.id.starts_with("fx_")
+                && !c.id.ends_with(".fxindex")
         })
         .map(key)
         .collect();

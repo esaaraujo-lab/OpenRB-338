@@ -136,11 +136,11 @@ impl App {
     }
 
     /// A module's menu (Module 5, Passo 2): duplicate, remove, add dedicated FX
-    /// rack, collapse, pattern editor, load mod/kit. The dedicated rack, the
-    /// collapse and the plugin pattern editor land in their Passos (5, 3, 6) and
-    /// show disabled until then; the pattern editor opens the fixed row's editor
-    /// for a fixed row and stays disabled for a module's own 303/808/909 (the
-    /// existing editor edits the fixed row, not the module).
+    /// rack, collapse, pattern editor, load mod/kit. The dedicated rack lands in
+    /// Passo 5 and the plugin pattern editor in Passo 6, which show disabled
+    /// until then; the pattern editor opens the fixed row's editor for a fixed
+    /// row and stays disabled for a module's own 303/808/909 (the existing editor
+    /// edits the fixed row, not the module).
     pub(crate) fn module_menu_contents(&mut self, ui: &mut Ui) {
         let target = self.rack_menu_target;
         let full = self.modules.len() >= MAX_MODULES;
@@ -185,10 +185,24 @@ impl App {
             }
             ui.close();
         }
-        // Add dedicated FX rack (Passo 5): disabled until then
-        let r = ui.add_enabled(false, egui::Button::new("Add dedicated FX rack"));
-        self.rack_menu_hits
-            .insert("Add dedicated FX rack".to_string(), r.rect);
+        // Add dedicated FX rack (Passo 5): the owner's own PCF/Delay/Dist/Comp
+        // before the Master, in both skins (the rack sounds and persists in the
+        // classic too; only its band is modern-only, like the module bands). The
+        // label toggles to Remove when the owner already has one.
+        let has_rack = target.owner().is_some_and(|o| self.has_dedicated_fx(o));
+        let label = if has_rack {
+            "Remove dedicated FX rack"
+        } else {
+            "Add dedicated FX rack"
+        };
+        let r = ui.add_enabled(target != MenuTarget::Rack, egui::Button::new(label));
+        self.rack_menu_hits.insert(label.to_string(), r.rect);
+        if r.clicked()
+            && let Some(owner) = target.owner()
+        {
+            self.command(Cmd::ToggleDedicatedFx(owner));
+            ui.close();
+        }
         // Collapse (Passo 3): the row's plate becomes its 24 px bar, or the bar
         // becomes the plate again. Modern only (the plan's §2.3): the classic
         // skin keeps the fixed rack, so the item is disabled there.
@@ -244,9 +258,22 @@ impl App {
         }
     }
 
+    /// A fixed row's menu target, by its focus row (Module 5, Passo 5): shared by
+    /// the row hit-test and the dedicated band hit-test below.
+    fn fixed_target(row: usize) -> MenuTarget {
+        match row {
+            0 => MenuTarget::Fixed(FixedRow::Tb303(0)),
+            1 => MenuTarget::Fixed(FixedRow::Tb303(1)),
+            2 => MenuTarget::Fixed(FixedRow::Tr808),
+            3 => MenuTarget::Fixed(FixedRow::Tr909),
+            _ => MenuTarget::Fixed(FixedRow::Sampler),
+        }
+    }
+
     /// What a right-click at panel point `p` targets (Module 5, Passo 2): a
-    /// module band first (the bands are below the fixed rows), then the fixed
-    /// row under it, else the rack itself.
+    /// module band first (the bands are below the fixed rows), then a dedicated
+    /// FX band (its owner's menu, Passo 5), then the fixed row under it, else
+    /// the rack itself.
     fn target_at(&self, layout: &Layout, p: Pos2) -> MenuTarget {
         if let Some(band) = self
             .rack_bands
@@ -255,13 +282,19 @@ impl App {
         {
             return MenuTarget::Module(band.id);
         }
+        if let Some(fx) = self
+            .rack_fx_bands
+            .iter()
+            .find(|b| p.y >= b.y && p.y < b.y + b.height)
+        {
+            return match fx.owner {
+                crate::rack_layout::Owner::Fixed(row) => Self::fixed_target(row),
+                crate::rack_layout::Owner::Module(id) => MenuTarget::Module(id),
+            };
+        }
         match layout.row_at(p) {
-            Some(0) => MenuTarget::Fixed(FixedRow::Tb303(0)),
-            Some(1) => MenuTarget::Fixed(FixedRow::Tb303(1)),
-            Some(2) => MenuTarget::Fixed(FixedRow::Tr808),
-            Some(3) => MenuTarget::Fixed(FixedRow::Tr909),
-            Some(4) => MenuTarget::Fixed(FixedRow::Sampler),
-            _ => MenuTarget::Rack,
+            Some(row) => Self::fixed_target(row),
+            None => MenuTarget::Rack,
         }
     }
 
