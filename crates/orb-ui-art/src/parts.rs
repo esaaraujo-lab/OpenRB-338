@@ -2615,17 +2615,22 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
     // the machines' plate (358 x 115, the tr909's grid), under the TR-909: centered
     // between the row's own delay plate at the left bay and the mixer5 strip at the
     // mixers' x; the PCF plate draws at the effects' x (the compose order puts
-    // bg_ondamoler before bg_mixer_5)
+    // bg_ondamoler before bg_mixer_5). The plate wears the mockup's dark sampler
+    // skin (site/img/tema-moderno-sampler-v2.jpg, the v2 reference: PCF left,
+    // big green wave screen center, DELAY right): the near-black plate
+    // (the 808's dark gradient, the mockup's sampler plate samples #232323/#131313),
+    // gold title and labels (#be9f80, sampled from the v2 mockup's "3-M4T1C"), and the
+    // dark-green wave screen with its grid and lighter green wave (#171717/#7ab26b)
     out.push(Part::new("bg_ondamoler", 358.0, 115.0, |s| {
         rect(s, 0.0, 0.0, 358.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 357.0, 114.0, 1.4, "url(#g909)", "");
+        rect(s, 0.5, 0.5, 357.0, 114.0, 1.4, "url(#g808)", "");
         grain(s, (0.0, 0.0, 358.0, 115.0), 98.0, 625.0, &GRAIN_909);
         stroke_path(s, "M1 114 V1 H357", "#fff", 0.8, r#"opacity="0.95""#);
         stroke_path(s, "M357.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
         rect(s, 2.4, 2.4, 353.2, 110.2, 1.0, "none", &frame);
-        // the name plate, the 909's chip language
-        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 7.2, 0.5);
+        // the name plate, the mockup's gold title on the dark chip
+        header_tinted(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 7.2, 0.5, "#be9f80");
         // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
         for i in 0..8 {
             let x = 64.0 + 18.0 * i as f32;
@@ -2639,14 +2644,16 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
                 "",
             );
         }
-        // the load pill's label, at its right
-        text(s, 228.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
+        // the load pill's label, at its right: centered at 234 so the whole word
+        // clears the 17-wide pill (207.5..224.5) — centered at 228 the "L" sat
+        // under the pill and the button read as an unlabeled grey pill ("OAD")
+        text(s, 234.0, 11.4, "LOAD", 4.6, St::plain("#be9f80").ls(0.1), "");
         // the bars counter's LCD and its arrows, the red displays' dark frame (the
         // transport's pattern)
         display_frame(s, 296.0, 3.0, 19.0, 16.0);
         arrows_frame(s, 316.0, 2.0);
-        // the wave screen: a dark inset with the 909's screen bezel and its green center,
-        // at the plate's left, the mode and chop stacks beside it
+        // the wave screen: the mockup's dark-green screen with its faint grid and
+        // lighter green center, at the plate's left, the mode and chop stacks beside it
         rect(
             s,
             6.0,
@@ -2667,7 +2674,27 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             "none",
             r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
         );
-        rect(s, 9.0, 30.0, 142.0, 41.0, 0.6, "#0b0b0b", "");
+        rect(s, 9.0, 30.0, 142.0, 41.0, 0.6, "#171717", "");
+        for k in 1..10 {
+            let x = 9.0 + 14.2 * k as f32;
+            stroke_path(
+                s,
+                &format!("M{x} 30 V71"),
+                "#7ab26b",
+                0.3,
+                r#"opacity="0.15""#,
+            );
+        }
+        for k in 1..4 {
+            let y = 30.0 + 10.25 * k as f32;
+            stroke_path(
+                s,
+                &format!("M9 {y} H151"),
+                "#7ab26b",
+                0.3,
+                r#"opacity="0.15""#,
+            );
+        }
         rect(
             s,
             9.0,
@@ -2675,7 +2702,7 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             142.0,
             0.5,
             0.0,
-            "#49e03c",
+            "#7ab26b",
             r#"opacity="0.55""#,
         );
         text(
@@ -2687,8 +2714,8 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             St::plain("#777772").ls(0.3),
             "",
         );
-        // the mode and chop stacks, beside the wave screen
-        let lab = St::plain(INK_909).ls(0.1);
+        // the mode and chop stacks, beside the wave screen: the mockup's gold labels
+        let lab = St::plain("#be9f80").ls(0.1);
         text(
             s,
             162.0,

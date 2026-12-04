@@ -317,8 +317,11 @@ impl SvgSkin {
         }
         // the peak envelope mirrored about the center line, bucketed to the screen's
         // width: a million-frame wave paints the same ~600 points as a short one (the
-        // paint must not walk the whole sample — that froze the page on long files)
-        let stroke = Stroke::new(0.9 * view.scale, Color32::from_rgb(0x4a, 0xe0, 0x3c));
+        // paint must not walk the whole sample — that froze the page on long files).
+        // The green is the mockup's wave green (#7ab26b, sampled from
+        // site/img/tema-moderno-sampler-v2.jpg), the same green as the screen's
+        // center line in the generated plate
+        let stroke = Stroke::new(0.9 * view.scale, Color32::from_rgb(0x7a, 0xb2, 0x6b));
         let buckets = (((r.width() * view.scale).ceil() as usize).max(2)).min(n);
         let per = n as f32 / buckets as f32;
         let mut outline: Vec<egui::Pos2> = Vec::with_capacity(buckets * 2);
