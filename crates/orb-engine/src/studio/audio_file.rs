@@ -42,14 +42,17 @@ impl Wave {
             return Err("Audio file exceeds 256 MiB".into());
         }
         let wav = bytes.get(..4) == Some(b"RIFF") && bytes.get(8..12) == Some(b"WAVE");
-        let aiff = bytes.get(..4) == Some(b"FORM") && bytes.get(8..12) == Some(b"AIFF");
+        let aiff = bytes.get(..4) == Some(b"FORM")
+            && matches!(bytes.get(8..12), Some(b"AIFF") | Some(b"AIFC"));
+        let aifc = bytes.get(..4) == Some(b"FORM") && bytes.get(8..12) == Some(b"AIFC");
         if !wav && !aiff {
-            return super::mp3::decode(bytes);
+            return super::symphonia::decode(bytes);
         }
         let mut channels = 0usize;
         let mut bits = 0usize;
         let mut rate = 0usize;
         let mut float = false;
+        let mut sowt = false;
         let mut data = None;
         let mut at = 12usize;
         let declared = word(bytes, 4, 4, aiff)? as usize + 8;
@@ -91,6 +94,17 @@ impl Wave {
                         return Err("Unsupported AIFF sample rate".into());
                     }
                     rate = value.round() as usize;
+                    // AIFF-C names its sample coding after the 18 standard bytes:
+                    // uncompressed big-endian (`NONE`, `twos`, `in24`, `in32`), little-endian
+                    // (`sowt`), or float (`fl32`, `fl64`). Anything else is a codec, not PCM.
+                    if aifc && chunk.len() >= 22 {
+                        match &chunk[18..22] {
+                            b"NONE" | b"twos" | b"in24" | b"in32" => {}
+                            b"sowt" => sowt = true,
+                            b"fl32" | b"fl64" => float = true,
+                            _ => return Err("Compressed AIFF-C is unsupported".into()),
+                        }
+                    }
                 }
                 b"SSND" if aiff => {
                     let offset = word(chunk, 0, 4, true)? as usize;
@@ -120,7 +134,8 @@ impl Wave {
         for i in 0..count {
             let mut frame = [0.0; 2];
             for (c, value) in frame.iter_mut().enumerate().take(channels) {
-                let raw = word(data, i * stride + c * width, width, aiff)?;
+                // WAV and AIFF-C `sowt` samples are little-endian; plain AIFF is big-endian.
+                let raw = word(data, i * stride + c * width, width, aiff && !sowt)?;
                 let x = if float {
                     if bits == 32 {
                         f64::from(f32::from_bits(raw as u32))

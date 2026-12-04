@@ -12,9 +12,9 @@ pub use dedicated::{
 pub mod drums;
 mod fft;
 pub mod meter;
-mod mp3;
 mod s3m_fx;
 pub mod sampler;
+mod symphonia;
 #[cfg(test)]
 mod tests;
 

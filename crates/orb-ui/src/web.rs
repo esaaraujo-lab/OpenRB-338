@@ -1532,8 +1532,9 @@ impl crate::app::App {
                 self.studio_wave_done(lane, wave);
                 self.status = Some(format!("Lane {} loaded: {}", lane + 1, name));
             }
-            // not a wav/aiff/mp3 the hand decoder knows: the browser decodes it (m4a,
-            // aac, ogg, flac, opus, webm...), off this thread, back through the queue
+            // not a file the hand decoder knows (wav, aiff, aifc, mp3, flac, ogg): the
+            // browser decodes it (m4a, aac, opus, webm...), off this thread, back through
+            // the queue
             Err(e) => {
                 let bytes = bytes.clone();
                 wasm_bindgen_futures::spawn_local(async move {
@@ -1562,7 +1563,7 @@ impl crate::app::App {
                     Err(e) => self.fail(format!("{name}: {e}")),
                 }
             }
-            Some("wav" | "aiff" | "aif" | "mp3") => {
+            Some("wav" | "aiff" | "aif" | "aifc" | "mp3" | "flac" | "ogg" | "oga") => {
                 let lane = self.panel.sampler_lane;
                 match orb_engine::studio::audio_file::Wave::decode(bytes) {
                     Ok(wave) => {
@@ -1581,7 +1582,7 @@ impl crate::app::App {
                     }
                 }
             }
-            Some("m4a" | "aac" | "ogg" | "oga" | "flac" | "opus" | "webm" | "mp4" | "wma") => {
+            Some("m4a" | "aac" | "opus" | "webm" | "mp4" | "wma") => {
                 let lane = self.panel.sampler_lane;
                 let bytes = bytes.to_vec();
                 let name = name.to_string();

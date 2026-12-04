@@ -1,4 +1,7 @@
-//! MP3 decoding runs entirely on the import worker. Only decoded PCM reaches the callback.
+//! Symphonia decoding (MP3, FLAC, OGG Vorbis) runs entirely on the import worker.
+//! Only decoded PCM reaches the callback. The probe sniffs container markers, so
+//! no extension hint is needed: MP3 frames, `fLaC` and `OggS` are all found by
+//! content.
 
 use super::audio_file::{MAX_FILE_BYTES, MAX_FRAMES, Wave, output_frames};
 use std::io::{Cursor, ErrorKind};
@@ -12,17 +15,16 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Wave, String> {
         return Err("Audio file exceeds 256 MiB".into());
     }
     let stream = MediaSourceStream::new(Box::new(Cursor::new(bytes.to_vec())), Default::default());
-    let mut hint = Hint::new();
-    hint.with_extension("mp3");
+    let hint = Hint::new();
     let options = FormatOptions {
         enable_gapless: true,
         ..Default::default()
     };
     let probed = symphonia::default::get_probe()
         .format(&hint, stream, &options, &MetadataOptions::default())
-        .map_err(|e| format!("Choose a valid WAV, AIFF or MP3: {e}"))?;
+        .map_err(|e| format!("Choose a valid WAV, AIFF, FLAC, OGG or MP3: {e}"))?;
     let mut format = probed.format;
-    let track = format.default_track().ok_or("MP3 has no audio track")?;
+    let track = format.default_track().ok_or("Audio has no audio track")?;
     let id = track.id;
     let mut decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
@@ -35,7 +37,7 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Wave, String> {
         let packet = match format.next_packet() {
             Ok(packet) => packet,
             Err(Error::IoError(e)) if e.kind() == ErrorKind::UnexpectedEof => break,
-            Err(e) => return Err(format!("MP3 read failed: {e}")),
+            Err(e) => return Err(format!("Audio read failed: {e}")),
         };
         while !format.metadata().is_latest() {
             format.metadata().pop();
@@ -49,15 +51,15 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Wave, String> {
                 errors += 1;
                 continue;
             }
-            Err(e) => return Err(format!("MP3 decode failed: {e}")),
+            Err(e) => return Err(format!("Audio decode failed: {e}")),
         };
         let spec = *decoded.spec();
         let count = spec.channels.count();
         if !(1..=2).contains(&count) || !(8000..=192000).contains(&spec.rate) {
-            return Err("MP3 must be mono or stereo at a supported sample rate".into());
+            return Err("Audio must be mono or stereo at a supported sample rate".into());
         }
         if rate != 0 && (rate != spec.rate as usize || channels != count) {
-            return Err("MP3 changes sample rate or channel count mid-stream".into());
+            return Err("Audio changes sample rate or channel count mid-stream".into());
         }
         rate = spec.rate as usize;
         channels = count;
@@ -76,7 +78,7 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Wave, String> {
         for samples in buffer.samples().chunks(channels) {
             let frame = [samples[0], samples[channels - 1]];
             if frame.iter().any(|x| !x.is_finite()) {
-                return Err("Invalid MP3 audio value".into());
+                return Err("Invalid audio value".into());
             }
             frames.push(frame.map(|x| {
                 if x.abs() < 1e-20 {
