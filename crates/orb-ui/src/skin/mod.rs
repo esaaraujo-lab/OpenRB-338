@@ -13,11 +13,9 @@
 //!
 //! The modern panel is [`svg::modern`]: the generic SVG renderer over one layout table
 //! (`assets/ui/layout.tsv`) and one part set (the embedded `assets/ui`). The classic panel is
-//! [`classic::ClassicSkin`] (task-267): the original's geometry (`assets/ui/classic.tsv`) drawn
-//! from a kit's bitmaps ([`bitmaps`]).
+//! [`svg::classic`]: the same renderer over `assets/ui/classic.tsv` and the frozen
+//! `assets/ui-classic` parts (the modern skin of the original build, no sampler row).
 
-pub mod bitmaps;
-pub mod classic;
 pub mod fade;
 pub mod svg;
 pub mod table;
@@ -136,14 +134,14 @@ pub trait Skin: Send + Sync {
     fn paint(&self, ui: &mut Ui, view: &View, frame: &Frame);
 
     /// Whether the panel's bands spread to fill a taller window (the web page's mobile fit):
-    /// a skin drawn part by part spreads; a skin that is one image (the classic) does not.
+    /// the modern skin spreads; the classic skin keeps the fit of before.
     fn spreads(&self) -> bool {
         false
     }
 
     /// Draws the panel over what is already drawn, with opacity `alpha` (0..=1): the
-    /// crossfade's overlay (task-268). Only a skin that is one opaque image can fade as a
-    /// whole; the default draws nothing for a part alpha.
+    /// crossfade's overlay (task-268). A skin that paints as a whole fades with the
+    /// opacity; the default draws nothing for a part alpha.
     fn paint_over(&self, ui: &mut Ui, view: &View, frame: &Frame, alpha: f32) {
         if alpha >= 1.0 {
             self.paint(ui, view, frame);

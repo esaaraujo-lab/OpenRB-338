@@ -3,6 +3,60 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Skins rename — a clássica é o painel congelado do 15b3197, sem o sampler)
+
+- **Delivered** (main, commit `f6036a3`): `?skin=classic` mostra o painel do commit
+  `15b3197`, congelado — 624x625, SEM a fileira do sampler 3-M4T1C; `?skin=modern` é a
+  interface atual. O rack modular vale nas duas (ainda não implementado — Módulo 5).
+- **Como foi feito:** o set clássico foi gerado num worktree descartável em `15b3197` com
+  um patch temporário (nunca commitado): `PANEL_H` 740→625, madeira em 2 tiles de 312.5,
+  fora `ondamoler()` + `mixer(4)` e as placas `s3m_pcf`/`s3m_delay` de `effects()` (a
+  primeira geração ainda tinha 18 fileiras do sampler — as placas FX do sampler vivem em
+  `effects()`, não em `ondamoler()`). `gen` + `check`: 321 parts x 3 escalas, 0 problemas.
+  Copiado para o main: 322 SVGs em `assets/ui-classic/` (321 parts + `panel.svg`),
+  `layout.tsv` → `assets/ui/classic.tsv` (432 linhas, 0 fileiras de sampler), preview
+  624x625, procedência em `assets/ui-classic/README.md`. O worktree foi removido.
+- **Por que snapshot congelado, não parametrização:** o gerador do main não reproduz os
+  SVGs clássicos (as cores do tema mudaram em `cf8acb3` — ex. `btn_flag_rest` →
+  `btn_flag_green_rest`, `GRAY_FX`, knobs escuros) e a tabela clássica carrega tamanhos
+  dos tiles de madeira das parts passadas (312.5 vs 370), então um teste de classic no
+  `orb-ui-art` não seria verificável. O plano antigo (`layout_rows`) foi escrito antes
+  dessa análise; o snapshot é guardado por testes em `orb-ui`. O Módulo 5 fará uma
+  parametrização real da lista de fileiras quando precisar dela.
+- **Áudio do sampler na clássica (decisão registrada): toca normalmente, fileira oculta.**
+  O motor não depende da skin; só a fileira some. Uma música com lanes do sampler soa
+  igual nas duas skins.
+- **Fiação:** `build.rs` embute `assets/ui` como `PARTS` e `assets/ui-classic` como
+  `PARTS_CLASSIC`; `art.rs` `PartSet::classic()`; `skin/svg.rs` `classic()` (OnceLock,
+  `spreads=false`) e `SvgSkin::new(table, parts, spreads)`; URIs clássicas
+  `bytes://orb-ui-classic/<name>.svg` (sem colisão com as modernas). Apagados
+  `skin/classic.rs` (330 linhas) e `skin/bitmaps.rs` (426 linhas): sem mais bitmaps do
+  kit, sem hi-res sets, sem `compose_panel`, sem a clássica seguir o kit. O crossfade
+  pinta a clássica com `Ui::set_opacity` (`paint_over`); a clássica TEM janela de mod
+  (`tr808.mod_view`), ao contrário da de bitmaps.
+- **Geometria da clássica (a moderna deslocada, não a do original):** fileiras em
+  165+115r; strips 808 (14, 90, 256, 20) e 909 (26, 85, 336, 18); legenda da 808
+  (10, 71)..(274, 85), upper (78, 43)..(184, 55); legenda da 909 aberta à esquerda,
+  name row em y 74..84, SEM a caixa AC (não é hit de seleção — o AC se seleciona pela
+  legenda/name row); grid de botões discretos 14.6x14.6 (4x2 a 15.6 de pitch + 4 de
+  bank), não a vista 68x40 do original; faders do PCF 54 de altura, travel 43, k 232
+  como os demais; sem knob seletor da 808 (`model::SELECTOR_808` vive só no modelo).
+  `tests/classic.rs` reescrito (1.337 → ~700 linhas): 9 testes, todos verdes.
+- **Docs:** `docs/ui_spec.md` §21 reescrita (a tabela dos 58 bitmaps fica como registro
+  de engenharia reversa do original); §6 (sem seletor na clássica), §16 (medidores),
+  §18 (menu View), §19 (mixer não muda o foco de nenhuma skin), §22 (fade pinta a
+  clássica, não uma textura opaca); `memory/skin-topo-plano.md` §2.4 marcada como
+  desatualizada.
+- **Gates (`scripts/qc.sh --ui`):** fmt ok, clippy wasm ok, engine ok, ui RED por 1 teste
+  só: `part_textures::the_textures_of_a_size_left_behind_are_dropped` (186 vs 187 — a
+  mesma falha pré-existente do `ac88083`, +2 pelos tiles de madeira; no main limpo era
+  184 vs 185). Todo o resto verde: 20 binários de teste ok, classic 9/9, interaction
+  18/18. NÃO perseguir essa falha em commits da skin.
+- **Takeaway:** a clássica é um snapshot — qualquer mudança no gerador moderno NÃO se
+  propaga para ela; se a arte moderna mudar, a clássica só muda com regeneração manual
+  (ver `assets/ui-classic/README.md`). O Módulo 5 vai parametrizar as fileiras de
+  verdade; até lá, não mexer na tabela clássica à mão.
+
 ## 2026-12-03 (Os 6 testes de interação verdes de novo — coordenadas da faixa do topo + madeira em 2 tiles)
 
 - **Delivered** (main, commit a anotar): os 6 testes de `crates/orb-ui/tests/interaction.rs`

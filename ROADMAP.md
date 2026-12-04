@@ -117,8 +117,11 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
   cópias fiéis dos originais (`15b3197`), cores do tema nos painéis reais
   (`cf8acb3`). Logo da fênix na landing (`c72349b`), figura da skin
   horizontal na landing (`517b912`), fit mobile Frente A integrado
-  (`8592e15`). Em andamento: troca de nomes das skins, design do 303 na web,
-  web exatamente como o mockup aprovado, Frente B (layout dos painéis).
+  (`8592e15`). Troca de nomes das skins pousou (`f6036a3`): clássica é o
+  painel congelado do `15b3197` (624x625, sem sampler), moderna é a interface
+  atual; sampler toca normalmente na clássica, fileira oculta. Em andamento:
+  design do 303 na web, web exatamente como o mockup aprovado, Frente B
+  (layout dos painéis).
 - **Decisões do dono em 2026-12-03** (detalhes em `memory/state.md`): `.rbse`
   é o formato canônico (um só arquivo, `.rbs` válido + chunk extra); mods por
   instância salvos no `.rbs`; rack de efeitos dedicado por instrumento;

@@ -1,6 +1,8 @@
 //! The generic SVG skin (task-266, docs/ui_spec.md section 22): one layout table and one part
 //! set, drawn by this renderer. The modern panel ([`modern`]) is `assets/ui/layout.tsv` and the
-//! embedded `assets/ui`; another SVG theme is another table and part set, no code.
+//! embedded `assets/ui`; the classic panel ([`classic`]) is `assets/ui/classic.tsv` and the
+//! frozen `assets/ui-classic` (the modern skin of the original build, no sampler row).
+//! Another SVG theme is another table and part set, no code.
 //!
 //! The renderer knows no part by name: every part it draws is named by the table (a row's
 //! part, its parameters) or composed from a row's part by the naming rules of the part set
@@ -32,6 +34,9 @@ use crate::model::{Look, Panel, meter_state};
 pub struct SvgSkin {
     layout: Layout,
     parts: Arc<PartSet>,
+    /// Whether the panel's bands spread to fill a taller window (the web page's mobile
+    /// fit): the modern skin spreads, the classic one keeps the fit of before.
+    spreads: bool,
     /// The backgrounds and the wordmark, in the table's order.
     under: Vec<Ctl>,
     /// The rows' focus bars.
@@ -43,8 +48,9 @@ pub struct SvgSkin {
 }
 
 impl SvgSkin {
-    /// The skin of the layout table `table` (the text of a `layout.tsv`) drawn with `parts`.
-    pub fn new(table: &str, parts: Arc<PartSet>) -> Result<Self, String> {
+    /// The skin of the layout table `table` (the text of a `layout.tsv`) drawn with `parts`;
+    /// `spreads` is whether its bands spread to fill a taller window.
+    pub fn new(table: &str, parts: Arc<PartSet>, spreads: bool) -> Result<Self, String> {
         let rows = table::parse(table)?;
         let of = |kinds: &[&str]| -> Vec<Ctl> {
             rows.iter()
@@ -55,6 +61,7 @@ impl SvgSkin {
         Ok(Self {
             layout: Layout::from_rows(&rows)?,
             parts,
+            spreads,
             under: of(&["bg", "logo"]),
             focus: of(&["focus"]),
             over: of(&["fg"]),
@@ -336,9 +343,25 @@ impl Skin for SvgSkin {
     }
 
     /// The modern skin is drawn part by part, so its bands spread to fill a taller window
-    /// on the web page (the mobile fit).
+    /// on the web page (the mobile fit); the classic skin keeps the fit of before.
     fn spreads(&self) -> bool {
-        true
+        self.spreads
+    }
+
+    /// The crossfade's overlay: the whole skin painted with the fade's alpha (egui's
+    /// opacity, restored after the paint).
+    fn paint_over(&self, ui: &mut Ui, view: &View, frame: &Frame, alpha: f32) {
+        if alpha <= 0.0 {
+            return;
+        }
+        if alpha >= 1.0 {
+            self.paint(ui, view, frame);
+            return;
+        }
+        let old = ui.opacity();
+        ui.set_opacity(alpha);
+        self.paint(ui, view, frame);
+        ui.set_opacity(old);
     }
 
     /// The layers: the backgrounds and the wordmark, the focus bars, the controls (each in its
@@ -381,12 +404,25 @@ impl Skin for SvgSkin {
     }
 }
 
+/// The classic skin's layout table: `assets/ui/classic.tsv` (the frozen set's table).
+pub const CLASSIC_TSV: &str = include_str!("../../../../assets/ui/classic.tsv");
+
 /// The modern skin: `assets/ui/layout.tsv` and the embedded parts.
 pub fn modern() -> Arc<SvgSkin> {
     static SKIN: OnceLock<Arc<SvgSkin>> = OnceLock::new();
     SKIN.get_or_init(|| {
-        let skin = SvgSkin::new(crate::layout::LAYOUT_TSV, PartSet::embedded().clone());
+        let skin = SvgSkin::new(crate::layout::LAYOUT_TSV, PartSet::embedded().clone(), true);
         Arc::new(skin.expect("the modern skin's layout.tsv"))
+    })
+    .clone()
+}
+
+/// The classic skin: `assets/ui/classic.tsv` and the frozen `assets/ui-classic` parts.
+pub fn classic() -> Arc<SvgSkin> {
+    static SKIN: OnceLock<Arc<SvgSkin>> = OnceLock::new();
+    SKIN.get_or_init(|| {
+        let skin = SvgSkin::new(CLASSIC_TSV, PartSet::classic().clone(), false);
+        Arc::new(skin.expect("the classic skin's classic.tsv"))
     })
     .clone()
 }
@@ -395,11 +431,9 @@ pub fn modern() -> Arc<SvgSkin> {
 mod tests {
     use super::*;
 
-    /// Every part the modern table names is in the embedded set.
-    #[test]
-    fn the_modern_table_names_only_parts_of_its_set() {
-        let skin = modern();
-        let rows = table::parse(crate::layout::LAYOUT_TSV).unwrap();
+    /// Every part a table names is in its skin's set.
+    fn table_names_only_parts_of_its_set(skin: &SvgSkin, table: &str) {
+        let rows = table::parse(table).unwrap();
         let has = |n: &str| n == "-" || skin.parts().part(n).is_some();
         for r in &rows {
             match r.kind.as_str() {
@@ -421,10 +455,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Every part the modern table names is in the embedded set.
+    #[test]
+    fn the_modern_table_names_only_parts_of_its_set() {
+        table_names_only_parts_of_its_set(&modern(), crate::layout::LAYOUT_TSV);
         assert_eq!(
             hex_color("e8e2c2"),
             Some(Color32::from_rgb(0xe8, 0xe2, 0xc2))
         );
         assert_eq!(hex_color("e8e2c"), None);
+    }
+
+    /// Every part the classic table names is in the frozen set.
+    #[test]
+    fn the_classic_table_names_only_parts_of_its_set() {
+        table_names_only_parts_of_its_set(&classic(), CLASSIC_TSV);
     }
 }

@@ -160,7 +160,29 @@ fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let version = set_version(&manifest);
     embed_windows_resources(&manifest, &version);
-    let dir = manifest.join("../../assets/ui").canonicalize().unwrap();
+    let mut out = String::from(concat!(
+        "/// A part's row: name, URI, SVG bytes, bleed, width, height.\n",
+        "pub type PartRow = (&'static str, &'static str, &'static [u8], f32, f32, f32);\n",
+    ));
+    // the modern set (`assets/ui`) and the classic set (the frozen `assets/ui-classic`,
+    // same part rows, its own URIs so the two sets' textures never collide)
+    for (rel, name, uri_set) in [
+        ("../../assets/ui", "PARTS", "orb-ui"),
+        ("../../assets/ui-classic", "PARTS_CLASSIC", "orb-ui-classic"),
+    ] {
+        embed_parts(&manifest, rel, name, uri_set, &mut out);
+    }
+    fs::write(
+        PathBuf::from(env::var("OUT_DIR").unwrap()).join("parts_gen.rs"),
+        out,
+    )
+    .unwrap();
+}
+
+/// Appends the `name` static of the SVG parts of the `rel` folder (every `*.svg` except
+/// the composed demo `panel.svg`) to `out`.
+fn embed_parts(manifest: &Path, rel: &str, name: &str, uri_set: &str, out: &mut String) {
+    let dir = manifest.join(rel).canonicalize().unwrap();
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut names: Vec<String> = fs::read_dir(&dir)
         .unwrap()
@@ -174,11 +196,7 @@ fn main() {
     // (name, uri, bytes, bleed, w, h): the control's rectangle w x h and the bleed, how far
     // the art reaches beyond it, read from the viewBox (`-bleed -bleed w+2bleed h+2bleed`,
     // assets/ui/README.md, task-179)
-    let mut out = String::from(concat!(
-        "/// A part's row: name, URI, SVG bytes, bleed, width, height.\n",
-        "pub type PartRow = (&'static str, &'static str, &'static [u8], f32, f32, f32);\n",
-        "pub static PARTS: &[PartRow] = &[\n"
-    ));
+    out.push_str(&format!("pub static {name}: &[PartRow] = &[\n"));
     for n in &names {
         let path = dir.join(format!("{n}.svg"));
         let svg = fs::read_to_string(&path).unwrap();
@@ -193,7 +211,7 @@ fn main() {
         let b = -vb[0];
         writeln!(
             out,
-            "    ({n:?}, \"bytes://orb-ui/{n}.svg\", include_bytes!({:?}), {:?}, {:?}, {:?}),",
+            "    ({n:?}, \"bytes://{uri_set}/{n}.svg\", include_bytes!({:?}), {:?}, {:?}, {:?}),",
             path.display().to_string(),
             b,
             vb[2] - 2.0 * b,
@@ -202,9 +220,4 @@ fn main() {
         .unwrap();
     }
     out.push_str("];\n");
-    fs::write(
-        PathBuf::from(env::var("OUT_DIR").unwrap()).join("parts_gen.rs"),
-        out,
-    )
-    .unwrap();
 }

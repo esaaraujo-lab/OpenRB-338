@@ -148,7 +148,7 @@ pub enum Theme {
     /// The SVG panel (`skin::svg::modern`).
     #[default]
     Modern,
-    /// The original's panel from the kit's bitmaps (`skin::classic`).
+    /// The original build's modern panel, frozen (`skin::svg::classic`).
     Classic,
 }
 

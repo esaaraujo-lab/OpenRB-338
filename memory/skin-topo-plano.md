@@ -296,6 +296,17 @@ concorrentes são proibidos). Nenhum arquivo-fonte foi editado; só este plano.
 
 ### 2.4 Por que o Classic não é tocado
 
+> **Desatualizado pela troca de nomes das skins (item 1 da fila da skin):** o Classic
+> deixou de ser a skin de bitmaps do ReBirth original e virou o painel congelado do
+> commit `15b3197` (624x625, SEM a fileira do sampler), em SVG (`skin::svg::classic`,
+> tabela `assets/ui/classic.tsv`, arte em `assets/ui-classic/`); `skin/classic.rs` e
+> `skin/bitmaps.rs` foram apagados. A geometria clássica agora é a moderna deslocada
+> (faixa do topo incluída): pcf.mode em (315,71), fileiras em 165+115r, faders do PCF
+> 54 de altura. Os testes de `tests/classic.rs` foram reescritos para essa geometria
+> (o grid é de botões discretos 14.6x14.6, não a vista 68x40 do original; a caixa AC
+> da 909 não é hit de seleção). O que segue abaixo é o plano original, mantido como
+> registro.
+
 - O Classic é outra skin inteira: `crates/orb-ui/src/skin/classic.rs`
   (`ClassicSkin`, tabela `assets/ui/classic.tsv`, 624x510, bitmaps do kit
   em `skin/bitmaps.rs`, `H = 510`). O controller é o mesmo, mas a tabela e

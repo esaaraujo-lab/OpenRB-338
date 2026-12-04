@@ -353,9 +353,9 @@ pub struct App {
     /// The ids of the open windows whose command was chosen again: they come to the front at the
     /// end of the frame (`App::raise_window`, task-283).
     pub(crate) to_front: Vec<egui::Id>,
-    /// The classic skin of the kit last shown with View > Classic (task-267): it is
-    /// made again when the kit changes.
-    classic: Option<(orb_cli::mods::Kit, Arc<crate::skin::classic::ClassicSkin>)>,
+    /// The classic skin last shown with View > Classic: made once, it no longer follows
+    /// the kit (the classic skin is one frozen set now, not the kit's bitmaps).
+    classic: Option<Arc<crate::skin::svg::SvgSkin>>,
     /// What the info window drew last (`App::info_shown`).
     pub(crate) info_shown: Option<crate::info::SongInfo>,
     pub(crate) events_seen: usize,
@@ -596,32 +596,19 @@ impl App {
         }
     }
 
-    /// With the classic theme, the classic skin of the current kit: made when the kit changed
-    /// (no mod: the built-in kit's bitmaps; a mod's set that cannot be used is reported once
-    /// and the built-in bitmaps are drawn). The modern theme leaves the skin alone (a test may
-    /// have set its own).
+    /// With the classic theme, the classic skin: made once and kept (it no longer follows
+    /// the kit). The modern theme leaves the skin alone (a test may have set its own).
     fn apply_theme(&mut self) {
         if self.theme() != crate::settings::Theme::Classic {
             return;
         }
-        let kit = self.doc.kit.clone();
-        if let Some((_, skin)) = self.classic.as_ref().filter(|(k, _)| *k == kit) {
-            // (kept through a fade to the modern skin, so the skin may be the modern one)
+        if let Some(skin) = self.classic.as_ref() {
             self.skin = skin.clone();
             return;
         }
-        let skin = crate::skin::classic::ClassicSkin::of_kit(&kit);
-        if let Some(e) = &skin.bitmaps().error
-            && let orb_cli::mods::Kit::Mod(path) = &kit
-        {
-            let name = path.file_name().unwrap_or_default().to_string_lossy();
-            self.fail(format!(
-                "Classic theme: the panel bitmaps of {name} cannot be used ({e}); the built-in \
-                 ones are shown."
-            ));
-        }
+        let skin = crate::skin::svg::classic();
         self.skin = skin.clone();
-        self.classic = Some((kit, skin));
+        self.classic = Some(skin);
     }
 
     /// Opens the file browser for `mode` over the panel (the menu calls this). Ctrl/Cmd+O opens it
@@ -1631,7 +1618,7 @@ impl App {
             avail.min.y += MENU_H;
         }
         let ppp = ui.ctx().pixels_per_point();
-        // the classic theme follows the kit (task-267)
+        // the classic theme shows the classic skin
         self.apply_theme();
         let skin = self.skin.clone();
         let layout = skin.layout();
@@ -1719,8 +1706,8 @@ impl App {
             self.logo_start = Some(now);
         }
         let logo_t = logo_anim::time_now(now, self.logo_start.filter(|_| self.logo_anim));
-        // (a fade to the classic skin, which has no mod window, still draws the modern one
-        // under it: the picture stays in the frame, task-268)
+        // (during a fade the modern skin is drawn under the classic one, so the picture
+        // stays in the frame, task-268)
         let splash = if self.fade.is_some() || layout.controls.iter().any(|c| c.kind == "modview") {
             self.panel_splash_texture(ui.ctx())
         } else {
@@ -1729,7 +1716,7 @@ impl App {
         self.splash_in_frame = splash.as_ref().map(|t| t.size());
         // the crossfade's alpha of this frame and the classic skin it fades (task-268)
         let fading = match (self.fade.as_mut(), self.classic.as_ref()) {
-            (Some(fade), Some((_, classic))) => Some((fade.alpha(now), classic.clone())),
+            (Some(fade), Some(classic)) => Some((fade.alpha(now), classic.clone())),
             _ => None,
         };
         {
@@ -1749,7 +1736,7 @@ impl App {
                 wave_region: self.panel.sampler_wave_region(),
             };
             if let Some((alpha, classic)) = &fading {
-                // The crossfade (task-268): the modern skin, then the classic image over it.
+                // The crossfade (task-268): the modern skin, then the classic skin over it.
                 // Both are live; the desk and the shadows above are the target skin's.
                 let modern = crate::skin::svg::modern();
                 let mview = fit_panel_view(area, ppp, modern.layout(), modern.spreads());

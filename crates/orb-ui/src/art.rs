@@ -55,6 +55,16 @@ impl PartSet {
         })
     }
 
+    /// The embedded parts of `assets/ui-classic` (the classic skin's frozen set).
+    pub fn classic() -> &'static std::sync::Arc<PartSet> {
+        static SET: std::sync::OnceLock<std::sync::Arc<PartSet>> = std::sync::OnceLock::new();
+        SET.get_or_init(|| {
+            std::sync::Arc::new(PartSet {
+                parts: PARTS_CLASSIC.iter().map(Part::from_row).collect(),
+            })
+        })
+    }
+
     /// A set of the SVG files `files` (part name, SVG bytes) named `set` (for the parts'
     /// URIs). Each part's rectangle and bleed are read from its `viewBox`
     /// (`-b -b w+2b h+2b`, assets/ui/README.md), as `build.rs` reads the embedded ones. The
@@ -250,6 +260,30 @@ mod tests {
                 "{}",
                 g.name
             );
+        }
+    }
+
+    /// The classic set is the frozen `assets/ui-classic`: every file there (but the
+    /// composed `panel.svg`) is embedded, sorted, and under its own URIs, so no texture
+    /// collides with the modern set's.
+    #[test]
+    fn the_classic_parts_are_embedded_and_sorted() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/ui-classic");
+        let mut files: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| {
+                let name = e.unwrap().file_name().into_string().unwrap();
+                let stem = name.strip_suffix(".svg")?;
+                (stem != "panel").then(|| stem.to_string())
+            })
+            .collect();
+        files.sort();
+        let embedded: Vec<&str> = PARTS_CLASSIC.iter().map(|p| p.0).collect();
+        assert_eq!(embedded, files);
+        assert!(PARTS_CLASSIC.windows(2).all(|w| w[0].0 < w[1].0));
+        for p in PARTS_CLASSIC {
+            assert!(p.1.starts_with("bytes://orb-ui-classic/"), "{}", p.0);
+            assert!(!PARTS.iter().any(|m| m.1 == p.1), "{}", p.0);
         }
     }
 }

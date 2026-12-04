@@ -5,7 +5,7 @@
 //! takes the player's snapshot back into the panel (task-045); `session` opens songs and the
 //! built-in kit; `behavior` is the widgets' interaction math; `skin` is a look of the panel
 //! (its layout and renderer; the modern one is `skin::svg::modern`, the classic one
-//! `skin::classic`, drawn from the kit's bitmaps); `controller` runs all the
+//! `skin::svg::classic`, the frozen set); `controller` runs all the
 //! panel's input on the current skin's layout; `app` is the window.
 
 pub mod about;

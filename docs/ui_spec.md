@@ -561,10 +561,10 @@ UI state (BD at start: observed, the steps showed the BD column and a drag paint
   instead (`App::panel_splash_texture`, task-309; the plugin's editor is the same panel); Mods > Info still says "This mod has no splash picture." for it
   (`App::splash_texture`).
   The mod's window takes no click of its own (a press there gives the 808's row the focus, as
-  anywhere in a row; the Theme Viewer it linked to is gone, task-267). The classic skin
-  (section 21) has the original's selector knob instead (`model::SELECTOR_808`,
-  `tr808.selector`): a drag over 40 px turns it and selects `(11 * v + 63) / 127`, nothing is
-  sent to the engine.
+  anywhere in a row; the Theme Viewer it linked to is gone, task-267). The classic skin has no
+  selector knob (the frozen panel has none, section 21); the selector's behavior lives in the
+  panel model only (`model::SELECTOR_808`): a drag over 40 px turns it and selects
+  `(11 * v + 63) / 127`, nothing is sent to the engine.
 
 **Shared slots [C].** The switch of slots 3..7 is a vertical two-position switch: the top half
 gives 0, the bottom half 1. 0 plays the sound of the upper label (LC, MC, HC, CL, MA), non-zero
@@ -1072,8 +1072,8 @@ read, and what it leaves out.
   (`model::meter_state` = `model::peak_meter_frame(byte, 11)`, section 2, "Meters"): the states
   step at the bytes 2, 3, 5, 7, 12, 19, 30, 49, 81 and 127, so byte 1 shows nothing. The header
   meters light their `map` (`layout.tsv`, section 22) of that state: one segment from byte 2, two from
-  7, three (amber) from 30, four (red) from 81 (section 19). The classic skin draws the
-  original's strips by `model::peak_meter_frame` over their own frame counts (section 21).
+  7, three (amber) from 30, four (red) from 81 (section 19). The classic skin draws its meters
+  the same way (section 21).
 - **Gain reduction [C] (task-252, decision task-251).** The panel keeps the compressor's gain
   byte (live byte 3, `trunc(min(G*18, 127))`; `Panel::gr_byte`) and lights `model::gr_lit(byte)`
   LEDs as a bar from the left, the original's mapping (section 2: none at 0, five at 18, nine at
@@ -1355,7 +1355,7 @@ the window, `App::menu`; the headless panel tests run without it) and the comman
 | Edit | 303-1 Pattern Editor..., 303-2 Pattern Editor... (Ctrl+E, Cmd+E) | after a separator: opens the floating pattern editor of that 303 on its selected pattern, or brings it to the front and switches it to that pattern (section 23, tasks 274 and 290); disabled without a song; a plugin's Edit menu has every Edit item, with no shortcut texts (section 20) |
 | Edit | 808 Pattern Editor... (Ctrl+E, Cmd+E) | under the 303s': opens the floating 808 pattern editor on the TR-808's active pattern, or brings it to the front and switches it to that pattern (section 24, task-280); disabled without a song. Ctrl/Cmd+E opens the focused row's editor, so the menu writes its text on the item the key opens now: the 303-1's or the 303-2's with that 303 focused, the 808's with the 808 focused, the 909's with the 909 focused (tasks 280, 281 and 290) |
 | Edit | 909 Pattern Editor... (Ctrl+E, Cmd+E) | under the 808's: opens the floating 909 pattern editor on the TR-909's active pattern, or brings it to the front and switches it to that pattern (section 25, task-281); disabled without a song; the shortcut text is on it with the TR-909 focused |
-| View | Classic, Modern | two radio items directly in View, no submenu (the user's review of task-267, 2026-11-21): a radio choice of the main window's skin: Modern (the SVG panel, the default) or Classic (the original's panel from the kit's bitmaps, section 21); saved in the settings file at once (`theme`, section 17) and taken by the next run; the standalone app's only, a plugin's editor has no View menu (task-267) |
+| View | Classic, Modern | two radio items directly in View, no submenu (the user's review of task-267, 2026-11-21): a radio choice of the main window's skin: Modern (the SVG panel, the default) or Classic (the frozen panel of commit 15b3197, section 21); saved in the settings file at once (`theme`, section 17) and taken by the next run; the standalone app's only, a plugin's editor has no View menu (task-267) |
 | Mods | Standard ReBirth, a mod per file, Choose File... | the song's kit, checked (below) |
 | Mods | Refresh List | reads the Mods folder again (the list cache, below; task-101); directly after "Choose File..." with a separator after it, so the two form one group (task-118); the status line then says "Mod list refreshed: N mods in <folder> (+a, -b)" (what changed against the previous list, by file), a read error of the folder goes to the error message box (section 18.0) |
 | Mods | Demo Song | opens the `Demo.rbs` of the current song's mod (below); enabled only when that mod file has one, so never for "Standard ReBirth" (task-094) |
@@ -2122,8 +2122,8 @@ the triplet glyph) and only the pan and feedback knobs, low at y 78. The level/d
 gone from the plate only: the engine keeps level 0.7 and damp 0.3 pinned, so the sound does not
 change. The triplet is a real engine input: triplet steps are 4/3 of a sixteenth. The plates'
 switches start at their musical defaults (PCF low-pass, delay sixteenths) and never reach the
-original's protocol. The strip is outside the rows' focus areas, so a mixer click changes the
-classic skin's focus but not the modern's (`crates/orb-ui/tests/classic.rs`).
+original's protocol. The strip is outside the rows' focus areas, so a mixer click changes
+neither skin's focus.
 
 ## 20. The panel as the plugin's editor (task-201)
 
@@ -2164,12 +2164,14 @@ The VST3 plugin (`docs/plugin.md` section 10) shows this panel, drawn by the sam
   shortcut; every key goes on to the host (decided by the user, 2026-11-16). The mouse
   gestures of section 2 are the same.
 
-## 21. The panel bitmaps and the classic skin (task-187, task-267)
+## 21. The panel bitmaps and the classic skin (task-187, task-267, the skins rename)
 
 The bitmaps' places below were found for task-187's Theme Viewer, a view-only window that
 drew the panel from them; task-267 removed the viewer and made the same drawing the classic
-skin of the main window, which takes input (the end of this section). "The viewer" below is
-that window of task-187.
+skin of the main window, which takes input. The skins rename replaced that bitmap classic
+with the frozen SVG panel described at the end of this section; the bitmap table below stays
+as the reverse-engineering record of the original's drawing. "The viewer" below is that
+window of task-187.
 
 **The 58 bitmaps.** A mod's `<id>.jpg` replaces the exe's JPEG resource `<id>`, bitmap by bitmap
 (`sub_41703A`, docs/rbm.md 13.1). The table gives each one's size (the built-in kit's, from the
@@ -2316,94 +2318,62 @@ now fixed:
   viewer and the main panel (decision task-251, section 16) both light `model::gr_lit(byte)`
   LEDs from the left.
 
-**The classic skin (task-267).** View > Classic (section 18; the standalone app's
+**The classic skin (the skins rename).** View > Classic (section 18; the standalone app's
 only, Modern the default, saved as `theme` in the settings file, section 17) draws the main
-window's panel with `skin::classic::ClassicSkin`: the original's panel at this geometry from
-the current kit's bitmaps, scaled to the window by nearest pixel only (the user, 2026-11-21:
-no bilinear choice, no key). The desk and the panel's shadows around it are the modern
-theme's (section 19), and the panel keeps the 624:510 aspect, so switching changes nothing
-outside the panel. All its input goes through the one controller (section 22); the skin has no
-input code.
-- **The raster source** (`crates/orb-ui/src/skin/bitmaps.rs`, no input code): `Bitmaps::of_kit`
-  decodes the mod's file where it has one that decodes, else the built-in one, bitmap by bitmap;
-  with no mod, or a mod without panel bitmaps, every bitmap is the built-in Standard kit's
-  (`assets/Standard.rbm`). A strip of another size than the built-in one is drawn at its own
-  frame size, as the original sizes the view (`Op::size`); a JPEG over 8192 px a side is not
-  decoded.
-- **Hi-res sets** (the user, 2026-11-21: classic sets in the same format at a higher
-  resolution): the set's integer scale N comes from the background 12057: its width over 592
-  and its height over 50, each to the nearest whole number; N is that number when the two
-  agree, else 1 (`bitmaps::find_scale`). Every bitmap's sides must then be multiples of N,
-  else the set is refused with an error naming the bitmap, the app says so once in the error
-  box and draws the built-in set. Rounded, not exact, because the mods' own 1x backgrounds are
-  not all 592 x 50: 51 of the 320 mods of the user's collection have 600, 608 or 609 x 50,
-  593 x 51 or 592 x 90 (all 1x; the original draws a bitmap at its own size), and all 320 read
-  as 1x. Requiring both sides keeps a 1x background that is only wider (888 x 50 and up) or
-  only taller at 1x. The limit: a 1x set whose background is about N times larger both ways,
-  with every bitmap's sides multiples of N, reads as N and is drawn at 1/N of its size with no
-  error. A bitmap the set lacks is the built-in one upscaled by N. `bitmaps::compose` draws
-  at 624N x 510N pixels: each blit's place, frame cell (from the bitmap's 1x size, its size over
-  N), digit pitch, part offset and fader handle offset are panel units times N, while the
-  layout's rectangles and hit areas stay in 624 x 510 panel units. A 2x set (the built-in
-  bitmaps upscaled by nearest) composes exactly the 1x image upscaled 2x
-  (`tests/classic.rs`). `ClassicSkin::scale` gives N. Where hi-res sets come from (a mod resource, a sidecar folder, a theme file) is a
-  later decision (task-271); today a set is a kit's 58 files.
-- **The layout table** `assets/ui/classic.tsv` (the skin table format, section 22): the
-  original's view rectangles of sections 3 to 9 at the places this section found (the pattern
-  on/off button at x 4 of its section, the master's right meter at 50, the PCF's faders 45
-  high), the rows' focus areas and the logo as the modern skin's (they are the original's), and
-  the hit areas read in IDA for task-267 [C]:
-  - the 808's step view (16, 91, 256, 17) of its section, step `(x - 16) / 16` (layout
-    `sub_442CDA` ends `sub_47E04C(16, 91, 256, 17)`; `sub_44111F` after the PtInRect
-    `sub_479AA2`): panel `106 371 256 17`; the 909's (29, 86, 336, 16), step `(x - 29) / 21`
-    (`sub_446E4E`, `sub_444FB3`): panel `119 481 336 16`. The modern skin's strips (104 and 116,
-    the old constants `x - 14` and `x - 26`) are its own;
-  - the 808's selection (`sub_4433EE`): the legend (10, 71)..(366, 85), `(x - 10) / 22` under
-    12, and the upper labels (78, 43)..(184, 55), `(x - 78) / 22 + 3`, as the modern rows;
-  - the 909's (`sub_447500`): the legend (4, 4)..(366, 18) and the name row (26, 70)..(366,
-    85), by `dx` (AC under 26, then 42 px cells, then 21 px cells from 236, over 11 none), and
-    the AC box (4, 44)..(26, 62), which selects AC. The modern skin's rows differ (its legend is
-    open to the left, its name row is y 74..84, it has no AC box);
-  - the pattern grid (1, 19, 68, 40) and bank row (1, 58, 68, 30) of the section (`sub_41A9A0`):
-    eight 17 x 20 cells (`sub_41A5B0`, `col = 4 dx / 68`, `row = 2 dy / 40`) and four 17 x 30
-    [G: the bank row's hit was not read]. The bank row overlaps the grid's last pixel row and
-    takes it (it is later in the table);
-  - the PCF's faders 45 high, travel 34 (above); the knob spans of section 2.
-  The table's `part` is a bitmap id; its parameters say how a row draws (`n` frames, `v=1`
-  vertical, `frame`, `frames=` a state-to-frame map with `-` for none, `src=` a part of the
-  frame, `digits=` and `pitch=`, a fader's `cap=` handle bitmap): `skin/classic.rs` lists them.
-  The pattern grid and the bank row are `pick` rows (a geometry kind): one strip whose frame is
-  `base=` plus the index of the first `of=` control that is on; their buttons are input-only
-  controls (part `-`). The 909's selected-instrument LED is 12 `mark` rows. The 808's
-  instrument selector is a knob, `tr808.selector` (section 6), which the modern skin lacks; the
-  808's mod window, the modern skin's, is absent here. A control a skin lacks keeps its keys.
-- **Drawing**: each frame the skin lists its blits from the table in the table's order and the
-  model's state (`Panel::look`: on/off, rest/pressed, lit, a value, a meter byte), composes
-  the panel image only when the list changed, and draws it as one texture. Every frame comes
-  from the live panel model: knobs by
-`((n - 1) * p + 500) / 1000`, faders, toggles and switches by the position drawn
-(`behavior::switch_position`), LEDs, the 303's lit notes, the 808's and 909's step LEDs with
-the running light, the grid and the bank row, the displays (disabled ones blank), the 808
-selector at `(127 * i + 5) / 11`, the meters by the original's log scale
-(`model::peak_meter_frame`, section 2 [C]: the 11-frame master meter steps at the bytes 2, 3,
-5, 7, 12, 19, 30, 49, 81, 127, the four-frame meters are green from 6, amber from 26, red at
-127) and the gain-reduction
-LEDs (a bar from the left, `model::gr_lit`; nine 7 x 10 parts of the strip's two rows). The
-pressed looks are the strips' second frames while held (the original's trigger buttons). The
-Sync and MIDI LEDs are a plugin's and stay dark here.
-- **The kit**: the app keeps the classic skin of the kit that plays and makes it again when the
-  kit changes (`App::apply_theme`); Modern drops it.
+window's panel with `skin::svg::classic`: the panel of commit 15b3197, frozen — 624 x 625,
+no 3-M4T1C sampler row — from the SVG set `assets/ui-classic` and the layout table
+`assets/ui/classic.tsv` (the skin table format, section 22). The set was generated from a
+worktree at that commit with the sampler row and its FX plates dropped from the generator
+(`assets/ui-classic/README.md`); its parts are the modern theme's colors, not the original's
+bitmaps. The desk and the panel's shadows around it are the modern theme's (section 19).
+All its input goes through the one controller (section 22); the skin has no input code.
+- **What differs from the modern skin:** only the sampler row — every other control is the
+  modern skin's, at the same place (`tests/classic.rs`). The sampler still plays: the engine
+  does not depend on the skin, only the row is hidden, so a song with sampler lanes sounds
+  the same in both skins. The classic skin does not spread to fill a taller window
+  (`Skin::spreads` is false; section 19).
+- **What differs from the original's panel:** the top strip (the modern skin's, sections 16
+  and 19) shifts the four rows down 115 px, so the rows sit at y 165 + 115r and the panel is
+  625 high; the 808's instrument selector knob is gone (the modern skin has none either;
+  `model::SELECTOR_808` still describes the panel model's selector, and the 808's mod window
+  is present, `tr808.mod_view`); the 909's AC box is not a select hit (the legend and name
+  rows are open to the left instead); the PCF's faders are 54 high, travel 43,
+  `k = 10000 / 43 = 232`, like the mixer's and master's. The hit areas read in IDA for
+  task-267, shifted by the strip [C]:
+  - the 808's step view (14, 90, 256, 20) of its section, step `(x - 14) / 16`; the 909's
+    (26, 85, 336, 18), step `(x - 26) / 21`;
+  - the 808's selection (`sub_4433EE`): the legend (10, 71)..(274, 85), `(x - 10) / 22` under
+    12, and the upper labels (78, 43)..(184, 55), `(x - 78) / 22 + 3`;
+  - the 909's (`sub_447500`): the legend (4, 4)..(362, 18) and the name row (26, 74)..(362,
+    84), by `dx` (AC under 26, then 42 px cells, then 21 px cells from 236, over 11 none),
+    both open to the left;
+  - the pattern grid: eight 14.6 x 14.6 buttons in a 4 x 2 grid at (20.3, 23.6) of the
+    section, pitch 15.6, and the four bank buttons at y 65.6 of the section;
+  - the knob spans of section 2.
+  The 909's selected-instrument LED is 12 `mark` rows. A control a skin lacks keeps its keys.
+- **Drawing**: the classic skin is an SVG skin like the modern one (section 22): it paints
+  its parts every frame through the same renderer, at the window's scale; there is no composed
+  panel image and no cache. Every frame comes from the live panel model: knobs, faders,
+  toggles and switches, LEDs, the 303's lit notes, the 808's and 909's step LEDs with the
+  running light, the grid and the bank row, the displays (disabled ones blank), the meters by
+  the original's log scale (`model::peak_meter_frame`, section 2) and the gain-reduction LEDs
+  (a bar from the left, `model::gr_lit`). The pressed looks are the parts' pressed frames
+  while held. The Sync and MIDI LEDs are a plugin's and stay dark here. The crossfade
+  (task-268) paints the classic skin over the modern one with the fade's alpha
+  (`SvgSkin::paint_over`).
+- **The kit**: the classic skin does not follow the kit — it is the frozen set, the same for
+  every mod. A mod's own panel bitmaps are gone with the bitmap classic; the 58 bitmaps above
+  are the original's drawing, kept as the reverse-engineering record of task-187.
 - **Removed with it** (task-267): the Theme Viewer window, Mods > Theme Viewer..., the mod
   window's link to it and its hand cursor, the viewer's Space key and its `theme_viewer_filter`
   setting (an old settings file still loads; the key is dropped at the next save).
-- **Tests** (`crates/orb-ui/tests/classic.rs`): the classic skin draws what the viewer drew,
-  pixel for pixel, for the new song's panel and 40 random states (the viewer's list of blits
-  kept in the test as the reference); its hit areas against the IDA-read rects and maths above
-  at every whole pixel of both drum machines and 30 around them, the grid's cells, the faders'
-  geometry and the knob spans; the same input gives the same panel state in the modern and the
-  classic skin, per control kind; the 2x set; a set of no whole scale; the fallback and a
-  strip of another size; View > Classic / Modern, its saving and an old settings file; with
-  `ORB_THIRDPARTY_MODS_DIR` every mod of the collection composes at 1x (320 mods).
+- **Tests** (`crates/orb-ui/tests/classic.rs`): the classic panel is 624 x 625 with no sampler
+  row and does not spread; its controls are the modern skin's minus the sampler row's; its hit
+  areas against the IDA-read rects and maths above at every whole pixel of both drum machines
+  and 30 around them, the grid's buttons, the faders' geometry and the knob spans; the same
+  input gives the same panel state in the modern and the classic skin, per control kind; View >
+  Classic / Modern, its saving and an old settings file; the crossfade both ways and its
+  reversal.
 
 ## 22. The skin layer: one controller, any look (task-266)
 
@@ -2484,8 +2454,8 @@ The About window's wordmark is drawn from the embedded set too.
 **The crossfade between the skins (task-268).** View > Classic / Modern fades the panel
 instead of cutting. The user chose the plain crossfade (2026-11-21) from preview videos of
 three variants (pixelate and fade, pixelate then fade, fade only).
-- The classic skin is one opaque texture, so the fade draws the modern skin as usual and the
-  classic texture over it with the fade's alpha (0 all modern, 1 all classic): an exact
+- The fade draws the modern skin as usual and the classic skin over it with the fade's alpha
+  (0 all modern, 1 all classic): an exact
   crossfade with no capture and no part-by-part fading (their overlap would show lower parts
   through upper ones). Both skins stay live while it runs: meters, lights and steps move in
   both.

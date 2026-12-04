@@ -118,7 +118,7 @@ fn moved_skin() -> SvgSkin {
         "tr808.mark_AC\ttr808\tmark\tsel808_AC\t50\t340\t10\t10\tslot=0 lit=- litsel=-",
     ];
     let table = format!("{HEADER}{}\n", rows.join("\n"));
-    SvgSkin::new(&table, PartSet::embedded().clone()).expect("the test skin")
+    SvgSkin::new(&table, PartSet::embedded().clone(), true).expect("the test skin")
 }
 
 #[test]
@@ -247,7 +247,7 @@ fn a_second_svg_skin_is_data_only_and_runs_through_the_same_controller_and_rende
         parts.part("dummy_btn_rest").map(|p| (p.w, p.h, p.bleed)),
         Some((20.0, 10.0, 1.0))
     );
-    let skin = Arc::new(SvgSkin::new(&dummy_table(), parts).expect("the dummy skin"));
+    let skin = Arc::new(SvgSkin::new(&dummy_table(), parts, true).expect("the dummy skin"));
     assert_eq!(skin.layout().size, Vec2::new(312.0, 255.0));
     let mut h = Harness::new(skin.clone());
     // the window is 624 x 510 points: 2 points per skin unit

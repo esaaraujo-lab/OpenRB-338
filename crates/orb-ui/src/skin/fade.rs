@@ -1,7 +1,7 @@
 //! The crossfade between the modern and the classic skin (task-268, docs/ui_spec.md section 22).
 //!
-//! The classic panel is one opaque texture, so the fade draws the modern skin and the classic
-//! texture over it with the fade's alpha: 0 is all modern, 1 is all classic.
+//! The fade draws the modern skin and the classic skin over it with the fade's alpha: 0 is
+//! all modern, 1 is all classic.
 
 /// How long a full fade (alpha 0 to 1 or back) takes, seconds. The one place to tune it.
 pub const FADE_SECONDS: f64 = 0.5;
