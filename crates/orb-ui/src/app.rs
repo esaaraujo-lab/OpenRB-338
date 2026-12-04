@@ -98,6 +98,10 @@ pub fn centered_in(r: Rect, size: Vec2) -> Pos2 {
 /// second, enough for the meters and the running lights (a sixteenth at 200 BPM is 75 ms).
 pub const METER_FRAME: Duration = Duration::from_millis(33);
 
+/// The landscape mode's swipe span, in points: a vertical drag or wheel scroll
+/// of at least this much steps one module.
+const PAGE_SWIPE: f32 = 48.0;
+
 /// Where to save a screenshot and quit (`--screenshot`).
 pub struct Shot {
     pub path: PathBuf,
@@ -323,6 +327,22 @@ pub struct App {
     focus_cached: Option<FocusCached>,
     /// Where the focus mode's back button was drawn last (None: not in focus mode).
     pub focus_back: Option<Rect>,
+    /// The landscape mode's page: the row alone on screen (None: the whole
+    /// rack): set when the phone turns sideways, kept across rotations.
+    /// Session-only, like the focus.
+    pub page: Option<usize>,
+    /// The page skin of the last frame, by its base skin and row.
+    page_cached: Option<FocusCached>,
+    /// The landscape swipe's start point (None: no swipe in flight).
+    page_drag: Option<Pos2>,
+    /// The wheel's scroll since the last page step, in points.
+    page_scroll: f32,
+    /// Whether the wheel may step the page: false while a scroll gesture's
+    /// tail is still settling, so one notch steps exactly one page.
+    page_scroll_armed: bool,
+    /// Whether the web page runs on a phone (the landscape mode's gate, set by
+    /// the web entry; false natively and on a desktop browser).
+    pub web_mobile: bool,
     /// The crossfade between the skins in progress (task-268) and the classic overlay's alpha
     /// of the last frame (1 with the classic skin alone, 0 with the modern one alone).
     fade: Option<crate::skin::fade::Fade>,
@@ -485,6 +505,12 @@ impl App {
             focus: None,
             focus_cached: None,
             focus_back: None,
+            page: None,
+            page_cached: None,
+            page_drag: None,
+            page_scroll: 0.0,
+            page_scroll_armed: true,
+            web_mobile: false,
             fade: None,
             overlay_alpha: 0.0,
             splash_in_frame: None,
@@ -725,6 +751,98 @@ impl App {
         let s = skin.focused(row);
         self.focus_cached = s.clone().map(|s| (skin.clone(), row, s));
         s
+    }
+
+    /// The skin of the header plus only the row `row`, from the cache when the
+    /// skin and the row are the last ones asked for (None: the skin does not
+    /// page).
+    fn page_skin(&mut self, skin: &Arc<dyn Skin>, row: usize) -> Option<Arc<dyn Skin>> {
+        if let Some((base, r, s)) = &self.page_cached
+            && Arc::ptr_eq(base, skin)
+            && *r == row
+        {
+            return Some(s.clone());
+        }
+        let s = skin.page(row);
+        self.page_cached = s.clone().map(|s| (skin.clone(), row, s));
+        s
+    }
+
+    /// Whether this frame pages the rack in landscape: a phone turned sideways
+    /// on the web, modern skin, no modules, no collapsed row, no plugin, no
+    /// browser, prompt or error box open. Portrait and the desktop keep the
+    /// rack.
+    fn landscape_paging(&self, area: Vec2) -> bool {
+        #[cfg(feature = "rack-modular")]
+        let rack_plain = self.modules.is_empty() && self.collapsed.is_empty();
+        #[cfg(not(feature = "rack-modular"))]
+        let rack_plain = true;
+        self.web_mobile
+            && !self.is_plugin()
+            && self.theme() == crate::settings::Theme::Modern
+            && area.x > area.y
+            && self.browser.is_none()
+            && !self.asking()
+            && !self.error_open()
+            && rack_plain
+    }
+
+    /// The landscape mode's page step: the next (`dir` 1) or the previous
+    /// (`dir` -1) row, clamped at the rack's ends.
+    fn page_step(&mut self, dir: i32) {
+        let row = self.page.unwrap_or(0) as i32 + dir;
+        self.page = Some(row.clamp(0, crate::skin::ROW_COUNT as i32 - 1) as usize);
+    }
+
+    /// The landscape mode's swipe: a vertical drag that starts on the page's
+    /// empty plate changes the module (up: the next, down: the previous); the
+    /// wheel does the same. A drag that starts on a control operates it
+    /// instead, like the focus mode's double-click. One gesture steps exactly
+    /// one page: the drag steps on release, and the wheel steps once per
+    /// gesture (its tail is ignored until it settles).
+    fn page_swipe(&mut self, ui: &Ui, view: &View, layout: &Layout) {
+        let dy = ui.input(|i| i.smooth_scroll_delta().y);
+        if dy.abs() < 1.0 {
+            self.page_scroll_armed = true;
+            self.page_scroll = 0.0;
+        } else if self.page_scroll_armed {
+            self.page_scroll += dy;
+            if self.page_scroll <= -PAGE_SWIPE {
+                self.page_scroll = 0.0;
+                self.page_scroll_armed = false;
+                self.page_step(1);
+            } else if self.page_scroll >= PAGE_SWIPE {
+                self.page_scroll = 0.0;
+                self.page_scroll_armed = false;
+                self.page_step(-1);
+            }
+        }
+        if let Some(p) = ui.input(|i| {
+            i.pointer
+                .primary_pressed()
+                .then(|| i.pointer.latest_pos())
+                .flatten()
+        }) {
+            let pp = view.to_panel(p);
+            if !layout.controls.iter().any(|c| c.contains(pp))
+                && !layout.strips.iter().any(|c| c.contains(pp))
+                && !layout.selects.iter().any(|c| c.contains(pp))
+            {
+                self.page_drag = Some(p);
+            }
+        }
+        if self.page_drag.is_some() && ui.input(|i| i.pointer.primary_released()) {
+            let start = self.page_drag.take().unwrap();
+            let end = ui.input(|i| i.pointer.latest_pos()).unwrap_or(start);
+            if start.y - end.y >= PAGE_SWIPE {
+                self.page_step(1);
+            } else if end.y - start.y >= PAGE_SWIPE {
+                self.page_step(-1);
+            }
+        }
+        if self.page_drag.is_some() && ui.input(|i| !i.pointer.primary_down()) {
+            self.page_drag = None;
+        }
     }
 
     /// The focus mode's double-click: in the rack, a double-click on a row's plate opens
@@ -1829,8 +1947,24 @@ impl App {
         #[cfg(feature = "rack-modular")]
         self.rebuild_rack_skin();
         let skin = self.skin.clone();
+        // The landscape mode: a phone turned sideways pages the rack, one module
+        // per screen (the header plus the row), and a vertical swipe changes the
+        // module. The page takes the whole window (no menu bar), so its area is
+        // the full content rect; portrait and the desktop keep the rack.
+        let full = ui.ctx().content_rect();
+        let mut paging = false;
+        let mut page_row = 0;
+        if self.landscape_paging(full.size()) {
+            page_row = self.page.unwrap_or(0).min(crate::skin::ROW_COUNT - 1);
+            paging = self.page_skin(&skin, page_row).is_some();
+        }
+        if paging {
+            self.page = Some(page_row);
+        }
         // a plugin's panel keeps a margin of desk on each side (task-234)
-        let area = if self.is_plugin() {
+        let area = if paging {
+            full
+        } else if self.is_plugin() {
             crate::embed::panel_area(ui.ctx().content_rect())
         } else {
             avail
@@ -1850,7 +1984,9 @@ impl App {
         let stretchable = self.modules.is_empty() && self.collapsed.is_empty();
         #[cfg(not(feature = "rack-modular"))]
         let stretchable = true;
-        let skin = if tall > skin.layout().size.y && stretchable {
+        let skin = if paging {
+            self.page_skin(&skin, page_row).unwrap_or(skin)
+        } else if tall > skin.layout().size.y && stretchable {
             self.tall_skin(&skin, tall).unwrap_or(skin)
         } else {
             skin
@@ -1875,6 +2011,12 @@ impl App {
         // The focus mode's double-click: a row opens alone (its skin is built from the
         // rack's), a double-click again closes it.
         self.focus_toggle(ui, &view, layout, &skin);
+        // The landscape mode's swipe: a vertical drag on the page's empty plate,
+        // or the wheel, changes the module. Not while a module is open in
+        // focus: the focus stays on its module alone.
+        if paging && self.focus.is_none() {
+            self.page_swipe(ui, &view, layout);
+        }
         // The focus mode: only the focused row is shown, big, on the desk; the rack
         // returns as it was. A skin that cannot focus (the classic's bitmaps, after a
         // theme switch while focused) leaves the focus and the rack shows instead.
@@ -1899,7 +2041,7 @@ impl App {
         let now = ui.input(|i| i.time);
         self.track_resize(ui.ctx(), view.scale * ppp, now);
         // the desk and the panel's shadows, around any skin
-        crate::backdrop::paint(ui, avail, &view, layout.size);
+        crate::backdrop::paint(ui, if paging { area } else { avail }, &view, layout.size);
         self.panel.held = None;
 
         // While the file browser, the prompt or the error box is open the panel takes no keys
@@ -2118,7 +2260,9 @@ impl App {
         let ctx = ui.ctx().clone();
         // before everything that takes keys, which it takes away (the box is drawn above all)
         self.error_box_ui(&ctx);
-        if self.menu {
+        // the landscape mode takes the whole window, so the menu bar stays out
+        // of it (it returns when the phone turns back to portrait)
+        if self.menu && !paging {
             self.menu_bar(ui);
         }
         self.browse(&ctx);

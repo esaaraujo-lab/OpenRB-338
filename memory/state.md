@@ -1397,3 +1397,40 @@ implementing:
 - **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
   novo instrumento finalizado é deployado na versão web para testes (deploy
   do Pages após o instrumento pousar no main).
+
+## Modo paisagem na moderna — um módulo por tela (Elton, 2026-12-04 09:56–09:59)
+
+- **Ordem.** Ao girar o celular, o modo vídeo/filme vale para a clássica E
+  para a moderna. Esclarecimento (09:58) e distinção (09:59): (1) MODO
+  PAISAGEM: um módulo por vez preenche a tela toda, e rolar para baixo/cima
+  mostra o próximo instrumento — a navegação por rolagem é do modo paisagem.
+  (2) MODO FOCO: dois toques abrem SÓ o instrumento tocado, em tela cheia, e
+  fica só nele — sem rolar para outros; sair com dois toques de novo ou o
+  botão ‹ Back. A clássica tem agente próprio; este branch faz a MODERNA.
+- **Desenho.** A página é o cabeçalho (transporte + faixa de efeitos, 165)
+  mais UMA fileira (115) = 624 x 280, aspecto 2,23 — o da tela deitada do
+  celular (~960 x 432) — então a página preenche a tela sem faixas, sem
+  distorção e sem cortar controles, e o rack de efeitos fica sempre visível.
+  A fileira sozinha (510/592 x 115, aspecto ~4,4) NÃO preencheria a altura
+  sem distorção anisotrópica ou corte: por isso a página leva o cabeçalho.
+  O deslize vertical (ou a roda) troca de módulo; o deslize só começa na
+  placa vazia (um deslize num controle opera o controle, como o duplo toque
+  do foco). A página é lembrada entre rotações. O menu some na paisagem e
+  volta no retrato; o foco continua ortogonal (dois toques abre o módulo só,
+  sair volta para a página).
+- **Portões.** Só na web (`web_mobile`, user agent com Mobi/iPad ou toque +
+  Macintosh), só na moderna (a clássica nunca pagina: 4 fileiras, não 5),
+  só sem módulos e sem fileira recolhida (mesma regra do fit alto), nunca no
+  plugin. Retrato e desktop (standalone e navegador de mesa) mantêm o rack.
+- **Limitações.** (1) A página preenche telas deitadas de aspecto ~2,2
+  (celular); telas mais quadradas (tablet 4:3) ainda têm faixas verticais —
+  follow-up: páginas por aspecto ou placas deitadas mais altas por módulo.
+  (2) Com o chrome do navegador visível a página encaixa pela altura e
+  sobram margens laterais pequenas (~2%); no APK (tela cheia, sem chrome)
+  preenche de ponta a ponta. (3) O rack de efeitos é o da faixa do topo, não
+  uma página própria: no retrato ele está no rack completo.
+- **Onde.** `Skin::page` (`skin/mod.rs`, default None) + `SvgSkin::page_skin`
+  (`skin/svg.rs`) + `App::{page, page_skin, landscape_paging, page_step,
+  page_swipe, web_mobile}` (`app.rs`, `web.rs` detecta o celular) + testes
+  `tests/landscape.rs` (página, cabeçalho, roda, desktop, retrato, clássica)
+  e `the_page_is_the_header_plus_one_row` (`skin/svg.rs`).

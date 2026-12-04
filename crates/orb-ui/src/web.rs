@@ -1177,6 +1177,15 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement, worklet_url: &str) -> Res
         let n = w.navigator();
         orb_player::recovery::ios_webkit(&n.user_agent().unwrap_or_default(), n.max_touch_points())
     });
+    // a phone's browser (Android, iPhone, iPad): the landscape mode pages the
+    // rack, one module per screen; a desktop browser keeps the rack
+    let mobile = window().is_some_and(|w| {
+        let n = w.navigator();
+        let ua = n.user_agent().unwrap_or_default();
+        ua.contains("Mobi")
+            || ua.contains("iPad")
+            || (n.max_touch_points() > 0 && ua.contains("Macintosh"))
+    });
     out.set_stop_on_hidden(forced_ios || ios);
     web_sys::console::log_1(
         &format!(
@@ -1208,6 +1217,7 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement, worklet_url: &str) -> Res
                 let mut app = crate::app::App::with_link(crate::model::Panel::new(), link, None);
                 app.samples = samples;
                 app.menu = true;
+                app.web_mobile = mobile;
                 app.enable_logo_anim();
                 app.settings = settings;
                 app.web_debug_panic = debug_panic;

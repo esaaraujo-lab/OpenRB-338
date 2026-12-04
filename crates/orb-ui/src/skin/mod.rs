@@ -130,6 +130,11 @@ pub(crate) const ROW_TOP: f32 = 165.0;
 pub(crate) const ROW_H: f32 = 115.0;
 pub(crate) const ROW_COUNT: usize = 5;
 
+/// The landscape page's height: the header (the transport and the top strip)
+/// plus one row. The same numbers as `orb-ui-art`'s; the layout tests keep
+/// them in step.
+pub(crate) const PAGE_H: f32 = ROW_TOP + ROW_H;
+
 /// The row a section belongs to, for the tall layout: the header's sections (the
 /// transport, the top strip, the wood cheeks) stay put, and each machine row grows
 /// to fill the taller panel. The same table as `orb-ui-art`'s `row_of_section`
@@ -217,6 +222,16 @@ pub trait Skin: Send + Sync {
     /// row): the focus mode's one module alone, rebased to its own bounding box. The
     /// classic skin's bitmaps cannot split, so it never focuses.
     fn focused(&self, row: usize) -> Option<Arc<dyn Skin>> {
+        let _ = row;
+        None
+    }
+
+    /// The skin of the header plus only the row `row` (None: the skin does not
+    /// page, or has no such row): the landscape mode's one module per screen —
+    /// the transport and the top strip stay on top, the row follows, so the
+    /// page fills a landscape phone with no bands. The classic skin's bitmaps
+    /// cannot split, so it never pages.
+    fn page(&self, row: usize) -> Option<Arc<dyn Skin>> {
         let _ = row;
         None
     }

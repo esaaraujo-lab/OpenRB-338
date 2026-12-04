@@ -156,6 +156,64 @@ impl SvgSkin {
             marks: rebase(&self.marks),
         }))
     }
+
+    /// The skin of the header plus only the row `row` (None: no such row): the
+    /// landscape mode's one module per screen — the transport and the top strip
+    /// stay on top and the row follows, so the page (624 x 280) fills a
+    /// landscape phone with no bands. The row's focus area keeps the row's own
+    /// index, so the controller's row focus stays the row. The wood cheeks
+    /// scale to the page's height, like the tall panel's. The rack's add button
+    /// is left out: modules are added from the rack view.
+    pub fn page_skin(&self, row: usize) -> Option<Arc<SvgSkin>> {
+        if row >= super::ROW_COUNT
+            || self.layout.rows.len() != super::ROW_COUNT
+            || !self
+                .layout
+                .controls
+                .iter()
+                .any(|c| super::row_of_section(&c.section) == Some(row))
+        {
+            return None;
+        }
+        let keep = |c: &Ctl| {
+            c.id != "rack.add"
+                && (super::row_of_section(&c.section).is_none()
+                    || super::row_of_section(&c.section) == Some(row))
+        };
+        let shift = super::ROW_H * row as f32;
+        let kw = super::PAGE_H / self.layout.size.y;
+        let rebase = |rows: &[Ctl]| -> Vec<Ctl> {
+            rows.iter()
+                .filter(|c| keep(c))
+                .map(|c| {
+                    let mut c = c.clone();
+                    if super::row_of_section(&c.section) == Some(row) {
+                        c.y -= shift;
+                    } else if c.section.starts_with("wood_") && c.kind == "bg" {
+                        c.y *= kw;
+                        c.h *= kw;
+                    }
+                    c
+                })
+                .collect()
+        };
+        Some(Arc::new(Self {
+            layout: Layout {
+                size: Vec2::new(self.layout.size.x, super::PAGE_H),
+                controls: rebase(&self.layout.controls),
+                strips: rebase(&self.layout.strips),
+                selects: rebase(&self.layout.selects),
+                rows: rebase(&self.layout.rows),
+                logo: self.layout.logo.clone().filter(|l| keep(l)),
+            },
+            parts: self.parts.clone(),
+            under: rebase(&self.under),
+            focus: rebase(&self.focus),
+            over: rebase(&self.over),
+            marks: rebase(&self.marks),
+        }))
+    }
+
     /// The part this skin draws for a control in its current state (`pressed`: the mouse or a
     /// computer key holds it; `now` the time in seconds). Not for knobs, faders and displays,
     /// which are composed (their row's part is returned).
@@ -438,6 +496,13 @@ impl Skin for SvgSkin {
         })
     }
 
+    fn page(&self, row: usize) -> Option<Arc<dyn Skin>> {
+        self.page_skin(row).map(|s| {
+            let s: Arc<dyn Skin> = s;
+            s
+        })
+    }
+
     /// The crossfade's overlay: the whole skin painted with the fade's alpha (egui's
     /// opacity, restored after the paint).
     fn paint_over(&self, ui: &mut Ui, view: &View, frame: &Frame, alpha: f32) {
@@ -681,5 +746,55 @@ mod tests {
         // the trait path focuses the same skin
         assert!(skin.focused(2).is_some());
         assert!(skin.focused(5).is_none());
+    }
+
+    #[test]
+    fn the_page_is_the_header_plus_one_row() {
+        let skin = modern();
+        assert!(skin.page_skin(5).is_none());
+        let p808 = skin.page_skin(2).expect("the 808 pages");
+        assert_eq!(p808.layout().size, egui::vec2(624.0, 280.0));
+        assert!(p808.layout().logo.is_some());
+        let at = |id: &str| p808.layout().control(id).map(|c| (c.x, c.y, c.w, c.h));
+        assert_eq!(at("transport.play"), Some((112.0, 21.0, 32.0, 25.0)));
+        assert_eq!(at("tb303_1.tune"), None);
+        assert_eq!(at("rack.add"), None);
+        assert_eq!(
+            at("tr808.bd_level"),
+            Some((126.0, 404.0 - 230.0, 13.0, 13.0))
+        );
+        assert_eq!(at("tr808.step1"), Some((106.0, 485.2 - 230.0, 12.6, 19.0)));
+        let bg = |part: &str| {
+            p808.under
+                .iter()
+                .find(|r| r.part == part)
+                .map(|r| (r.x, r.y, r.w, r.h))
+        };
+        assert_eq!(bg("bg_tr808"), Some((90.0, 165.0, 366.0, 115.0)));
+        assert_eq!(bg("wood_left_1"), Some((0.0, 0.0, 16.0, 140.0)));
+        assert_eq!(bg("wood_left_2"), Some((0.0, 140.0, 16.0, 140.0)));
+        // the row's focus area is the page's row, and it still names row 2
+        let l = p808.layout();
+        assert_eq!(l.row_at(egui::pos2(100.0, 200.0)), Some(2));
+        assert_eq!(l.row_at(egui::pos2(100.0, 100.0)), None);
+        let p303 = skin.page_skin(0).expect("the first 303 pages");
+        assert_eq!(p303.layout().size, egui::vec2(624.0, 280.0));
+        assert_eq!(
+            p303.layout()
+                .control("tb303_1.tune")
+                .map(|c| (c.x, c.y, c.w, c.h)),
+            Some((162.0, 177.0, 30.0, 30.0))
+        );
+        let p3m = skin.page_skin(4).expect("the sampler pages");
+        assert_eq!(
+            p3m.layout()
+                .control("ondamoler.load")
+                .map(|c| (c.x, c.y, c.w, c.h)),
+            Some((305.5, 629.0 - 460.0, 17.0, 10.0))
+        );
+        // the trait path pages the same skin, and the classic never pages
+        assert!(skin.page(2).is_some());
+        assert!(skin.page(5).is_none());
+        assert!(classic().page(0).is_none());
     }
 }
