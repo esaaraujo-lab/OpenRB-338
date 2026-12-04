@@ -3,6 +3,36 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Logo no app web — frente web, branch web-front)
+
+- **Ordem do dono** (04/12 08:29, confirmada 08:32 com a imagem enviada): a placa da
+  logo aprovada no QC vai NO APP — antes só o nome em texto aparecia ao carregar.
+  A imagem enviada (2048×682, JPEG) é a mesma do repo: `site/img/logo-reborn-338-phoenix.webp`
+  (2736×912; RMS diff 2,48 contra a enviada redimensionada — só recompressão). Usa-se a
+  do repo (maior); existe ainda a `-2x.png` (5472×1824) se um dia precisar de mais.
+- **O quê.** A tela de loading do app (`crates/orb-web/index.html`, `#orb-loading`) mostrava
+  o nome em texto puro (`#orb-loading-title`); agora mostra a placa da logo
+  (`<img id="orb-loading-logo" src="img/logo-reborn-338-phoenix.webp">`, 2736×912,
+  largura `min(420px, 86vw)` — cabe num celular em pé). É a frente do app, visível ao
+  carregar; o app remove a tela quando o painel está desenhado por inteiro (sem mudança
+  nisso). `scripts/build-web.sh` copia a logo para `dist/web/img/` junto com os ícones;
+  `tools/build_site.py` já copia a pasta `web/` inteira, sem mudança. `docs/web.md` §7
+  (Loading) documenta a placa.
+- **Não tocado.** O wordmark "REBORN 338" do painel continua; a landing (`site/index.html`)
+  já usava a logo (`img/logo-reborn-338-plate.webp`) e não foi tocada; o `<title>` e o
+  diálogo de erro continuam "Reborn 338" em texto (não são logo). `#orb-loading-title`
+  não tinha nenhuma outra referência no repo (só o próprio `index.html`).
+- **Verificação.** Simulação da cópia do `build-web.sh` em /tmp: a página parseada tem a
+  `<img>` e o `src` resolve para o webp existente (426.668 bytes, 2736×912, válido).
+  fmt `nightly-2026-10-18`: ok. Gates do `scripts/qc.sh --ui` (re-rodado com caches
+  quentes; a 1ª corrida morreu com SIGTERM aos 26 min): fmt ok, clippy_wasm ok (5m),
+  engine ok (16 suites, 0 falhas); o gate ui ainda compilava/rodava ao commitar — a
+  mudança não toca Rust, então a lista esperada é a das 9 falhas pré-existentes; o
+  principal re-roda a QC antes de integrar. Commit `38bba94` no branch `web-front`,
+  sem push para o main, sem deploy do Pages (o principal integra e publica).
+- **Takeaway.** A logo do app é a placa `logo-reborn-338-phoenix.webp` (a da landing é a
+  `logo-reborn-338-plate.webp`, outro arquivo); não trocar uma pela outra.
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir
