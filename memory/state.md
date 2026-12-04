@@ -3,9 +3,46 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Serigrafia "Reborn 338" no painel, nas duas skins)
+
+- **Delivered** (main, commit a anotar): o wordmark do painel diz `REBORN 338` nas duas
+  skins — REBORN em branco, 338 em âmbar, como o logo aprovado da fênix
+  (`site/img/logo-reborn-338-phoenix.webp`). O subtítulo (`BASS LINE AND DRUM MACHINE`)
+  e as 4 barras coloridas continuam. A marca da fênix em si NÃO foi para o painel: a
+  área do logo (134x48) não comporta a fênix com legibilidade, e a fênix já marca a
+  landing page e o About — decisão a confirmar com o Elton se ele quiser a fênix no
+  painel (precisaria de uma fênix vetorial nova em `orb-ui-art`).
+- **Como foi feito:** o wordmark é a fonte de traço de `orb-ui-art` (`font.rs`, só
+  maiúsculas — `REBORN` sai como o logo aprovado escreve). Peças renomeadas:
+  `logo_open` → `logo_reborn` (REBORN, desliza) e `logo_rb338` → `logo_338` (338,
+  parado). O run natural de `REBORN 338` põe o 338 em x 90.6 e o travel da animação
+  em 82.6 (`text_width(14, "REBORN ") + gap(14)`); a animação continua a aprovada
+  (task-114): o 338 parado, o REBORN deslizando por trás dele, máscara à esquerda
+  do 3. `logo_anim.rs`: `OPEN_TRAVEL` → `REBORN_TRAVEL`, `RB_X` → `X338`,
+  `open_dx` → `reborn_dx`.
+- **Bug achado pelo `check`:** a primeira versão punha o run do 338 em x 90.6 com os
+  glifos já em coordenadas da palavra inteira (dx 35.4/40.6/45.8) — 173 px, fora do
+  canvas, `logo_338` renderizava vazio (3 problemas no `check`) e o preview saía
+  sem o 338. Correção: o run do 338 vai em x 8 como o da peça antiga (o dx já
+  carrega a posição); `LOGO_338_X` removido. Teste temporário de render só do logo
+  confirmou o vazio e o conserto, e foi apagado.
+- **Set clássico:** as peças do logo são a exceção do congelamento — `logo.svg`,
+  `logo_reborn.svg` e `logo_338.svg` copiados do set moderno (a arte do logo não
+  usa as cores do tema que mudaram em `cf8acb3`); `logo_open.svg` e `logo_rb338.svg`
+  apagados de `assets/ui-classic/`; `logo_sub`/linhas idênticos nos dois sets.
+  Registrado em `assets/ui-classic/README.md`. Preview conferido por olho:
+  `REBORN 338` branco/âmbar no `panel_1x.png`.
+- **Gates (`scripts/qc.sh --ui`):** fmt ok, clippy wasm ok, engine ok, ui RED por 1 teste
+  só: o pré-existente `part_textures::the_textures_of_a_size_left_behind_are_dropped`
+  (186 vs 187). `orb-ui-art -- check`: 323 parts x 3 escalas, 0 problemas. Logo
+  3/3, animação 7/7, classic 9/9, interaction 18/18.
+- **Takeaway:** as peças do logo vivem em dois lugares — o gerador (`parts.rs`) e o
+  set clássico copiado à mão. Qualquer mudança futura no wordmark precisa dos dois
+  (gerar + copiar + apagar as peças antigas do clássico).
+
 ## 2026-12-04 (Skins rename — a clássica é o painel congelado do 15b3197, sem o sampler)
 
-- **Delivered** (main, commit `f6036a3`): `?skin=classic` mostra o painel do commit
+- **Delivered** (main, commit `7bd18f7`): `?skin=classic` mostra o painel do commit
   `15b3197`, congelado — 624x625, SEM a fileira do sampler 3-M4T1C; `?skin=modern` é a
   interface atual. O rack modular vale nas duas (ainda não implementado — Módulo 5).
 - **Como foi feito:** o set clássico foi gerado num worktree descartável em `15b3197` com

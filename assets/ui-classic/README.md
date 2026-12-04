@@ -45,3 +45,10 @@ every `*.svg` of this folder except `panel.svg`).
   `bg_s3m_delay`, `bg_mixer_5`, …) even though the table names none of them:
   the generator writes the whole part set, and dropping files by hand would
   make a regeneration unreproducible. They are never drawn.
+- **The wordmark is the exception to the freeze:** the logo parts
+  (`logo.svg`, `logo_reborn.svg`, `logo_338.svg`, the four `logo_line_*` and
+  `logo_sub.svg`) are the modern set's, copied over — the panel says
+  `REBORN 338` in both skins (the phoenix logo: REBORN in white, 338 in
+  amber). The old pieces `logo_open.svg` and `logo_rb338.svg` are gone. The
+  logo art does not use the theme colors that changed in `cf8acb3`, so the
+  modern logo files are the right ones for the frozen set too.

@@ -1,8 +1,8 @@
 //! The startup animation of the wordmark (task-114), approved by the user on 2026-10-29:
 //!
-//! - RB-338 is in place from the start;
-//! - OPEN slides left into place over [`SLIDE_S`] with an ease-out, masked to the left of the R, so
-//!   it comes out from behind RB-338 at full opacity;
+//! - 338 is in place from the start;
+//! - REBORN slides left into place over [`SLIDE_S`] with an ease-out, masked to the left of
+//!   the 3, so it comes out from behind 338 at full opacity;
 //! - the four underline segments fade in left to right, each over [`SEG_FADE_S`], from
 //!   [`SEG_START_S`] on, [`SEG_STEP_S`] apart;
 //! - the subtitle fades in over [`SUB_START_S`]..[`SUB_END_S`];
@@ -20,7 +20,7 @@ use egui::{self, Color32, Rect, Ui};
 use crate::app;
 use crate::art::PartSet;
 
-/// OPEN's slide: its duration.
+/// REBORN's slide: its duration.
 pub const SLIDE_S: f32 = 1.0;
 /// The first underline segment's start, the step to the next, and each one's fade.
 pub const SEG_START_S: f32 = 0.55;
@@ -38,17 +38,17 @@ pub const END_S: f32 = SUB_END_S;
 pub const LOGO_PART: &str = "logo";
 pub const LOGO_W: f32 = 134.0;
 pub const LOGO_H: f32 = 48.0;
-/// How far OPEN is shifted right at the start: its width and the gap to RB-338 (the x of the R
-/// in the part, 8, less the wordmark's left edge; a test checks it against the art's font).
-pub const OPEN_TRAVEL: f32 = 49.466_667;
-/// The x where RB-338 starts in the logo part: OPEN is clipped to the left of it.
-pub const RB_X: f32 = 8.0 + OPEN_TRAVEL;
+/// How far REBORN is shifted right at the start: its width and the gap to 338 (the x of the
+/// 3 in the part, 8, less the wordmark's left edge; a test checks it against the art's font).
+pub const REBORN_TRAVEL: f32 = 82.6;
+/// The x where 338 starts in the logo part: REBORN is clipped to the left of it.
+pub const X338: f32 = 8.0 + REBORN_TRAVEL;
 
 /// The animation's state at one moment.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Frame {
-    /// OPEN's offset to the right of its final place, in logo units.
-    pub open_dx: f32,
+    /// REBORN's offset to the right of its final place, in logo units.
+    pub reborn_dx: f32,
     /// The underline segments' opacities, left to right.
     pub seg: [f32; 4],
     pub sub: f32,
@@ -73,7 +73,7 @@ impl Frame {
             *a = ramp(t, SEG_START_S + SEG_STEP_S * i as f32, SEG_FADE_S);
         }
         Self {
-            open_dx: OPEN_TRAVEL * (1.0 - ease_out(ramp(t, 0.0, SLIDE_S))),
+            reborn_dx: REBORN_TRAVEL * (1.0 - ease_out(ramp(t, 0.0, SLIDE_S))),
             seg,
             sub: ramp(t, SUB_START_S, SUB_END_S - SUB_START_S),
             icon: ramp(t, 0.0, ICON_FADE_S),
@@ -113,15 +113,15 @@ pub fn paint_logo(ui: &mut Ui, rect: Rect, t: Option<f32>) {
     paint_logo_in(ui, PartSet::embedded(), LOGO_PART, rect, t);
 }
 
-/// Whether the part set has the animation's pieces of the wordmark `base` (`<base>_open`,
-/// `<base>_rb338`, `<base>_line_0..3`, `<base>_sub`); without them the wordmark is drawn
+/// Whether the part set has the animation's pieces of the wordmark `base` (`<base>_reborn`,
+/// `<base>_338`, `<base>_line_0..3`, `<base>_sub`); without them the wordmark is drawn
 /// still.
 pub fn has_pieces(set: &PartSet, base: &str) -> bool {
-    set.part(&format!("{base}_open")).is_some()
+    set.part(&format!("{base}_reborn")).is_some()
 }
 
 /// [`paint_logo`] for the wordmark part `base` of `set` (a skin's logo row): its pieces are
-/// `<base>_rb338`, `<base>_open`, `<base>_line_N` and `<base>_sub`.
+/// `<base>_338`, `<base>_reborn`, `<base>_line_N` and `<base>_sub`.
 pub fn paint_logo_in(ui: &mut Ui, set: &PartSet, base: &str, rect: Rect, t: Option<f32>) {
     let Some(t) = t.filter(|_| has_pieces(set, base)) else {
         paint_piece(ui, set, base, rect, 1.0);
@@ -132,16 +132,16 @@ pub fn paint_logo_in(ui: &mut Ui, set: &PartSet, base: &str, rect: Rect, t: Opti
     }
     let k = rect.width() / LOGO_W;
     let f = Frame::at(t);
-    paint_piece(ui, set, &format!("{base}_rb338"), rect, 1.0);
-    // OPEN, masked to the left of the R
+    paint_piece(ui, set, &format!("{base}_338"), rect, 1.0);
+    // REBORN, masked to the left of the 3
     let old = ui.clip_rect();
-    let mask = Rect::from_min_max(rect.min, egui::pos2(rect.min.x + RB_X * k, rect.max.y));
+    let mask = Rect::from_min_max(rect.min, egui::pos2(rect.min.x + X338 * k, rect.max.y));
     ui.set_clip_rect(old.intersect(mask));
     paint_piece(
         ui,
         set,
-        &format!("{base}_open"),
-        rect.translate(egui::vec2(f.open_dx * k, 0.0)),
+        &format!("{base}_reborn"),
+        rect.translate(egui::vec2(f.reborn_dx * k, 0.0)),
         1.0,
     );
     ui.set_clip_rect(old);
@@ -159,13 +159,13 @@ mod tests {
         (a - b).abs() < 1e-4
     }
 
-    /// The travel is OPEN's width and the gap, as the art lays the wordmark out.
+    /// The travel is REBORN's width and the gap, as the art lays the wordmark out.
     #[test]
     fn travel_matches_the_art() {
-        let want = orb_ui_art::font::text_width(14.0, "OPEN") + orb_ui_art::font::gap(14.0);
+        let want = orb_ui_art::font::text_width(14.0, "REBORN ") + orb_ui_art::font::gap(14.0);
         assert!(
-            (OPEN_TRAVEL - want).abs() < 0.001,
-            "{OPEN_TRAVEL} vs {want}"
+            (REBORN_TRAVEL - want).abs() < 0.001,
+            "{REBORN_TRAVEL} vs {want}"
         );
         assert_eq!(orb_ui_art::parts::LOGO_W, LOGO_W);
         assert_eq!(orb_ui_art::parts::LOGO_H, LOGO_H);
@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn the_start() {
         let f = Frame::at(0.0);
-        assert!(close(f.open_dx, OPEN_TRAVEL));
+        assert!(close(f.reborn_dx, REBORN_TRAVEL));
         assert_eq!(f.seg, [0.0; 4]);
         assert_eq!((f.sub, f.icon), (0.0, 0.0));
     }
@@ -239,10 +239,10 @@ mod tests {
     #[test]
     fn the_slide_eases_out() {
         // ease-out cubic: 1 - (1 - t)^3 of the way at t seconds of 1
-        assert!(close(Frame::at(0.5).open_dx, OPEN_TRAVEL * 0.125));
-        assert!(close(Frame::at(0.25).open_dx, OPEN_TRAVEL * 0.421875));
-        assert!(close(Frame::at(1.0).open_dx, 0.0));
-        assert!(Frame::at(0.1).open_dx > Frame::at(0.2).open_dx);
+        assert!(close(Frame::at(0.5).reborn_dx, REBORN_TRAVEL * 0.125));
+        assert!(close(Frame::at(0.25).reborn_dx, REBORN_TRAVEL * 0.421875));
+        assert!(close(Frame::at(1.0).reborn_dx, 0.0));
+        assert!(Frame::at(0.1).reborn_dx > Frame::at(0.2).reborn_dx);
     }
 
     #[test]
@@ -270,7 +270,7 @@ mod tests {
     #[test]
     fn the_final_state() {
         let end = Frame::at(END_S);
-        assert_eq!(end.open_dx, 0.0);
+        assert_eq!(end.reborn_dx, 0.0);
         assert_eq!(end.seg, [1.0; 4]);
         assert_eq!((end.sub, end.icon), (1.0, 1.0));
         assert_eq!(Frame::at(10.0), end);

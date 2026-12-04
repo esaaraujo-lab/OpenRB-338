@@ -1392,8 +1392,8 @@ pub const LOGO_Y: f32 = 1.0;
 /// The pieces of the logo, each on the whole `LOGO_W` x `LOGO_H` canvas: every piece is placed
 /// at (0, 0) of the logo, so an animation only offsets or fades a piece.
 pub const LOGO_PIECES: [&str; 7] = [
-    "logo_open",
-    "logo_rb338",
+    "logo_reborn",
+    "logo_338",
     "logo_line_0",
     "logo_line_1",
     "logo_line_2",
@@ -1401,9 +1401,10 @@ pub const LOGO_PIECES: [&str; 7] = [
     "logo_sub",
 ];
 /// The wordmark's glyphs: the stroke font of `font.rs` at cap 14 (scale 2.33), the run
-/// starting at x 8 and 338 at x 92.
+/// starting at x 8; 338 lands at x 90.6 — the natural run of `REBORN 338` (REBORN plus the
+/// space, 82.6 wide from x 8). Each piece draws its glyphs at their place in the whole
+/// run, so the pieces add up to the run, pixel for pixel.
 const LOGO_X0: f32 = 8.0;
-const LOGO_338_X: f32 = 92.0;
 
 /// The glyphs `from..to` of `word`, laid out as `font.rs` lays the whole word out, each a
 /// `<path>` translated to its place in glyph units.
@@ -1453,10 +1454,9 @@ pub const LOGO_LINE_COLORS: [&str; 4] = ["R", "O", "Y", "W"];
 
 fn logo_piece(s: &mut Svg, name: &str) {
     match name {
-        "logo_open" => logo_run(s, LOGO_X0, &glyph_run("OPENRB-", 0..4), "#f2f5f7"),
-        "logo_rb338" => {
-            logo_run(s, LOGO_X0, &glyph_run("OPENRB-", 4..7), "#f2f5f7");
-            logo_run(s, LOGO_338_X, &glyph_run("338", 0..3), "#ff9a2e");
+        "logo_reborn" => logo_run(s, LOGO_X0, &glyph_run("REBORN 338", 0..6), "#f2f5f7"),
+        "logo_338" => {
+            logo_run(s, LOGO_X0, &glyph_run("REBORN 338", 7..10), "#ff9a2e");
         }
         "logo_sub" => {
             let st = St::label().start().ls(1.02).fill("#d7dfe4");
@@ -1489,8 +1489,9 @@ fn logo_piece(s: &mut Svg, name: &str) {
     }
 }
 
-/// Our own wordmark, `OPENRB-338`: the whole (`logo`, the pieces in the order of
-/// `LOGO_PIECES`) and its pieces for the startup animation (task-114).
+/// Our own wordmark, `REBORN 338` (the phoenix logo: REBORN in white, 338 in amber): the
+/// whole (`logo`, the pieces in the order of `LOGO_PIECES`) and its pieces for the startup
+/// animation (task-114).
 fn logo(out: &mut Vec<Part>) {
     out.push(Part::new("logo", LOGO_W, LOGO_H, |s| {
         for p in LOGO_PIECES {

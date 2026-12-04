@@ -1,4 +1,4 @@
-//! task-116: the wordmark is its own part (and its pieces: OPEN, RB-338, the four underline
+//! task-116: the wordmark is its own part (and its pieces: REBORN, 338, the four underline
 //! segments of task-115 and the subtitle), drawn once over the transport background, which
 //! holds no logo of its own. task-179 restyled the pieces (embossed strokes, glossy bars);
 //! the glyph layout and the pieces stayed.
@@ -6,7 +6,7 @@
 use orb_ui_art::layout::layout;
 use orb_ui_art::parts::{LOGO_H, LOGO_PIECES, LOGO_W, LOGO_X, LOGO_Y, all_parts};
 
-/// The ink of OPENRB- and of 338.
+/// The ink of REBORN and of 338.
 const INK: &str = "#f2f5f7";
 const ORANGE: &str = "#ff9a2e";
 
@@ -41,26 +41,26 @@ fn the_logo_is_its_own_part() {
 }
 
 /// The glyphs are laid out as the stroke font lays the word out (cap 14, so 2.33 glyph units
-/// per pixel), the run at x 8 and 338 right after `OPENRB-` and a gap: the travel of OPEN in
-/// the startup animation (`logo_anim::OPEN_TRAVEL`) depends on it.
+/// per pixel), the run at x 8 and 338 right after `REBORN ` and a gap: the travel of REBORN in
+/// the startup animation (`logo_anim::REBORN_TRAVEL`) depends on it.
 #[test]
 fn the_glyphs_keep_the_stroke_fonts_layout() {
     use orb_ui_art::font::{gap, text_width};
     let parts = all_parts();
     let body = |name: &str| parts.iter().find(|p| p.name == name).unwrap().body.clone();
-    let open = body("logo_open");
-    for dx in ["0", "5.4", "10.8", "15.8"] {
+    let reborn = body("logo_reborn");
+    for dx in ["0", "5.4", "10.4", "15.8", "21.2", "26.6"] {
         assert!(
-            open.contains(&format!("translate({dx})")),
-            "O P E N at {dx}"
+            reborn.contains(&format!("translate({dx})")),
+            "R E B O R N at {dx}"
         );
     }
-    assert!(open.contains("translate(8 9.5) scale(2.33)"));
-    let x338 = 8.0 + text_width(14.0, "OPENRB-") + gap(14.0);
-    assert!((x338 - 92.0).abs() < 0.01, "{x338}");
-    let rb = body("logo_rb338");
-    assert!(rb.contains("translate(92 9.5) scale(2.33)") && rb.contains(ORANGE));
-    assert!(rb.contains("translate(21.2)") && rb.contains("translate(32)"));
+    assert!(reborn.contains("translate(8 9.5) scale(2.33)"));
+    let x338 = 8.0 + text_width(14.0, "REBORN ") + gap(14.0);
+    assert!((x338 - 90.6).abs() < 0.01, "{x338}");
+    let n338 = body("logo_338");
+    assert!(n338.contains("translate(8 9.5) scale(2.33)") && n338.contains(ORANGE));
+    assert!(n338.contains("translate(35.4)") && n338.contains("translate(45.8)"));
 }
 
 /// task-115: the underline is four separate pieces, one per segment, each in one step color of
