@@ -1010,7 +1010,10 @@ impl App {
     #[cfg(not(target_arch = "wasm32"))]
     fn studio_load_native(&mut self, lane: usize) {
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("Audio", &["wav", "aiff", "aif", "mp3"])
+            .add_filter(
+                "Audio",
+                &["wav", "aiff", "aif", "aifc", "mp3", "flac", "ogg", "oga"],
+            )
             .pick_file()
         else {
             return;

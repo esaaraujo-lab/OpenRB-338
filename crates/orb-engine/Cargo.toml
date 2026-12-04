@@ -6,8 +6,9 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-# The Studio sampler's WAV/AIFF/MP3 decode (ACID RECALL's studio module, the ONDAMOLER engine).
-symphonia = { version = "=0.5.5", default-features = false, features = ["mp3"] }
+# The Studio sampler's decode (ACID RECALL's studio module, the ONDAMOLER engine):
+# WAV/AIFF by hand, MP3, FLAC and OGG Vorbis through symphonia.
+symphonia = { version = "=0.5.5", default-features = false, features = ["mp3", "flac", "ogg", "vorbis"] }
 # The Studio settings serialize into project files.
 serde = { version = "1", features = ["derive", "rc"] }
 rbs = { path = "../rbs" }

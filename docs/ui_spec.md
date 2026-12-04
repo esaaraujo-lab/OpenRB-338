@@ -2131,6 +2131,27 @@ switches start at their musical defaults (PCF low-pass, delay sixteenths) and ne
 original's protocol. The strip is outside the rows' focus areas, so a mixer click changes
 neither skin's focus.
 
+**Sample import formats.** A lane's LOAD decodes the file on the import worker
+(`Wave::decode`, `crates/orb-engine/src/studio/audio_file.rs`): WAV PCM 8/16/24/
+32-bit integer and 32/64-bit float, mono or stereo, 8–192 kHz, including
+`WAVE_FORMAT_EXTENSIBLE` and files with LIST chunks; AIFF PCM 16/24-bit and
+float 32-bit, and AIFF-C `NONE`/`twos`/`in24`/`in32` (big-endian), `sowt`
+(little-endian) and `fl32`/`fl64`; MP3 CBR and VBR; FLAC 16/24-bit; OGG Vorbis.
+Everything is resampled to the song rate. The limits are a 256 MiB file and
+240 MiB of decoded audio. Refused, with the message the user sees: compressed
+WAV (µ-law, ADPCM) — `Compressed WAV is unsupported`; compressed AIFF-C —
+`Compressed AIFF-C is unsupported`; Opus, M4A/AAC and anything else — `Choose a
+valid WAV, AIFF, FLAC, OGG or MP3: ...`. OGG Vorbis has no gapless trim, so a
+decoded OGG carries ~800 frames (~18 ms) of encoder padding past the tone.
+REX2 (`.rx2`) is NOT supported: the format is proprietary (Propellerhead/Reason
+Studios), the DWOP codec has no open decoder — libsndfile carries only an
+unimplemented stub — and no Rust crate reads it; a `.rx2` is converted to WAV
+first (chirashi, `chirashi loop.rx2 -o loop.wav`, or ReCycle/Reason). On the
+web the formats above decode the same way, and the browser decodes the rest
+(M4A/AAC, Opus, WebM) through `decode_audio_data`. The matrix is pinned by
+`crates/orb-engine/tests/sampler_formats.rs` (31 fixtures in
+`crates/orb-engine/tests/fixtures/sampler/`, synthesized 440 Hz sines).
+
 ## 20. The panel as the plugin's editor (task-201)
 
 The VST3 plugin (`docs/plugin.md` section 10) shows this panel, drawn by the same code

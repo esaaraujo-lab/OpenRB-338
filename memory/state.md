@@ -3,6 +3,51 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (sampler: formatos de importação do 3-M4T1C)
+
+- **Ordem do dono** (04/12 08:14): testar o sampler carregando samples de WAV,
+  REX, AIFF, MP3 e outros. Branch `sampler-formats` (não empurrar ao main — o
+  principal integra; o hash fica no commit do branch).
+- **Matriz medida** (fixtures sintetizadas, seno 440 Hz, 0,25 s, em
+  `crates/orb-engine/tests/fixtures/sampler/`, 31 arquivos, 780 KB; teste
+  `crates/orb-engine/tests/sampler_formats.rs`, 2 testes): WAV PCM 8/16/24/32
+  bit + float 32/64, mono/estéreo, 8–192 kHz, com LIST e WAVE_FORMAT_EXTENSIBLE
+  — OK; AIFF 16/24 + float 32 — OK; MP3 CBR/VBR/mono/48k — OK; FLAC 16/24 e
+  OGG Vorbis — NÃO carregavam (feature symphonia ausente), agora OK; OGG traz
+  ~800 frames (~18 ms) de padding do encoder sem trim gapless — documentado,
+  não cortado. AIFF-C: `NONE`/`sowt`/`fl32` — NÃO carregavam (só `FORM`/`AIFF`
+  era aceito), agora OK. WAV µ-law/ADPCM recusado (`Compressed WAV is
+  unsupported`); AIFF-C comprimido recusado (`Compressed AIFF-C is
+  unsupported`); Opus/M4A/AAC recusados nativamente (o browser decodifica na
+  web); REX2 NÃO SUPORTADO (ver abaixo).
+- **O que mudou.** `crates/orb-engine/Cargo.toml`: symphonia ganha as features
+  `flac`, `ogg`, `vorbis` (o probe ignora o hint — `probe.rs` recebe `_hint` —
+  então a detecção é por magic/marcador e nada mais precisa mudar no probe).
+  `crates/orb-engine/src/studio/mp3.rs` renomeado para `symphonia.rs`
+  (doc + mensagens `MP3 ...` → `Audio ...`, prefixo do erro inclui os novos
+  formatos). `audio_file.rs`: `FORM`/`AIFC` aceito; COMM lê o tipo de compressão
+  (`NONE`/`twos`/`in24`/`in32` big-endian, `sowt` little-endian, `fl32`/`fl64`
+  float; outro → erro). `orb-ui/src/app.rs`: filtro do diálogo nativo ganha
+  `aifc`, `flac`, `ogg`, `oga`. `orb-ui/src/web.rs`: o drop da web tenta o
+  decoder nativo primeiro para `flac`/`ogg`/`oga`/`aifc` (fallback ao browser
+  se falhar); o browser continua decodificando m4a/aac/opus/webm.
+- **REX2 NÃO SUPORTADO — motivo.** Formato proprietário da Propellerhead/Reason
+  Studios; o áudio usa o codec proprietário DWOP (DPCM com bit stuffing,
+  preditor de 4 estados, estéreo como Left + Delta). A especificação foi
+  "aberta" em 2012 só via SDK sob licença, não há decoder aberto: libsndfile
+  tem só um stub não implementado (`src/rx2.c`, `SFE_UNIMPLEMENTED`); não há
+  crate Rust nem suporte no symphonia. O único decoder aberto conhecido é o
+  **chirashi** (Go, MIT, github.com/g-lok/chirashi, reverso do DWOP, bit-perfect
+  vs o SDK) — portar o DWOP para Rust é um projeto próprio de engenharia
+  reversa, fora do escopo. Caminho para o Elton: converter `.rx2` para WAV
+  antes (`chirashi loop.rx2 -o loop.wav`, ou ReCycle/Reason). Registrado em
+  `docs/ui_spec.md` (§19, "Sample import formats") e no teste (fixture
+  `rex2-fake.rx2` cobre só o caminho de recusa).
+- **Takeaway:** o decode do sampler é `Wave::decode` (WAV/AIFF à mão, resto via
+  symphonia) e o erro que o usuário vê é o prefixo `Choose a valid WAV, AIFF,
+  FLAC, OGG or MP3: ...` — qualquer formato novo entra por feature do
+  symphonia + fixture na matriz, nunca por aceitar extensão no diálogo.
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir
