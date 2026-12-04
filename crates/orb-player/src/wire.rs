@@ -1086,6 +1086,7 @@ fn write_snapshot(w: &mut W, s: &Snapshot) {
     w.u64(s.output_errors);
     w.bool(s.host_sync);
     w.u64(s.midi_in);
+    w.u32(s.loops);
 }
 
 fn read_snapshot(r: &mut Rd) -> R<Snapshot> {
@@ -1142,6 +1143,7 @@ fn read_snapshot(r: &mut Rd) -> R<Snapshot> {
     s.output_errors = r.u64()?;
     s.host_sync = r.bool()?;
     s.midi_in = r.u64()?;
+    s.loops = r.u32()?;
     Ok(s)
 }
 

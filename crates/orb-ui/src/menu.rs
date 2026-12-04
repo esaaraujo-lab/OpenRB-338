@@ -130,6 +130,9 @@ pub enum Cmd {
     /// The skip button at the right of the menu bar while radio mode is on (task-338
     /// on the web, task-339 in the standalone): the next random song now.
     NextRadio,
+    /// Options > Radio Style (task-340): the style the radio picks are filtered by.
+    /// `All` takes every style, `Techno` the whole techno family.
+    RadioStyle(crate::collection::Style),
     /// Mods > Use Collection of the web (task-174, the user's review of 2026-11-27), a check item
     /// checked while the Mods folder is the rb-mods collection: unchecked, it goes back to the
     /// collection (the picked folder is no longer used); checked, it does what Choose Mods
@@ -1502,6 +1505,8 @@ impl App {
             Cmd::ToggleRadio => self.toggle_radio(),
             #[cfg(not(target_arch = "wasm32"))]
             Cmd::NextRadio => self.radio_next(),
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::RadioStyle(style) => self.set_radio_style(style),
             #[cfg(target_arch = "wasm32")]
             Cmd::OpenCollection => self.web_open_collection(),
             #[cfg(target_arch = "wasm32")]
@@ -1512,6 +1517,8 @@ impl App {
             Cmd::ToggleRadio => self.web_toggle_radio(),
             #[cfg(target_arch = "wasm32")]
             Cmd::NextRadio => self.web_radio_next(),
+            #[cfg(target_arch = "wasm32")]
+            Cmd::RadioStyle(style) => self.set_radio_style(style),
             #[cfg(target_arch = "wasm32")]
             Cmd::UseCollection => {
                 if self.uses_collection() {
@@ -2354,12 +2361,21 @@ impl App {
                 + pad
         };
         let icon = egui::Vec2::new(row.height() * 1.3, row.height());
-        let full = width("Radio Mode") + gap + icon.x;
-        let short = width("Radio") + gap + icon.x;
+        // the style filter shows in the label (task-340): "Radio Mode · Techno"
+        let style = self.radio_style();
+        let (full_text, short_text) = match style {
+            crate::collection::Style::All => ("Radio Mode".to_string(), "Radio".to_string()),
+            s => (
+                format!("Radio Mode · {}", s.name()),
+                format!("Radio · {}", s.name()),
+            ),
+        };
+        let full = width(&full_text) + gap + icon.x;
+        let short = width(&short_text) + gap + icon.x;
         let form = radio_form(row.width(), menus_w, full, short);
         let (label, w) = match form {
-            RadioForm::Full => ("Radio Mode", full),
-            RadioForm::Short => ("Radio", short),
+            RadioForm::Full => (full_text.as_str(), full),
+            RadioForm::Short => (short_text.as_str(), short),
         };
         let rect =
             egui::Rect::from_min_max(egui::pos2(row.right() - w, row.top()), row.right_bottom());
@@ -2625,6 +2641,20 @@ impl App {
                     *cmd = Some(Cmd::ToggleRadio);
                     ui.close();
                 }
+                // the style filter (task-340): what the picks are, starting with techno
+                // and its variants; session-only, like radio mode itself
+                let mut b = egui::containers::menu::SubMenuButton::new("Radio Style");
+                b.ui(ui, |ui| {
+                    for style in crate::collection::Style::ALL {
+                        if ui
+                            .radio(self.radio_style() == style, style.name())
+                            .clicked()
+                        {
+                            *cmd = Some(Cmd::RadioStyle(style));
+                            ui.close();
+                        }
+                    }
+                });
             }
             // the keyboard modes: none in a plugin's editor (task-201); the plugin's mode is the
             // panel's selector only (task-231), not a menu item. Nor is Audio Output: a

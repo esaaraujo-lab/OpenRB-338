@@ -101,6 +101,8 @@ pub struct Song {
     pub file: File,
     /// Why orb cannot read it (then the facts are none).
     pub error: Option<String>,
+    /// Its title (the index's, from the song itself; none when untitled).
+    pub title: Option<String>,
     /// The INFO name of its mod.
     pub mod_name: Option<String>,
     /// The indexes in [`Index::mods`] of the mods of that name, in orb's lookup order.
@@ -253,6 +255,7 @@ impl Index {
             songs.push(Song {
                 file,
                 error: text_of(get("error")),
+                title: text_of(get("title")),
                 mod_name: text_of(get("mod_name")),
                 mod_variants,
                 play,
@@ -386,9 +389,195 @@ impl Song {
             (None, _) => false,
         }
     }
+
+    /// The style of the song, inferred from the index row (a `.rbs` has no genre field):
+    /// the folder first (the curated packs), then the title and file name, then the tempo.
+    /// Inference, not a fact of the file: `Other` is where a song lands when nothing says
+    /// otherwise, and the tempo band is the weakest signal of the three.
+    pub fn style(&self) -> Style {
+        let dir = self.file.path.to_lowercase();
+        if dir.contains("acidpack") || dir.contains("chemicalpack") {
+            return Style::Acid;
+        }
+        if dir.contains("trancepack") {
+            return Style::Trance;
+        }
+        if dir.contains("dnbpack") {
+            return Style::DrumBass;
+        }
+        if dir.contains("europack") {
+            return Style::House; // eurodance
+        }
+        if dir.contains("freestylepack") {
+            return Style::Other;
+        }
+        // whole words only ("psy" must not match "gypsy", "dub" not "dubai"): the
+        // haystack is lowercased, non-alphanumeric to spaces, padded with a space.
+        let hay = format!(
+            " {} ",
+            self.file
+                .path
+                .rsplit('/')
+                .next()
+                .unwrap_or("")
+                .chars()
+                .chain(std::iter::once(' '))
+                .chain(self.title.as_deref().unwrap_or("").chars())
+                .map(|c| if c.is_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    ' '
+                })
+                .collect::<String>()
+        );
+        let has = |w: &str| hay.contains(w);
+        if has(" acid techno ") || has(" techno acid ") {
+            return Style::AcidTechno;
+        }
+        if has(" acid ") {
+            return Style::Acid;
+        }
+        if has(" detroit ") {
+            return Style::DetroitTechno;
+        }
+        if has(" minimal ") {
+            return Style::MinimalTechno;
+        }
+        if has(" hard techno ") || has(" hardtechno ") {
+            return Style::HardTechno;
+        }
+        if has(" melodic ") {
+            return Style::MelodicTechno;
+        }
+        if has(" dub ") {
+            return Style::DubTechno;
+        }
+        if has(" techno ") {
+            return Style::Techno;
+        }
+        if has(" trance ") || has(" goa ") || has(" psy ") {
+            return Style::Trance;
+        }
+        if has(" progressive ") {
+            return Style::Trance;
+        }
+        if has(" house ") || has(" disco ") || has(" funk ") {
+            return Style::House;
+        }
+        if has(" electro ") {
+            return Style::Electro;
+        }
+        if has(" dnb ") || has(" jungle ") || has(" drum and bass ") || has(" drum bass ") {
+            return Style::DrumBass;
+        }
+        if has(" hardcore ") || has(" gabber ") {
+            return Style::Hardcore;
+        }
+        if has(" tribal ") {
+            return Style::Techno;
+        }
+        if has(" ambient ") || has(" chill ") {
+            return Style::Ambient;
+        }
+        match self.play.map(|p| p.tempo_bpm) {
+            Some(t) if (165.0..=200.0).contains(&t) => Style::DrumBass,
+            Some(t) if (155.0..165.0).contains(&t) => Style::Hardcore,
+            Some(t) if (140.0..155.0).contains(&t) => Style::Trance,
+            Some(t) if (125.0..140.0).contains(&t) => Style::Techno,
+            Some(t) if (100.0..125.0).contains(&t) => Style::House,
+            Some(t) if (60.0..100.0).contains(&t) => Style::Ambient,
+            _ => Style::Other,
+        }
+    }
 }
 
-/// Whether the transport went round the loop end between two frames: playing a looping song,
+/// A style of music for the radio filter (task-340): `All` is no filter, `Techno` is
+/// the whole techno family (every `*Techno` variant), the rest are single styles.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Style {
+    /// No filter: every style.
+    #[default]
+    All,
+    Techno,
+    AcidTechno,
+    DetroitTechno,
+    MinimalTechno,
+    HardTechno,
+    MelodicTechno,
+    DubTechno,
+    Acid,
+    Trance,
+    House,
+    DrumBass,
+    Electro,
+    Hardcore,
+    Ambient,
+    /// Inferred electronic, unclassified.
+    Other,
+}
+
+impl Style {
+    /// Whether a song of `style` plays when the filter is `self`: `All` takes
+    /// everything, `Techno` takes the whole family, the rest take only themselves.
+    pub fn matches(self, style: Style) -> bool {
+        match self {
+            Style::All => true,
+            Style::Techno => matches!(
+                style,
+                Style::Techno
+                    | Style::AcidTechno
+                    | Style::DetroitTechno
+                    | Style::MinimalTechno
+                    | Style::HardTechno
+                    | Style::MelodicTechno
+                    | Style::DubTechno
+            ),
+            other => other == style,
+        }
+    }
+
+    /// The name the menu shows.
+    pub fn name(self) -> &'static str {
+        match self {
+            Style::All => "All styles",
+            Style::Techno => "Techno",
+            Style::AcidTechno => "Acid Techno",
+            Style::DetroitTechno => "Detroit Techno",
+            Style::MinimalTechno => "Minimal Techno",
+            Style::HardTechno => "Hard Techno",
+            Style::MelodicTechno => "Melodic Techno",
+            Style::DubTechno => "Dub Techno",
+            Style::Acid => "Acid",
+            Style::Trance => "Trance",
+            Style::House => "House",
+            Style::DrumBass => "Drum & Bass",
+            Style::Electro => "Electro",
+            Style::Hardcore => "Hardcore",
+            Style::Ambient => "Ambient",
+            Style::Other => "Other",
+        }
+    }
+
+    /// Every style the selector offers, in menu order.
+    pub const ALL: [Style; 16] = [
+        Style::All,
+        Style::Techno,
+        Style::AcidTechno,
+        Style::DetroitTechno,
+        Style::MinimalTechno,
+        Style::HardTechno,
+        Style::MelodicTechno,
+        Style::DubTechno,
+        Style::Acid,
+        Style::Trance,
+        Style::House,
+        Style::DrumBass,
+        Style::Electro,
+        Style::Hardcore,
+        Style::Ambient,
+        Style::Other,
+    ];
+}
 /// the position fell from the last bar before the loop end to the first bar after the loop
 /// start. A rewind (10 bars back, or a bar back) is not that.
 pub fn loop_wrapped(before: i32, now: i32, loop_start: i32, loop_end: i32) -> bool {
@@ -416,19 +605,25 @@ impl Index {
 
     /// File > Open Random from Collection and Options > Radio Mode: one song chosen uniformly
     /// among those that [`Song::can_open`] and the index says are in song mode with the loop on
-    /// and a loop of 1 to 16 minutes ([`PlayFacts::is_radio_ok`], task-338), not `current` (a
-    /// song's path in the repository, the one open) unless it is the only one. `r` is a random
-    /// number in `[0, 1)`; none when no song can open.
+    /// and a loop of 1 to 16 minutes ([`PlayFacts::is_radio_ok`], task-338), of the `style`
+    /// the filter asks for (task-340; `All` takes every style), not `current` (a song's path
+    /// in the repository, the one open) unless it is the only one. `r` is a random number in
+    /// `[0, 1)`; none when no song can open.
     pub fn random_song(
         &self,
         mut local: Option<&mut dyn FnMut(&str) -> bool>,
         current: Option<&str>,
+        style: Style,
         r: f64,
     ) -> Option<&Song> {
         let mut all: Vec<&Song> = self
             .songs
             .iter()
-            .filter(|s| s.play.is_some_and(|p| p.is_radio_ok()) && s.can_open(&mut local))
+            .filter(|s| {
+                s.play.is_some_and(|p| p.is_radio_ok())
+                    && style.matches(s.style())
+                    && s.can_open(&mut local)
+            })
             .collect();
         if all.len() > 1 {
             all.retain(|s| Some(s.file.path.as_str()) != current);
@@ -869,6 +1064,7 @@ mod tests {
                 raw_base: None,
             },
             error: error.then(|| "cannot read".to_string()),
+            title: None,
             mod_name: mod_name.map(String::from),
             mod_variants: variants.to_vec(),
             // 60 bars of 2 s: 2 minutes, song mode, the loop on
@@ -899,7 +1095,7 @@ mod tests {
         let i = many();
         // a, b, e can open (c: its mod is not in the collection; d: a read error)
         let at = |r: f64, cur: Option<&str>| {
-            i.random_song(None, cur, r)
+            i.random_song(None, cur, Style::All, r)
                 .map(|s| s.file.path.clone())
                 .unwrap()
         };
@@ -919,21 +1115,25 @@ mod tests {
         }
         // a mods folder of the computer decides by its lookup: only "Missing" is there
         let mut local = |name: &str| name == "Missing";
-        let s = i.random_song(Some(&mut local), None, 0.7).unwrap();
+        let s = i
+            .random_song(Some(&mut local), None, Style::All, 0.7)
+            .unwrap();
         assert_eq!(s.file.path, "songs/c.rbs");
         // the open song is the only one that can open: it is the answer
         let one = Index {
             songs: vec![i.songs[0].clone(), i.songs[3].clone()],
             ..Index::default()
         };
-        let s = one.random_song(None, Some("songs/a.rbs"), 0.3).unwrap();
+        let s = one
+            .random_song(None, Some("songs/a.rbs"), Style::All, 0.3)
+            .unwrap();
         assert_eq!(s.file.path, "songs/a.rbs");
         // none can open
         let none = Index {
             songs: vec![i.songs[3].clone()],
             ..Index::default()
         };
-        assert!(none.random_song(None, None, 0.3).is_none());
+        assert!(none.random_song(None, None, Style::All, 0.3).is_none());
     }
 
     /// The choice of task-338: pattern mode, the loop off, and a loop under 1 or over 16 minutes
@@ -986,13 +1186,15 @@ mod tests {
         assert_eq!(want.len(), 5);
         let mut got = std::collections::BTreeSet::new();
         for k in 0..300 {
-            let s = i.random_song(None, None, k as f64 / 300.0).unwrap();
+            let s = i
+                .random_song(None, None, Style::All, k as f64 / 300.0)
+                .unwrap();
             got.insert(s.file.path.clone());
         }
         assert_eq!(got.into_iter().collect::<Vec<_>>(), want);
         // none eligible: nothing to pick
         i.songs.retain(|s| !want.contains(&s.file.path));
-        assert!(i.random_song(None, None, 0.5).is_none());
+        assert!(i.random_song(None, None, Style::All, 0.5).is_none());
     }
 
     /// Radio mode's loop-end detection (task-338): a fall from the last bar before the loop end to
@@ -1013,6 +1215,87 @@ mod tests {
         assert!(!loop_wrapped(768 * 20, start, start, end));
         // already past the end (a loop end moved down): not the wrap
         assert!(!loop_wrapped(end + 5, start, start, end));
+    }
+
+    /// The style is inferred from the folder, the title and the tempo (task-340): the
+    /// curated packs first, then whole words of the title, then the tempo band; and the
+    /// filter takes a family or a single style.
+    #[test]
+    fn the_style_is_inferred_from_folder_title_and_tempo() {
+        let titled = |path: &str, title: &str| {
+            let mut s = song(path, Some("Standard ReBirth"), &[], false);
+            s.title = Some(title.into());
+            s
+        };
+        let tempo = |bpm: f64| {
+            let mut s = song("songs/x.rbs", Some("Standard ReBirth"), &[], false);
+            s.play.as_mut().unwrap().tempo_bpm = bpm;
+            s
+        };
+        // the packs
+        assert_eq!(
+            song("songs/AcidPack/a.rbs", None, &[], false).style(),
+            Style::Acid
+        );
+        assert_eq!(
+            song("songs/ChemicalPack/a.rbs", None, &[], false).style(),
+            Style::Acid
+        );
+        assert_eq!(
+            song("songs/TrancePack/a.rbs", None, &[], false).style(),
+            Style::Trance
+        );
+        assert_eq!(
+            song("songs/dnbPack/a.rbs", None, &[], false).style(),
+            Style::DrumBass
+        );
+        assert_eq!(
+            song("songs/EuroPack/a.rbs", None, &[], false).style(),
+            Style::House
+        );
+        // whole words of the title
+        assert_eq!(
+            titled("songs/a.rbs", "Acid Techno").style(),
+            Style::AcidTechno
+        );
+        assert_eq!(
+            titled("songs/a.rbs", "Detroit Swindle").style(),
+            Style::DetroitTechno
+        );
+        assert_eq!(
+            titled("songs/a.rbs", "Minimal Groove").style(),
+            Style::MinimalTechno
+        );
+        assert_eq!(
+            titled("songs/a.rbs", "Dub Techno Session").style(),
+            Style::DubTechno
+        );
+        assert_eq!(titled("songs/a.rbs", "Goa Dreams").style(), Style::Trance);
+        assert_eq!(
+            titled("songs/a.rbs", "Jungle Fever").style(),
+            Style::DrumBass
+        );
+        assert_eq!(
+            titled("songs/a.rbs", "Ambient Drift").style(),
+            Style::Ambient
+        );
+        // "psy" in "gypsy" and "dub" in "dubai" are not the styles
+        assert_eq!(titled("songs/a.rbs", "Gypsy Woman").style(), Style::House);
+        assert_eq!(titled("songs/a.rbs", "Dubai Nights").style(), Style::House);
+        // the tempo band, weakest signal
+        assert_eq!(tempo(130.0).style(), Style::Techno);
+        assert_eq!(tempo(145.0).style(), Style::Trance);
+        assert_eq!(tempo(170.0).style(), Style::DrumBass);
+        assert_eq!(tempo(90.0).style(), Style::Ambient);
+        assert_eq!(tempo(110.0).style(), Style::House);
+        assert_eq!(tempo(500.0).style(), Style::Other);
+        // the filter: a family takes its variants, a style takes only itself
+        assert!(Style::All.matches(Style::Other));
+        assert!(Style::Techno.matches(Style::AcidTechno));
+        assert!(Style::Techno.matches(Style::Techno));
+        assert!(!Style::Techno.matches(Style::Acid));
+        assert!(!Style::Acid.matches(Style::AcidTechno));
+        assert!(Style::Acid.matches(Style::Acid));
     }
 
     #[test]

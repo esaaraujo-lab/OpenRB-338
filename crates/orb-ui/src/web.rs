@@ -156,6 +156,12 @@ pub struct Radio {
     /// The last frame's transport in the open document: its number, position, loop start and
     /// loop end in ticks.
     prev: Option<(u64, i32, i32, i32)>,
+    /// The loop ends the engine counted for the song playing (task-340): the signal that
+    /// cannot be missed between two sparse frames. None until the first frame read it;
+    /// a new document resets it.
+    loops: Option<u32>,
+    /// The style the picks are filtered by (task-340): `All` takes every style.
+    pub(crate) style: crate::collection::Style,
 }
 
 // ---- the address bar and the History API (task-326) ------------------------------------------
@@ -2225,7 +2231,7 @@ impl crate::app::App {
             let local: Option<&mut dyn FnMut(&str) -> bool> =
                 if local { Some(&mut lookup) } else { None };
             i.as_ref()?
-                .random_song(local, current.as_deref(), r)
+                .random_song(local, current.as_deref(), self.web_radio.style, r)
                 .map(|s| s.file.mem_path())
         });
         if path.is_none() {
@@ -2240,8 +2246,11 @@ impl crate::app::App {
     pub fn web_toggle_radio(&mut self) {
         let r = &mut self.web_radio;
         if r.on {
+            // turning off keeps the style: the filter is the user's choice, not the mode's
+            let style = r.style;
             *r = Radio {
                 seen: self.doc_serial,
+                style,
                 ..Radio::default()
             };
             return;
@@ -2276,8 +2285,11 @@ impl crate::app::App {
     /// The prompt of the turn-on's open was cancelled: radio mode stays off.
     pub(crate) fn web_radio_cancelled(&mut self) {
         if self.web_radio.arming.take().is_some() {
+            // turning off keeps the style: the filter is the user's choice, not the mode's
+            let style = self.web_radio.style;
             self.web_radio = Radio {
                 seen: self.doc_serial,
+                style,
                 ..Radio::default()
             };
         } else {
@@ -2310,6 +2322,7 @@ impl crate::app::App {
         let r = &mut self.web_radio;
         if !r.on {
             r.prev = None;
+            r.loops = None;
             return;
         }
         if r.hint {
@@ -2324,6 +2337,7 @@ impl crate::app::App {
             r.seen = serial;
             r.picked = None;
             r.arming = None;
+            r.loops = None;
             // any song opened while radio mode is on plays at once (Open, Open from
             // Collection..., Open Random, a drop, Back); not File > New
             if self.doc.path.is_some() {
@@ -2355,6 +2369,14 @@ impl crate::app::App {
             }
         }
         let t = &self.panel.transport;
+        // the loop end, counted by the engine (task-340): the position test below misses
+        // the wrap when the frames are sparse — a phone's screen off, a throttled page —
+        // while the audio keeps looping, so the count is the signal that cannot be missed
+        let loop_counted = self
+            .link
+            .as_mut()
+            .map(|l| l.player().snapshot().loops)
+            .is_some_and(|n| r.loops.replace(n).is_some_and(|prev| n > prev));
         let cur = (serial, t.position, t.loop_start, t.loop_end);
         let prev = r.prev.replace(cur);
         let Some(prev) = prev.filter(|p| p.0 == serial) else {
@@ -2362,7 +2384,8 @@ impl crate::app::App {
         };
         if !(t.playing && t.looping && t.song_mode)
             || r.picked.is_some()
-            || !crate::collection::loop_wrapped(prev.1, t.position, t.loop_start, t.loop_end)
+            || !(loop_counted
+                || crate::collection::loop_wrapped(prev.1, t.position, t.loop_start, t.loop_end))
         {
             return;
         }

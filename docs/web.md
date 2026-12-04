@@ -1031,7 +1031,8 @@ A local build with an index of rb-songs and rb-mods (5830 songs, 326 mods), serv
 
 The user's request of 2026-11-30. Code: `collection.rs` (`PlayFacts`, `Index::random_song`),
 `web.rs` (`Radio`, `App::web_toggle_radio`, `App::web_radio_frame`), `menu.rs` (`Cmd::ToggleRadio`,
-the Options item). The item is on the page only (native and plugin menus do not have it).
+the Options item). The item is on the page and in the standalone (task-339); the plugin menu
+does not have it.
 
 - **The random choice**, for File > Open Random from Collection and radio mode alike, picks
   uniformly among the songs that `Song::can_open` accepts (section 9.4: no read error, a mod that
@@ -1059,6 +1060,37 @@ the Options item). The item is on the page only (native and plugin menus do not 
   one) and opened as Open Random opens it: the old song keeps looping until the new one is
   downloaded and replaces it, so the only stall is the song load. No second pick is made while
   one is under way (until the document changes, or 60 s pass: a failed download).
+- **The switch on sparse frames (task-340, the radio bug of 2026-12-04).** The position test
+  needs two frames straddling the loop end within one bar; on a phone the UI frames stop (the
+  screen off, a throttled page) while the audio keeps looping, so the wrap was missed and missed
+  forever — the song looped on and radio mode never advanced. The engine now counts the loop
+  ends passed (`Sequencer::loops`, read from the player snapshot as `Snapshot::loops` and
+  carried on the worklet wire): the frame advances when the count grew, or the position fell as
+  above, so a wrap no frame saw still switches. A locate does not count, only the wrap does; a
+  new document resets the count the frame holds, and a count that falls (a reconnect that
+  rebuilt the song) never advances.
+- **Options > Radio Style (task-340).** A submenu of the Options menu (web and standalone):
+  the style the picks are filtered by, starting with Techno and its variants. `All styles`
+  takes every style (the default); `Techno` takes the whole techno family (Techno, Acid Techno,
+  Detroit Techno, Minimal Techno, Hard Techno, Melodic Techno, Dub Techno); the rest take only
+  themselves. The menu bar's label shows the filter while radio mode is on ("Radio Mode ·
+  Techno"). Session-only, like radio mode itself; turning radio mode off and on keeps the
+  choice.
+- **The style is inferred** (a `.rbs` has no genre field): `Song::style` reads the index row —
+  the folder first (the curated packs: AcidPack/ChemicalPack to Acid, TrancePack to Trance,
+  dnbPack to Drum & Bass, EuroPack to House, FreestylePack to Other), then whole words of the
+  title and file name (acid techno to Acid Techno, detroit to Detroit Techno, dub to Dub Techno,
+  and so on; "psy" in "gypsy" and "dub" in "dubai" are not the styles), then the tempo band
+  (165–200 BPM to Drum & Bass, 155–165 to Hardcore, 140–155 to Trance, 125–140 to Techno,
+  100–125 to House, 60–100 to Ambient). Inference, not a fact of the file: the tempo band is
+  the weakest signal. `tools/catalog_rbs_by_style.py` applies the same rules to the published
+  index and writes `tools/rbs-catalog-by-style.json` (the radio-ok songs by style; the folders
+  are virtual — no `.rbs` is copied, third-party copyright).
+- **Style counts** (index of 2026-12-04: 6496 songs, 4594 radio-ok): Trance 2248, Techno 893,
+  House 464, Drum & Bass 246, Hardcore 228, Ambient 192, Acid 152, Other 139, Minimal Techno
+  17, Dub Techno 8, Electro 5, Detroit Techno 1, Hard Techno 1 (the techno family is 920 in
+  all; Acid Techno has no song yet). By method: folder 196, title 208, tempo band 4102, other
+  88 — the tempo band decides most songs, so the filter is a rough cut, not a genre authority.
 - **A song edited while radio mode is on** is not replaced unasked: at its loop end the status
   line says "Radio Mode keeps this song: it is modified. Save it, or turn Radio Mode off and on,
   for the next one", and the song loops on. Once it is saved (not modified), the next loop end
@@ -1109,7 +1141,12 @@ the Options item). The item is on the page only (native and plugin menus do not 
 - **Tests.** `collection.rs`: `random_skips_pattern_mode_loop_off_and_lengths` (the cases and the
   bounds, with the index built in the test), `random_picks_only_songs_that_can_open_and_not_the_open_one`
   (the mod), `the_loop_wrap_is_a_fall_from_the_end_to_the_start` (`loop_wrapped`),
-  `the_radio_parameter_is_read_and_written`; `menu.rs`
+  `the_style_is_inferred_from_folder_title_and_tempo` (task-340: the packs, the title words, the
+  tempo band, the filter), `the_radio_parameter_is_read_and_written`; `radio.rs`:
+  `the_radio_advances_on_sparse_frames` (task-340: a 2-bar loop, 7 s of audio with no frame, the
+  counted wrap picks the next song, which opens and plays), `the_pick_respects_the_style_filter`,
+  `the_pick_never_repeats_the_song_playing`; `seq/tests.rs`: `the_loop_wrap_counts` (task-340:
+  the counter is 0, then 1 at the wrap, then 2 a loop later); `menu.rs`
   (`the_radio_indicator_is_short_where_the_menus_leave_no_room`,
   `the_skip_icon_is_two_triangles_and_a_bar_inside_its_button`), `parses_format_1`, `reads_what_orb_web_index_writes`; `tests/web_index.rs`
   (`index_of_a_fixture`: the columns). The switch is checked in Brave (section 9.5.1).

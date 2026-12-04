@@ -525,6 +525,28 @@ impl App {
         return self.radio.on;
     }
 
+    /// The style the radio picks are filtered by (task-340): the web page's
+    /// `web_radio`, the standalone's `radio`.
+    pub(crate) fn radio_style(&self) -> crate::collection::Style {
+        #[cfg(target_arch = "wasm32")]
+        return self.web_radio.style;
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.radio.style;
+    }
+
+    /// Sets the style the radio picks are filtered by (task-340). Session-only, like
+    /// radio mode itself; turning radio mode off and on keeps it.
+    pub(crate) fn set_radio_style(&mut self, style: crate::collection::Style) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.web_radio.style = style;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.radio.style = style;
+        }
+    }
+
     /// The skin the main window's panel is drawn with.
     pub fn skin(&self) -> &Arc<dyn Skin> {
         &self.skin

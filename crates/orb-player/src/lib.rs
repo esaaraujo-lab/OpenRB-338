@@ -464,6 +464,10 @@ pub struct Snapshot {
     pub pending: bool,
     /// The song position in ticks (768 per bar).
     pub tick: i32,
+    /// The loop ends passed while playing (the sequencer's count, 0 for a new song):
+    /// the radio's loop-end signal, read from here because the UI cannot catch a wrap
+    /// between two sparse frames.
+    pub loops: u32,
     pub playing: bool,
     /// Record (globals byte 2): set by [`Command::Record`], cleared by it and by the song end.
     pub recording: bool,
@@ -1194,6 +1198,7 @@ impl Audio {
         s.generation = self.generation;
         s.pending = self.pending.is_some();
         s.tick = f.seq.tick_pos();
+        s.loops = f.seq.loops;
         s.playing = g.play != 0;
         s.recording = g.byte2 != 0;
         s.song_mode = g.song_mode != 0;

@@ -214,6 +214,12 @@ pub struct Radio {
     picked: Option<(u64, Instant)>,
     play_due: bool,
     prev: Option<(u64, i32, i32, i32)>,
+    /// The loop ends the engine counted for the song playing (task-340): the signal
+    /// that cannot be missed between two sparse frames. None until the first frame
+    /// read it; a new document resets it.
+    loops: Option<u32>,
+    /// The style the picks are filtered by (task-340): `All` takes every style.
+    pub(crate) style: collection::Style,
     seen: u64,
     current: Option<Current>,
     rng: Rng,
@@ -232,6 +238,8 @@ impl Default for Radio {
             picked: None,
             play_due: false,
             prev: None,
+            loops: None,
+            style: collection::Style::default(),
             seen: 0,
             current: None,
             rng: Rng::new(),
@@ -317,6 +325,7 @@ impl crate::app::App {
         }
         self.radio.on = true;
         self.radio.prev = None;
+        self.radio.loops = None;
         self.radio.play_due = false;
         self.radio.picked = None;
         match &self.radio.index {
@@ -345,6 +354,7 @@ impl crate::app::App {
         self.radio.picked = None;
         self.radio.play_due = false;
         self.radio.prev = None;
+        self.radio.loops = None;
         self.status = Some("Radio Mode off".into());
     }
 
@@ -430,7 +440,7 @@ impl crate::app::App {
             };
             let mut lookup = |name: &str| self.resolve_mod_file(name).is_ok_and(|m| m.is_some());
             let Some(song) = index
-                .random_song(Some(&mut lookup), current.as_deref(), r)
+                .random_song(Some(&mut lookup), current.as_deref(), self.radio.style, r)
                 .cloned()
             else {
                 self.status = Some("No song of the collection can be opened".into());
@@ -515,11 +525,13 @@ impl crate::app::App {
         }
         if !self.radio.on {
             self.radio.prev = None;
+            self.radio.loops = None;
             return;
         }
         if self.radio.seen != self.doc_serial {
             self.radio.seen = self.doc_serial;
             self.radio.picked = None;
+            self.radio.loops = None;
             // any song opened while radio mode is on plays at once; not File > New
             // (a new song stops the radio before it opens)
             if self.doc.path.is_some() {
@@ -563,6 +575,14 @@ impl crate::app::App {
             t.loop_start,
             t.loop_end,
         );
+        // the loop end, counted by the engine (task-340): the position test below misses
+        // the wrap when the frames are sparse — a phone's screen off, a throttled page —
+        // while the audio keeps looping, so the count is the signal that cannot be missed
+        let loop_counted = self
+            .link
+            .as_mut()
+            .map(|l| l.player().snapshot().loops)
+            .is_some_and(|n| self.radio.loops.replace(n).is_some_and(|prev| n > prev));
         let cur = (self.doc_serial, position, loop_start, loop_end);
         let prev = self.radio.prev.replace(cur);
         let Some(prev) = prev.filter(|p| p.0 == self.doc_serial) else {
@@ -570,7 +590,7 @@ impl crate::app::App {
         };
         if !(playing && looping && song_mode)
             || self.radio.picked.is_some()
-            || !collection::loop_wrapped(prev.1, position, loop_start, loop_end)
+            || !(loop_counted || collection::loop_wrapped(prev.1, position, loop_start, loop_end))
         {
             return;
         }
@@ -681,6 +701,171 @@ mod tests {
         assert_eq!(read_cached(dir, &f).unwrap(), b"abc");
     }
 
+    /// The pick respects the style filter (task-340): the three test songs are 120 bpm,
+    /// so they are House by the tempo band, and no Techno pick exists among them.
+    #[test]
+    fn the_pick_respects_the_style_filter() {
+        let mut index = Index::default();
+        for name in ["a", "b", "c"] {
+            index.songs.push(collection::Song {
+                file: collection::File {
+                    repo: "rb-songs".into(),
+                    path: format!("songs/{name}.rbs"),
+                    size: Some(1),
+                    sha256: Some([0; 32]),
+                    raw_base: None,
+                },
+                error: None,
+                title: None,
+                mod_name: Some(rbm::standard::NAME.into()),
+                mod_variants: vec![],
+                play: Some(collection::PlayFacts {
+                    song_mode: true,
+                    loop_on: true,
+                    loop_bars: 60,
+                    tempo_bpm: 120.0,
+                }),
+            });
+        }
+        assert!(
+            index
+                .random_song(None, None, collection::Style::House, 0.5)
+                .is_some()
+        );
+        assert!(
+            index
+                .random_song(None, None, collection::Style::Techno, 0.5)
+                .is_none()
+        );
+    }
+
+    /// The loop end advances the radio even when the frames are sparse (task-340): the
+    /// engine wraps while no frame runs, and the counted loops are the signal that the
+    /// next song opens and plays. The position test alone cannot fire here: the last
+    /// frame before the silence saw the position early in the loop, far from the last
+    /// bar.
+    #[test]
+    fn the_radio_advances_on_sparse_frames() {
+        use std::sync::Arc;
+
+        use orb_engine::tables::Tables;
+        use orb_player::{Audio, CALL_FRAMES};
+
+        /// Calm with a 2-bar loop (4 s at 120 BPM), song mode, the loop on.
+        fn looped(data: &[u8]) -> Vec<u8> {
+            let mut song = rbs::Song::parse(data).unwrap();
+            song.globals.song_mode = 1;
+            song.globals.loop_on = 1;
+            song.globals.loop_start = 0;
+            song.globals.loop_end = 1536;
+            song.globals.tempo = 120_000;
+            song.write().unwrap()
+        }
+
+        fn calls(audio: &mut Audio, n: usize) {
+            let mut out = vec![0i16; 2 * CALL_FRAMES];
+            for _ in 0..n {
+                audio.render_i16(&mut out);
+            }
+        }
+
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let calm = std::fs::read(root.join("tests/songs/shipped/Calm.rbs")).unwrap();
+        let a = looped(&calm);
+        let b = a.clone();
+
+        let samples = Some(rbm::standard::builtin_samples());
+        let (mut link, mut audio) =
+            crate::link::Link::new(Arc::new(Tables::new()), samples.clone());
+        let mut panel = crate::model::Panel::new();
+        let opened = crate::session::open_bytes(&a, "songs/a.rbs").unwrap();
+        link.load(&opened.engine, samples, &mut panel).unwrap();
+        let mut app = crate::app::App::with_link(panel, link, None);
+        app.audio_health = Some(orb_player::output::Health::started());
+
+        // the index holds only B: the next song. Its download fails fast (a refused
+        // address): the test answers the pick itself, as the download thread would.
+        let mut index = Index::default();
+        index.songs.push(collection::Song {
+            file: collection::File {
+                repo: "rb-songs".into(),
+                path: "songs/b.rbs".into(),
+                size: Some(b.len() as u64),
+                sha256: Some(sha2::Sha256::digest(&b).into()),
+                raw_base: Some("http://127.0.0.1:9/".into()),
+            },
+            error: None,
+            title: None,
+            mod_name: Some(rbm::standard::NAME.into()),
+            mod_variants: vec![],
+            play: Some(collection::PlayFacts {
+                song_mode: true,
+                loop_on: true,
+                loop_bars: 60,
+                tempo_bpm: 120.0,
+            }),
+        });
+        app.radio.index = IndexState::Ready(index);
+        app.radio.on = true;
+        app.radio.seen = app.doc_serial;
+        app.radio.prev = None;
+        app.radio.loops = None;
+
+        // play A: a few calls put the position early in the loop, and the first frame
+        // reads loops == 0
+        app.panel.press("transport.play", 0.0);
+        app.link.as_mut().unwrap().sync(&mut app.panel);
+        calls(&mut audio, 5);
+        app.link.as_mut().unwrap().sync(&mut app.panel);
+        app.radio_frame();
+        assert!(app.panel.transport.playing);
+        assert_eq!(app.radio.loops, Some(0));
+        let early = app.panel.transport.position;
+        assert!(early < 768, "early in the loop: {early}");
+
+        // the screen off: 7 s of audio, a whole loop end, with no frame at all
+        calls(&mut audio, 300);
+        app.link.as_mut().unwrap().sync(&mut app.panel);
+        assert_eq!(app.radio.loops, Some(0), "no frame read the wrap yet");
+        app.radio_frame();
+        assert!(
+            app.radio.picked.is_some(),
+            "the wrap was counted, a pick issued"
+        );
+        assert_eq!(app.radio.pick, 1);
+
+        // the download thread's answer (a refused fetch) is spent, so it cannot undo
+        // the adoption below; then the test answers the pick as the thread would
+        let _ = app.radio.rx.recv_timeout(std::time::Duration::from_secs(2));
+        app.radio
+            .tx
+            .send(Msg::Song(Ok(ReadySong {
+                pick: app.radio.pick,
+                path: "songs/b.rbs".into(),
+                song: b,
+                mod_path: None,
+            })))
+            .unwrap();
+        app.radio_frame();
+        assert!(
+            app.doc
+                .path
+                .as_deref()
+                .is_some_and(|p| p.ends_with("b.rbs")),
+            "B opened: {:?}",
+            app.doc.path
+        );
+        for _ in 0..10 {
+            calls(&mut audio, 2);
+            app.link.as_mut().unwrap().sync(&mut app.panel);
+            app.radio_frame();
+            if app.panel.transport.playing {
+                break;
+            }
+        }
+        assert!(app.panel.transport.playing, "the next song plays");
+    }
+
     #[test]
     fn the_pick_never_repeats_the_song_playing() {
         let mut index = Index::default();
@@ -694,6 +879,7 @@ mod tests {
                     raw_base: None,
                 },
                 error: None,
+                title: None,
                 mod_name: Some(rbm::standard::NAME.into()),
                 mod_variants: vec![],
                 play: Some(collection::PlayFacts {
@@ -709,7 +895,12 @@ mod tests {
         let mut last: Option<String> = None;
         for _ in 0..50 {
             let s = index
-                .random_song(None, last.as_deref(), rng.next_f64())
+                .random_song(
+                    None,
+                    last.as_deref(),
+                    collection::Style::All,
+                    rng.next_f64(),
+                )
                 .unwrap();
             assert_ne!(Some(&s.file.path), last.as_ref());
             last = Some(s.file.path.clone());

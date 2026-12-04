@@ -1397,3 +1397,72 @@ implementing:
 - **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
   novo instrumento finalizado é deployado na versão web para testes (deploy
   do Pages após o instrumento pousar no main).
+
+## Rádio web: bug da próxima música + filtro por estilo (task-340, Elton 2026-12-04 13:13)
+
+- **O bug.** O modo rádio não tocava a próxima música na build web. Causa raiz: a
+  troca no fim do loop era detectada só pela posição entre dois frames (`loop_wrapped`:
+  o frame anterior tem que estar no último compasso antes do fim do loop). No celular
+  os frames da UI param (tela apagada, página limitada) enquanto o áudio continua
+  tocando em loop — o wrap era perdido, e perdido para sempre (depois dele a posição
+  está perto do início do loop, longe do fim), então a música repetia sem fim e o rádio
+  nunca avançava. O teste de mesa nunca apagava a tela, por isso passava.
+- **A correção.** O motor conta os fins de loop passados (`Sequencer::loops`,
+  `crates/orb-engine/src/seq.rs`, incrementado só no wrap do `Seq::tick()` — um locate
+  não conta); o contador viaja no snapshot (`Snapshot::loops`, `orb-player`) e no wire
+  do worklet (u32 no fim, `wire.rs` — worklet e página viajam juntos, sem preocupação
+  de versão cruzada). Os dois frames do rádio (`web_radio_frame` e o espelho nativo
+  `radio_frame`) avançam quando o contador cresceu OU a posição caiu como antes — o
+  comportamento testado em mesa é preservado, e um wrap que nenhum frame viu ainda
+  troca. Um contador que cai (reconexão que reconstruiu a música) nunca avança; um
+  documento novo zera o contador que o frame guarda.
+- **O filtro por estilo.** Options > Radio Style (submenu, web e standalone):
+  `All styles` (padrão), `Techno` (toda a família: Techno + Acid/Detroit/Minimal/Hard/
+  Melodic/Dub Techno), Acid, Trance, House, Drum & Bass, Electro, Hardcore, Ambient,
+  Other. O rótulo da barra mostra o filtro ("Radio Mode · Techno"). Sessão apenas,
+  como o modo rádio; desligar e ligar o rádio mantém a escolha. `Cmd::RadioStyle`,
+  `App::radio_style`/`set_radio_style`.
+- **O estilo é inferido** — o `.rbs` não tem campo de gênero. `Song::style`
+  (`collection.rs`, espelhado em `tools/catalog_rbs_by_style.py`): pasta primeiro
+  (packs: AcidPack/ChemicalPack → Acid, TrancePack → Trance, dnbPack → Drum & Bass,
+  EuroPack → House, FreestylePack → Other), depois palavras inteiras do título e do
+  nome do arquivo ("psy" não casa com "gypsy", "dub" não casa com "dubai"), depois a
+  faixa de BPM (165–200 → Drum & Bass, 155–165 → Hardcore, 140–155 → Trance, 125–140 →
+  Techno, 100–125 → House, 60–100 → Ambient). Honestidade: a faixa de BPM é o sinal
+  mais fraco e decide a maioria das músicas (ver os números abaixo).
+- **Catálogo** (`tools/catalog_rbs_by_style.py` + `tools/rbs-catalog-by-style.json`):
+  lê o `index.json` publicado (não baixa os 1,2 GB de `.rbs`) e agrupa as músicas que o
+  rádio pode tocar por estilo. Índice de 2026-12-04: 6496 músicas, 4594 radio-ok —
+  Trance 2248, Techno 893, House 464, Drum & Bass 246, Hardcore 228, Ambient 192,
+  Acid 152, Other 139, Minimal Techno 17, Dub Techno 8, Electro 5, Detroit Techno 1,
+  Hard Techno 1 (família techno: 920; Acid Techno ainda não tem música). Por método:
+  pasta 196, título 208, BPM 4102, outro 88. As "pastas por estilo" são virtuais: nenhum
+  `.rbs` é copiado para o GitHub (copyright de terceiros — a coleção é pingw33n/rb-songs,
+  músicas dos seus autores); só o script e o catálogo vão para o repo. O fetch do script
+  tem retry e fallback para curl (o urllib cai no meio do corpo neste ambiente).
+- **Decide (padrão, não decisão do Elton):** o filtro é só da sessão (não vai para o
+  `localStorage` nem para o endereço, como o modo rádio); se o Elton quiser persistir
+  ou guardar o estilo no link, vira outra tarefa.
+- **Testes.** `seq/tests.rs::the_loop_wrap_counts` (0, 1 no wrap, 2 um loop depois);
+  `collection.rs::the_style_is_inferred_from_folder_title_and_tempo` (packs, palavras,
+  BPM, família); `radio.rs::the_radio_advances_on_sparse_frames` (loop de 2 compassos,
+  7 s de áudio sem nenhum frame, o wrap contado escolhe a próxima, que abre e toca),
+  `the_pick_respects_the_style_filter`; `docs/web.md` §9.5 atualizada (bug, contador,
+  filtro, contagens).
+- **Não verificado aqui:** o teste em navegador real (não há Chrome/Playwright/Firefox
+  na VM) — a troca com a tela apagada é provada pelo teste de `radio_frame` com frames
+  esparsos, não por uma sessão no celular do Elton.
+- **Gates (2026-12-04 19:45, VM saturada — load average 47, dezenas de builds de
+  outros agentes ao mesmo tempo).** `cargo check -p orb-engine -p orb-player`: VERDE
+  (4m26s). `cargo +nightly-2026-10-18 fmt --all`: aplicado (os pontos apontados pelo
+  --check foram conferidos no arquivo). `cargo check -p orb-ui`: NÃO CONCLUÍDO — morto
+  por SIGTERM 2 vezes (a 1ª com ~11 min, multi-job; a 2ª com 1 job rodou 1h45m, chegou
+  a compilar o crate `orb-ui` e então parou: o rustc do lib consumiu 0 CPU em 20+ min,
+  threads em futex, load 47; morto à mão). O `target/` ficou quente (866 MB) — uma
+  nova tentativa retoma no crate `orb-ui`. Testes (`orb-engine --lib`, `orb-ui --lib`,
+  inclui o `the_radio_advances_on_sparse_frames` e os de estilo) NÃO RODARAM — a build
+  de teste é mais pesada que o check. Check wasm (`web.rs`) e clippy TAMBÉM NÃO
+  RODARAM. **QC: REPROVADO (incompleto)** — como a 808: o trabalho está no branch,
+  NÃO integrar até os gates rodarem com a VM quieta.
+
+

@@ -434,6 +434,28 @@ fn loop_wrap_chases_the_loop_start() {
     assert_eq!(only(&log, 827)[0], "303a p2=3");
 }
 
+/// The loop wrap counts: one per pass over the loop end (the radio's loop-end signal,
+/// which the UI reads from the snapshot because it cannot catch a wrap between two
+/// sparse frames). The first wrap is at block 552 (as above); the loop is 768 ticks,
+/// one more pass takes 551 blocks.
+#[test]
+fn the_loop_wrap_counts() {
+    let mut r = Rig::song_mode(300_000);
+    r.seq.set_loop_on(1);
+    r.seq.set_loop_start(768);
+    r.seq.set_loop_end(1536);
+    r.locate(768);
+    r.play();
+    r.take();
+    assert_eq!(r.seq.loops, 0);
+    r.run(551);
+    assert_eq!(r.seq.loops, 0);
+    r.run(1);
+    assert_eq!(r.seq.loops, 1);
+    r.run(551);
+    assert_eq!(r.seq.loops, 2);
+}
+
 #[test]
 fn no_wrap_events_or_end_in_pattern_mode() {
     let mut r = Rig::new(300_000);

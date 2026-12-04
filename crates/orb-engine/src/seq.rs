@@ -817,6 +817,11 @@ pub struct Sequencer {
     pub revision: u64,
     /// Not in the original: the merges that moved recorded events into the tracks.
     pub merges: u64,
+    /// Not in the original: the loop ends passed while playing (the radio's loop-end
+    /// signal). The UI cannot catch a wrap between two frames when they are sparse — a
+    /// phone's screen off, a throttled page — while the audio keeps looping, so the wrap
+    /// itself is counted here and read from the snapshot.
+    pub loops: u32,
     /// Not in the original: the merge's new nodes ([`MergeBuf`]).
     buf: MergeBuf,
 }
@@ -846,6 +851,7 @@ impl Default for Sequencer {
             },
             revision: 0,
             merges: 0,
+            loops: 0,
             buf: MergeBuf::default(),
         }
     }
@@ -949,6 +955,9 @@ impl Sequencer {
                     // 0x1001F135: fld pos; fild (start - end); faddp
                     self.pos += ls.wrapping_sub(le) as f64;
                     t = trunc(self.pos);
+                    // the loop end passed: the radio's signal (a locate does not
+                    // count, only the wrap does)
+                    self.loops = self.loops.wrapping_add(1);
                     // 0x1001F182 tests song mode again, which holds here
                     self.chase_all(ls, devices);
                     devices.for_each(|d| d.relocate(ls, t));
