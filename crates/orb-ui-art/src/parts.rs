@@ -955,40 +955,51 @@ fn fx_plate(s: &mut Svg, w: f32, h: f32, ox: f32, oy: f32) {
 // ---------------------------------------------------------------- the wood and the transport
 
 fn wood(out: &mut Vec<Part>) {
+    // Two 370 px tiles per rail: one 16 x 740 part rasterizes to 48 x 2220 at 3x,
+    // past egui's 2048 max texture side. The grain is laid in panel coordinates
+    // (translate -ox -oy, the rect at ox oy) so the noise runs across the seam.
+    const TILE_H: f32 = 370.0;
     for (name, ox) in [("wood_left", 0.0), ("wood_right", 608.0)] {
-        out.push(Part::new(name, 16.0, 740.0, |s| {
-            rect(s, 0.0, 0.0, 16.0, 740.0, 0.0, "url(#gWood)", "");
-            let clip = s.uid("wood");
-            s.raw(&format!(
-                r#"<clipPath id="{clip}"><rect x="0" y="0" width="16" height="740"/></clipPath>"#
+        for (tile, oy) in [("1", 0.0), ("2", TILE_H)] {
+            out.push(Part::new(
+                format!("{name}_{tile}"),
+                16.0,
+                TILE_H,
+                |s| {
+                    rect(s, 0.0, 0.0, 16.0, TILE_H, 0.0, "url(#gWood)", "");
+                    let clip = s.uid("wood");
+                    s.raw(&format!(
+                        r#"<clipPath id="{clip}"><rect x="0" y="0" width="16" height="370"/></clipPath>"#
+                    ));
+                    s.g("", &format!(r#"clip-path="url(#{clip})""#));
+                    s.g(&format!("translate({} {})", n(-ox), n(-oy)), "");
+                    rect(
+                        s,
+                        ox,
+                        oy,
+                        16.0,
+                        TILE_H,
+                        0.0,
+                        "#000",
+                        r#"filter="url(#woodD)" opacity="0.55""#,
+                    );
+                    rect(
+                        s,
+                        ox,
+                        oy,
+                        16.0,
+                        TILE_H,
+                        0.0,
+                        "#000",
+                        r#"filter="url(#woodL)" opacity="0.28""#,
+                    );
+                    s.end_g().end_g();
+                    rect(s, 0.0, 0.0, 1.0, TILE_H, 0.0, "#000", r#"opacity="0.45""#);
+                    rect(s, 15.0, 0.0, 1.0, TILE_H, 0.0, "#000", r#"opacity="0.55""#);
+                    rect(s, 1.0, 0.0, 0.6, TILE_H, 0.0, "#fff", r#"opacity="0.12""#);
+                },
             ));
-            s.g("", &format!(r#"clip-path="url(#{clip})""#));
-            s.g(&format!("translate({} 0)", n(-ox)), "");
-            rect(
-                s,
-                ox,
-                0.0,
-                16.0,
-                740.0,
-                0.0,
-                "#000",
-                r#"filter="url(#woodD)" opacity="0.55""#,
-            );
-            rect(
-                s,
-                ox,
-                0.0,
-                16.0,
-                740.0,
-                0.0,
-                "#000",
-                r#"filter="url(#woodL)" opacity="0.28""#,
-            );
-            s.end_g().end_g();
-            rect(s, 0.0, 0.0, 1.0, 740.0, 0.0, "#000", r#"opacity="0.45""#);
-            rect(s, 15.0, 0.0, 1.0, 740.0, 0.0, "#000", r#"opacity="0.55""#);
-            rect(s, 1.0, 0.0, 0.6, 740.0, 0.0, "#fff", r#"opacity="0.12""#);
-        }));
+        }
     }
 }
 

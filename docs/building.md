@@ -1296,7 +1296,7 @@ No framework, no build tool beyond `tools/build_site.py`.
   light variant.
 - **The textures** are pictures, made by `tools/site_textures.py` (Pillow and headless
   Firefox): it draws `tools/site_textures/plate.svg` and `wood.svg` (written by hand from the
-  art's definitions `GRAY`, `GRAIN_GRAY` and `wood_left.svg`, every noise stitched so the tile
+  art's definitions `GRAY`, `GRAIN_GRAY` and `wood_left_1.svg`, every noise stitched so the tile
   repeats without a seam) and `assets/ui/desk_tile.svg` at 2 pixels per unit and writes
   `site/img/plate.webp` (71 KiB), `wood.webp` and `desk.webp`. The page does not use the SVGs
   themselves as backgrounds, and fixes no background, because Safari redraws SVG noise filters

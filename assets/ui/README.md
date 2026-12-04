@@ -116,7 +116,7 @@ display wells and the frames of the arrow keys; no control. Place each at its se
 
 | Part | Size | Origin in the panel | Used for |
 |---|---|---|---|
-| `wood_left`, `wood_right` | 16 x 510 | (0, 0), (608, 0) | the side cheeks |
+| `wood_left_1`, `wood_left_2`, `wood_right_1`, `wood_right_2` | 16 x 370 | (0, 0), (0, 370), (608, 0), (608, 370) | the side cheeks, in two tiles each (one 16 x 740 part would rasterize past egui's 2048 max texture side at 3x) |
 | `bg_transport` | 592 x 50 | (16, 0) | transport (with the dark Sync and MIDI LEDs; no logo) |
 | `logo` | 134 x 48 | (474, 1) | the wordmark, over `bg_transport`; the click area of the logo |
 | `logo_open`, `logo_rb338`, `logo_line_0` .. `logo_line_3`, `logo_sub` | 134 x 48 | (474, 1) | the pieces of `logo` |

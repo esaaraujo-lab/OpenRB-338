@@ -182,17 +182,11 @@ unless noted:
 - **Release cleanup**: the rolling release `standalone-latest` had 118
   assets; cleaned by hand to the newest 3 (one per platform). Automatic
   pruning is part of Fase 2, not yet implemented.
-- **Known red on main (pre-existing, not a regression)**: 6 interaction
-  tests fail on main (`cargo test -p orb-ui --test interaction`, 12 passed
-  / 6 failed — identical with and without Frente A):
-  `every_part_loads_and_rasterizes_at_1x_2x_3x` (wood_left texture 48×2220
-  exceeds egui's 2048 max side), `fader_jumps_to_the_pointer_and_drags`,
-  `instrument_legends_select_and_drag_keeps_selecting`,
-  `tr808_steps_paint_across_a_drag_and_erase_from_a_lit_step`,
-  `tr909_step_click_cycles_and_modifiers_pick_the_value`,
-  `two_position_switch_flips_on_a_click_anywhere`. Cause: the skin's
-  geometry changes (top strip + shifted rows). Assigned to the skin agent
-  as part of "skin complete and functional".
+- **Fixed on main**: the 6 interaction tests that failed on main
+  (`cargo test -p orb-ui --test interaction`, 12 passed / 6 failed) are green
+  again: the 5 click/drag tests used coordinates from before the top strip
+  (panel 624x625) and the wood rails were split into two 370 px tiles each so
+  no texture exceeds egui's 2048 max side at 3x.
 - **In progress right now**: Frente B (panel layout for the vertical fill,
   branch `web-panel-fit`, own worktree); skin completion agent (skins
   rename, serigraphy "Reborn 338" in both skins, 303 face like

@@ -3,6 +3,36 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-03 (Os 6 testes de interação verdes de novo — coordenadas da faixa do topo + madeira em 2 tiles)
+
+- **Delivered** (main, commit a anotar): os 6 testes de `crates/orb-ui/tests/interaction.rs`
+  que falhavam no main (12 passed / 6 failed, os mesmos com e sem a Frente A) passam agora
+  (18 passed / 0 failed). Causa: 5 testes usavam coordenadas da geometria antiga (painel
+  624x625, antes da faixa de efeitos no topo do `cd057a5`) e 1 era um bug real do app.
+- **Coordenadas atualizadas para o painel 624x740:** `master.fader` x 566.5 → 49.5 (faixa do
+  topo, 15x54 em (42, 75)); `tb303_1.wave` (119, 71) → (114.65, 183.5), cliques em 117.65 /
+  127.65, y 189.5; `delay.triplet` (579, 284) → (405, 75) (9x18 em (401, 72)); passos da 808
+  y 379 → 493 (strip em 485); passos da 909 base 481 → 595.4 (keys em 595.4); legendas: 808
+  y 358 → 473, 909 placa (90, 395) → (90, 510) — cliques (100, 560), (100, 520), (215, 520).
+  Defaults confirmados: `inst808 = inst909 = 1` (`model.rs:439-440`); o clique (10, 50) local
+  na 909 continua abaixo do knob de level do AC (knob em (9, 28)), sem selecionar.
+- **Bug real — a madeira estourava o limite de textura:** `wood_left` 16x740 rasterizava a
+  48x2220 em 3x, acima do máximo 2048 do egui (`every_part_loads_and_rasterizes_at_1x_2x_3x`).
+  Cada rail agora são 2 tiles de 370 px (`wood_left_1/2`, `wood_right_1/2`, 48x1110 em 3x):
+  `parts.rs` `wood()` com o grão em coordenadas do painel (`translate -ox -oy`, rect em ox oy)
+  para o ruído continuar pela emenda; `layout.rs` seções + ordem do `tsv()`; o guarda
+  `the_rows_leave_clean_cuts_for_the_spread` isenta os 4 tiles; `assets/ui/README.md` e
+  `docs/building.md` atualizados. `gen` + `check`: 323 parts x 3 escalas, 0 problemas; o
+  preview do painel sai byte-idêntico (os tiles compõem os mesmos pixels).
+- **Gates (`scripts/qc.sh --ui`):** fmt ok, clippy wasm ok, engine ok, ui RED por 1 teste só:
+  `part_textures::the_textures_of_a_size_left_behind_are_dropped` (184 vs 185 no main limpo,
+  186 vs 187 com este commit — a diferença de +2 são os 2 tiles novos; a falha é a mesma).
+  Verificado na base limpa (`git stash`, mesmo teste, mesma falha): é pré-existente desde as
+  rondas 2/5 (o desk tile não rasteriza durante o resize), NÃO é regressão deste commit.
+  ROADMAP.md: a entrada "Known red on main" virou "Fixed on main" para os 6 de interação.
+- **Takeaway:** a clássica nova (item 1 da fila) usa os mesmos tiles partidos — o set
+  congelado de `15b3197` precisa do mesmo split (2 tiles de 312.5 a 625 de altura).
+
 ## 2026-12-03 (Fit mobile da web — Frente A: as bandas preenchem a altura do celular)
 
 - **Delivered** (branch `web-mobile-fit`, worktree `OpenRB-338-web-mobile`,

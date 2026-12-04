@@ -77,7 +77,12 @@ mod tests {
             .map(|r| r.y)
             .collect();
         for r in &rows {
-            if r.kind == "panel" || r.id == "wood_left.bg" || r.id == "wood_right.bg" {
+            if r.kind == "panel"
+                || r.id == "wood_left_1.bg"
+                || r.id == "wood_left_2.bg"
+                || r.id == "wood_right_1.bg"
+                || r.id == "wood_right_2.bg"
+            {
                 continue;
             }
             for c in &cuts {

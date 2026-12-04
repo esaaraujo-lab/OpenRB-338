@@ -210,15 +210,16 @@ fn fader_jumps_to_the_pointer_and_drags() {
     let mut h = Harness::new();
     h.app.panel.set_fader("master.fader", 0);
     // Track top is y = 75: pressing near the top jumps the handle's center there.
-    h.move_to(Pos2::new(566.5, 75.0 + 6.0));
+    // The master fader sits in the top strip now: 15 x 54 at (42, 75).
+    h.move_to(Pos2::new(49.5, 75.0 + 6.0));
     h.down(Modifiers::NONE);
     assert!(h.app.panel.fader("master.fader") >= 990);
     h.up();
     // Grab the handle (now at the top) and drag down 21.5 px: about half.
-    h.move_to(Pos2::new(566.5, 75.0 + 5.0));
+    h.move_to(Pos2::new(49.5, 75.0 + 5.0));
     h.down(Modifiers::NONE);
     let p0 = h.app.panel.fader("master.fader");
-    h.move_to(Pos2::new(566.5, 75.0 + 5.0 + 21.5));
+    h.move_to(Pos2::new(49.5, 75.0 + 5.0 + 21.5));
     let p = h.app.panel.fader("master.fader");
     assert!(p < p0 && (450..=550).contains(&p), "p0 {p0} p {p}");
     h.up();
@@ -227,14 +228,14 @@ fn fader_jumps_to_the_pointer_and_drags() {
 #[test]
 fn two_position_switch_flips_on_a_click_anywhere() {
     let mut h = Harness::new();
-    // The 303 waveform switch is horizontal, 16 x 12 at (119, 71). A click on the half
-    // that is already selected flips it too.
-    let left = Pos2::new(119.0 + 3.0, 77.0);
+    // The 303 waveform switch is horizontal, 16 x 12 at (114.65, 183.5). A click
+    // on the half that is already selected flips it too.
+    let left = Pos2::new(114.65 + 3.0, 189.5);
     h.move_to(left);
     h.down(Modifiers::NONE);
     assert_eq!(h.app.panel.switch("tb303_1.wave"), 1);
     // Dragging does not flip it back.
-    h.move_to(Pos2::new(119.0 + 13.0, 77.0));
+    h.move_to(Pos2::new(114.65 + 13.0, 189.5));
     assert_eq!(h.app.panel.switch("tb303_1.wave"), 1);
     h.up();
     h.move_to(left);
@@ -242,7 +243,8 @@ fn two_position_switch_flips_on_a_click_anywhere() {
     h.up();
     assert_eq!(h.app.panel.switch("tb303_1.wave"), 0);
     // The delay's triplet switch is vertical: a click on its top half flips it.
-    h.move_to(Pos2::new(579.0, 281.0 + 3.0));
+    // It sits in the top strip now: 9 x 18 at (401, 72).
+    h.move_to(Pos2::new(405.0, 72.0 + 3.0));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.switch("delay.triplet"), 1);
@@ -335,19 +337,19 @@ fn pattern_buttons_select_and_give_the_row_the_focus() {
 fn tr808_steps_paint_across_a_drag_and_erase_from_a_lit_step() {
     let mut h = Harness::new();
     assert_eq!(h.app.panel.inst808, 1);
-    // Steps 1-4 at x = 106 + 16 i, y = 371 + 8.
-    h.move_to(Pos2::new(106.0 + 8.0, 379.0));
+    // Steps 1-4 at x = 106 + 16 i, y = 485 + 8.
+    h.move_to(Pos2::new(106.0 + 8.0, 493.0));
     h.down(Modifiers::NONE);
-    h.move_to(Pos2::new(106.0 + 16.0 * 3.0 + 8.0, 379.0));
+    h.move_to(Pos2::new(106.0 + 16.0 * 3.0 + 8.0, 493.0));
     h.up();
     assert_eq!(
         &h.app.panel.steps808[1][..5],
         &[true, true, true, true, false]
     );
     // Starting on a lit step erases every step crossed.
-    h.move_to(Pos2::new(106.0 + 16.0 * 3.0 + 8.0, 379.0));
+    h.move_to(Pos2::new(106.0 + 16.0 * 3.0 + 8.0, 493.0));
     h.down(Modifiers::NONE);
-    h.move_to(Pos2::new(106.0 + 16.0 + 8.0, 379.0));
+    h.move_to(Pos2::new(106.0 + 16.0 + 8.0, 493.0));
     h.up();
     assert_eq!(
         &h.app.panel.steps808[1][..5],
@@ -358,7 +360,7 @@ fn tr808_steps_paint_across_a_drag_and_erase_from_a_lit_step() {
 #[test]
 fn tr909_step_click_cycles_and_modifiers_pick_the_value() {
     let mut h = Harness::new();
-    let step = |i: usize| Pos2::new(119.0 + 21.0 * i as f32 + 10.0, 481.0 + 8.0);
+    let step = |i: usize| Pos2::new(119.0 + 21.0 * i as f32 + 10.0, 595.4 + 8.0);
     h.move_to(step(0));
     h.down(Modifiers::NONE);
     h.up();
@@ -397,23 +399,23 @@ fn tr909_step_click_cycles_and_modifiers_pick_the_value() {
 #[test]
 fn instrument_legends_select_and_drag_keeps_selecting() {
     let mut h = Harness::new();
-    // The 808 legend: 12 cells of 22 px from x 100, y 351..365.
-    h.move_to(Pos2::new(100.0 + 22.0 * 9.0 + 5.0, 358.0));
+    // The 808 legend: 12 cells of 22 px from x 100, y 466..480.
+    h.move_to(Pos2::new(100.0 + 22.0 * 9.0 + 5.0, 473.0));
     h.down(Modifiers::NONE);
     assert_eq!(h.app.panel.inst808, 9);
-    h.move_to(Pos2::new(100.0 + 22.0 * 11.0 + 5.0, 358.0));
+    h.move_to(Pos2::new(100.0 + 22.0 * 11.0 + 5.0, 473.0));
     assert_eq!(h.app.panel.inst808, 11);
     h.up();
     // The 909 legend, AC included; the area under AC's level knob no longer selects.
-    h.move_to(Pos2::new(90.0 + 10.0, 395.0 + 50.0));
+    h.move_to(Pos2::new(90.0 + 10.0, 510.0 + 50.0));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.inst909, 1);
-    h.move_to(Pos2::new(90.0 + 10.0, 395.0 + 10.0));
+    h.move_to(Pos2::new(90.0 + 10.0, 510.0 + 10.0));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.inst909, 0);
-    h.move_to(Pos2::new(90.0 + 26.0 + 42.0 * 2.0 + 5.0, 395.0 + 10.0));
+    h.move_to(Pos2::new(90.0 + 26.0 + 42.0 * 2.0 + 5.0, 510.0 + 10.0));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.inst909, 3);

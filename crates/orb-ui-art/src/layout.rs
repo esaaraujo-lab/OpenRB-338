@@ -220,8 +220,10 @@ pub fn layout(parts: &[Part]) -> Layout {
         ox: 0.0,
         oy: 0.0,
     };
-    b.section("wood_left", "wood_left", 0.0, 0.0);
-    b.section("wood_right", "wood_right", 608.0, 0.0);
+    b.section("wood_left_1", "wood_left_1", 0.0, 0.0);
+    b.section("wood_left_2", "wood_left_2", 0.0, 370.0);
+    b.section("wood_right_1", "wood_right_1", 608.0, 0.0);
+    b.section("wood_right_2", "wood_right_2", 608.0, 370.0);
     transport(&mut b);
     // the top effects strip (the Master rack): master, mixer channels 1..4, the four
     // effects; the rows follow below it, shifted down one band (115 px)
@@ -853,8 +855,10 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     // pattern section and instrument, then the sampler's row, its mixer channel and its
     // own FX plates
     let mut order = vec![
-        "wood_left",
-        "wood_right",
+        "wood_left_1",
+        "wood_left_2",
+        "wood_right_1",
+        "wood_right_2",
         "transport",
         "logo",
         "master",
