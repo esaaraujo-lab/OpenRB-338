@@ -1,8 +1,8 @@
 //! The startup animation of the wordmark (task-114), approved by the user on 2026-10-29:
 //!
 //! - 338 is in place from the start;
-//! - REBORN slides left into place over [`SLIDE_S`] with an ease-out, masked to the left of
-//!   the 3, so it comes out from behind 338 at full opacity;
+//! - REBORN slides left into place over [`SLIDE_S`] with an ease-out, masked to the left of the 3,
+//!   so it comes out from behind 338 at full opacity;
 //! - the four underline segments fade in left to right, each over [`SEG_FADE_S`], from
 //!   [`SEG_START_S`] on, [`SEG_STEP_S`] apart;
 //! - the subtitle fades in over [`SUB_START_S`]..[`SUB_END_S`];
