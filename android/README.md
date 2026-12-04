@@ -67,6 +67,10 @@ Versões: AGP 8.5.2, Gradle 8.7, compileSdk/targetSdk 34, minSdk 24
 - **Precisa de internet.** O bundle wasm NÃO vai embutido no APK; sem
   rede o app mostra a página de erro da WebView. O modo offline com o
   bundle embutido é follow-up registrado (ver `memory/state.md`).
+- **Redesenho da Fase 1 entra junto na web e no APK.** A WebView carrega
+  sempre o app publicado ao vivo, sem cópia congelada embutida — quando o
+  redesenho (que não passou na QC) pousar no site, o APK acompanha
+  automaticamente com o mesmo deploy. Por decisão do dono (04/12/2026).
 - APK debug, sem assinatura de release e sem Play Store.
 - Sem emulador/dispositivo nesta VM na v1: o APK é verificado por
   `aapt dump badging` + inspeção do manifest; a instalação e o primeiro
