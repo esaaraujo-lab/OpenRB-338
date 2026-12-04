@@ -202,6 +202,28 @@ pub const STRIP_909: (f32, f32, f32, f32) = (26.0, 85.0, 336.0, 18.0);
 /// The rows' focus click areas: x 16..526, y 165 + 115 r, 115 high (`sub_42ADBB`).
 pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 510.0, 115.0);
 
+/// The rows' geometry: the first row's top, the height of a machine row's band, and
+/// how many rows the panel has: the transport and the top strip (165 px), then the
+/// two 303s, the 808, the 909 and the 3-M4T1C.
+pub const ROW_TOP: f32 = 165.0;
+pub const ROW_H: f32 = 115.0;
+pub const ROW_COUNT: usize = 5;
+
+/// The row a section belongs to, for the tall layout (orb-ui's stretched panel): the
+/// header's sections (the transport, the top strip, the wood cheeks) stay put, and
+/// each machine row grows to fill the taller panel. None for a section that is not
+/// a row's.
+pub fn row_of_section(section: &str) -> Option<usize> {
+    match section {
+        "pattern1" | "focus1" | "tb303_1" => Some(0),
+        "pattern2" | "focus2" | "tb303_2" => Some(1),
+        "pattern3" | "focus3" | "tr808" => Some(2),
+        "pattern4" | "focus4" | "tr909" => Some(3),
+        "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
+        _ => None,
+    }
+}
+
 /// The control rectangles of the whole panel, with the demo state of the mockup (song mode,
 /// playing, loop on, tempo 140, bar 9; row 1 has the focus; README.md of assets/ui).
 pub fn layout(parts: &[Part]) -> Layout {
@@ -1175,4 +1197,51 @@ pub fn compose(parts: &[Part], l: &Layout) -> String {
         defs_for(&s.s),
         s.s
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every section the layout builds belongs to exactly one row or to the header.
+    #[test]
+    fn every_section_has_its_row() {
+        let parts = crate::parts::all_parts();
+        let l = layout(&parts);
+        let mut sections: Vec<&str> = l.sections.iter().map(String::as_str).collect();
+        sections.sort_unstable();
+        sections.dedup();
+        let rows: Vec<usize> = sections.iter().filter_map(|s| row_of_section(s)).collect();
+        // the five rows, each with its pattern and focus sections, the two 303s, the
+        // 808, the 909 and the sampler's row with its mixer and own FX plates
+        assert_eq!(rows.iter().filter(|r| **r == 0).count(), 3);
+        assert_eq!(rows.iter().filter(|r| **r == 1).count(), 3);
+        assert_eq!(rows.iter().filter(|r| **r == 2).count(), 3);
+        assert_eq!(rows.iter().filter(|r| **r == 3).count(), 3);
+        assert_eq!(rows.iter().filter(|r| **r == 4).count(), 4);
+        // the header: the wood (two 370 tiles per rail), the transport, the wordmark
+        // and the top strip
+        for s in [
+            "wood_left_1",
+            "wood_left_2",
+            "wood_right_1",
+            "wood_right_2",
+            "transport",
+            "logo",
+            "master",
+            "mixer1",
+            "mixer2",
+            "mixer3",
+            "mixer4",
+            "pcf",
+            "delay",
+            "dist",
+            "comp",
+        ] {
+            assert_eq!(row_of_section(s), None, "{s}");
+        }
+        assert_eq!(ROW_TOP, 165.0);
+        assert_eq!(ROW_COUNT, 5);
+        assert_eq!(ROW_H, 115.0);
+    }
 }

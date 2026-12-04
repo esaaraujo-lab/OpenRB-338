@@ -98,6 +98,98 @@ impl Harness {
         self.down(Modifiers::NONE);
         self.up();
     }
+
+    fn double_click(&mut self, p: Pos2) {
+        // two clicks at the same place, frames apart: well inside egui's double-click
+        // delay (0.3 s), so the second release counts as a double-click
+        self.move_to(p);
+        self.down(Modifiers::NONE);
+        self.up();
+        self.down(Modifiers::NONE);
+        self.up();
+    }
+
+    /// Frames with no input (0.016 s each): a pause past egui's double-click delay, so
+    /// the next clicks count as a fresh double-click and not a triple-click.
+    fn wait(&mut self, n: usize) {
+        for _ in 0..n {
+            self.frame(vec![]);
+        }
+    }
+
+    /// The row's sections, in the table.
+    fn row_sections(row: usize) -> &'static [&'static str] {
+        match row {
+            0 => &["pattern1", "focus1", "tb303_1"],
+            1 => &["pattern2", "focus2", "tb303_2"],
+            2 => &["pattern3", "focus3", "tr808"],
+            3 => &["pattern4", "focus4", "tr909"],
+            _ => &["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"],
+        }
+    }
+
+    /// The focused row's bounding box in the table (the focus mode's layout size and
+    /// origin): every row of the row's sections, backgrounds and layers included.
+    fn focus_bbox(row: usize) -> Rect {
+        let sections = Self::row_sections(row);
+        let rows = orb_ui::skin::table::parse(orb_ui::layout::LAYOUT_TSV).unwrap();
+        let mut r: Option<Rect> = None;
+        for c in rows
+            .iter()
+            .filter(|c| sections.contains(&c.section.as_str()))
+        {
+            let rc = Rect::from_min_size(Pos2::new(c.x, c.y), Vec2::new(c.w, c.h));
+            r = Some(match r {
+                Some(a) => a.union(rc),
+                None => rc,
+            });
+        }
+        r.unwrap()
+    }
+
+    /// A point of the row's plate with no control, strip or select under it: where a
+    /// double-click opens the focus (a double-click on a control operates the control).
+    fn focus_background_point(row: usize) -> Pos2 {
+        let bbox = Self::focus_bbox(row);
+        let sections = Self::row_sections(row);
+        let rows = orb_ui::skin::table::parse(orb_ui::layout::LAYOUT_TSV).unwrap();
+        let hit: Vec<&orb_ui::skin::Ctl> = rows
+            .iter()
+            .filter(|c| {
+                sections.contains(&c.section.as_str())
+                    && (orb_ui::skin::table::is_control(&c.kind)
+                        || c.kind == "strip"
+                        || c.kind == "select")
+            })
+            .collect();
+        let mut y = bbox.min.y + 4.0;
+        while y < bbox.max.y {
+            let mut x = bbox.min.x + 4.0;
+            while x < bbox.max.x {
+                let p = Pos2::new(x, y);
+                if !hit.iter().any(|c| c.contains(p)) {
+                    return p;
+                }
+                x += 8.0;
+            }
+            y += 8.0;
+        }
+        panic!("row {row} has no background point");
+    }
+
+    /// The screen place of a control's center in the focused row's layout, through the
+    /// focus view (the window is the panel's size at 1:1, the menu off).
+    fn focus_center(row: usize, id: &str) -> Pos2 {
+        let bbox = Self::focus_bbox(row);
+        let c = Self::center(id);
+        let p = Pos2::new(c.x - bbox.min.x, c.y - bbox.min.y);
+        let view = orb_ui::app::View::fit_size(
+            Rect::from_min_size(Pos2::ZERO, Vec2::new(PANEL_W, PANEL_H)),
+            1.0,
+            bbox.size(),
+        );
+        view.origin + p.to_vec2() * view.scale
+    }
 }
 
 #[test]
@@ -422,6 +514,84 @@ fn instrument_legends_select_and_drag_keeps_selecting() {
 }
 
 #[test]
+fn a_single_click_does_not_open_the_focus() {
+    let mut h = Harness::new();
+    h.click("tr808.bd_level");
+    assert_eq!(h.app.focus, None);
+}
+
+#[test]
+fn a_double_click_on_the_header_opens_no_focus() {
+    let mut h = Harness::new();
+    h.double_click(Harness::center("transport.play"));
+    assert_eq!(h.app.focus, None);
+}
+
+#[test]
+fn a_double_click_on_a_control_operates_it_and_opens_no_focus() {
+    let mut h = Harness::new();
+    // the 909's steps cycle on rapid clicks: three quick clicks cycle 0 -> 1 -> 2 -> 0
+    // without yanking the row into focus
+    let step = Harness::center("tr909.step1");
+    h.move_to(step);
+    h.down(Modifiers::NONE);
+    h.up();
+    assert_eq!(h.app.panel.steps909[1][0], 1);
+    h.down(Modifiers::NONE);
+    h.up();
+    assert_eq!(h.app.panel.steps909[1][0], 2);
+    assert_eq!(h.app.focus, None);
+    h.down(Modifiers::NONE);
+    h.up();
+    assert_eq!(h.app.panel.steps909[1][0], 0);
+    assert_eq!(h.app.focus, None);
+}
+
+#[test]
+fn double_click_opens_the_focus_of_the_tapped_row() {
+    let mut h = Harness::new();
+    h.app.panel.set_knob("tb303_1.cutoff", 0);
+    h.double_click(Harness::focus_background_point(2));
+    assert_eq!(h.app.focus, Some(2));
+    // the rack is untouched: the row focus moved to the tapped row, nothing else
+    assert_eq!(h.app.panel.focus, 2);
+    // a control outside the row takes nothing in focus (the 303's cutoff, at its rack place)
+    h.click("tb303_1.cutoff");
+    assert_eq!(h.app.panel.knob("tb303_1.cutoff"), 0);
+    // a control inside the row still works: step 1 of the 808
+    h.move_to(Harness::focus_center(2, "tr808.step1"));
+    h.down(Modifiers::NONE);
+    h.up();
+    assert!(h.app.panel.steps808[1][0]);
+}
+
+#[test]
+fn double_click_or_the_back_button_returns_to_the_rack() {
+    let mut h = Harness::new();
+    // a double-click again closes it (after a pause: clicks inside egui's double-click
+    // delay count as one triple-click, not a fresh double-click)
+    h.double_click(Harness::focus_background_point(3));
+    assert_eq!(h.app.focus, Some(3));
+    h.wait(20);
+    h.double_click(Harness::focus_background_point(3));
+    assert_eq!(h.app.focus, None);
+    // the back button closes it too, and the rack works again
+    h.wait(20);
+    h.double_click(Harness::focus_background_point(3));
+    assert_eq!(h.app.focus, Some(3));
+    let back = h.app.focus_back.expect("the back button is drawn in focus");
+    h.move_to(back.center());
+    h.down(Modifiers::NONE);
+    h.up();
+    assert_eq!(h.app.focus, None);
+    // the button is gone from the next frame on (the frame that took the click still drew it)
+    h.wait(1);
+    assert_eq!(h.app.focus_back, None);
+    h.click("tb303_1.tune");
+    assert_eq!(h.app.panel.focus, 0);
+}
+
+#[test]
 fn space_toggles_play_and_arrows_move_the_focus() {
     let mut h = Harness::new();
     // (a key goes down and up: egui marks a second press of a key still down as a repeat,
@@ -449,13 +619,18 @@ fn space_toggles_play_and_arrows_move_the_focus() {
 }
 
 /// Every part loads through egui_extras' SVG loader and is rasterized at the displayed
-/// physical pixel size, at 1x, 2x and 3x (the check task-042 could not make).
+/// physical pixel size, at 1x, 2x and 3x (the check task-042 could not make). A part taller
+/// than the raster limit at this density (the wood cheeks, 740 tall, at 3x) is loaded
+/// capped, as the app's `part_texture` caps it: the texture stays within the limit and
+/// the GPU upscales it.
 #[test]
 fn every_part_loads_and_rasterizes_at_1x_2x_3x() {
     for ppp in [1.0_f32, 2.0, 3.0] {
         let ctx = egui::Context::default();
         egui_extras::install_image_loaders(&ctx);
         ctx.set_pixels_per_point(ppp);
+        let max = ctx.input(|i| i.max_texture_side);
+        let max = if max > 0 { max as f32 } else { 2048.0 };
         let mut count = 0;
         for _ in 0..2 {
             let input = RawInput {
@@ -466,7 +641,8 @@ fn every_part_loads_and_rasterizes_at_1x_2x_3x() {
                 count = 0;
                 for part in art::all() {
                     let (w, h) = svg_size(part.svg);
-                    let size = Vec2::new(w, h);
+                    let k = (max / ppp / w.max(h)).min(1.0);
+                    let size = Vec2::new(w * k, h * k);
                     let image = egui::Image::from_bytes(part.uri, part.svg).fit_to_exact_size(size);
                     let poll = image
                         .load_for_size(ui.ctx(), size)
@@ -475,19 +651,30 @@ fn every_part_loads_and_rasterizes_at_1x_2x_3x() {
                         .texture_id()
                         .unwrap_or_else(|| panic!("{}: pending", part.name));
                     let meta = ui.ctx().tex_manager().read().meta(id).map(|m| m.size);
-                    let want = [(w * ppp).round() as usize, (h * ppp).round() as usize];
+                    // egui_extras' loader (`load_svg_bytes_with_size`) fits the source
+                    // into the requested size keeping its aspect ratio, the width
+                    // binding first, on the hint's whole pixels: the raster is that fit,
+                    // not the requested size itself (the capped wood cheek's height
+                    // comes out 2035, not 2048, at 3x)
+                    let (hw, hh) = ((size.x * ppp).round() as u32, (size.y * ppp).round() as u32);
+                    let mut fitted = Vec2::new(w, h);
+                    fitted *= hw as f32 / w;
+                    if fitted.y > hh as f32 {
+                        fitted *= hh as f32 / fitted.y;
+                    }
+                    let want = [fitted.x.round() as usize, fitted.y.round() as usize];
                     // a canvas of a fractional size (a 13.6 x 14.6 control and its bleed,
                     // task-179) is fitted by the loader keeping its aspect ratio: a side may
                     // be a pixel short
                     let [mw, mh] = meta.unwrap_or_else(|| panic!("{}: no texture", part.name));
                     let near = |a: usize, b: usize| a.abs_diff(b) <= 1;
-                    let exact = w.fract() == 0.0 && h.fract() == 0.0;
+                    let exact = size.x.fract() == 0.0 && size.y.fract() == 0.0;
                     if exact {
                         assert_eq!([mw, mh], want, "{} at {ppp}x", part.name);
                     } else {
                         assert!(
                             near(mw, want[0]) && near(mh, want[1]),
-                            "{} at {ppp}x",
+                            "{} at {ppp}x: got [{mw}, {mh}], want {want:?}",
                             part.name
                         );
                     }

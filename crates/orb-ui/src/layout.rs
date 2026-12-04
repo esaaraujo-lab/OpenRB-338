@@ -65,11 +65,11 @@ mod tests {
         assert_eq!(play.name(), "play");
     }
 
-    /// The web page's mobile fit spreads the bands after each row's top: no row but the
-    /// panel's own and the wood rails may straddle a cut, or the part would stretch with
-    /// the gap. A part that ends exactly at a cut does not straddle it.
+    /// The tall panel grows the rows after each row's top: no row but the panel's own
+    /// and the wood rails may straddle a cut, or the part would grow with two rows at
+    /// once. A part that ends exactly at a cut does not straddle it.
     #[test]
-    fn the_rows_leave_clean_cuts_for_the_spread() {
+    fn the_rows_leave_clean_cuts_for_the_grow() {
         let rows = rows();
         let cuts: Vec<f32> = rows
             .iter()
@@ -169,6 +169,27 @@ mod tests {
         assert_eq!(at(526.0, 175.0), None);
         assert_eq!(at(100.0, 20.0), None);
         assert_eq!(l.size, egui::vec2(PANEL_W, PANEL_H));
+    }
+
+    /// The tall layout's row of a section is the art generator's: the two tables stay
+    /// in step over every section of the table (the art generator owns the sections),
+    /// and so do the rows' numbers.
+    #[test]
+    fn the_row_of_section_matches_the_art_generator() {
+        let rows = rows();
+        let mut sections: Vec<&str> = rows.iter().map(|r| r.section.as_str()).collect();
+        sections.sort_unstable();
+        sections.dedup();
+        for s in sections {
+            assert_eq!(
+                crate::skin::row_of_section(s),
+                orb_ui_art::layout::row_of_section(s),
+                "{s}"
+            );
+        }
+        assert_eq!(crate::skin::ROW_TOP, orb_ui_art::layout::ROW_TOP);
+        assert_eq!(crate::skin::ROW_H, orb_ui_art::layout::ROW_H);
+        assert_eq!(crate::skin::ROW_COUNT, orb_ui_art::layout::ROW_COUNT);
     }
 
     /// The logo: the hit rectangle of `sub_42A799` (`sub_479B06(458, 1, 608, 49)` in transport

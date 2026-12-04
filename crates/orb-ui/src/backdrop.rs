@@ -27,13 +27,17 @@ pub const SEAM: Color32 = Color32::from_rgb(0x14, 0x18, 0x1b);
 pub const TILE: f32 = 256.0;
 
 /// Paints the desk over `avail` (the window below the menu bar) and the panel's seam color
-/// under the panel of `view`, a skin `size` units wide and high (every skin keeps the panel's
-/// aspect, and the shadows are laid in the panel's 624 x 740 proportions around any skin).
+/// under the panel of `view`, a skin `size` units wide and high (the modern skin stretches
+/// tall on a tall window, so the unit is the layout's size, not the panel's 624 x 740, and
+/// the shadows are laid in the panel's 624 x 740 proportions around any skin).
 pub fn paint(ui: &Ui, avail: Rect, view: &View, size: Vec2) {
+    // the panel's rectangle on screen, in the skin's units
+    let unit = view.rect(0.0, 0.0, size.x, size.y);
     // the view in the panel's pixels (a skin in the panel's units: the same)
-    // the backdrop's view in panel pixels: the scale grows by size.x / PANEL_W, and the
-    // spread scales with it, so the shadows and the seam follow the spread panel
-    let view = &view.rescaled(size.x / PANEL_W);
+    let view = &View {
+        origin: view.origin,
+        scale: view.scale / (PANEL_W / size.x),
+    };
     let painter = ui.painter();
     let mut m = Mesh::default();
     for (p, c) in [
@@ -47,7 +51,6 @@ pub fn paint(ui: &Ui, avail: Rect, view: &View, size: Vec2) {
     m.add_triangle(0, 1, 2);
     m.add_triangle(0, 2, 3);
     painter.add(Shape::mesh(m));
-    let unit = view.rect(0.0, 0.0, PANEL_W, PANEL_H);
     let wide = unit.width() < avail.width() - 0.5;
     let tall = unit.height() < avail.height() - 0.5;
     // The tile only where the desk shows, and at one pixel per point whatever the density: its

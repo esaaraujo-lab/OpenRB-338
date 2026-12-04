@@ -34,9 +34,6 @@ use crate::model::{Look, Panel, meter_state};
 pub struct SvgSkin {
     layout: Layout,
     parts: Arc<PartSet>,
-    /// Whether the panel's bands spread to fill a taller window (the web page's mobile
-    /// fit): the modern skin spreads, the classic one keeps the fit of before.
-    spreads: bool,
     /// The backgrounds and the wordmark, in the table's order.
     under: Vec<Ctl>,
     /// The rows' focus bars.
@@ -48,9 +45,8 @@ pub struct SvgSkin {
 }
 
 impl SvgSkin {
-    /// The skin of the layout table `table` (the text of a `layout.tsv`) drawn with `parts`;
-    /// `spreads` is whether its bands spread to fill a taller window.
-    pub fn new(table: &str, parts: Arc<PartSet>, spreads: bool) -> Result<Self, String> {
+    /// The skin of the layout table `table` (the text of a `layout.tsv`) drawn with `parts`.
+    pub fn new(table: &str, parts: Arc<PartSet>) -> Result<Self, String> {
         let rows = table::parse(table)?;
         let of = |kinds: &[&str]| -> Vec<Ctl> {
             rows.iter()
@@ -61,7 +57,6 @@ impl SvgSkin {
         Ok(Self {
             layout: Layout::from_rows(&rows)?,
             parts,
-            spreads,
             under: of(&["bg", "logo"]),
             focus: of(&["focus"]),
             over: of(&["fg"]),
@@ -74,6 +69,88 @@ impl SvgSkin {
         &self.parts
     }
 
+    /// The skin stretched to a panel `height` units high (None: no taller than this
+    /// one): the layout and every layer move with it, so the painting follows the
+    /// controller's shifted rectangles.
+    pub fn stretched_skin(&self, height: f32) -> Option<Arc<SvgSkin>> {
+        let layout = self.layout.stretched(height)?;
+        let row_h = (height - super::ROW_TOP) / super::ROW_COUNT as f32;
+        let mut skin = Self {
+            layout,
+            parts: self.parts.clone(),
+            under: self.under.clone(),
+            focus: self.focus.clone(),
+            over: self.over.clone(),
+            marks: self.marks.clone(),
+        };
+        super::grow_rows(&mut skin.under, row_h, height, self.layout.size.y);
+        super::grow_rows(&mut skin.focus, row_h, height, self.layout.size.y);
+        super::grow_rows(&mut skin.over, row_h, height, self.layout.size.y);
+        super::grow_rows(&mut skin.marks, row_h, height, self.layout.size.y);
+        Some(Arc::new(skin))
+    }
+
+    /// The skin of only the row `row` (None: no such row): the focus mode's one module
+    /// alone — the row's sections of the layout and of every layer, rebased to their
+    /// bounding box (the pattern bars and the row's focus area widen rows 0..=3 to
+    /// 510, the sampler's mixer to 592), the logo left out. The row's focus area
+    /// keeps the row's own index, so the controller's row focus stays the row.
+    pub fn focused_skin(&self, row: usize) -> Option<Arc<SvgSkin>> {
+        let keep = |c: &Ctl| super::row_of_section(&c.section) == Some(row);
+        let all = self
+            .layout
+            .controls
+            .iter()
+            .chain(&self.layout.strips)
+            .chain(&self.layout.selects)
+            .chain(&self.layout.rows)
+            .chain(&self.under)
+            .chain(&self.focus)
+            .chain(&self.over)
+            .chain(&self.marks)
+            .filter(|c| keep(c));
+        let (mut min_x, mut min_y) = (f32::INFINITY, f32::INFINITY);
+        let (mut max_x, mut max_y) = (f32::NEG_INFINITY, f32::NEG_INFINITY);
+        let mut any = false;
+        for c in all {
+            any = true;
+            min_x = min_x.min(c.x);
+            min_y = min_y.min(c.y);
+            max_x = max_x.max(c.x + c.w);
+            max_y = max_y.max(c.y + c.h);
+        }
+        if !any {
+            return None;
+        }
+        let origin = pos2(min_x, min_y);
+        let size = Vec2::new(max_x - min_x, max_y - min_y);
+        let rebase = |rows: &[Ctl]| -> Vec<Ctl> {
+            rows.iter()
+                .filter(|c| keep(c))
+                .map(|c| {
+                    let mut c = c.clone();
+                    c.x -= origin.x;
+                    c.y -= origin.y;
+                    c
+                })
+                .collect()
+        };
+        Some(Arc::new(Self {
+            layout: Layout {
+                size,
+                controls: rebase(&self.layout.controls),
+                strips: rebase(&self.layout.strips),
+                selects: rebase(&self.layout.selects),
+                rows: rebase(&self.layout.rows),
+                logo: None,
+            },
+            parts: self.parts.clone(),
+            under: rebase(&self.under),
+            focus: rebase(&self.focus),
+            over: rebase(&self.over),
+            marks: rebase(&self.marks),
+        }))
+    }
     /// The part this skin draws for a control in its current state (`pressed`: the mouse or a
     /// computer key holds it; `now` the time in seconds). Not for knobs, faders and displays,
     /// which are composed (their row's part is returned).
@@ -342,10 +419,18 @@ impl Skin for SvgSkin {
         &self.layout
     }
 
-    /// The modern skin is drawn part by part, so its bands spread to fill a taller window
-    /// on the web page (the mobile fit); the classic skin keeps the fit of before.
-    fn spreads(&self) -> bool {
-        self.spreads
+    fn stretched(&self, height: f32) -> Option<Arc<dyn Skin>> {
+        self.stretched_skin(height).map(|s| {
+            let s: Arc<dyn Skin> = s;
+            s
+        })
+    }
+
+    fn focused(&self, row: usize) -> Option<Arc<dyn Skin>> {
+        self.focused_skin(row).map(|s| {
+            let s: Arc<dyn Skin> = s;
+            s
+        })
     }
 
     /// The crossfade's overlay: the whole skin painted with the fade's alpha (egui's
@@ -411,7 +496,7 @@ pub const CLASSIC_TSV: &str = include_str!("../../../../assets/ui/classic.tsv");
 pub fn modern() -> Arc<SvgSkin> {
     static SKIN: OnceLock<Arc<SvgSkin>> = OnceLock::new();
     SKIN.get_or_init(|| {
-        let skin = SvgSkin::new(crate::layout::LAYOUT_TSV, PartSet::embedded().clone(), true);
+        let skin = SvgSkin::new(crate::layout::LAYOUT_TSV, PartSet::embedded().clone());
         Arc::new(skin.expect("the modern skin's layout.tsv"))
     })
     .clone()
@@ -421,7 +506,7 @@ pub fn modern() -> Arc<SvgSkin> {
 pub fn classic() -> Arc<SvgSkin> {
     static SKIN: OnceLock<Arc<SvgSkin>> = OnceLock::new();
     SKIN.get_or_init(|| {
-        let skin = SvgSkin::new(CLASSIC_TSV, PartSet::classic().clone(), false);
+        let skin = SvgSkin::new(CLASSIC_TSV, PartSet::classic().clone());
         Arc::new(skin.expect("the classic skin's classic.tsv"))
     })
     .clone()
@@ -472,5 +557,124 @@ mod tests {
     #[test]
     fn the_classic_table_names_only_parts_of_its_set() {
         table_names_only_parts_of_its_set(&classic(), CLASSIC_TSV);
+    }
+
+    /// The tall panel: the rows grow to fill a taller height, the header stays put,
+    /// the wood cheeks grow to the full height, and the controller's areas move with
+    /// the painting. At 1315 the rows are 230 high, twice their 115: every control
+    /// keeps its x and width and doubles its height.
+    #[test]
+    fn the_tall_panel_grows_its_rows() {
+        let skin = modern();
+        assert!(skin.stretched_skin(740.0).is_none());
+        assert!(skin.stretched_skin(100.0).is_none());
+        let tall = skin
+            .stretched_skin(1315.0)
+            .expect("a taller panel stretches");
+        assert_eq!(tall.layout().size, egui::vec2(624.0, 1315.0));
+        let at = |id: &str| {
+            tall.layout()
+                .control(id)
+                .map(|c| (c.x, c.y, c.w, c.h))
+                .unwrap()
+        };
+        assert_eq!(at("transport.play"), (112.0, 21.0, 32.0, 25.0));
+        assert_eq!(at("tb303_1.tune"), (162.0, 165.0 + 12.0 * 2.0, 30.0, 60.0));
+        assert_eq!(
+            at("tb303_2.tune"),
+            (162.0, 165.0 + 230.0 + 12.0 * 2.0, 30.0, 60.0)
+        );
+        assert_eq!(
+            at("tr808.bd_level"),
+            (126.0, 165.0 + 230.0 * 2.0 + 9.0 * 2.0, 13.0, 26.0)
+        );
+        assert_eq!(
+            at("tr909.step1"),
+            (
+                119.0,
+                165.0 + 230.0 * 3.0 + (595.4 - 510.0) * 2.0,
+                16.4,
+                16.8 * 2.0
+            )
+        );
+        assert_eq!(
+            at("ondamoler.load"),
+            (305.5, 165.0 + 230.0 * 4.0 + 4.0 * 2.0, 17.0, 20.0)
+        );
+        // the backgrounds grow with their rows, and the wood cheeks grow
+        let bg = |part: &str| {
+            tall.under
+                .iter()
+                .find(|r| r.part == part)
+                .map(|r| (r.x, r.y, r.w, r.h))
+                .unwrap()
+        };
+        assert_eq!(bg("bg_tb303"), (90.0, 165.0, 366.0, 230.0));
+        assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 366.0, 230.0));
+        // the wood cheeks grow split across their two 370 tiles each
+        let tile = 370.0 * (1315.0 / 740.0);
+        assert_eq!(bg("wood_left_1"), (0.0, 0.0, 16.0, tile));
+        assert_eq!(bg("wood_left_2"), (0.0, tile, 16.0, tile));
+        assert_eq!(bg("wood_right_1"), (608.0, 0.0, 16.0, tile));
+        assert_eq!(bg("wood_right_2"), (608.0, tile, 16.0, tile));
+        assert_eq!(bg("bg_transport"), (16.0, 0.0, 592.0, 50.0));
+        // the rows' focus areas grow with them, and the header holds no row
+        let l = tall.layout();
+        let at = |x: f32, y: f32| l.row_at(egui::pos2(x, y));
+        assert_eq!(at(100.0, 160.0), None);
+        assert_eq!(at(100.0, 200.0), Some(0));
+        assert_eq!(at(100.0, 400.0), Some(1));
+        assert_eq!(at(100.0, 1314.9), Some(4));
+        assert_eq!(at(100.0, 1315.0), None);
+        // the trait path stretches the same skin
+        assert!(skin.stretched(1315.0).is_some());
+        assert!(skin.stretched(740.0).is_none());
+    }
+
+    /// The focus mode's one row alone: only its sections, rebased to their bounding box
+    /// (the pattern bars widen rows 0..=3 to 510, the sampler's mixer to 592), the
+    /// logo left out, the row's focus area keeping the row's own index.
+    #[test]
+    fn the_focused_skin_holds_one_row() {
+        let skin = modern();
+        assert!(skin.focused_skin(5).is_none());
+        let f808 = skin.focused_skin(2).expect("the 808 focuses");
+        assert_eq!(f808.layout().size, egui::vec2(510.0, 115.0));
+        assert!(f808.layout().logo.is_none());
+        let at = |id: &str| f808.layout().control(id).map(|c| (c.x, c.y, c.w, c.h));
+        assert_eq!(
+            at("tr808.bd_level"),
+            Some((126.0 - 16.0, 404.0 - 395.0, 13.0, 13.0))
+        );
+        assert_eq!(
+            at("tr808.step1"),
+            Some((106.0 - 16.0, 485.2 - 395.0, 12.6, 19.0))
+        );
+        assert_eq!(at("transport.play"), None);
+        assert_eq!(at("tb303_1.tune"), None);
+        let bg = |part: &str| {
+            f808.under
+                .iter()
+                .find(|r| r.part == part)
+                .map(|r| (r.x, r.y, r.w, r.h))
+        };
+        assert_eq!(bg("bg_tr808"), Some((90.0 - 16.0, 0.0, 366.0, 115.0)));
+        assert_eq!(bg("wood_left_1"), None);
+        assert_eq!(bg("wood_left_2"), None);
+        // the row's focus area is the whole focused panel, and it still names row 2
+        let l = f808.layout();
+        assert_eq!(l.row_at(egui::pos2(100.0, 50.0)), Some(2));
+        assert_eq!(l.row_at(egui::pos2(100.0, 115.0)), None);
+        let f3m = skin.focused_skin(4).expect("the sampler focuses");
+        assert_eq!(f3m.layout().size, egui::vec2(592.0, 115.0));
+        assert_eq!(
+            f3m.layout()
+                .control("ondamoler.load")
+                .map(|c| (c.x, c.y, c.w, c.h)),
+            Some((305.5 - 16.0, 629.0 - 625.0, 17.0, 10.0))
+        );
+        // the trait path focuses the same skin
+        assert!(skin.focused(2).is_some());
+        assert!(skin.focused(5).is_none());
     }
 }

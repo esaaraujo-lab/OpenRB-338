@@ -514,7 +514,7 @@ impl App {
 
     /// The plugin's own parts of the panel, after the panel: the LEDs, the menus in the
     /// transport and the resize corner. Nothing in the standalone app.
-    pub(crate) fn plugin_ui(&mut self, ui: &mut Ui, view: &View, now: f64) {
+    pub(crate) fn plugin_ui(&mut self, ui: &mut Ui, view: &View, size: Vec2, now: f64) {
         if self.plugin.is_none() {
             return;
         }
@@ -555,7 +555,7 @@ impl App {
             crate::app::paint_part(ui, "led_transport_on", view.rect(x, y, w, h));
         }
         ui.ctx().request_repaint_after(POLL);
-        self.resize_corner(ui, view);
+        self.resize_corner(ui, view, size);
     }
 
     /// The mode selector of the plugin's transport (task-231) and the plugin format's logo: the
@@ -686,9 +686,9 @@ impl App {
     /// The resize grip on the panel's bottom right corner ([`corner_rect`], [`MARGIN_X`] in from
     /// the window's right edge and so clear of the host's own grip, task-234): always drawn, the
     /// cursor shows it; a drag asks the host for the panel's exact fit ([`corner_size`]).
-    fn resize_corner(&mut self, ui: &mut Ui, view: &View) {
+    fn resize_corner(&mut self, ui: &mut Ui, view: &View, size: Vec2) {
         let win = ui.ctx().content_rect();
-        let r = corner_rect(view.rect(0.0, 0.0, PANEL_W, PANEL_H));
+        let r = corner_rect(view.rect(0.0, 0.0, size.x, size.y));
         let resp = ui.interact(r, Id::unique("orb plugin resize corner"), Sense::drag());
         let active = resp.hovered() || resp.dragged();
         if active {

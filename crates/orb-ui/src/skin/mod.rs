@@ -20,6 +20,8 @@ pub mod fade;
 pub mod svg;
 pub mod table;
 
+use std::sync::Arc;
+
 use egui::{Pos2, Ui, Vec2};
 
 pub use table::{Ctl, Params};
@@ -75,6 +77,29 @@ impl Layout {
         self.rows.iter().find(|r| r.contains(p)).and_then(Ctl::row)
     }
 
+    /// The layout stretched to a panel `height` units high (None: no taller than this
+    /// one, or not the five-row rack — the classic skin's four rows never stretch):
+    /// the tall panel of the web's portrait phones, whose rows grow to fill the
+    /// height instead of letterboxing — the header stays put, each row stretches
+    /// vertically to `(height - ROW_TOP) / ROW_COUNT`, the wood cheeks grow to the
+    /// full height.
+    pub fn stretched(&self, height: f32) -> Option<Self> {
+        if height <= self.size.y || self.rows.len() != ROW_COUNT {
+            return None;
+        }
+        let row_h = (height - ROW_TOP) / ROW_COUNT as f32;
+        let mut l = self.clone();
+        grow_rows(&mut l.controls, row_h, height, self.size.y);
+        grow_rows(&mut l.strips, row_h, height, self.size.y);
+        grow_rows(&mut l.selects, row_h, height, self.size.y);
+        grow_rows(&mut l.rows, row_h, height, self.size.y);
+        if let Some(logo) = l.logo.as_mut() {
+            grow_rows(std::slice::from_mut(logo), row_h, height, self.size.y);
+        }
+        l.size.y = height;
+        Some(l)
+    }
+
     /// Whether `p` is on the logo.
     pub fn on_logo(&self, p: Pos2) -> bool {
         self.logo.as_ref().is_some_and(|l| l.contains(p))
@@ -94,6 +119,54 @@ impl Layout {
     /// The first control `id`.
     pub fn control(&self, id: &str) -> Option<&Ctl> {
         self.controls.iter().find(|c| c.id == id)
+    }
+}
+
+/// The rows' geometry: the first row's top (below the transport and the top strip),
+/// a row's height, and how many rows the panel has (the two 303s, the 808, the 909
+/// and the 3-M4T1C). The same numbers as `orb-ui-art`'s; the layout tests keep them
+/// in step.
+pub(crate) const ROW_TOP: f32 = 165.0;
+pub(crate) const ROW_H: f32 = 115.0;
+pub(crate) const ROW_COUNT: usize = 5;
+
+/// The row a section belongs to, for the tall layout: the header's sections (the
+/// transport, the top strip, the wood cheeks) stay put, and each machine row grows
+/// to fill the taller panel. The same table as `orb-ui-art`'s `row_of_section`
+/// (the art generator owns the sections); the layout tests keep the two in step over
+/// every section of the table.
+pub(crate) fn row_of_section(section: &str) -> Option<usize> {
+    match section {
+        "pattern1" | "focus1" | "tb303_1" => Some(0),
+        "pattern2" | "focus2" | "tb303_2" => Some(1),
+        "pattern3" | "focus3" | "tr808" => Some(2),
+        "pattern4" | "focus4" | "tr909" => Some(3),
+        "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
+        _ => None,
+    }
+}
+
+/// Grows the rows of a layout table from a panel `base` units high to a panel
+/// `height` units high: a row's rectangles stretch vertically with the row (row
+/// `r` starts at `ROW_TOP + row_h * r`, a control's offset inside its row scales
+/// by `row_h / ROW_H`), so the rows tile the height with no gap between the
+/// machines and every control stays aligned with its plate. The header stays
+/// put, and the wood cheeks grow to the panel's full height, split across their
+/// tiles (two 370 tiles per rail, each scaled by `height / base`, so the grain
+/// stays seamless).
+pub(crate) fn grow_rows(rows: &mut [Ctl], row_h: f32, height: f32, base: f32) {
+    let k = row_h / ROW_H;
+    let kw = height / base;
+    for c in rows.iter_mut() {
+        if let Some(r) = row_of_section(&c.section) {
+            let band_top = ROW_TOP + ROW_H * r as f32;
+            c.y = ROW_TOP + row_h * r as f32 + (c.y - band_top) * k;
+            c.h *= k;
+        }
+        if c.section.starts_with("wood_") && c.kind == "bg" {
+            c.y *= kw;
+            c.h *= kw;
+        }
     }
 }
 
@@ -130,14 +203,26 @@ pub trait Skin: Send + Sync {
     /// The skin's layout, which the controller runs the input on.
     fn layout(&self) -> &Layout;
 
+    /// The skin stretched to a panel `height` units high (None: the skin does not
+    /// stretch, or the height is no taller than this layout): the tall panel of the
+    /// web's portrait phones, whose rows grow to fill the height. The classic skin's
+    /// bitmaps cannot grow, so it never stretches; the crossfade keeps both skins
+    /// stretched alike so they stay aligned.
+    fn stretched(&self, height: f32) -> Option<Arc<dyn Skin>> {
+        let _ = height;
+        None
+    }
+
+    /// The skin of only the row `row` (None: the skin does not focus, or has no such
+    /// row): the focus mode's one module alone, rebased to its own bounding box. The
+    /// classic skin's bitmaps cannot split, so it never focuses.
+    fn focused(&self, row: usize) -> Option<Arc<dyn Skin>> {
+        let _ = row;
+        None
+    }
+
     /// Draws the panel's state at `view` (the skin's rectangle on screen).
     fn paint(&self, ui: &mut Ui, view: &View, frame: &Frame);
-
-    /// Whether the panel's bands spread to fill a taller window (the web page's mobile fit):
-    /// the modern skin spreads; the classic skin keeps the fit of before.
-    fn spreads(&self) -> bool {
-        false
-    }
 
     /// Draws the panel over what is already drawn, with opacity `alpha` (0..=1): the
     /// crossfade's overlay (task-268). A skin that paints as a whole fades with the

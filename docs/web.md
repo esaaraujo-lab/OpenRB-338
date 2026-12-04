@@ -486,18 +486,26 @@ from the desktop app is in `docs/ui_spec.md` section 26.
   screen again with "Drawing the panel... N%" until none waits. Fresh parts done within one
   slice show nothing, as the frame that asked for them is drawn whole. The classic skin's
   bitmaps are not rasterized and need no screen.
-- **Mobile fit.** On a phone the panel fills the screen: the modern skin's bands spread to
-  fill a taller window (`View::fit_spread`, `crates/orb-ui/src/app.rs`) — the scale is the
-  width's fit, and the empty height is shared equally as gaps after each row's top (the top
-  strip, the two 303s, the 808, the 909, the 3-M4T1C), so every band keeps its height and no
-  control grows, shrinks or is cut; a click in a gap lands on the band below it. The classic
-  skin is one bitmap and does not spread: it is fitted as before, with the desk around it.
-  In landscape the panel already fills the height, so there is no spread and the desk stays
-  on the sides (no clean column cut exists to spread sideways without splitting a part).
-  The standalone app is unchanged; the web page in a desktop browser spreads the same way
-  when its window is taller than the panel. The layout table guards the cuts
-  (`layout::tests::the_rows_leave_clean_cuts_for_the_spread`): no row but the panel's own
+- **Mobile fit.** On a phone the panel fills the screen: the modern skin's rows grow to
+  fill a taller window (`Skin::stretched`, `crates/orb-ui/src/skin/mod.rs`) — the scale is the
+  width's fit, and each row stretches vertically to `(height - 165) / 5`, so the rows tile the
+  height with no gap between the machines and no control is cut; the header stays put. The classic
+  skin is one bitmap and does not stretch: it is fitted as before, with the desk around it.
+  In landscape the panel already fills the height, so there is no stretch and the desk stays
+  on the sides. The standalone app grows the same way when its window is taller than the panel,
+  and so does the web page in a desktop browser. The layout table guards the cuts
+  (`layout::tests::the_rows_leave_clean_cuts_for_the_grow`): no row but the panel's own
   and the wood rails may straddle one.
+- **Focus mode.** On a phone (or anywhere), a double-click on a module's plate, off its
+  controls (a 303, the 808, the 909, the 3-M4T1C), opens only that module, big, fitted to the window (`Skin::focused`,
+  `crates/orb-ui/src/skin/mod.rs`): its pattern bars, plate and controls, rebased to their
+  bounding box (510 x 115 for the machines, 592 x 115 for the sampler), the logo and the
+  transport left out. A double-click on a control operates it instead (the 909's steps keep
+  cycling on rapid clicks) and opens nothing. A double-click again, or the ‹ Back button at the desk's top-left,
+  returns to the rack as it was — the song, the rack and the row focus are untouched. The
+  focus is session-only and never in a plugin's editor; the classic skin's bitmaps cannot
+  split, so a double-click there opens nothing (a theme switch while focused leaves the
+  focus). The same mode will come to the native Android app, which shares `orb-ui`.
 - **Text.** eframe adds a glyph rasterizer on the web that draws a glyph the fonts lack on a
   2D canvas and reads it back with `getImageData` (`eframe::web::canvas_glyphs`), which Chrome
   warns about ("Multiple readback operations using getImageData are faster with the

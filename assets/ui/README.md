@@ -334,6 +334,25 @@ row). It is written by hand, not by orb-ui-art; edits to `layout.tsv` do not tou
 
 ## Notes
 
+- The tall panel (a portrait phone, a tall standalone window): when the area is
+  taller than the panel's aspect, the modern skin stretches (`Skin::stretched`,
+  `Layout::stretched`): each row grows vertically to `(height - 165) / 5` — the
+  header stays put, every control keeps its x and width and stretches in height
+  with its row, so the rows tile the height with no gap between the machines.
+  The classic skin never stretches (its bitmaps cannot grow). The row a section
+  belongs to is `skin::row_of_section`, kept in step with `orb-ui-art`'s by the
+  layout tests (`orb-ui-art` is a dev-dependency only, so the runtime code cannot
+  use it). The wood cheeks are two 370 tiles per rail (one 740 part would
+  rasterize past the limit at 3x); they grow split across the full height, each
+  tile scaled by `height / 740`, the grain laid in panel coordinates so the
+  noise runs across the seam.
+- The focus mode: a double-click on a row's plate, off its controls, opens only
+  that row, big (`Skin::focused`, `SvgSkin::focused_skin`): the row's sections
+  of the layout and of every layer, rebased to their bounding box (510 x 115
+  for the machines, 592 x 115 for the sampler), the logo left out. A
+  double-click on a control operates it instead and opens nothing. A
+  double-click again, or the ‹ Back button at the desk's top-left, returns to
+  the rack as it was.
 - The 8 pattern keys and the bank keys carry their number or letter in the part.
 - `layout.tsv` ids are not unique: `tb303_N.accent` is both the accent knob and the accent flag
   button. The app keys controls by kind, id and place in the table (a skin may show one control

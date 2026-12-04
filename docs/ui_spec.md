@@ -2035,10 +2035,16 @@ the shadows are meshes with colored vertices and the tile is rasterized once, at
 point, so a resize rasterizes nothing of the desk. Under the panel the app paints the panel's
 seam color `#14181b`.
 
-On the web page a spreading skin's bands fill a taller window instead of the desk (the mobile
-fit, `docs/web.md` section 7): the scale is the width's fit and the empty height becomes the
-gaps between the bands, so no desk shows above or below the panel. The classic skin does not
-spread, and in landscape the panel already fills the height, so the desk stays on the sides.
+On the web page a stretching skin's rows grow to fill a taller window instead of the desk (the mobile
+fit, `docs/web.md` section 7): the scale is the width's fit and each row stretches vertically, so no desk shows above or below the panel and no gap opens between the machines. The classic skin does not
+stretch, and in landscape the panel already fills the height, so the desk stays on the sides.
+
+A double-click on a module's plate, off its controls, opens the focus mode: only that module, big, fitted to the window
+(`Skin::focused`, `docs/web.md` section 7) — its pattern bars, plate and controls, rebased to their
+bounding box, the logo and the transport left out. A double-click on a control operates it instead
+(the 909's steps keep cycling on rapid clicks) and opens nothing. A double-click again, or the ‹ Back button at the
+desk's top-left, returns to the rack as it was; the song, the rack and the row focus are untouched.
+The focus is session-only, never in a plugin's editor, and the classic skin does not focus.
 
 **What the panel differs in from the approved mockup** (`preview/panel_2x.png` against the
 mockup's render, the mod window left out: with the mockup's speckle laid in panel coordinates
@@ -2330,8 +2336,8 @@ All its input goes through the one controller (section 22); the skin has no inpu
 - **What differs from the modern skin:** only the sampler row — every other control is the
   modern skin's, at the same place (`tests/classic.rs`). The sampler still plays: the engine
   does not depend on the skin, only the row is hidden, so a song with sampler lanes sounds
-  the same in both skins. The classic skin does not spread to fill a taller window
-  (`Skin::spreads` is false; section 19).
+  the same in both skins. The classic skin never stretches to fill a taller window
+  (`Skin::stretched` is none; section 19).
 - **What differs from the original's panel:** the top strip (the modern skin's, sections 16
   and 19) shifts the four rows down 115 px, so the rows sit at y 165 + 115r and the panel is
   625 high; the 808's instrument selector knob is gone (the modern skin has none either;

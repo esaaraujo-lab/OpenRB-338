@@ -98,12 +98,12 @@ fn the_classic_panel_is_624_by_625_with_no_sampler_row() {
     assert!(l.rows.iter().all(|r| r.row() != Some(4)));
 }
 
-/// The classic skin does not spread to fill a taller window (it keeps the fit of before);
+/// The classic skin never stretches to fill a taller window (it keeps the fit of before);
 /// the modern one does.
 #[test]
-fn the_classic_skin_does_not_spread() {
-    assert!(!orb_ui::skin::svg::classic().spreads());
-    assert!(orb_ui::skin::svg::modern().spreads());
+fn the_classic_skin_does_not_stretch() {
+    assert!(orb_ui::skin::svg::classic().stretched(1315.0).is_none());
+    assert!(orb_ui::skin::svg::modern().stretched(1315.0).is_some());
 }
 
 /// The 808's step strip, `(x - 14) / 16` of the step view (14, 90, 256, 20) of the section;

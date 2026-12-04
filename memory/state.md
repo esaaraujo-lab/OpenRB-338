@@ -124,55 +124,92 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
 - **Takeaway:** a clássica nova (item 1 da fila) usa os mesmos tiles partidos — o set
   congelado de `15b3197` precisa do mesmo split (2 tiles de 312.5 a 625 de altura).
 
-## 2026-12-03 (Fit mobile da web — Frente A: as bandas preenchem a altura do celular)
+## 2026-12-03 (Fit mobile da web — Frente B: os painéis crescem + modo foco)
 
-- **Delivered** (branch `web-mobile-fit`, worktree `OpenRB-338-web-mobile`,
-  commit `e21d86f`, sobre o main `65e2e3f`): a versão web em celulares
-  preenche a tela. O `View` ganhou a elasticidade vertical (`fit_spread`,
-  `crates/orb-ui/src/app.rs`): a escala continua a do fit à largura, e a
-  altura vazia é dividida igualmente em vãos depois do topo de cada fileira
-  (cortes 165, 280, 395, 510, 625) — cada banda mantém a altura, nenhum
-  controle cresce, encolhe ou é cortado; um clique num vão cai na banda de
-  baixo. Ativado só em wasm32 e só numa skin que espalha (`Skin::spreads`, a
-  moderna `SvgSkin` → true, a clássica fica no fit de antes); o standalone e
-  o plugin não mudam. O `backdrop` carrega o spread na sua view em pixels do
-  painel (`View::rescaled`), então as sombras laterais e a cor da junta seguem
-  o painel esticado; o fade de troca de skin usa o mesmo fit na vista moderna
-  e mantém o fit simples na clássica (um bitmap não pode esticar).
+- **Supersede da Frente A** (branch `web-mobile-fit`, integrada em `8592e15`):
+  o spread por vãos deixou as máquinas espalhadas com vãos pretos grandes
+  entre elas no celular do Elton (print 22:44) — ele rejeitou. O spread foi
+  removido por completo (`fit_spread`, `Skin::spreads`, `map_top`/`map_bottom`,
+  `tall_gap`/`shift_rows`); o certo, que ele já tinha pedido, é os painéis
+  CRESCEREM para preencher a vertical.
+- **Delivered** (branch `web-panel-fit`, worktree `Reborn-338-panel-fit`,
+  o commit único da branch, sobre o main `ac88083`): as fileiras crescem em altura para
+  preencher o painel alto (`Layout::stretched` + `grow_rows`,
+  `crates/orb-ui/src/skin/mod.rs`): o cabeçalho (transporte + faixa, 165)
+  fica fixo, cada fileira estica para `(height - 165) / 5` e os controles
+  crescem junto com a placa, sem vão entre as máquinas e sem cortar nada.
+  Vale em todo lugar (web + standalone + plugin), o que cobre o "standalone
+  fit" da fila da skin. A clássica nunca estica (bitmaps); o fade estica as
+  duas skins alike para ficarem alinhadas.
 - **Números (390×844 em pé, menos a barra de menu de 24 pt → 390×820):**
-  escala 0,625; painel 390×820, sem faixas; fileiras de 115 unidades =
-  71,875 pt; vãos iguais de 71,5 pt entre as bandas; rails de madeira com 820
-  pt de altura. Em paisagem (844×390 → 844×366) não há spread: o painel já
-  preenche a altura e o desk fica nas laterais — não há corte horizontal limpo
-  para espalhar para os lados sem fatiar uma parte. Desktop (standalone) sem
-  mudança; a página web num navegador de desktop espalha do mesmo jeito quando
-  a janela é mais alta que o painel.
-- **Testes:** `view_spread_tests` (retrato, paisagem, desktop/painel) e o
-  guarda da tabela `the_rows_leave_clean_cuts_for_the_spread` (só o `panel` e
-  os rails de madeira podem cruzar um corte) — os 4 passam. Gates no commit:
-  fmt nightly limpo, clippy wasm ok, engine 343 passed / 0 failed, orb-ui 253
-  passed / 1 failed. Docs: `docs/web.md` §7 ("Mobile fit") e `docs/ui_spec.md`
-  §19 (o desk).
-- **O 1 failed NÃO é deste branch (pré-existente no main):**
-  `orb-ui --test crash`, `a_deliberate_panic_exits_101_and_writes_the_log` —
-  o teste espera o cabeçalho `"OpenRB-338 crash log"` (`tests/crash.rs`,
-  desde `b72e8fc`), mas o hook escreve `"Reason 338 crash log"`
-  (`src/crash.rs:84`, trocado pelo rename `d3cc390`, que não atualizou o
-  teste). Este branch não toca nenhum ficheiro do crash. O valor certo vai
-  mudar de novo com o rename para Reborn 338 — fica para quem é dono do
-  rename, não para a Frente A.
-- **Fronteira com a Frente B (decisão do Elton, 2026-12-03):** este branch não
-  muda nenhum layout de painel/instrumento — nenhuma fileira, controle ou
-  posição foi alterada; a única coisa em `layout.rs` é o teste-guarda. O
-  spread lê os cortes de `layout.rows` em tempo de execução, então se a
-  Frente B mover as fileiras o spread acompanha sozinho; se uma parte ficar
-  atravessando um corte, o teste-guarda acusa.
+  escala 0,625; painel 390×820; fileiras de 229,4 unidades = 143,4 pt (k ≈ 2);
+  cabeçalho 103 pt; sem vão. Em paisagem não há estiramento (o painel já
+  preenche a altura) e o desk fica nas laterais.
+- **Custo conhecido, honesto:** o estiramento é anisotrópico — os knobs viram
+  elipses (~2× mais altos que largos) e os rótulos esticam verticalmente,
+  porque os rótulos estão DENTRO do SVG da placa. É a consequência direta de
+  "cada fileira estica em altura" sem regenerar as placas. Se o Elton rejeitar
+  a distorção, o follow-up é regenerar placas altas no `orb-ui-art`
+  (redesenho grande, por máquina). Alternativas rejeitadas: controles com
+  aspecto preservado (rótulos distorcem do mesmo jeito E se descolam dos
+  rótulos — pior); bloco rígido + preenchimento liso (máquinas continuam
+  pequenas — falha "crescerem").
+- **Madeira:** dois tiles de 370 por rail (`wood_left_1/2`, `wood_right_1/2`,
+  do `ac88083`, com o grão em coordenadas do painel para o ruído continuar
+  pela emenda) — uma peça única de 740 rasterizava a 48×2220 em 3x, acima do
+  limite 2048 do egui; os tiles saem a 48×1110. No painel alto cada tile
+  escala por `height / 740` (`grow_rows`), então os dois juntos cobrem a
+  altura cheia sem emenda visível. O teste de rasterização mantém a
+  expectativa do fit do loader (`load_svg_bytes_with_size` preserva o aspecto,
+  a largura manda — o que corrige a expectativa de tamanhos fracionários como
+  o `sel808_CL`) e o limite do pedido, agora dormente (nenhuma peça passa do
+  limite).
+- **Rebase sobre o `ac88083`:** o main avançou com o mesmo conserto dos 6 testes
+  de interação, feito de outro jeito (coordenadas fixas atualizadas + madeira
+  em tiles, em vez das minhas posições derivadas da tabela + cap no teste).
+  No rebase fiquei com a versão do main para os 5 testes (o estilo do arquivo
+  é coordenada fixa com comentário) e com os tiles; o `grow_rows` foi adaptado
+  para escalar os tiles por `height / base` (com `h = height` por peça, os dois
+  tiles se sobreporiam) e o guarda de cortes isenta os 4 tiles.
+- **Modo foco** (ordem do Elton 22:48, junto com o fit): dois toques na placa de um
+  módulo, fora dos controles, abrem SÓ aquele módulo, grande
+  (`Skin::focused`, `SvgSkin::focused_skin`): as seções da fileira do layout
+  e de todas as camadas, rebaseadas para o seu bbox (510×115 as máquinas,
+  592×115 o sampler), logo e transporte fora; a área de foco da fileira
+  mantém o índice original da fileira, então o foco da fileira continua
+  certo. Dois toques num controle operam o controle e não abrem nada (os
+  steps do 909 continuam ciclando em cliques rápidos — sem a guarda, um
+  duplo-clique neles puxava a fileira para o foco). Voltar: dois toques de
+  novo ou o botão ‹ Back no topo-esquerdo do desk. O foco é só de sessão
+  (`App.focus`): o rack, a música e o foco da fileira voltam como estavam.
+  Sem transporte no foco v1 (a reprodução continua; o transporte fica a um
+  duplo-toque) — follow-up se o Elton pedir. Nunca no plugin; a clássica não
+  foca (bitmaps não dividem) e uma troca de tema com o foco aberto sai do
+  foco. O `App` é compartilhado, então o APK Android (mesmo `orb-ui` via
+  eframe) herda o comportamento. Detalhe do egui: cliques dentro da janela de
+  duplo-clique (0,3 s) contam como um triplo, não como um duplo novo — voltar
+  logo em seguida (< 0,3 s depois de entrar) não fecha; o botão ‹ Back sempre
+  funciona.
+- **Números do foco:** fileira 510×115 em paisagem (844×366 de área): escala
+  1,65 → 844×190, centralizada. Em pé (390×820): escala 0,76 → 390×88.
+- **Correções junto:** o `fade_modern` do `show()` não compilava (E0308:
+  `Arc<SvgSkin>` não vira `Arc<dyn Skin>` na inferência do closure —
+  anotado `Arc<dyn Skin>`). Os 6 testes de interação foram consertados no
+  main (`ac88083`); este branch só acrescenta os 5 testes do foco e a
+  expectativa do fit do loader no teste de rasterização.
+- **Testes:** `orb-ui-art` 1 passed; layout 8 passed (paridade
+  `row_of_section` + `ROW_TOP`/`ROW_H`/`ROW_COUNT`, cortes limpos para o
+  crescimento); skin 12 passed (painel alto com crescimento k=2, foco com uma
+  fileira); lib `orb-ui` 186 passed; interação 23 passed (foco: um clique não
+  abre, duplo no cabeçalho não abre, duplo na placa abre a fileira certa com
+  os controles de fora inertes e os de dentro funcionando, duplo no controle
+  opera sem abrir, duplo/botão volta ao rack). Gates (`scripts/qc.sh --ui`):
+  fmt ok, clippy wasm ok, engine ok, ui RED por 1 teste só:
+  `part_textures::the_textures_of_a_size_left_behind_are_dropped`, pré-existente
+  (verificado falhando no main limpo, com e sem os tiles).
 - **Pendente para o próximo agente:** a checagem visual é no celular do Elton
-  após o deploy do Pages (não há navegador neste agente); em paisagem o desk
-  lateral permanece — se o Elton quiser outra coisa aí, é outro trabalho. A
-  VM reiniciou no meio dos gates (2026-12-03 ~23:57 UTC): o `qc.sh` foi morto
-  com SIGTERM e o `/tmp` limpo; relançado depois, com o cache de build
-  intacto.
+  após o deploy do Pages (não há navegador neste agente); se ele rejeitar a
+  distorção dos knobs/rótulos, regenerar placas altas no `orb-ui-art`.
 
 ## 2026-12-03 (Módulo 6 — host VST3, Fase 0: o spike, GO para o `vst3-host`)
 
