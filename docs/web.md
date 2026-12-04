@@ -471,9 +471,11 @@ from the desktop app is in `docs/ui_spec.md` section 26.
   the loading screen is gone. `window.orbSuspendAudio()` suspends the context, as a browser does
   before the first gesture, so a check can see the next click or key press resume it.
 - **Loading.** `index.html` covers the page with an opaque loading screen (`#orb-loading`) that
-  takes every click: it shows the download of the page's module with a bar (a streamed `fetch`
-  of `orb_web_bg.wasm`, given to wasm-bindgen's `init`), then "Starting", then the app's steps
-  ("Starting the audio", "Drawing the panel" with the share of the panel's parts rasterized).
+  takes every click: it shows the Reborn 338 logo plate (`img/logo-reborn-338-phoenix.webp`,
+  copied by `scripts/build-web.sh`) above the download bar, then the download of the page's
+  module with the bar (a streamed `fetch` of `orb_web_bg.wasm`, given to wasm-bindgen's
+  `init`), then "Starting", then the app's steps ("Starting the audio", "Drawing the panel"
+  with the share of the panel's parts rasterized).
   On the web the parts are rasterized 30 ms per frame (`app::flush_slice`; natively on all
   cores at once, unchanged). `App::web_frame` hides the screen and gives the canvas the
   keyboard once a complete frame has no part left to rasterize: no half-drawn panel and no menu

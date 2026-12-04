@@ -4,7 +4,7 @@
 # orb-ui on eframe's web runner, through wasm-bindgen) for wasm32-unknown-unknown in release,
 # and writes the static site to dist/web/:
 #
-#   index.html  img/ (the icons)  orb_worklet.wasm  pkg/orb_web.js  pkg/orb_web_bg.wasm
+#   index.html  img/ (the icons and the logo plate)  orb_worklet.wasm  pkg/orb_web.js  pkg/orb_web_bg.wasm
 #
 # Every URL in it is relative, so it can be served from any path (GitHub Pages serves the
 # project site under /OpenRB-338/). With --serve it then serves dist/web/ at
@@ -77,9 +77,9 @@ wasm-bindgen --target web --no-typescript --out-dir "$out/pkg" "$wasm/orb_web.wa
 wasm_opt="$(scripts/binaryen.sh)"
 "$wasm_opt" -O3 -g --enable-simd "$out/pkg/orb_web_bg.wasm" -o "$out/pkg/orb_web_bg.wasm"
 cp crates/orb-web/index.html "$out/"
-# the landing page's icon files, under the same tags (site/index.html), relative to the page
+# the landing page's icon files and the logo plate, under the same tags (site/index.html), relative to the page
 mkdir -p "$out/img"
-cp site/img/favicon.svg site/img/favicon-32.png site/img/apple-touch-icon.png "$out/img/"
+cp site/img/favicon.svg site/img/favicon-32.png site/img/apple-touch-icon.png site/img/logo-reborn-338-phoenix.webp "$out/img/"
 if [[ -n "$index" ]]; then
     cp "$index" "$out/index.json"
 fi

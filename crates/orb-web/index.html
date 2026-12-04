@@ -6,7 +6,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reborn 338</title>
-<!-- the landing page's icons (site/index.html), copied by scripts/build-web.sh -->
+<!-- the landing page's icons and the logo plate (site/index.html), copied by scripts/build-web.sh -->
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -20,7 +20,10 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 14px; color: #b8d8c0; font: 14px system-ui, sans-serif; cursor: progress;
   }
-  #orb-loading-title { font-size: 22px; letter-spacing: 0.08em; color: #e6e6e6; }
+  /* The loading screen's logo: the approved Reborn 338 plate (site/img/
+     logo-reborn-338-phoenix.webp, copied by scripts/build-web.sh), in place of the
+     plain-text name. Capped so it fits a phone held upright. */
+  #orb-loading-logo { width: min(420px, 86vw); height: auto; display: block; }
   #orb-loading-track { width: 260px; height: 6px; background: #333; border-radius: 3px; }
   #orb-loading-bar { width: 0%; height: 100%; background: #f0a030; border-radius: 3px; }
   #orb-error {
@@ -43,7 +46,8 @@
 <body>
 <canvas id="orb-canvas"></canvas>
 <div id="orb-loading">
-  <div id="orb-loading-title">Reborn 338</div>
+  <img id="orb-loading-logo" src="img/logo-reborn-338-phoenix.webp" width="2736" height="912"
+       alt="Reborn 338, bass line and drum machine">
   <div id="orb-loading-track"><div id="orb-loading-bar"></div></div>
   <div id="orb-loading-text">Loading...</div>
 </div>
