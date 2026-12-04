@@ -1,0 +1,4 @@
+<resources>
+    <!-- Dark backdrop of the phoenix icon (site/img/icon-fenix.webp). -->
+    <color name="ic_launcher_background">#171310</color>
+</resources>

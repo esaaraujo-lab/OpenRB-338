@@ -3,6 +3,54 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (APK híbrido — retomada)
+
+- **Esqueleto commitado** (`android: hybrid APK skeleton`, `26de81f`): o
+  projeto Android do agente 1 (Gradle, `MainActivity.java` com WebView em
+  tela cheia para `https://esaaraujo-lab.github.io/Reborn-338/web/?skin=modern`,
+  manifest, ícones da fênix) + `.gitignore` (local.properties, `.gradle/`,
+  build, apks). Corrigido antes do commit: o README afirmava uma validação
+  no celular do dono que nunca aconteceu — nenhum APK tinha sido construído.
+- **SDK instalado por download direto (não pelo apt/sdkmanager):** o
+  `apt-get update` travou (6+ min sem sair do lugar) e o `sdkmanager` falha
+  em `HttpURLConnection.doTunneling` (o proxy de egresso quebra o HTTP do
+  Java); o `curl` passa pelo proxy sem problema. JDK 17 Temurin baixado do
+  Adoptium (`~/Android/jdk-17`, 17.0.21.1); pacotes baixados com `curl` de
+  `dl.google.com` e descompactados à mão em `~/Android/Sdk`
+  (`platforms;android-34` ext12, `build-tools;34.0.0`, `platform-tools`
+  37.0.3 — os zips trazem um diretório extra no topo, mover o conteúdo um
+  nível acima). Proxy sem autenticação para o Gradle em
+  `~/.gradle/gradle.properties` (só host/porta, sem credencial).
+  `android/local.properties` aponta `sdk.dir=$HOME/Android/Sdk`
+  (gitignorado). Comandos em `android/README.md`.
+- **Pendente:** o `gradle wrapper` falha com "Could not receive a message
+  from the daemon" (o daemon morre ao iniciar; `org.gradle.daemon=false`
+  está em `~/.gradle/gradle.properties`). Próximo passo: descobrir por que o
+  daemon morre (log em `~/.gradle/daemon/8.7/`) ou rodar com `--no-daemon`
+  e compilar o APK debug.
+- **Decisão do dono (04/12 09:14): o redesenho da Fase 1 entra JUNTO na
+  web E no APK.** Como o APK híbrido carrega o app publicado ao vivo, o
+  redesenho entra nos dois com um só deploy — NÃO embutir cópia congelada
+  do app web no APK nesta v1; a WebView tem que carregar sempre o site
+  publicado, para o APK acompanhar o redesenho automaticamente.
+  Registrado em `android/README.md` e aqui.
+- **APK debug construído e verificado** (branch `android-hybrid-apk`,
+  `app/build/outputs/apk/debug/app-debug.apk`, 255.457 bytes):
+  `apksigner verify` OK; `aapt dump badging`: pacote
+  `lab.esaaraujo.reborn338`, versionCode 1, versionName 1.0, sdk 24,
+  target 34, label "Reborn 338", activity lançável `MainActivity`,
+  `classes.dex` presente, ícones da fênix embutidos. Build SEM Gradle
+  (`android/build-apk.sh`, aapt2 + javac + d8 + zipalign + apksigner) —
+  o Gradle não funciona nesta VM (o daemon dele usa TCP em 127.0.0.1 e
+  o sandbox intercepta o TCP de processos JVM; provado com um teste de
+  socket em Java que recebeu "muse: Other TCP ..." no lugar dos bytes).
+  Dois consertos no caminho: o manifest precisa do `package` (o aapt2
+  não tira do namespace — cópia gerada no build, original intacto) e o
+  `javac` precisa de `-encoding UTF-8` (o comentário da MainActivity
+  tem um travessão). Instalação e primeiro uso no celular do dono ainda
+  NÃO validados — sem emulador/dispositivo nesta VM; validar após o
+  primeiro build (ver `android/README.md`).
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir
