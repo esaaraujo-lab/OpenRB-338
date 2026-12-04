@@ -336,23 +336,25 @@ mod tests {
 
     #[test]
     fn module_kit_round_trips_through_json_and_defaults_to_standard() {
-        let mut settings = crate::studio::Settings::default();
-        settings.modules = vec![
-            ModuleSpec {
-                kind: ModuleKind::Tr808,
-                id: 2,
-                kit: KitSource::Mod {
-                    name: "Acid Test".into(),
+        let settings = crate::studio::Settings {
+            modules: vec![
+                ModuleSpec {
+                    kind: ModuleKind::Tr808,
+                    id: 2,
+                    kit: KitSource::Mod {
+                        name: "Acid Test".into(),
+                    },
                 },
-            },
-            ModuleSpec {
-                kind: ModuleKind::Tr909,
-                id: 3,
-                kit: KitSource::User {
-                    dir: "kits/909-live".into(),
+                ModuleSpec {
+                    kind: ModuleKind::Tr909,
+                    id: 3,
+                    kit: KitSource::User {
+                        dir: "kits/909-live".into(),
+                    },
                 },
-            },
-        ];
+            ],
+            ..Default::default()
+        };
         let json = serde_json::to_string(&settings).unwrap();
         let back: crate::studio::Settings = serde_json::from_str(&json).unwrap();
         assert_eq!(back.modules, settings.modules);

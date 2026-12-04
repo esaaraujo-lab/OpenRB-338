@@ -645,6 +645,24 @@ implementing:
   window and the desktop app icon migrate to the phoenix separately, with the
   panel serigraphy.
 
+## CI: clippy `field_reassign_with_default` (2026-12-03 21:32)
+
+- **What broke.** CI run 47231427966 (push `acc0287` + `c72349b`) failed the
+  "clippy and test" job on all 3 platforms, at `cargo clippy --workspace
+  --all-targets --locked -- -D warnings`; the test step never ran. The cause
+  was NOT the rename (no "Reason 338" left in `crates/`): two rack-work tests
+  built a `Settings` with `Default::default()` and then assigned its `modules`
+  field (`crates/orb-player/src/wire.rs:1342`,
+  `crates/orb-engine/src/rack.rs:339`), which clippy's
+  `field_reassign_with_default` rejects under `-D warnings`. The local
+  `cargo test -p orb-ui -p orb-plugin -p orb-player -p rbs -p orb-engine`
+  was all green (29 binaries, 0 failed) — tests were never the problem.
+- **Fix.** Both sites initialize the field in the struct literal
+  (`Settings { modules: vec![...], ..Default::default() }`); the third site
+  (`rack.rs:317`) reads the empty default first, so the lint does not fire
+  there and it stays as-is. Verified with the CI's exact clippy command
+  locally before pushing.
+
 ## Plano do host VST3 — T10 no ROADMAP (Elton, 2026-12-03 18:25)
 
 - **O que pousou.** O plano completo da próxima fase — o Reason 338 como host

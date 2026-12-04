@@ -1339,21 +1339,23 @@ mod tests {
     #[test]
     fn studio_settings_with_modules_round_trip() {
         use orb_engine::rack::{ModuleKind, ModuleSpec};
-        let mut settings = orb_engine::studio::Settings::default();
-        settings.modules = vec![
-            ModuleSpec {
-                kind: ModuleKind::Tb303,
-                id: 1,
-                kit: orb_engine::rack::KitSource::Standard,
-            },
-            ModuleSpec {
-                kind: ModuleKind::Tr808,
-                id: 2,
-                kit: orb_engine::rack::KitSource::Mod {
-                    name: "Acid Test".into(),
+        let settings = orb_engine::studio::Settings {
+            modules: vec![
+                ModuleSpec {
+                    kind: ModuleKind::Tb303,
+                    id: 1,
+                    kit: orb_engine::rack::KitSource::Standard,
                 },
-            },
-        ];
+                ModuleSpec {
+                    kind: ModuleKind::Tr808,
+                    id: 2,
+                    kit: orb_engine::rack::KitSource::Mod {
+                        name: "Acid Test".into(),
+                    },
+                },
+            ],
+            ..Default::default()
+        };
         match round_trip(Command::StudioSettings(Box::new(settings))) {
             Command::StudioSettings(back) => {
                 assert_eq!(back.modules.len(), 2);
