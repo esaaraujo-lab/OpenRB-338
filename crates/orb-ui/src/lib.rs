@@ -9,6 +9,7 @@
 //! panel's input on the current skin's layout; `app` is the window.
 
 pub mod about;
+pub mod ai_screen;
 pub mod app;
 pub mod art;
 #[cfg(not(target_arch = "wasm32"))]

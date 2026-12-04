@@ -163,6 +163,9 @@ pub enum Cmd {
     PatternEditor(usize),
     /// Edit > 808 or 909 Pattern Editor... ([`App::open_drum_editor`], tasks 280 and 281).
     DrumEditor(crate::drum_editor::Machine),
+    /// Edit > Reborn AI... ([`App::open_ai_screen`]): the AI track generator
+    /// (Phase 1: the 303 only).
+    AiScreen,
     /// Edit > Cut Pattern ([`App::copy_pattern`]).
     CutPattern,
     CopyPattern,
@@ -1546,6 +1549,7 @@ impl App {
             Cmd::Undo => self.undo(),
             Cmd::PatternEditor(k) => self.open_pattern_editor(k),
             Cmd::DrumEditor(m) => self.open_drum_editor(m),
+            Cmd::AiScreen => self.open_ai_screen(self.panel.focus.min(1)),
             Cmd::CutPattern => self.copy_pattern(true),
             Cmd::CopyPattern => self.copy_pattern(false),
             Cmd::PastePattern => self.paste_pattern(),
@@ -2505,6 +2509,15 @@ impl App {
                 self.edit_items.push((text, r.rect, song));
                 if r.clicked() {
                     *cmd = Some(Cmd::DrumEditor(m));
+                }
+            }
+            // Reborn AI: the track generator (Phase 1: the 303 only).
+            {
+                let text = "Reborn AI...";
+                let r = item_if(ui, song, text, None);
+                self.edit_items.push((text, r.rect, song));
+                if r.clicked() {
+                    *cmd = Some(Cmd::AiScreen);
                 }
             }
         });

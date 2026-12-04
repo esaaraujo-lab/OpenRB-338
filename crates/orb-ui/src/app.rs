@@ -223,6 +223,11 @@ pub struct App {
     /// The 303 pattern editors' windows, by 303 (Edit > 303-1 and 303-2 Pattern Editor...,
     /// tasks 274 and 290).
     pub(crate) editors: [crate::pattern_editor::Editor; 2],
+    /// The Reborn AI window (Edit > Reborn AI...): its settings and its last
+    /// generated track (Phase 1: the 303 only).
+    pub ai: crate::ai_screen::AiScreen,
+    /// Where the AI window drew its button last, for the tests' clicks.
+    pub(crate) ai_hits: std::collections::HashMap<String, egui::Rect>,
     /// The pattern editor that has the focus, by its row (0 and 1 the 303s' editors, 2 the
     /// 808's, 3 the 909's): the one last opened or pressed on, until a press on the panel or its
     /// window closes (task-290). The Edit menu's pattern commands act on its pattern
@@ -429,6 +434,8 @@ impl App {
                 crate::pattern_editor::Editor::new(0),
                 crate::pattern_editor::Editor::new(1),
             ],
+            ai: Default::default(),
+            ai_hits: Default::default(),
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
             sampler_decode: None,
@@ -2127,6 +2134,7 @@ impl App {
         self.info_ui(&ctx);
         self.pattern_editors_ui(&ctx);
         self.drum_editors_ui(&ctx);
+        self.ai_screen_ui(&ctx);
         self.about_ui(&ctx);
         self.key_help_ui(&ctx);
         #[cfg(not(target_arch = "wasm32"))]

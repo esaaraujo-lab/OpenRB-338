@@ -3,6 +3,87 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Reborn AI — motor de IA, Fase 1: 303; branch `ai-engine`)
+
+- **Ordem do dono** (04/12 11:59): agente só para o motor de IA — criar o motor + a
+  tela da IA, abrir a IA no instrumento escolhido, conectar a todos os controles da
+  303, certificar que funciona com teste de ponta a ponta no sandbox (web), gerar o
+  mockup da tela. Fase 2 (808 e 909, uma por uma, teste de coerência) NÃO é deste
+  round — fica registrada abaixo.
+- **Abordagem (Decide do agente, registrada para o Elton validar).** O motor é DOIS
+  motores com as MESMAS regras musicais, não um só: (1) Python
+  (`tools/ai_engine.py`, CLI `--style/--key/--bpm/--bars/--seed`, escreve `.rbs`
+  completo via `tools/rbs.py:build_song`) — o motor de referência e o CLI offline;
+  (2) Rust (`crates/orb-engine/src/ai.rs`, `generate_303`, RNG xorshift próprio, sem
+  dependência, wasm-safe) — o motor que a tela da IA chama no app (web + standalone).
+  Determinístico por motor (mesma seed, mesma faixa); paridade bit a bit entre
+  Python e Rust NÃO é prometida (RNGs diferentes). Por que dois: Python não roda no
+  navegador (WASM), e o app web precisa gerar dentro do navegador, offline. A API
+  free sem login (Pollinations texto) é só sugestão opcional, desligada por padrão —
+  não foi implementada nesta fase (o gerador local já cobre o aceite).
+- **O que o motor gera (Fase 1, só 303).** 3 patterns nos slots 0..2 (A principal, B
+  variação via ALTER, C fill) + arranjo bar a bar (fill a cada 8 compassos, variação
+  no 3º de cada 4) + timbre por estilo (tune/cutoff/reso/envmod/decay/accent/waveform
+  como eventos no tick 0). Estilos: acid, house, techno, trance, electro. Escalas:
+  12 no v1 (o skill `ia-patterns` pede 37 como o GENERATE do ORB-338X — os 25
+  restantes são follow-up; a tabela é o ponto de extensão).
+- **A tela (`crates/orb-ui/src/ai_screen.rs`, Edit > Reborn AI...).** Janela flutuante
+  com alvo (303-1/303-2), estilo, key, BPM (0 = do estilo), compassos, seed,
+  densidade, variação, botão Generate track, status, arranjo (A/B/F por compasso) e
+  grade do pattern gerado (notas com `s`lide/`a`ccent/`^`/`v`). Generate escreve os
+  patterns via `App::write_pattern` (mesmo caminho do editor), instala o arranjo
+  como eventos da track da 303, compõe a música (`document::compose` +
+  `set_engine_tracks`), reconstrói o engine (`Link::rebuild_song`) e recarrega
+  (`Link::reload`): a música para, e Play toca a faixa gerada do início. Os knobs
+  do painel mostram o timbre gerado (`panel.adopt`). O VST NÃO tem IA (ordem do
+  Elton 11:39): a janela nunca abre no editor do plugin.
+- **Conexão com os controles (o que a Fase 1 cobre e o que não cobre).** Cobre:
+  editor de pattern (patterns 0..2), steps/accent/slide (dentro dos patterns), knobs
+  da 303 (cutoff/reso/envmod/decay/accent/wave/tune, via eventos + painel) e volumes
+  (level/pan do canal da 303 viajam na track do mixer, com os valores da música — a
+  IA não remixa). NÃO cobre: efeitos (PCF/Delay/Dist/Comp) — ficam como a música os
+  tem; automação de efeitos é Fase 2. Ressalva: em
+  song mode o save escreve os blocos pattern-mode do engine (comportamento do
+  original, docs/song_load.md 4.11), então os knobs do arquivo ficam com os valores
+  antigos e os novos vivem nos eventos da track — o playback é o certo; em pattern
+  mode os knobs voltam aos antigos. Se o Elton quiser os knobs novos também no
+  pattern-mode, é follow-up (escrever os blocos pattern-mode no apply).
+- **Mockup (`site/img/ai-screen-mockup.jpg`).** Gerado por imagem (não é captura da
+  tela real). Mapeamento mockup → código: header/controls → `ai_window_ui` (style,
+  key, BPM, bars, seed, density, variation, Generate); pattern grid → grade do
+  pattern gerado em `ai_window_ui`; arrangement lane (A/B/F + playhead) → linha do
+  arranjo em `ai_window_ui` (texto A/B/F por compasso — a lane gráfica com blocos é
+  follow-up). Erros da geração a ignorar: o selo "AI • ONLINE" (o motor é
+  offline-first), a numeração embaralhada da lane e o popup "AI Assistant"
+  (sugestão online — não existe na Fase 1).
+- **Fase 2 (próxima rodada, NÃO construir agora).** 808 e 909, uma por uma: ritmos
+  euclidianos (Bjorklund) por instrumento de bateria, patterns de bateria nos slots,
+  arranjo próprio, teste de coerência (a bateria casa com a faixa da 303: mesmo BPM,
+  fills alinhados, sem conflito de acento). Depois aplicar nos programas junto com as
+  demais melhorias. O skill `ia-patterns` já cobre 808/909 no desenho; o motor Rust
+  e o Python ganham `generate_808`/`generate_909` e a tela ganha o alvo 808/909.
+- **Skill lida:** `~/workspace/custom-skills/ia-patterns/SKILL.md` (criada pelo
+  coordenador eng-plan) — seguida: offline-first, seed determinística, música
+  completa, VST sem IA. Lacuna registrada: o skill pede "37 escalas" e "sugestão
+  online" — v1 tem 12 escalas e nenhuma chamada online.
+- **Testes (números confirmados 04/12).** Python `tools/ai_engine_test.py` **7/7 OK**
+  (determinismo, notas na escala, arranjo, fill no root, validação do `.rbs`);
+  Rust `cargo test -p orb-engine --lib ai::` **5/5 OK** (determinismo, escala,
+  arranjo, fill, rejeição; build 35m27s sob carga, testes 0,07s);
+  Python ponta a ponta: `ai_engine.py --style acid --key A --bars 16 --seed 42`
+  → `.rbs` 16.884 bytes, `rbs.py check` ok, tempo 132.000, loop 0..12288,
+  arranjo A/B/F. `fmt --all --check` com nightly-2026-10-18 **limpo**.
+  UI `crates/orb-ui/tests/ai_screen.rs` (abre do menu, gera pelo botão, patterns +
+  track instalados, faixa renderizada não-silenciosa com a duração certa) —
+  **GATE PENDENTE**: o build foi morto 4x pela VM (restarts com SIGTERM + OOM no
+  `naga` do eframe); o teste ainda não rodou verde. Commit cedo por ordem do
+  Elton (04/12 17:44: empurrar o branch após cada commit); o gate da UI e o
+  `orb render` do `.rbs` + `cargo check -p orb-web --target wasm32-unknown-unknown`
+  ficam para a próxima rodada com a VM quieta.
+- **Takeaway.** Para integrar: revisar o branch, rodar os gates, merge no main; o
+  deploy do Pages leva a tela da IA para o web (e o APK híbrido a herda). Não
+  despachar o Pages daqui.
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir
