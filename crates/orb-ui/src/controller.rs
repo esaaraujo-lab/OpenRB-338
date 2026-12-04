@@ -197,6 +197,12 @@ impl App {
                 self.editor_focus = None;
             }
             if let Some(r) = layout.row_at(p) {
+                // a collapsed row takes no focus: its bar has no plate to edit
+                // (Module 5, Passo 3; without the flag no row collapses)
+                #[cfg(feature = "rack-modular")]
+                if self.is_collapsed_row(r) {
+                    return;
+                }
                 self.panel.focus = r;
             }
             // the logo (`sub_42A799`) plays the mod's startup sound, whatever the preference
@@ -264,6 +270,23 @@ impl App {
                 {
                     let r = hit(ui, p, view);
                     egui::Popup::menu(&r).show(|ui| self.add_menu_contents(ui));
+                }
+                false
+            }
+            // A collapsed bar's button (Module 5, Passo 3): a primary click expands
+            // the row or module again (the menu's Collapse toggles the same way).
+            // Never `Panel::press`: the button is not a machine control, and the
+            // press would have nowhere to go (the row's controls are not in the
+            // layout while it is collapsed).
+            "collapse" => {
+                #[cfg(feature = "rack-modular")]
+                {
+                    let r = hit(ui, p, view);
+                    if r.clicked()
+                        && let Some(owner) = self.owner_for_section(&c.section)
+                    {
+                        self.toggle_collapse(owner);
+                    }
                 }
                 false
             }

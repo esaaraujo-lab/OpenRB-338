@@ -1543,6 +1543,26 @@ impl Panel {
             }
             ("s3m_pcf", "pattern") => Some(self.s3m_pcf_pattern as i32),
             ("s3m_delay", "steps") => Some(self.s3m_delay_steps as i32),
+            // A collapsed bar's level display (Module 5, Passo 3): the row's mixer
+            // fader value; the sampler's is the mixer's fifth channel.
+            (s, "level") => match s {
+                "tb303_1" => Some(self.fader("mixer1.level")),
+                "tb303_2" => Some(self.fader("mixer2.level")),
+                "tr808" => Some(self.fader("mixer3.level")),
+                "tr909" => Some(self.fader("mixer4.level")),
+                "ondamoler" => Some(self.fader("mixer5.level")),
+                _ => None,
+            },
+            // A collapsed bar's index display (Module 5, Passo 3): the machine's
+            // number — the trailing digits of its section (`tb303_3` is the third
+            // 303, `tr808_2` the second 808).
+            (s, "index")
+                if s.starts_with("tb303_")
+                    || s.starts_with("tr808_")
+                    || s.starts_with("tr909_") =>
+            {
+                s.rsplit('_').next().and_then(|n| n.parse().ok())
+            }
             _ => self.numbers.get(id).copied(),
         }
     }

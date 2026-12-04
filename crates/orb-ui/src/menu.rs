@@ -190,6 +190,10 @@ pub enum Cmd {
     /// the mod browser for the module `id`; the choice writes `spec.kit`.
     #[cfg(feature = "rack-modular")]
     LoadKitForModule(u32),
+    /// The modular rack (Module 5, Passo 3): collapses or expands the row or
+    /// module `owner` — its 24 px bar, or its plate back.
+    #[cfg(feature = "rack-modular")]
+    ToggleCollapse(crate::rack_layout::Owner),
 }
 
 /// What Edit > Undo puts back: pattern `pattern` of row `row` held `bytes` before the command
@@ -1568,6 +1572,10 @@ impl App {
             #[cfg(feature = "rack-modular")]
             Cmd::LoadKitForModule(id) => {
                 self.load_kit_for_module(id);
+            }
+            #[cfg(feature = "rack-modular")]
+            Cmd::ToggleCollapse(owner) => {
+                self.toggle_collapse(owner);
             }
         }
     }

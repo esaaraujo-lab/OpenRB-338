@@ -103,6 +103,62 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   (07:38:59, 07:58:36 e 08:32:31 UTC), as 3 expiraram sem resposta e as suítes
   terminaram offline; "Always allow" para esse host deixaria as próximas
   corridas buscar o índice ao vivo. Próximo: Passo 3 (collapse).
+- **Passo 3 — collapse (`ui: modular rack collapse (Module 5, Passo 3)`):** botão
+  direito no módulo ou na fileira fixa → Collapse (o item do menu do Passo 2,
+  habilitado neste passo; o rótulo vira Expand quando recolhido) e o botão da
+  barra recolhe/expande também. A fileira vira uma barra de 24 px com o nome da
+  máquina, o número dela e o nível do mixer; expandir restaura a placa. Só de
+  sessão: não marca `doc.modified`, não vai para o `.rbse`, e uma música nova
+  começa expandida. Arte: partes novas `bar_303`/`bar_808`/`bar_909`/`bar_s3m`
+  (592×24, `header()` com o gradiente `gHdrMix` e o nome em Inter Bold 12, título
+  em x=44 — depois do botão) + `collapse_arrow` (16×16, ▸ âmbar `#f6a25c`, o
+  mesmo do `+`), `orb-ui-art/src/parts.rs` (`collapse_bar`, registrado em
+  `all_parts`); `gen` + `check` ok (329 parts × 3 escalas, 0 problemas). Layout:
+  `rack_layout::build(base, modules, collapsed)` com `Owner = Fixed(usize
+  0..=4) | Module(u32)` e `COLLAPSED_H = 24`; o cursor de Y reconstrói as
+  fileiras fixas (expandida 115, recolhida 24) e as bandas; a fileira recolhida
+  emite só a barra (bg + botão `collapse` + displays `index` e `level` — a
+  banda de módulo não tem `level`, sem canal de mixer até a Fase 1) e mantém a
+  sua área `row` redimensionada para 24 px, para o menu continuar a achar a
+  fileira; as fileiras abaixo sobem 91 e a altura viva cai 91 por recolhida; o
+  `+` continua no fim do rack (centrado na banda: +41 numa de 115, −4 numa de
+  24). `App`: `collapsed` + `collapsed_layout` (o rebuild dispara quando o
+  conjunto muda), `toggle_collapse`, `is_collapsed_row` (só na moderna),
+  `owner_for_section`, `nearest_visible_row`; `reset_next_module_id` limpa o
+  recolhido (a música recarregada começa expandida), `remove_module` tira o
+  satélite do módulo, `set_theme` invalida o layout (o recolhido sobrevive à
+  troca de tema); o foco do teclado (`panel.focus`) e o modo foco (`App.focus`)
+  migram para a fileira visível mais próxima (acima, senão abaixo) quando a
+  sua recolhe; o fit alto desliga com qualquer recolhida (`stretchable =
+  modules.is_empty() && collapsed.is_empty()`); `focus_click` e `focus_toggle`
+  ignoram fileiras recolhidas. `Cmd::ToggleCollapse(Owner)` (`menu.rs`) e o
+  braço `"collapse"` no `controller.rs` (nunca `Panel::press` — o botão não é
+  um controle da máquina); `Panel::display` ganha `level` (o fader do mixer da
+  fileira, `mixer1..5.level`) e `index` (o número final da seção: `tb303_3` é
+  a terceira 303 — o nome derivado kind+ordem da Decide 6 do Passo 0). Menu:
+  `FixedRow::row()` e `MenuTarget::owner()`; o Collapse é moderno-só (na
+  clássica fica desabilitado, plano §2.3). Desvios do plano: o mini-medidor vivo
+  na barra ficou fora (duplicaria o id do medidor do mixer; só o número);
+  `focus` (a barra fina de foco) some com a placa recolhida. Testes:
+  `crates/orb-ui/tests/collapse.rs` (6, com a flag: fixa recolhe/expande pelo
+  menu e pelo botão, banda de módulo move o `+`, foco migra, só-de-sessão e
+  troca de tema, clássica sem collapse, fit alto desligado) + 2 unitários em
+  `rack_layout.rs` (fileira e banda recolhidas). Gates: fmt nightly ok; clippy
+  wasm lib ok (default e com `rack-modular`); clippy `-p orb-ui --all-targets`
+  com as 4 flags ok; engine ok; `cargo test -p orb-ui --features rack-modular
+  --no-fail-fast` exatamente as 9 falhas pré-existentes (lib 194, `rack` 5/5,
+  `rack_menu` 11/11, `collapse` 6/6, clássica 9/9) e sem a flag as mesmas 9 (lib
+  189); `orb-ui-art` ok (329 parts × 3 escalas, 0 problemas); `qc.sh --ui`:
+  fmt, clippy_wasm e engine ok, ui vermelho só no `part_textures` conhecido
+  (como no main). Nota: o clippy wasm `--all-targets` em `-p orb-ui` não roda
+  nesta VM (falta o `clang` para o `ogg_next_sys`, e o bin desktop não compila
+  para wasm32 — os dois pré-existentes, conferidos no main limpo); o
+  `clippy_wasm` do `qc.sh` é em `-p orb-web`, não em `-p orb-ui`. A suíte pede
+  a aprovação de rede `esaaraujo-lab.github.io` (o teste do menu que aperta
+  Cmd+Shift+Y → Open Random busca o índice publicado): pedida de novo nas duas
+  corridas completas desta sessão e expirada sem resposta nas duas, sem
+  retentativa; as suítes terminaram offline. Próximo: Passo 4 (slot genérico
+  MIDI/áudio, engine).
 
 ## 2026-12-04 (Standalone fit + modo rádio — Fase 3, item 5 da skin)
 

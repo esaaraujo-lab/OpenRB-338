@@ -23,10 +23,21 @@
 //! and a VSTi have no band yet: the sampler is not addable (one sampler per song)
 //! and the VSTi's band lands with its slot (Passo 7).
 
+use std::collections::HashSet;
+
 use orb_engine::rack::{ModuleKind, ModuleSpec};
 
 use crate::layout::PANEL_H;
 use crate::skin::Ctl;
+
+/// What a collapse applies to (Module 5, Passo 3): a fixed row, by its focus
+/// row (0..=4: the two 303s, the 808, the 909, the 3-M4T1C), or a module, by its
+/// session id. Session-only: it never reaches the `.rbse` (§2.1 of the plan).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Owner {
+    Fixed(usize),
+    Module(u32),
+}
 
 /// One module band of the runtime layout.
 #[derive(Clone, Debug)]
@@ -39,7 +50,7 @@ pub struct Band {
     pub section: String,
     /// The band's top in skin units.
     pub y: f32,
-    /// The band's height in skin units (one row, 115).
+    /// The band's height in skin units (one row, 115; a collapsed band, 24).
     pub height: f32,
 }
 
@@ -48,7 +59,8 @@ pub struct Band {
 pub struct RackLayout {
     /// Every row of the skin, base rows first, then the bands in rack order.
     pub rows: Vec<Ctl>,
-    /// The panel's live height: the base 740 plus 115 per band.
+    /// The panel's live height: the base 740 plus 115 per band, minus 91 per
+    /// collapsed row or band.
     pub height: f32,
     /// The module bands, in rack order.
     pub bands: Vec<Band>,
@@ -57,25 +69,111 @@ pub struct RackLayout {
 /// A module band's height in skin units: one row, like the fixed rows (`skin::ROW_H`).
 pub const BAND_H: f32 = 115.0;
 
-/// The control kinds a module band keeps from its source row.
-const KEPT_MACHINE_KINDS: &[&str] = &[
-    "bg", "fg", "knob", "fader", "toggle", "hswitch", "vswitch", "radio", "trigger", "grid",
-    "display", "led", "meter", "area", "steps",
-];
+/// A collapsed row or band's height in skin units: only its bar (Module 5,
+/// Passo 3) — the bar the plan fixes at 24 px.
+pub const COLLAPSED_H: f32 = 24.0;
 
-/// The control kinds a module band keeps from its pattern bar: the background, the on
-/// switch and the pattern buttons (the focus area and the focus bar stay with the base
-/// rack: a module band never takes the focus).
-const KEPT_PATTERN_KINDS: &[&str] = &["bg", "toggle", "grid"];
+/// A collapsed bar's background part, by machine kind (Module 5, Passo 3): the
+/// 24 px header bar with the kind's name (`orb-ui-art`, `collapse_bar`).
+fn bar_part(kind: ModuleKind) -> &'static str {
+    match kind {
+        ModuleKind::Tb303 => "bar_303",
+        ModuleKind::Tr808 => "bar_808",
+        ModuleKind::Tr909 => "bar_909",
+        ModuleKind::Sampler => "bar_s3m",
+        // the dedicated rack's kinds have no band: they never reach the bar
+        ModuleKind::Pcf | ModuleKind::Delay | ModuleKind::Dist | ModuleKind::Comp => "bar_303",
+    }
+}
+
+/// A fixed row's machine section, kind and bar part, by its focus row.
+fn fixed_row(row: usize) -> Option<(&'static [&'static str], &'static str, ModuleKind)> {
+    match row {
+        0 => Some((&["pattern1", "tb303_1"], "tb303_1", ModuleKind::Tb303)),
+        1 => Some((&["pattern2", "tb303_2"], "tb303_2", ModuleKind::Tb303)),
+        2 => Some((&["pattern3", "tr808"], "tr808", ModuleKind::Tr808)),
+        3 => Some((&["pattern4", "tr909"], "tr909", ModuleKind::Tr909)),
+        4 => Some((
+            &["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"],
+            "ondamoler",
+            ModuleKind::Sampler,
+        )),
+        _ => None,
+    }
+}
 
 /// The rows of the base table that build the rack: the base panel plus one band per
 /// module, in rack order. The band's machine section is numbered after the fixed
 /// machines of its kind (the first extra 303 is `tb303_3`, the first extra 808
 /// `tr808_2`); its pattern bar is the next `patternN` after the base rack's four.
-pub fn build(base: &[Ctl], modules: &[ModuleSpec]) -> RackLayout {
-    let mut rows: Vec<Ctl> = base.to_vec();
+///
+/// A collapsed row or band (Passo 3) shrinks to its 24 px bar: only the bar's
+/// background (the kind's name), its collapse button and — for a fixed row — its
+/// index and level displays stay in the generated table; every other control of
+/// the row is gone, so a click where a knob was reaches nothing of the row. The
+/// rows below move up by 91 per collapsed row or band, and the live height falls
+/// by the same.
+pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -> RackLayout {
+    // the base rows, rebuilt with a Y cursor (the plan's option A): the transport
+    // and the top strip stay put, each machine row is 115 expanded or 24 collapsed
+    let mut rows: Vec<Ctl> = Vec::with_capacity(base.len());
+    let mut cursor = crate::skin::ROW_TOP;
+    let mut row_tops = [0.0; 5];
+    for (r, top) in row_tops.iter_mut().enumerate() {
+        let (sections, machine, kind) = fixed_row(r).expect("five base rows");
+        let orig_top = crate::skin::ROW_TOP + BAND_H * r as f32;
+        *top = cursor;
+        if collapsed.contains(&Owner::Fixed(r)) {
+            emit_bar(&mut rows, machine, kind, cursor, true);
+            // the row's focus area stays, resized to the bar, so the row is still
+            // found by a right-click (`target_at` -> `row_at`); only the focus bar
+            // itself goes away with the plate
+            for c in base
+                .iter()
+                .filter(|c| sections.contains(&c.section.as_str()) && c.kind == "row")
+            {
+                let mut c = c.clone();
+                c.y = cursor;
+                c.h = COLLAPSED_H;
+                rows.push(c);
+            }
+            cursor += COLLAPSED_H;
+            continue;
+        }
+        let shift = cursor - orig_top;
+        for c in base
+            .iter()
+            .filter(|c| sections.contains(&c.section.as_str()))
+        {
+            let mut c = c.clone();
+            c.y += shift;
+            rows.push(c);
+        }
+        cursor += BAND_H;
+    }
+    // everything that is not a machine row: the transport, the top strip, the
+    // wood, the panel and the `+` button (the panel and the wood are resized
+    // below, the `+` is repositioned after the bands)
+    for c in base.iter().filter(|c| {
+        !matches!(
+            c.section.as_str(),
+            "pattern1"
+                | "pattern2"
+                | "pattern3"
+                | "pattern4"
+                | "tb303_1"
+                | "tb303_2"
+                | "tr808"
+                | "tr909"
+                | "ondamoler"
+                | "mixer5"
+                | "s3m_pcf"
+                | "s3m_delay"
+        )
+    }) {
+        rows.push(c.clone());
+    }
     let mut bands = Vec::new();
-    let mut cursor = PANEL_H;
     let mut seen_303 = 0;
     let mut seen_808 = 0;
     let mut seen_909 = 0;
@@ -106,6 +204,18 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec]) -> RackLayout {
         pattern_n += 1;
         let pattern_section = format!("pattern{pattern_n}");
         let band_y = cursor;
+        if collapsed.contains(&Owner::Module(m.id)) {
+            emit_bar(&mut rows, &section, m.kind, band_y, false);
+            bands.push(Band {
+                id: m.id,
+                kind: m.kind,
+                section,
+                y: band_y,
+                height: COLLAPSED_H,
+            });
+            cursor += COLLAPSED_H;
+            continue;
+        }
         clone_section(
             base,
             machine,
@@ -132,15 +242,25 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec]) -> RackLayout {
         cursor += BAND_H;
     }
     // the rack's `+` button follows the end of the rack (Module 5, Passo 2): with
-    // no modules it stays where the base table puts it, at the 909 row's free
-    // right margin (551 = 510 + 41); with modules it moves to the last band's,
-    // so it is always after the last instrument
-    if let Some(last) = bands.last() {
-        let y = last.y + 41.0;
-        for r in &mut rows {
-            if r.id == "rack.add" {
-                r.y = y;
+    // no modules it stays in the 909 row's free right margin; with modules it moves
+    // to the last band's. It is centered in its band (41 into a 115 band, as the
+    // base table puts it; a collapsed band's 24 holds it centered, 4 overhanging
+    // the band on each side into the margins' empty space).
+    let add_y = if let Some(last) = bands.last() {
+        last.y
+            + if last.height >= BAND_H {
+                41.0
+            } else {
+                (last.height - 32.0) / 2.0
             }
+    } else if collapsed.contains(&Owner::Fixed(3)) {
+        row_tops[3] - 4.0
+    } else {
+        row_tops[3] + 41.0
+    };
+    for r in &mut rows {
+        if r.id == "rack.add" {
+            r.y = add_y;
         }
     }
     // the panel row grows to the live height; the wood cheeks grow with it, like the
@@ -160,6 +280,76 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec]) -> RackLayout {
         bands,
     }
 }
+
+/// A collapsed row or band's bar (Module 5, Passo 3): the background with the
+/// kind's name, the collapse button (16 x 16, at the bar's left) and — for a
+/// fixed row — the index display (the row's number, next to the name) and the
+/// level display (the row's mixer fader value, at the bar's right). A module
+/// has no mixer channel yet (Fase 1), so its bar carries no level display.
+fn emit_bar(out: &mut Vec<Ctl>, section: &str, kind: ModuleKind, y: f32, fixed: bool) {
+    let ctl = |id: String, kind: &str, part: &str, x: f32, y: f32, w: f32, h: f32| Ctl {
+        id,
+        section: section.to_string(),
+        kind: kind.to_string(),
+        part: part.to_string(),
+        x,
+        y,
+        w,
+        h,
+        params: Default::default(),
+    };
+    out.push(ctl(
+        format!("{section}.bar"),
+        "bg",
+        bar_part(kind),
+        16.0,
+        y,
+        592.0,
+        COLLAPSED_H,
+    ));
+    out.push(ctl(
+        format!("{section}.collapse"),
+        "collapse",
+        "collapse_arrow",
+        20.0,
+        y + 4.0,
+        16.0,
+        16.0,
+    ));
+    if section != "ondamoler" {
+        out.push(ctl(
+            format!("{section}.index"),
+            "display",
+            "seg_0..9,seg_blank",
+            100.0,
+            y + 4.0,
+            9.0,
+            16.0,
+        ));
+    }
+    if fixed {
+        out.push(ctl(
+            format!("{section}.level"),
+            "display",
+            "seg_0..9,seg_blank",
+            520.0,
+            y + 4.0,
+            27.0,
+            16.0,
+        ));
+    }
+}
+
+/// The control kinds a module band keeps from its source row.
+const KEPT_MACHINE_KINDS: &[&str] = &[
+    "bg", "fg", "knob", "fader", "toggle", "hswitch", "vswitch", "radio", "trigger", "grid",
+    "display", "led", "meter", "area", "steps",
+];
+
+/// The control kinds a module band keeps from its pattern bar: the background, the on
+/// switch and the pattern buttons (the focus area and the focus bar stay with the base
+/// rack: a module band never takes the focus).
+const KEPT_PATTERN_KINDS: &[&str] = &["bg", "toggle", "grid"];
 
 /// The rows of `source` kept by `kinds`, retargeted to `target` and shifted so the
 /// source band's top lands at `y`.
@@ -208,7 +398,7 @@ mod tests {
     #[test]
     fn no_modules_is_the_base_panel() {
         let base = layout::rows();
-        let l = build(&base, &[]);
+        let l = build(&base, &[], &HashSet::new());
         assert_eq!(l.height, PANEL_H);
         assert!(l.bands.is_empty());
         assert_eq!(l.rows.len(), base.len());
@@ -216,7 +406,11 @@ mod tests {
 
     #[test]
     fn a_303_band_clones_the_first_303() {
-        let l = build(&layout::rows(), &specs(&[ModuleKind::Tb303]));
+        let l = build(
+            &layout::rows(),
+            &specs(&[ModuleKind::Tb303]),
+            &HashSet::new(),
+        );
         assert_eq!(l.height, PANEL_H + BAND_H);
         assert_eq!(l.bands.len(), 1);
         assert_eq!(l.bands[0].section, "tb303_3");
@@ -239,7 +433,7 @@ mod tests {
     fn the_add_button_follows_the_last_band() {
         let base = layout::rows();
         // no modules: where the base table puts it, the 909 row's free right margin
-        let l = build(&base, &[]);
+        let l = build(&base, &[], &HashSet::new());
         let add = l
             .rows
             .iter()
@@ -247,7 +441,7 @@ mod tests {
             .expect("rack.add");
         assert_eq!((add.x, add.y), (551.0, 551.0));
         // one module: after the last band, centered in its free right margin
-        let l = build(&base, &specs(&[ModuleKind::Tb303]));
+        let l = build(&base, &specs(&[ModuleKind::Tb303]), &HashSet::new());
         let add = l
             .rows
             .iter()
@@ -255,12 +449,66 @@ mod tests {
             .expect("rack.add");
         assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
         // two modules: after the second band, not the first
-        let l = build(&base, &specs(&[ModuleKind::Tb303, ModuleKind::Tr808]));
+        let l = build(
+            &base,
+            &specs(&[ModuleKind::Tb303, ModuleKind::Tr808]),
+            &HashSet::new(),
+        );
         let add = l
             .rows
             .iter()
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
         assert_eq!((add.x, add.y), (551.0, PANEL_H + BAND_H + 41.0));
+    }
+
+    #[test]
+    fn a_collapsed_row_is_only_its_bar() {
+        let base = layout::rows();
+        let collapsed: HashSet<Owner> = [Owner::Fixed(0)].into_iter().collect();
+        let l = build(&base, &[], &collapsed);
+        assert_eq!(l.height, PANEL_H - (BAND_H - COLLAPSED_H));
+        assert!(l.bands.is_empty());
+        // the bar, its button and its displays stay; the plate's controls go
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.bar"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.collapse"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.level"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.index"));
+        assert!(!l.rows.iter().any(|c| c.id == "tb303_1.cutoff"));
+        // the row's focus area stays, resized to the bar, so the menu still
+        // finds the row
+        let row = l
+            .rows
+            .iter()
+            .find(|c| c.kind == "row" && c.row() == Some(0))
+            .expect("row 0's focus area");
+        assert_eq!((row.y, row.h), (165.0, COLLAPSED_H));
+        // the rows below moved up by 91
+        let c = l
+            .rows
+            .iter()
+            .find(|c| c.id == "tb303_2.cutoff")
+            .expect("the second 303's cutoff knob");
+        assert_eq!((c.x, c.y), (195.0, 201.0));
+    }
+
+    #[test]
+    fn a_collapsed_band_is_only_its_bar() {
+        let base = layout::rows();
+        let collapsed: HashSet<Owner> = [Owner::Module(1)].into_iter().collect();
+        let l = build(&base, &specs(&[ModuleKind::Tb303]), &collapsed);
+        assert_eq!(l.height, PANEL_H + COLLAPSED_H);
+        assert_eq!(l.bands.len(), 1);
+        assert_eq!(l.bands[0].height, COLLAPSED_H);
+        assert!(l.rows.iter().any(|c| c.id == "tb303_3.bar"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_3.collapse"));
+        assert!(!l.rows.iter().any(|c| c.id == "tb303_3.cutoff"));
+        // the `+` button follows the collapsed band, centered in it
+        let add = l
+            .rows
+            .iter()
+            .find(|c| c.id == "rack.add")
+            .expect("rack.add");
+        assert_eq!((add.x, add.y), (551.0, PANEL_H - 4.0));
     }
 }

@@ -168,6 +168,15 @@ pub struct App {
     /// click targets, like `browser_hit`. Cleared at the start of every frame.
     #[cfg(feature = "rack-modular")]
     pub(crate) rack_menu_hits: std::collections::HashMap<String, egui::Rect>,
+    /// The collapsed rows and modules of the session (Module 5, Passo 3): a
+    /// collapsed row shows only its 24 px bar. Session-only: it never reaches
+    /// the `.rbse`, and a song load clears it.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) collapsed: std::collections::HashSet<crate::rack_layout::Owner>,
+    /// The collapse set the runtime skin was last built for (Module 5, Passo 3):
+    /// when it differs from `collapsed`, the next frame rebuilds the skin.
+    #[cfg(feature = "rack-modular")]
+    collapsed_layout: std::collections::HashSet<crate::rack_layout::Owner>,
     /// Whether a song has settled yet; until then the "previous kit" of the startup sound's
     /// rule is none and the first song's mod plays (task-099).
     pub(crate) settled: bool,
@@ -392,6 +401,10 @@ impl App {
             kit_target: None,
             #[cfg(feature = "rack-modular")]
             rack_menu_hits: Default::default(),
+            #[cfg(feature = "rack-modular")]
+            collapsed: Default::default(),
+            #[cfg(feature = "rack-modular")]
+            collapsed_layout: Default::default(),
             settled: false,
             errors: Default::default(),
             notified: Default::default(),
@@ -575,10 +588,62 @@ impl App {
         if removed {
             // the satellite state goes with the module, so a re-added module with
             // the same id cannot inherit it (no satellite yet in Passo 2)
+            self.collapsed
+                .remove(&crate::rack_layout::Owner::Module(id));
             self.doc.modified = true;
             self.studio_start();
         }
         removed
+    }
+
+    /// Whether the fixed row `row` is collapsed in the modern skin (Module 5,
+    /// Passo 3): the classic skin keeps the fixed rack, so it never is.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn is_collapsed_row(&self, row: usize) -> bool {
+        self.theme() != crate::settings::Theme::Classic
+            && self
+                .collapsed
+                .contains(&crate::rack_layout::Owner::Fixed(row))
+    }
+
+    /// The owner of the module or fixed row a control's `section` belongs to
+    /// (Module 5, Passo 3): the fixed machine sections first, else the module
+    /// band with that section. None: the control is not in a collapsible row.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn owner_for_section(&self, section: &str) -> Option<crate::rack_layout::Owner> {
+        use crate::rack_layout::Owner;
+        match section {
+            "tb303_1" => Some(Owner::Fixed(0)),
+            "tb303_2" => Some(Owner::Fixed(1)),
+            "tr808" => Some(Owner::Fixed(2)),
+            "tr909" => Some(Owner::Fixed(3)),
+            "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(Owner::Fixed(4)),
+            _ => self
+                .rack_bands
+                .iter()
+                .find(|b| b.section == section)
+                .map(|b| Owner::Module(b.id)),
+        }
+    }
+
+    /// The nearest visible row to `row` (Module 5, Passo 3): above first, else
+    /// below; None when every row is collapsed.
+    #[cfg(feature = "rack-modular")]
+    fn nearest_visible_row(&self, row: usize) -> Option<usize> {
+        (0..row)
+            .rev()
+            .find(|r| !self.is_collapsed_row(*r))
+            .or_else(|| (row + 1..crate::skin::ROW_COUNT).find(|r| !self.is_collapsed_row(*r)))
+    }
+
+    /// Collapses or expands a row or module (Module 5, Passo 3): the skin is
+    /// rebuilt on the next frame. Session-only: the document is not modified,
+    /// and the collapse never reaches the `.rbse`.
+    #[cfg(feature = "rack-modular")]
+    pub fn toggle_collapse(&mut self, owner: crate::rack_layout::Owner) {
+        if !self.collapsed.remove(&owner) {
+            self.collapsed.insert(owner);
+        }
     }
 
     /// The next module id after the rack changed (Module 5, Passo 2): one past the
@@ -586,6 +651,8 @@ impl App {
     #[cfg(feature = "rack-modular")]
     pub(crate) fn reset_next_module_id(&mut self) {
         self.next_module_id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
+        // a reloaded rack starts expanded: the collapse is session-only
+        self.collapsed.clear();
     }
 
     /// The modular rack's runtime skin (Module 5, Passo 1): when the rack changed, the
@@ -594,10 +661,13 @@ impl App {
     /// (its bitmaps cannot split), so it keeps the fixed rack.
     #[cfg(feature = "rack-modular")]
     fn rebuild_rack_skin(&mut self) {
-        if self.theme() == crate::settings::Theme::Classic || self.rack_layout == self.modules {
+        if self.theme() == crate::settings::Theme::Classic
+            || (self.rack_layout == self.modules && self.collapsed_layout == self.collapsed)
+        {
             return;
         }
-        let layout = crate::rack_layout::build(&crate::layout::rows(), &self.modules);
+        let layout =
+            crate::rack_layout::build(&crate::layout::rows(), &self.modules, &self.collapsed);
         if let Ok(skin) = crate::skin::svg::SvgSkin::from_rows(
             layout.rows,
             crate::art::PartSet::embedded().clone(),
@@ -605,7 +675,26 @@ impl App {
             self.panel.ensure_controls(&skin.layout().controls);
             self.skin = Arc::new(skin);
             self.rack_layout = self.modules.clone();
+            self.collapsed_layout = self.collapsed.clone();
             self.rack_bands = layout.bands;
+            // a collapsed row keeps no focus: the keyboard focus and the focus
+            // mode move to the nearest visible row above, else below
+            // (Module 5, Passo 3)
+            if self
+                .collapsed
+                .contains(&crate::rack_layout::Owner::Fixed(self.panel.focus))
+                && let Some(to) = self.nearest_visible_row(self.panel.focus)
+            {
+                self.panel.focus = to;
+            }
+            if let Some(f) = self.focus
+                && self
+                    .collapsed
+                    .contains(&crate::rack_layout::Owner::Fixed(f))
+                && let Some(to) = self.nearest_visible_row(f)
+            {
+                self.focus = Some(to);
+            }
         }
     }
 
@@ -668,7 +757,14 @@ impl App {
             return;
         }
         let p = view.to_panel(p);
+        // a collapsed row does not open in focus: its bar has no plate to edit
+        // (Module 5, Passo 3; without the flag no row collapses)
+        #[cfg(feature = "rack-modular")]
+        let collapsed = layout.row_at(p).is_some_and(|r| self.is_collapsed_row(r));
+        #[cfg(not(feature = "rack-modular"))]
+        let collapsed = false;
         if let Some(r) = layout.row_at(p)
+            && !collapsed
             && !layout.controls.iter().any(|c| c.contains(p))
             && !layout.strips.iter().any(|c| c.contains(p))
             && !layout.selects.iter().any(|c| c.contains(p))
@@ -696,6 +792,14 @@ impl App {
             self.skin = crate::skin::svg::modern();
         }
         self.apply_theme();
+        // the theme switch drops the runtime skin: the next frame rebuilds it from
+        // the rack and the collapse set, so a collapsed row stays collapsed across
+        // the switch (Module 5, Passo 3)
+        #[cfg(feature = "rack-modular")]
+        if changed {
+            self.rack_layout = Vec::new();
+            self.collapsed_layout = Default::default();
+        }
         if changed && self.classic.is_some() {
             let to = f32::from(theme == crate::settings::Theme::Classic);
             self.fade = Some(crate::skin::fade::Fade::new(self.overlay_alpha, to));
@@ -1739,9 +1843,10 @@ impl App {
         let tall = tall_height(area.size(), skin.layout().size);
         // The tall fit stretches the base five rows only: with modules the bands would
         // not follow, so the rack keeps its letterbox (Module 5, Passo 1; without the
-        // flag there are no bands to follow).
+        // flag there are no bands to follow). A collapsed row's bar would not follow
+        // either, so the fit is off while anything is collapsed (Module 5, Passo 3).
         #[cfg(feature = "rack-modular")]
-        let stretchable = self.modules.is_empty();
+        let stretchable = self.modules.is_empty() && self.collapsed.is_empty();
         #[cfg(not(feature = "rack-modular"))]
         let stretchable = true;
         let skin = if tall > skin.layout().size.y && stretchable {

@@ -3153,6 +3153,29 @@ fn rack_add(out: &mut Vec<Part>) {
     }));
 }
 
+/// A collapsed module's bar (Module 5, Passo 3): a 24 px glossy header bar, the
+/// full row wide, with the machine's name — the bar a collapsed row shows instead
+/// of its plate. The name starts after the bar's collapse button (x 20..36), so
+/// the title sits at x 44. The gradient is the mixer headers' dark one; the
+/// title is the headers' near-white. One part per kind: the instance number
+/// rides a display next to the name (the art is static, it cannot carry it).
+fn collapse_bar(out: &mut Vec<Part>) {
+    for (name, title) in [
+        ("bar_303", "TB-303"),
+        ("bar_808", "TR-808"),
+        ("bar_909", "TR-909"),
+        ("bar_s3m", "3-M4T1C"),
+    ] {
+        out.push(Part::with_bleed(name, 592.0, 24.0, 1.0, |s| {
+            header(s, 0.0, 0.0, 592.0, 24.0, "gHdrMix", title, 44.0, 12.0, 1.0);
+        }));
+    }
+    // The bar's expand button: a right-pointing arrow in the plus's amber.
+    out.push(Part::with_bleed("collapse_arrow", 16.0, 16.0, 1.0, |s| {
+        s.raw(r##"<path d="M5 3 L12 8 L5 13 Z" fill="#f6a25c"/>"##);
+    }));
+}
+
 pub fn all_parts() -> Vec<Part> {
     let mut v = Vec::new();
     wood(&mut v);
@@ -3172,6 +3195,7 @@ pub fn all_parts() -> Vec<Part> {
     fader(&mut v);
     transport_buttons(&mut v);
     rack_add(&mut v);
+    collapse_bar(&mut v);
     tb303_controls(&mut v);
     tr808_controls(&mut v);
     tr909_controls(&mut v);

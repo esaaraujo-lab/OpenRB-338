@@ -45,6 +45,31 @@ pub enum FixedRow {
     Sampler,
 }
 
+impl FixedRow {
+    /// The row's focus row (Module 5, Passo 3): 0 and 1 are the two 303s, 2 the
+    /// 808, 3 the 909, 4 the 3-M4T1C.
+    pub fn row(self) -> usize {
+        match self {
+            FixedRow::Tb303(k) => k,
+            FixedRow::Tr808 => 2,
+            FixedRow::Tr909 => 3,
+            FixedRow::Sampler => 4,
+        }
+    }
+}
+
+impl MenuTarget {
+    /// The row or module the target collapses (Module 5, Passo 3): the rack
+    /// itself has none.
+    pub fn owner(self) -> Option<crate::rack_layout::Owner> {
+        match self {
+            MenuTarget::Fixed(f) => Some(crate::rack_layout::Owner::Fixed(f.row())),
+            MenuTarget::Module(id) => Some(crate::rack_layout::Owner::Module(id)),
+            MenuTarget::Rack => None,
+        }
+    }
+}
+
 impl App {
     /// Where the rack menu drew its item `label` last (for tests; `Browser::hit`).
     pub fn rack_menu_hit(&self, label: &str) -> Option<egui::Rect> {
@@ -160,10 +185,32 @@ impl App {
             }
             ui.close();
         }
-        // Add dedicated FX rack (Passo 5) and Collapse (Passo 3): disabled until then
-        for label in ["Add dedicated FX rack", "Collapse"] {
-            let r = ui.add_enabled(false, egui::Button::new(label));
-            self.rack_menu_hits.insert(label.to_string(), r.rect);
+        // Add dedicated FX rack (Passo 5): disabled until then
+        let r = ui.add_enabled(false, egui::Button::new("Add dedicated FX rack"));
+        self.rack_menu_hits
+            .insert("Add dedicated FX rack".to_string(), r.rect);
+        // Collapse (Passo 3): the row's plate becomes its 24 px bar, or the bar
+        // becomes the plate again. Modern only (the plan's §2.3): the classic
+        // skin keeps the fixed rack, so the item is disabled there.
+        let modern = self.theme() != crate::settings::Theme::Classic;
+        let collapsed = match target {
+            MenuTarget::Fixed(f) => self.is_collapsed_row(f.row()),
+            MenuTarget::Module(id) => self
+                .collapsed
+                .contains(&crate::rack_layout::Owner::Module(id)),
+            MenuTarget::Rack => false,
+        };
+        let label = if collapsed { "Expand" } else { "Collapse" };
+        let r = ui.add_enabled(
+            modern && target != MenuTarget::Rack,
+            egui::Button::new(label),
+        );
+        self.rack_menu_hits.insert(label.to_string(), r.rect);
+        if r.clicked()
+            && let Some(owner) = target.owner()
+        {
+            self.command(Cmd::ToggleCollapse(owner));
+            ui.close();
         }
         // Pattern editor: the fixed row's editor; disabled for the sampler (it has
         // no pattern editor) and for a module (Passo 6 wires the plugin's)
