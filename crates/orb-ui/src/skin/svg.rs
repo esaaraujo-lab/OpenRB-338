@@ -614,7 +614,7 @@ mod tests {
                 .map(|r| (r.x, r.y, r.w, r.h))
                 .unwrap()
         };
-        assert_eq!(bg("bg_tb303"), (90.0, 165.0, 366.0, 230.0));
+        assert_eq!(bg("bg_tb303"), (90.0, 165.0, 518.0, 230.0));
         assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 366.0, 230.0));
         // the wood cheeks grow split across their two 370 tiles each
         let tile = 370.0 * (1315.0 / 740.0);
