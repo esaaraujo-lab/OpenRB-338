@@ -97,8 +97,8 @@ impl SvgSkin {
 
     /// The skin of only the row `row` (None: no such row): the focus mode's one module
     /// alone — the row's sections of the layout and of every layer, rebased to their
-    /// bounding box (the pattern bars and the row's focus area widen rows 0..=3 to
-    /// 510, the sampler's mixer to 592), the logo left out. The row's focus area
+    /// bounding box (the rows' focus areas widen every row to 592, the panel's full
+    /// width), the logo left out. The row's focus area
     /// keeps the row's own index, so the controller's row focus stays the row.
     pub fn focused_skin(&self, row: usize) -> Option<Arc<SvgSkin>> {
         let keep = |c: &Ctl| super::row_of_section(&c.section) == Some(row);
@@ -598,7 +598,7 @@ mod tests {
             (
                 119.0,
                 165.0 + 230.0 * 3.0 + (595.4 - 510.0) * 2.0,
-                16.4,
+                20.0,
                 16.8 * 2.0
             )
         );
@@ -615,7 +615,7 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(bg("bg_tb303"), (90.0, 165.0, 366.0, 230.0));
-        assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 366.0, 230.0));
+        assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 518.0, 230.0));
         // the wood cheeks grow split across their two 370 tiles each
         let tile = 370.0 * (1315.0 / 740.0);
         assert_eq!(bg("wood_left_1"), (0.0, 0.0, 16.0, tile));
@@ -637,14 +637,14 @@ mod tests {
     }
 
     /// The focus mode's one row alone: only its sections, rebased to their bounding box
-    /// (the pattern bars widen rows 0..=3 to 510, the sampler's mixer to 592), the
+    /// (the rows' focus areas widen every row to 592), the
     /// logo left out, the row's focus area keeping the row's own index.
     #[test]
     fn the_focused_skin_holds_one_row() {
         let skin = modern();
         assert!(skin.focused_skin(5).is_none());
         let f808 = skin.focused_skin(2).expect("the 808 focuses");
-        assert_eq!(f808.layout().size, egui::vec2(510.0, 115.0));
+        assert_eq!(f808.layout().size, egui::vec2(592.0, 115.0));
         assert!(f808.layout().logo.is_none());
         let at = |id: &str| f808.layout().control(id).map(|c| (c.x, c.y, c.w, c.h));
         assert_eq!(
@@ -670,6 +670,24 @@ mod tests {
         let l = f808.layout();
         assert_eq!(l.row_at(egui::pos2(100.0, 50.0)), Some(2));
         assert_eq!(l.row_at(egui::pos2(100.0, 115.0)), None);
+        // the 909's wide plate focuses too: the full panel width, its plate rebased
+        let f909 = skin.focused_skin(3).expect("the 909 focuses");
+        assert_eq!(f909.layout().size, egui::vec2(592.0, 115.0));
+        assert_eq!(
+            f909.layout()
+                .control("tr909.step1")
+                .map(|c| (c.x, c.y, c.w, c.h)),
+            // the step's y is 510 + 85.4 in f32, which rounds up to 595.400024,
+            // so the rebased y is 85.400024, not 85.4
+            Some((119.0 - 16.0, (510.0 + 85.4) - 510.0, 20.0, 16.8))
+        );
+        assert_eq!(
+            f909.under
+                .iter()
+                .find(|r| r.part == "bg_tr909")
+                .map(|r| (r.x, r.y, r.w, r.h)),
+            Some((74.0, 0.0, 518.0, 115.0))
+        );
         let f3m = skin.focused_skin(4).expect("the sampler focuses");
         assert_eq!(f3m.layout().size, egui::vec2(592.0, 115.0));
         assert_eq!(

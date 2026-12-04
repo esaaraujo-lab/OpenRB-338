@@ -837,7 +837,7 @@ fn the_808_step_buttons_edit_the_selected_instrument_live() {
 fn the_909_step_buttons_send_the_values_of_the_modifiers_and_clear_the_other_hihat() {
     let mut h = Harness::new();
     let o = layout::TR909_ORIGIN;
-    let strip = |step: usize| Pos2::new(o.0 + 29.0 + 21.0 * step as f32 + 10.0, o.1 + 86.0 + 8.0);
+    let strip = |step: usize| Pos2::new(o.0 + 29.0 + 26.5 * step as f32 + 10.0, o.1 + 86.0 + 8.0);
     let click_mods = |h: &mut Harness, p: Pos2, m: Modifiers| {
         h.move_to(p);
         h.down(m);
@@ -860,10 +860,11 @@ fn the_909_step_buttons_send_the_values_of_the_modifiers_and_clear_the_other_hih
         [(1, 1), (2, 2), (3, 3)].map(|(s, v)| dev(Device::Tr909, 79, &[0, s, 1, v]))
     );
     // CH (instrument 8) on step 5, then OH (9) on the same step clears the CH: two messages
-    h.click_at(Pos2::new(o.0 + 236.0 + 21.0 * 2.0 + 10.0, o.1 + 11.0));
+    // the legend's double cells are 27 px from x 296: CH at 350..377, OH at 377..404
+    h.click_at(Pos2::new(o.0 + 296.0 + 27.0 * 2.0 + 13.5, o.1 + 11.0));
     assert_eq!(h.app.panel.inst909, 8);
     h.click_at(strip(4));
-    h.click_at(Pos2::new(o.0 + 236.0 + 21.0 * 3.0 + 10.0, o.1 + 11.0));
+    h.click_at(Pos2::new(o.0 + 296.0 + 27.0 * 3.0 + 13.5, o.1 + 11.0));
     assert_eq!(h.app.panel.inst909, 9);
     h.take_log();
     h.click_at(strip(4));

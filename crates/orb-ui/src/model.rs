@@ -1979,7 +1979,7 @@ mod tests {
             .find(|c| c.id == "tr909.step5")
             .unwrap();
         p.playing_step909 = Some(4);
-        assert_eq!(p.part_name(&c9, false, 0.0), "step909_2");
+        assert_eq!(p.part_name(&c9, false, 0.0), "step909w_2");
     }
 
     /// task-179: the header meters have four segments; the 11 states map so that any signal
@@ -2301,7 +2301,7 @@ mod tests {
                         (true, _) => 0,
                         (false, _) => v.min(3),
                     };
-                    assert_eq!(n, format!("step909_{frame}"), "{} = {v}", c.id);
+                    assert_eq!(n, format!("step909w_{frame}"), "{} = {v}", c.id);
                 }
             }
         }

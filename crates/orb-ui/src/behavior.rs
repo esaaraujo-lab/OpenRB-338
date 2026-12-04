@@ -481,8 +481,9 @@ mod tests {
         strip_step(x0, cell, o + x)
     }
 
-    /// The hit maths before the skin layer (task-266), constants of the original in section
-    /// pixels: the skin's data must give the same answers everywhere.
+    /// The hit maths before the skin layer (task-266), constants in section pixels: the
+    /// skin's data must give the same answers everywhere. The 808's are the original's;
+    /// the 909's are the redesigned wide plate's (54 apart, 27 the halves, steps 26.5).
     mod before {
         pub fn tr808_hit(x: f32, y: f32) -> Option<usize> {
             if (71.0..85.0).contains(&y) && (10.0..274.0).contains(&x) {
@@ -501,10 +502,10 @@ mod tests {
             let dx = x as i32;
             let i = if dx < 26 {
                 0
-            } else if dx < 236 {
-                (dx - 26) / 42 + 1
+            } else if dx < 296 {
+                (dx - 26) / 54 + 1
             } else {
-                (dx - 236) / 21 + 6
+                (dx - 296) / 27 + 6
             };
             (0..=11).contains(&i).then_some(i as usize)
         }
@@ -515,7 +516,7 @@ mod tests {
         }
 
         pub fn tr909_step(x: f32) -> Option<usize> {
-            let i = ((x - 26.0) / 21.0).floor();
+            let i = ((x - 29.0) / 26.5).floor();
             (0.0..16.0).contains(&i).then_some(i as usize)
         }
     }
@@ -527,10 +528,11 @@ mod tests {
         let (o8, o9) = (crate::layout::TR808_ORIGIN, crate::layout::TR909_ORIGIN);
         let s8 = strip("tr808");
         let s9 = strip("tr909");
-        // every quarter pixel of the sections and 100 px around them (a drag leaves the area)
+        // every quarter pixel of the sections and 100 px around them (a drag leaves the area);
+        // 518 is the widest section (the 909's plate), so the sweep covers it whole
         for yi in -400..(115 + 100) * 4 {
             let y = yi as f32 / 4.0;
-            for xi in -400..(366 + 100) * 4 {
+            for xi in -400..(518 + 100) * 4 {
                 let x = xi as f32 / 4.0;
                 assert_eq!(
                     select_hit(&a8, o8.0 + x, o8.1 + y),
@@ -544,7 +546,7 @@ mod tests {
                 );
             }
         }
-        for xi in -400..(366 + 100) * 4 {
+        for xi in -400..(518 + 100) * 4 {
             let x = xi as f32 / 4.0;
             assert_eq!(
                 strip_step(s8.1, s8.2, s8.0 + x),
@@ -569,20 +571,22 @@ mod tests {
         assert_eq!(tr808_hit(50.0, 100.0), None);
         assert_eq!(tr909_hit(10.0, 10.0), Some(0));
         assert_eq!(tr909_hit(26.0, 10.0), Some(1));
-        assert_eq!(tr909_hit(235.0, 10.0), Some(5));
-        assert_eq!(tr909_hit(236.0, 75.0), Some(6));
-        assert_eq!(tr909_hit(361.0, 83.0), Some(11));
+        assert_eq!(tr909_hit(241.0, 10.0), Some(4));
+        assert_eq!(tr909_hit(242.0, 10.0), Some(5));
+        assert_eq!(tr909_hit(296.0, 75.0), Some(6));
+        assert_eq!(tr909_hit(457.0, 83.0), Some(11));
         assert_eq!(tr909_hit(361.0, 86.0), None);
-        assert_eq!(tr909_hit(362.0, 10.0), None);
+        assert_eq!(tr909_hit(458.0, 10.0), None);
         assert_eq!(tr909_hit(10.0, 50.0), None);
         assert_eq!(tr909_hit(100.0, 50.0), None);
         assert_eq!(tr808_step(13.0), None);
         assert_eq!(tr808_step(14.0), Some(0));
         assert_eq!(tr808_step(269.0), Some(15));
         assert_eq!(tr808_step(270.0), None);
-        assert_eq!(tr909_step(26.0), Some(0));
-        assert_eq!(tr909_step(361.0), Some(15));
-        assert_eq!(tr909_step(362.0), None);
+        assert_eq!(tr909_step(28.0), None);
+        assert_eq!(tr909_step(29.0), Some(0));
+        assert_eq!(tr909_step(452.0), Some(15));
+        assert_eq!(tr909_step(453.0), None);
     }
 
     #[test]

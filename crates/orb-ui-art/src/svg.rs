@@ -409,6 +409,8 @@ pub fn defs() -> Vec<(String, String)> {
     v.push(lg("gKeyB", &[st(0.0, "#2a2a2a"), st(1.0, "#0c0c0c")], down));
     v.push(lg("g808", &[st(0.0, "#1e1e1e"), st(1.0, "#161616")], down));
     v.push(lg("g909", &[st(0.0, "#3d3d3a"), st(1.0, "#2b2b29")], down));
+    // the wide 909's panel, sampled from the approved mockup (the sampler keeps g909)
+    v.push(lg("g909w", &[st(0.0, "#333330"), st(1.0, "#232322")], down));
     v.push(lg(
         "g909hdr",
         &[st(0.0, "#5b5c5c"), st(1.0, "#3c3d3d")],

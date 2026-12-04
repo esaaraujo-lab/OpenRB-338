@@ -63,7 +63,9 @@ fn ctl<'a>(cs: &'a [Ctl], id: &str, kind: &str) -> &'a Ctl {
 
 /// The classic skin has every control of the modern skin but the sampler row's (the fork's
 /// 3-M4T1C row with its mixer strip and its own FX plates, `ondamoler.*`, `mixer5.*`,
-/// `s3m_pcf.*`, `s3m_delay.*`) and the modular rack's (`rack.*`); nothing else differs.
+/// `s3m_pcf.*`, `s3m_delay.*`), the modular rack's (`rack.*`), and the wide 909 plate's
+/// KIT display (`tr909.kit_view`, modern only — the frozen classic 909 has no KIT window);
+/// nothing else differs.
 #[test]
 fn the_classic_skin_has_the_modern_controls() {
     let modern = controls(&*orb_ui::skin::svg::modern());
@@ -77,6 +79,7 @@ fn the_classic_skin_has_the_modern_controls() {
                 && !c.id.starts_with("s3m_pcf.")
                 && !c.id.starts_with("s3m_delay.")
                 && !c.id.starts_with("rack.")
+                && !c.id.starts_with("tr909.kit_view")
         })
         .map(key)
         .collect();

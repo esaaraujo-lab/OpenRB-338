@@ -2272,15 +2272,15 @@ pub fn chip_909(i: usize) -> (f32, f32, f32) {
     match i {
         0 => (6.4, 18.4, 15.6),
         1..=5 => {
-            let x = 26.8 + 42.0 * (i - 1) as f32;
-            (x, 39.6, x + 19.8)
+            let x = 26.8 + 54.0 * (i - 1) as f32;
+            (x, 51.6, x + 25.8)
         }
         _ => {
-            let x = 236.8 + 42.0 * ((i - 6) / 2) as f32;
+            let x = 296.8 + 54.0 * ((i - 6) / 2) as f32;
             if i.is_multiple_of(2) {
-                (x, 19.8, x + 10.6)
+                (x, 25.8, x + 12.9)
             } else {
-                (x + 19.8, 19.8, x + 29.4)
+                (x + 25.8, 25.8, x + 38.7)
             }
         }
     }
@@ -2291,14 +2291,14 @@ pub fn chip_909(i: usize) -> (f32, f32, f32) {
 pub fn led_909(i: usize) -> (f32, f32) {
     match i {
         0 => (10.0, 53.8),
-        1..=5 => (28.4 + 42.0 * (i - 1) as f32 + 3.6, 78.3),
+        1..=5 => (28.4 + 54.0 * (i - 1) as f32 + 3.6, 78.3),
         _ => {
-            let x = 238.4 + 42.0 * ((i - 6) / 2) as f32;
+            let x = 298.4 + 54.0 * ((i - 6) / 2) as f32;
             (
                 if i.is_multiple_of(2) {
                     x + 3.6
                 } else {
-                    x + 32.8
+                    x + 44.8
                 },
                 78.3,
             )
@@ -2309,44 +2309,44 @@ pub fn led_909(i: usize) -> (f32, f32) {
 /// The 909's knobs: (x, y of the left top, id, label). Labels are centered over them.
 pub const KNOBS_909: [(f32, f32, &str, &str); 28] = [
     (9.0, 28.0, "ac_level", ""),
-    (30.0, 28.0, "bd_tune", "TUNE"),
-    (50.0, 28.0, "bd_level", "LEVEL"),
-    (72.0, 28.0, "sd_tune", "TUNE"),
-    (92.0, 28.0, "sd_level", "LEVEL"),
-    (114.0, 28.0, "lt_tune", "TUNE"),
-    (134.0, 28.0, "lt_level", "LEVEL"),
-    (156.0, 28.0, "mt_tune", "TUNE"),
-    (176.0, 28.0, "mt_level", "LEVEL"),
-    (198.0, 28.0, "ht_tune", "TUNE"),
-    (218.0, 28.0, "ht_level", "LEVEL"),
-    (240.0, 28.0, "rs_level", "LEVEL"),
-    (260.0, 28.0, "cp_level", "LEVEL"),
-    (302.0, 28.0, "hh_level", "LEVEL"),
-    (324.0, 28.0, "cc_level", "LEVEL"),
-    (344.0, 28.0, "rc_level", "LEVEL"),
-    (30.0, 54.0, "bd_attack", "ATT"),
-    (50.0, 54.0, "bd_decay", "DEC"),
-    (72.0, 54.0, "sd_tone", "TONE"),
-    (92.0, 54.0, "sd_snappy", "SNAP"),
-    (114.0, 54.0, "lt_decay", "DEC"),
-    (156.0, 54.0, "mt_decay", "DEC"),
-    (198.0, 54.0, "ht_decay", "DEC"),
-    (282.0, 54.0, "ch_decay", "DEC"),
-    (302.0, 54.0, "oh_decay", "DEC"),
-    (324.0, 54.0, "cc_tune", "TUNE"),
-    (344.0, 54.0, "rc_tune", "TUNE"),
+    (39.4, 28.0, "bd_tune", "TUNE"),
+    (59.4, 28.0, "bd_level", "LEVEL"),
+    (93.4, 28.0, "sd_tune", "TUNE"),
+    (113.4, 28.0, "sd_level", "LEVEL"),
+    (147.4, 28.0, "lt_tune", "TUNE"),
+    (167.4, 28.0, "lt_level", "LEVEL"),
+    (201.4, 28.0, "mt_tune", "TUNE"),
+    (221.4, 28.0, "mt_level", "LEVEL"),
+    (255.4, 28.0, "ht_tune", "TUNE"),
+    (275.4, 28.0, "ht_level", "LEVEL"),
+    (302.4, 28.0, "rs_level", "LEVEL"),
+    (330.4, 28.0, "cp_level", "LEVEL"),
+    (373.4, 28.0, "hh_level", "LEVEL"),
+    (410.4, 28.0, "cc_level", "LEVEL"),
+    (438.4, 28.0, "rc_level", "LEVEL"),
+    (39.4, 54.0, "bd_attack", "ATT"),
+    (59.4, 54.0, "bd_decay", "DEC"),
+    (93.4, 54.0, "sd_tone", "TONE"),
+    (113.4, 54.0, "sd_snappy", "SNAP"),
+    (147.4, 54.0, "lt_decay", "DEC"),
+    (201.4, 54.0, "mt_decay", "DEC"),
+    (255.4, 54.0, "ht_decay", "DEC"),
+    (356.4, 54.0, "ch_decay", "DEC"),
+    (384.4, 54.0, "oh_decay", "DEC"),
+    (410.4, 54.0, "cc_tune", "TUNE"),
+    (438.4, 54.0, "rc_tune", "TUNE"),
     (9.0, 76.0, "flam", ""),
 ];
 
 fn tr909_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tr909", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 510.0, &GRAIN_909);
-        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.95""#);
-        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
+    out.push(Part::new("bg_tr909", 518.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 517.0, 114.0, 1.4, "url(#g909w)", "");
+        grain(s, (0.0, 0.0, 518.0, 115.0), 90.0, 510.0, &GRAIN_909);
+        stroke_path(s, "M1 114 V1 H517", "#fff", 0.8, r#"opacity="0.95""#);
+        stroke_path(s, "M517.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
-        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
+        rect(s, 2.4, 2.4, 513.2, 110.2, 1.0, "none", &frame);
         // the instrument chips, unlit (the app lays the selected one's lit label over it)
         let chip = |s: &mut Svg, x: f32, w: f32, labels: &[(f32, &str)]| {
             rect(s, x, 4.6, w, 9.2, 0.6, "url(#g909hdr)", &sk("#1e1e1e", 0.3));
@@ -2368,25 +2368,27 @@ fn tr909_bg(out: &mut Vec<Part>) {
         for k in 0..5 {
             chip(
                 s,
-                26.8 + 42.0 * k as f32,
-                39.6,
-                &[(46.6 + 42.0 * k as f32, NAMES_909[k + 1])],
+                26.8 + 54.0 * k as f32,
+                51.6,
+                &[(52.6 + 54.0 * k as f32, NAMES_909[k + 1])],
             );
         }
         for k in 0..3 {
-            let x = 236.8 + 42.0 * k as f32;
+            let x = 296.8 + 54.0 * k as f32;
             chip(
                 s,
                 x,
-                39.6,
+                51.6,
                 &[
-                    (x + 10.6, NAMES_909[6 + 2 * k]),
-                    (x + 29.4, NAMES_909[7 + 2 * k]),
+                    (x + 12.9, NAMES_909[6 + 2 * k]),
+                    (x + 38.7, NAMES_909[7 + 2 * k]),
                 ],
             );
         }
+        // the KIT display's caption, under its window (the window is the kit_view control)
+        text(s, 488.0, 23.0, "KIT", 5.2, St::plain("#ffb02e"), "");
         let mut xs = vec![4.6, 25.8];
-        xs.extend((0..8).map(|k| 67.8 + 42.0 * k as f32));
+        xs.extend((0..8).map(|k| 79.8 + 54.0 * k as f32));
         for x in xs {
             let y1 = if x > 26.0 { 67.0 } else { 61.0 };
             line(s, x, 15.5, x, y1, "#777772", 0.5, "");
@@ -2401,7 +2403,9 @@ fn tr909_bg(out: &mut Vec<Part>) {
                 r#"opacity="0.9""#,
             );
         }
-        let lab = St::plain(INK_909).ls(0.1);
+        // the knob labels, orange like the mockup (the sampler keeps INK_909: it shares
+        // the constant, so the 909's orange lives only here)
+        let lab = St::plain("#f0732a").ls(0.1);
         for (x, y, _, name) in KNOBS_909 {
             if !name.is_empty() {
                 let ly = if y < 50.0 { 24.2 } else { 50.4 };
@@ -2437,26 +2441,26 @@ fn tr909_bg(out: &mut Vec<Part>) {
         let names = ["BASS DRUM", "SNARE DRUM", "LOW TOM", "MID TOM", "HI TOM"];
         let cell = r##"stroke="#4c4c47" stroke-width="0.5""##;
         for (k, full) in names.into_iter().enumerate() {
-            let x = 28.4 + 42.0 * k as f32;
-            rect(s, x, 74.4, 36.4, 7.8, 1.2, "#f6f5f1", cell);
+            let x = 28.4 + 54.0 * k as f32;
+            rect(s, x, 74.4, 48.4, 7.8, 1.2, "#f6f5f1", cell);
             led_round(s, x + 3.6, 78.3, 1.05, "R", false);
-            text(s, x + 20.6, 79.8, full, 3.9, St::plain(INK_909_DARK), "");
+            text(s, x + 26.6, 79.8, full, 3.9, St::plain(INK_909_DARK), "");
         }
         for k in 0..3 {
-            let x = 238.4 + 42.0 * k as f32;
-            rect(s, x, 74.4, 36.4, 7.8, 1.2, "#f6f5f1", cell);
+            let x = 298.4 + 54.0 * k as f32;
+            rect(s, x, 74.4, 48.4, 7.8, 1.2, "#f6f5f1", cell);
             led_round(s, x + 3.6, 78.3, 1.05, "R", false);
-            led_round(s, x + 32.8, 78.3, 1.05, "R", false);
+            led_round(s, x + 44.8, 78.3, 1.05, "R", false);
             let dark = St::plain(INK_909_DARK);
-            text(s, x + 11.6, 80.0, NAMES_909[6 + 2 * k], 4.6, dark, "");
-            text(s, x + 24.8, 80.0, NAMES_909[7 + 2 * k], 4.6, dark, "");
+            text(s, x + 17.6, 80.0, NAMES_909[6 + 2 * k], 4.6, dark, "");
+            text(s, x + 30.8, 80.0, NAMES_909[7 + 2 * k], 4.6, dark, "");
         }
         // the dark strip under the step keys with their numbers
-        rect(s, 26.6, 103.6, 337.0, 7.6, 0.6, "url(#g909hdr)", "");
+        rect(s, 26.6, 103.6, 424.0, 7.6, 0.6, "url(#g909hdr)", "");
         for i in 0..16 {
-            let x = 29.0 + 21.0 * i as f32;
+            let x = 29.0 + 26.5 * i as f32;
             let st = St::plain("#f1f1ee");
-            text(s, x + 8.2, 109.25, &(i + 1).to_string(), 5.2, st, "");
+            text(s, x + 10.0, 109.25, &(i + 1).to_string(), 5.2, st, "");
         }
     }));
 }
@@ -2464,7 +2468,7 @@ fn tr909_bg(out: &mut Vec<Part>) {
 fn tr909_controls(out: &mut Vec<Part>) {
     // the step keys, 16.4 x 16.8: a silver key with a light bar, unlit or orange, amber or
     // green for the values 1, 2 and 3 — the main hit (2) is amber, a brighter amber than
-    // the value 1's orange, so the two still read apart
+    // the value 1's orange, so the two still read apart. The sampler's lanes keep these.
     for (v, col) in [
         (0, None),
         (1, Some(("#ff9a3a", "O"))),
@@ -2509,6 +2513,78 @@ fn tr909_controls(out: &mut Vec<Part>) {
             },
         ));
     }
+    // the 909's own step keys, 20 x 16.8: the mockup's orange pads — unlit #f4ab61, lit
+    // #ec8745 — with the same light bar and halo as the silver keys, so the four values
+    // still read apart
+    for (v, col) in [
+        (0, None),
+        (1, Some(("#ff9a3a", "O"))),
+        (2, Some(("#ffb02e", "Y"))),
+        (3, Some(("#49e03c", "G"))),
+    ] {
+        out.push(Part::with_bleed(
+            format!("step909w_{v}"),
+            20.0,
+            16.8,
+            3.0,
+            |s| {
+                rect(
+                    s,
+                    0.9,
+                    1.2,
+                    19.8,
+                    16.6,
+                    1.8,
+                    "#000",
+                    r#"opacity="0.5" filter="url(#b05)""#,
+                );
+                rect(s, 0.0, 0.0, 20.0, 16.8, 1.7, "#2c2c2a", "");
+                rect(
+                    s,
+                    1.0,
+                    1.0,
+                    18.0,
+                    14.8,
+                    1.2,
+                    if col.is_some() { "#ec8745" } else { "#f4ab61" },
+                    "",
+                );
+                rect(s, 2.2, 5.2, 15.6, 9.0, 1.4, "#fff", r#"opacity="0.55""#);
+                if let Some((_, h)) = col {
+                    s.raw(&format!(
+                        r#"<ellipse cx="10" cy="3.8" rx="8.5" ry="4" fill="url(#halo{h})"/>"#
+                    ));
+                }
+                let fill = col.map_or("#6a1d16", |c| c.0);
+                rect(
+                    s,
+                    6.4,
+                    2.4,
+                    7.2,
+                    2.8,
+                    0.7,
+                    fill,
+                    r##"stroke="#2a0a07" stroke-width="0.3""##,
+                );
+            },
+        ));
+    }
+    // the KIT display's window: a dark well with an amber frame (the app paints the kit's
+    // name in it, amber, through the modview mechanism; the caption "KIT" is in the bg)
+    out.push(Part::with_bleed("kit909", 60.0, 13.0, 1.0, |s| {
+        rect(s, 0.4, 0.4, 60.0, 13.0, 2.2, "#000", r#"opacity="0.55""#);
+        rect(
+            s,
+            0.0,
+            0.0,
+            60.0,
+            13.0,
+            2.2,
+            "#16150f",
+            r##"stroke="#ffb02e" stroke-width="0.5""##,
+        );
+        rect(s, 1.0, 1.0, 58.0, 0.5, 0.0, "#fff", r#"opacity="0.14""#);
+    }));
     // the flam button, 14.8 x 14.8; lit, red with a glow
     for (state, on) in [("off", false), ("on", true)] {
         out.push(Part::with_bleed(

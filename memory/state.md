@@ -3,6 +3,169 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (909 larga + fiel à original — branch web-909-wide)
+
+- **Ordem.** Elton 04/12 08:12/08:16/08:23: redesenhar a placa da 909 para ocupar
+  toda a largura do rack (só a moderna; a clássica fica congelada no 15b3197).
+  Adendo 08:26: TODOS os botões mapeados e corretos, revisar contra a TR-909
+  original, mantendo o padrão do mockup. Agente da 909 (um por instrumento).
+- **Auditoria contra a TR-909 original** (Roland TR-909 Owner's Manual,
+  archive.org; tabela de tapechild.com a partir do manual + painel): 27 knobs
+  de som + Total Accent — BD Level/Tune/Attack/Decay, SD Level/Tune/Tone/
+  Snappy, LT/MT/HT Level/Tune/Decay cada, RS Level, CP Level, HH Level
+  (compartilhado) + CH/OH Decay, CC/RC Level/Tune; 16 steps; accent por step
+  (BD/SD/toms/CH) + Total Accent; flam (BD/SD/toms); shuffle; Tempo + display
+  MEAS/TEMPO; START/STOP; Volume.
+- **Comparação com o nosso painel** (`assets/ui/layout.tsv`, `link.rs`,
+  `docs/ui_spec.md` §7 [C], `crates/orb-engine/src/tr909.rs`): os 27 knobs
+  estão todos (ctrl 2..28) + o knob Flam ctrl 29 — o Flam é acréscimo do
+  ReBirth (intervalo do flam, `tr909.rs` Byte 29), NÃO existe na Roland, mas
+  existe no painel do ReBirth original e o engine o expõe, então FICA.
+  16 steps, seleção de instrumento (legend + name rows), botão Flam,
+  pattern/bank/shuffle na pattern4, tempo + Start/Stop no transport.
+  **Falta: nada** no conjunto som/sequenciador. **Errado: nada.**
+- **Extra do mockup, removido.** TIME/F.BACK/MIX à direita da fileira são
+  controles de DELAY (delay.steps/feedback/pan em `link.rs`) — a 909 original
+  não tem delay. Confirmado pelo manual. Saem; no lugar entram os controles
+  certos da 909 (colunas espalhadas + display KIT, abaixo).
+- **Display KIT 12.** Não existe na 909 original (ela tem MEAS/TEMPO, que já
+  vive no transport) — é invenção da IA do mockup. Mas o adendo 08:26 manda
+  manter o padrão do mockup, então a fileira ganha um display KIT de verdade:
+  mostra o NOME do kit carregado (o mod), via o mecanismo `modview` (o mesmo
+  da janela de mod da 808; `Frame.mod_name`), em âmbar. Números de kit não
+  existem no app — exibir "12" seria dado falso. Decide registrado: se o
+  Elton quiser dígitos, é outro trabalho (numerar os kits na biblioteca).
+- **Geometria nova (placa 366 -> 518, x 90..608).** Colunas de 42 -> 54 de
+  passo (C0=28.4 BD, C1=82.4 SD, C2=136.4 LT, C3=190.4 MT, C4=244.4 HT,
+  C5=298.4 RS/CP, C6=352.4 CH/OH, C7=406.4 CC/RC); chips 51.6 (metades 25.8,
+  correção do "40" do rascunho: com 40 os knobs espalhados passavam da borda
+  do chip; 51.6 = passo 54 menos a folga 2.4 do original, e os knobs ficam
+  sob os seus chips e rótulos); knobs 12x12 em y 28/54, pares em +11/+31, únicos centralizados em +21,
+  metades em +4/+32; flam (9,76) e botão flam (7.6,92.6) parados; steps de
+  21 -> 26.5 de passo, teclas 16.4 -> 20 de largura (partes novas
+  `step909w_0..3`, pads laranja; `step909_*` ficam para as lanes do sampler);
+  display KIT em (458,4.6) 60x13, parte `kit909` (nome em fonte 5.5, retângulo
+  56 de largura — "Standard ReBirth" cabe; nomes maiores clipam como na janela
+  da 808), legenda "KIT" desenhada no bg centrada em (488,21.5). O display
+  começa em 458 porque o último chip termina em 456.4 (não cabe em 450). O botão `+`
+  do rack fica em (551,551), no canto livre inferior-direito da placa (sem
+  controles ali); mover o `+` para uma faixa própria no fim do rack seria
+  mudança de nível de rack — fica como possível follow-up, não feito aqui.
+- **Paleta extraída do mockup** (`site/img/tema-moderno-909-8k.jpg`,
+  amostragem por histograma): painel #333330 -> #232322 (g909, hoje
+  #3d3d3a -> #2b2b29); pad apagado #f4ab61; pad aceso #ec8745; âmbar
+  #ffb02e (display + luzes); laranja dos rótulos/chips #f0732a; tinta
+  #e8e6e0. Rótulos dos knobs passam a laranja (mockup), não off-white.
+- **Decisões.** (1) Pads laranja nos steps por ordem expressa do adendo
+  08:26 ("grade de pads laranja"); o conflito piano-vs-verde do mockup
+  anotado no MEMORY.md é da 303, não da 909. (2) Display KIT mostra o nome
+  do kit, não número. (3) `+` fica onde está, sobre o canto livre da placa.
+- **Tabela de mapeamento** (original -> painel -> posição relativa à placa):
+
+| Original (Roland) | Painel | Posição (x, y) |
+|---|---|---|
+| Total Accent Level | tr909.ac_level | (9, 28) |
+| BD Tune / Level / Attack / Decay | bd_tune / bd_level / bd_attack / bd_decay | (39.4, 28) / (59.4, 28) / (39.4, 54) / (59.4, 54) |
+| SD Tune / Level / Tone / Snappy | sd_tune / sd_level / sd_tone / sd_snappy | (93.4, 28) / (113.4, 28) / (93.4, 54) / (113.4, 54) |
+| LT Tune / Level / Decay | lt_tune / lt_level / lt_decay | (147.4, 28) / (167.4, 28) / (147.4, 54) |
+| MT Tune / Level / Decay | mt_tune / mt_level / mt_decay | (201.4, 28) / (221.4, 28) / (201.4, 54) |
+| HT Tune / Level / Decay | ht_tune / ht_level / ht_decay | (255.4, 28) / (275.4, 28) / (255.4, 54) |
+| RS Level | rs_level | (302.4, 28) |
+| CP Level | cp_level | (330.4, 28) |
+| HH Level (CH+OH) | hh_level | (373.4, 28) |
+| CH Decay / OH Decay | ch_decay / oh_decay | (356.4, 54) / (384.4, 54) |
+| CC Level / Tune | cc_level / cc_tune | (410.4, 28) / (410.4, 54) |
+| RC Level / Tune | rc_level / rc_tune | (438.4, 28) / (438.4, 54) |
+| Flam (ReBirth ctrl 29, não Roland) | tr909.flam (knob) | (9, 76) |
+| Flam (botão, por step) | tr909.flam_button | (7.6, 92.6) |
+| 16 steps | tr909.step1..16 | 29 + 26.5 i, y 85.4 |
+| Seleção de instrumento | legend row + name row + AC area | y 4.6 / y 74.4 |
+| Pattern 1-8 / Bank A-D / Shuffle | pattern4 | fileira da esquerda |
+| Tempo + display / Start-Stop | transport | faixa do topo |
+| KIT (mockup; nome do kit) | tr909.kit_view (modview) | (458, 4.6) 60x13 |
+| TIME/F.BACK/MIX (delay, IA) | REMOVIDO | — |
+
+- **Mudança compartilhada — ROW_AREA.** As áreas de foco/menu das fileiras
+  (`crates/orb-ui-art/src/layout.rs:211`) passam de (16,165,510,115) para
+  (16,165,592,115): a placa larga precisa que a fileira inteira (16..608)
+  responda a duplo-toque (foco) e botão direito (menu). Verificado em
+  `rack_menu.rs`: o `+` NÃO é afetado — ele é um controle, instalado depois
+  da área de fundo, e o egui dá o clique ao widget adicionado por último
+  (o `+` continua abrindo o menu Add; o fundo só abre menu onde não há
+  controle). Esta mudança toca as 4 fileiras — os outros agentes de
+  instrumento NÃO devem repeti-la nos seus branches (conflito de merge).
+- **Testes que a geometria nova move** (atualizar junto): `interaction.rs`
+  linha do legend da 909 (`42.0` -> `54.0`, continua selecionando o
+  instrumento 3); `behavior.rs` doc + `tr909_hit`/`tr909_step`; `layout.rs`
+  doc "909: of 21 px from x 26" -> 26.5 px from x 29; `part_textures` deve
+  continuar falhando igual (só os números mudam — verificar, não presumir).
+- **4 testes da lib que a placa nova moveu (corrigidos 04/12, expectativas, não
+  engine):** rodando o binário `orb_ui` direto, a lib deu 185 passed + 4
+  failed — todos expectativas da geometria/nomes novos: (1)
+  `layout::tests::the_rows_focus_areas` (`layout.rs:174`): a área de foco da
+  fileira agora vai a 608 — `at(526.0)` é `Some(0)`, borda nova em 607.9/608.0,
+  doc "x 16..526" -> "x 16..608"; (2)
+  `model::tests::running_light_inverts_the_playing_step` (`model.rs:1982`):
+  `"step909_2"` -> `"step909w_2"`; (3)
+  `model::tests::every_909_step_value_draws_the_frame_of_what_plays`
+  (`model.rs:2304`): `format!("step909_{frame}")` ->
+  `format!("step909w_{frame}")` (as teclas largas são `step909w_*`;
+  `step909_*` ficam só para as lane pads do sampler); (4)
+  `skin::svg::tests::the_focused_skin_holds_one_row` (`skin/svg.rs:676`):
+  o y rebatido é 85.400024, não 85.4 — `510.0 + 85.4` em f32 arredonda para
+  595.400024, e a asserção agora escreve `(510.0 + 85.4) - 510.0` (verificado
+  em Python f32). fmt nightly pinado ok após as 4 correções.
+- **2 testes de integração que a placa nova moveu (corrigidos 04/12, coordenadas
+  de clique no passo antigo de 21 px):** rodando os binários direto,
+  `interaction` deu 22 passed + 1 failed e `wired` teria um 7º falho fora dos
+  6 do baseline: (5) `interaction::tr909_step_click_cycles_and_modifiers_pick_
+  the_value` (`interaction.rs:455`): o `step(i)` usava `119.0 + 21.0*i + 10.0`
+  — com o passo de 26.5 o clique em step(2) caía no step 1 (`0` vs `3` esperado);
+  passo -> `26.5`; (6) `wired::the_909_step_buttons_send_the_values_of_the_
+  modifiers_and_clear_the_other_hihat` (`wired.rs:840,863,866`): `strip` usava
+  `21.0*step` -> `26.5*step`, e os cliques de legenda CH/OH usavam
+  `236.0 + 21.0*i + 10.0` (células antigas) -> `296.0 + 27.0*i + 13.5`
+  (células duplas novas: CH 350..377, OH 377..404; conferido com
+  `tr909_hit`). Os cliques de step 0 (`29.0 + 10.0`, `wired.rs:681,726`)
+  continuam certos. Varrido o resto: os `21.0` que sobram são teclas da 303
+  e botões do transport, não da 909; `classic.rs` usa a geometria clássica
+  congelada, intocada.
+- **Verificação direta dos binários (04/12, após as 6 correções):** lib 189
+  passed / 0 failed (EXIT 0); `interaction` 23/23; `skin` só as 2 falhas
+  conhecidas do baseline; `part_textures` só a falha conhecida, números
+  deslocados +6 (194 vs 195 — era 188 vs 189; 5 partes novas + 1); `wired`
+  39 passed + só as 6 falhas conhecidas do baseline (o teste 909 de
+  modifiers/CH/OH voltou a passar). Total parcial: exatamente as 9 falhas
+  pré-existentes, nenhuma a mais. Suíte completa `--no-fail-fast` (lib +
+  tests) relançada para o gate final; `check` já passou (`334 parts x 3
+  scales checked, 0 problems`, CHECK_EXIT:0).
+- **7ª correção — classic (04/12, achada pela suíte completa):** a suíte deu
+  10 falhas = as 9 conhecidas + 1 nova:
+  `classic::the_classic_skin_has_the_modern_controls` — o teste exige que a
+  clássica tenha os mesmos controles da moderna (menos sampler e `rack.*`),
+  e o `tr909.kit_view` (modview, só na moderna — a clássica congelada não
+  tem janela KIT na 909) quebrava a igualdade. Correção: excluir
+  `tr909.kit_view` do filtro do teste (`classic.rs:68-84`, doc atualizado);
+  NÃO adicionar o controle à clássica (congelada no 15b3197). Commit
+  `14c7a24` já feito + push do branch `web-909-wide` (regra do Elton 17:44:
+  commitar cedo e empurrar o branch; o 1º push falhou com HTTP 408 e passou
+  na 2ª tentativa com `http.postBuffer=524288000`). A correção do classic
+  vai por amend + push do branch.
+- **Baseline (antes).** Duas corridas locais mortas por SIGTERM (restart do
+  runtime; 223 rlibs em cache, reaproveitados pelo depois). A lista do ANTES
+  veio do CI run 47270429606 (commit 0eeb9db, `cargo test --workspace
+  --no-fail-fast`): exatamente as 9 falhas pré-existentes, confirmadas
+  estáveis pelos agentes do Módulo 5 até o c0ad9da (os commits depois são só
+  imagens) — 1 `part_textures::the_textures_of_a_size_left_behind_are_dropped`
+  (188 vs 189) + 2 `skin` (`the_controller_drives_a_skin_with_moved_extra_and_
+  missing_controls`, `a_second_svg_skin_is_data_only_and_runs_through_the_same_
+  controller_and_renderer`) + 6 `wired` (`a_double_click_sets_every_knob_to_its_
+  value_in_a_new_song`, `a_double_click_on_a_knob_at_its_default_sends_nothing`,
+  `a_double_click_sets_the_new_songs_value_with_another_song_open`,
+  `the_effect_arrows_send_steps_and_the_pcf_wave`, `the_transport_sends_msg_35`,
+  `the_wind_bar_and_loop_arrows_send_nothing_in_pattern_mode`). O depois tem
+  que mostrar EXATAMENTE essas 9, com os mesmos nomes — nada a mais.
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir

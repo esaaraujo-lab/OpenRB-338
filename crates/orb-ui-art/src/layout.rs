@@ -202,13 +202,13 @@ pub const MOD_NAME_FONT: f32 = 6.6;
 pub const MOD_NAME_INK: &str = "e8e2c2";
 
 /// The drum machines' step strips, the hit areas of the step keys' row (section pixels, x y w
-/// h): 16 cells of 16 px from x 14 (808) and of 21 px from x 26 (909), the original's
-/// (docs/ui_spec.md sections 6 and 7).
+/// h): 16 cells of 16 px from x 14 (808) and of 26.5 px from x 29 (909), the original's
+/// (docs/ui_spec.md sections 6 and 7) — the 909's are the redesigned wide plate's.
 pub const STRIP_808: (f32, f32, f32, f32) = (14.0, 90.0, 256.0, 20.0);
-pub const STRIP_909: (f32, f32, f32, f32) = (26.0, 85.0, 336.0, 18.0);
+pub const STRIP_909: (f32, f32, f32, f32) = (29.0, 85.0, 424.0, 18.0);
 
-/// The rows' focus click areas: x 16..526, y 165 + 115 r, 115 high (`sub_42ADBB`).
-pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 510.0, 115.0);
+/// The rows' focus click areas: x 16..608, y 165 + 115 r, 115 high (`sub_42ADBB`).
+pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 592.0, 115.0);
 
 /// The rows' geometry: the first row's top, the height of a machine row's band, and
 /// how many rows the panel has: the transport and the top strip (165 px), then the
@@ -563,7 +563,7 @@ fn tr808(b: &mut Builder) {
     }
 }
 
-/// The 909's step keys: their left edges are 29 + 21 i, their tops 85.4.
+/// The 909's step keys: their left edges are 29 + 26.5 i, their tops 85.4.
 pub const STEP_X0_909: f32 = 29.0;
 pub const STEP_Y_909: f32 = 85.4;
 /// The 909's flam button.
@@ -579,7 +579,7 @@ fn tr909(b: &mut Builder) {
             "ac_level" => 0.5,
             "flam" => 0.75,
             _ if y < 50.0 => r1[i - 1],
-            _ if label == "DEC" && x < 250.0 => 0.86,
+            _ if label == "DEC" && x < 300.0 => 0.86,
             _ => 0.5,
         };
         b.knob(id, KNOB_909, x, y, v);
@@ -591,6 +591,11 @@ fn tr909(b: &mut Builder) {
         FLAM_909.0,
         FLAM_909.1,
     );
+    // the KIT display: the loaded kit's name, amber, in the window at the plate's top right
+    // (the mockup's "KIT 12" is a kit number the app has no data for, so the name shows);
+    // the name rect is relative to the control, inside its 60 x 13 window
+    b.part("kit_view", "modview", "kit909", 458.0, 4.6);
+    b.params("name=2,1,56,11 font=5.5 ink=#ffb02e".to_string());
     // BD selected: its chip's label lit and its name label's LED
     let (cx, _, _) = chip_909(1);
     b.part("select_bd", "area", "sel909_BD", cx, 4.6);
@@ -607,18 +612,18 @@ fn tr909(b: &mut Builder) {
         b.part(
             &format!("step{}", i + 1),
             "steps",
-            &format!("step909_{value}"),
-            STEP_X0_909 + 21.0 * i as f32,
+            &format!("step909w_{value}"),
+            STEP_X0_909 + 26.5 * i as f32,
             STEP_Y_909,
         );
     }
 }
 
-/// The rack's `+` button (Module 5, Passo 2): at the free right margin of the 909's
-/// row, the last fixed row with a free margin (the sampler row's right is its own
-/// PCF plate). The button is 32 x 32, centered in the margin (526..608 x 510..625);
-/// the runtime builder moves it to the last module band when the rack grows
-/// (`orb-ui::rack_layout::build`).
+/// The rack's `+` button (Module 5, Passo 2): on the 909 plate's free lower-right corner,
+/// the last fixed row with a free corner (the sampler row's right is its own PCF plate).
+/// The button is 32 x 32, at (551, 551) on the plate (the plate spans x 90..608, so the
+/// button sits on it, over no control); the runtime builder moves it to the last module
+/// band when the rack grows (`orb-ui::rack_layout::build`).
 fn rack_add(b: &mut Builder) {
     b.section_plain("rack");
     b.part("add", "rackadd", "plus", 551.0, 551.0);
@@ -1037,8 +1042,8 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "cells=16",
     );
     // the 808: the legend row (12 cells of 22 from x 10) and the upper labels (the slots 3..7
-    // from x 78); the 909: the legend row and the name row, AC to x 26, then BD..HT 42 apart
-    // and RS..RC 21 apart (docs/ui_spec.md sections 6 and 7)
+    // from x 78); the 909: the legend row and the name row, AC to x 26, then BD..HT 54 apart
+    // and RS..RC 27 apart (docs/ui_spec.md sections 6 and 7) — the redesigned wide plate's
     let cells = |o: (f32, f32), segs: &[(f32, f32, u32)]| {
         let v: Vec<String> = segs
             .iter()
@@ -1066,14 +1071,14 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     );
     let segs909 = format!(
         "{} open=1",
-        cells(o9, &[(4.0, 22.0, 0), (26.0, 42.0, 1), (236.0, 21.0, 6)])
+        cells(o9, &[(4.0, 22.0, 0), (26.0, 54.0, 1), (296.0, 27.0, 6)])
     );
     row(
         "tr909.legend",
         "tr909",
         "select",
         "-",
-        at(o9, (4.0, 4.0, 358.0, 14.0)),
+        at(o9, (4.0, 4.0, 454.0, 14.0)),
         &segs909,
     );
     row(
@@ -1081,7 +1086,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "tr909",
         "select",
         "-",
-        at(o9, (26.0, 74.0, 336.0, 10.0)),
+        at(o9, (26.0, 74.0, 432.0, 10.0)),
         &segs909,
     );
     let (lx, ly, lw, lh) = LEGEND_808;
