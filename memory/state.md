@@ -47,7 +47,9 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   atuais não têm título (o nome vive na barra de recolher/foco); os erros
   da IA ("TB-303 2.0 Original Edition", "THAIS", "DUCAY", "REVO", "STEX",
   "SLLAY", "VIP") NÃO foram para a tela.
-- **Gates:** (a preencher com os números antes/depois).
+- **Retomada (04/12, agente anterior caiu com "restart drain"):** trabalho herdado NÃO commitado foi commitado cedo em `d3e5042` (placa 518×115, paleta, geometria, testes de foco atualizados) + `70284ba` (arte regenerada + fix do select_bd). Achado na revisão: o chip de seleção do BD ainda usava o pitch antigo (`lx + 22.0`) — corrigido para `lx + 36.0` (o chip BD é o 2º da legenda, 11.6 + 36).
+- **Gates:** `gen` exit 0 (331 arquivos); `check` exit 0 (331 parts × 3 escalas, 0 problemas) — a corrida levou ~70 min de parede por contenção de CPU com os outros agentes (load 7–35, 6 checks simultâneos); os 330 SVGs passam no parse XML; `bg_tr808` com width 518 e gradiente `g808`. Verificação direta do `layout.tsv`: `tr808.bg` (90, 395, 518, 115), `tr808.step1` (104, 485.2, 24, 19), `step16` (569, 485.2, 24, 19), `legend` (100, 466, 416, 14), `upper` (205, 438, 180, 12), `pattern3.row` (16, 395, 592, 115), `mod_view` (517.6, 399.2, 84.4, 106 — termina em 602 < 608), `select_bd` (137.6, 467.6 — o fix confirmado).
+- **Pendente:** `cargo test -p orb-ui --lib` — a 1ª corrida morreu sem saída no restart do runtime (log 0 bytes, sem efeito); a 2ª está compilando (ainda nas dependências wgpu/naga, sem o binário de teste). A suíte completa `--no-fail-fast` (comparar com as 9 falhas pré-existentes) e o `fmt`/`clippy` ainda faltam; a skill de QC (`~/workspace/custom-skills/qc-reborn-338/SKILL.md`) roda antes do relatório final.
 
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
