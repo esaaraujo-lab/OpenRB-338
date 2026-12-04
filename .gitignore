@@ -36,3 +36,9 @@ __pycache__/
 /core
 core.*
 *.core
+
+# Android hybrid APK (android/): machine-local SDK path + build outputs.
+android/local.properties
+android/.gradle/
+android/app/build/
+android/*.apk
