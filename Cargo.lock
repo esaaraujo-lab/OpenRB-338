@@ -3768,6 +3768,7 @@ dependencies = [
  "orb-player",
  "orb-testkit",
  "orb-ui-art",
+ "orb-vst3-host",
  "rbm",
  "rbs",
  "resvg 0.45.1",

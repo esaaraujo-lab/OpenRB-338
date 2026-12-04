@@ -121,7 +121,7 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
   painel congelado do `15b3197` (624x625, sem sampler), moderna é a interface
   atual; sampler toca normalmente na clássica, fileira oculta. Serigrafia
   `REBORN 338` no painel nas duas skins (`abec96d`). 303 como o mockup
-  `tema-303.webp` (ticks laranja, commit a anotar). Frente B integrada
+  `tema-303.webp` (ticks laranja, commit `0eeb9db`). Frente B integrada
   (`b16b953`): fileiras esticam + modo foco. Em andamento: web exatamente
   como o mockup aprovado.
 - **Decisões do dono em 2026-12-03** (detalhes em `memory/state.md`): `.rbse`
@@ -186,7 +186,9 @@ unless noted:
   tests green.
 - **Release cleanup**: the rolling release `standalone-latest` had 118
   assets; cleaned by hand to the newest 3 (one per platform). Automatic
-  pruning is part of Fase 2, not yet implemented.
+  pruning landed with Fase 2 (commit a anotar, 2026-12-04): one asset per
+  target and profile (6 files), the release job deleting the older asset of
+  every (target, profile) the run uploaded.
 - **Fixed on main**: the 6 interaction tests that failed on main
   (`cargo test -p orb-ui --test interaction`, 12 passed / 6 failed) are green
   again: the 5 click/drag tests used coordinates from before the top strip
@@ -511,6 +513,13 @@ Reborn 338 as a suite of VST3 plugins in one installer (the full plan in
   and was cleaned by hand on 2026-12-03).
 - Each flag is wired when its feature lands; the flags never gate work that is
   already committed (RKIT/RACK, per-instance kits).
+- **Done 2026-12-04 (commit a anotar):** the four flags are declared on
+  `orb-ui`; `vst-host` already pulls the `orb-vst3-host` crate into the app
+  build (the Phase 0 spike is green, GO merged in `7f2c4a0`), the other three
+  are declared and unwired until their features land. `ci.yml` has the
+  `experimental` job (ubuntu-latest, all flags on); `standalone.yml` builds
+  both profiles per push (`-experimental` suffix) and prunes to one asset per
+  target and profile. Documented in `docs/building.md` ("Build flags").
 
 ### 5.11 Web/standalone fit + radio mode (Dec 2026-12-03)
 
@@ -566,7 +575,7 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
   o Módulo 5 comece assim que as duas skins estiverem completas e
   funcionais.
 
-### Fase 2 — Flags de build + limpeza do release (PARALELO com 1)
+### Fase 2 — Flags de build + limpeza do release (PARALELO com 1) — CONCLUÍDA 2026-12-04
 
 - **Entrada:** nenhuma (só o main).
 - **Trabalho:** Cargo features `rack-modular`, `skin-nova`, `fx-dedicado`,
@@ -579,6 +588,12 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
 - **Motivo:** pequeno, independente, e estanca o sangramento (o release
   acumulou 118 arquivos e foi limpo à mão em 03/12). A ligação de cada flag à
   sua feature pousa com a feature — as flags não travam nada.
+- **Entregue (commit a anotar, 2026-12-04):** flags declaradas em `orb-ui`
+  (`vst-host` já liga o crate `orb-vst3-host`); job `experimental` no
+  `ci.yml`; `standalone.yml` gera estável + experimental por push e poda para
+  um asset por target e perfil; doc em `docs/building.md` ("Build flags").
+  Gates: fmt ok, clippy wasm ok, engine ok, ui RED só pelos 9 pré-existentes
+  (idênticos com e sem as flags).
 
 ### Fase 3 — Fit web/standalone + modo rádio (PARALELO com 1–2; vitória visível)
 

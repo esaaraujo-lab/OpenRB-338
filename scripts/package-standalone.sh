@@ -30,7 +30,9 @@ esac
 
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(date +%s)}
 version=$(date -u -r "$SOURCE_DATE_EPOCH" "+%Y.%m%d.%H%M" 2>/dev/null || date -u -d "@$SOURCE_DATE_EPOCH" "+%Y.%m%d.%H%M")
-name=Rebirth-$version-$target
+# SUFFIX distinguishes the build profiles of the rolling release (ROADMAP §5.10):
+# empty for the stable build, "-experimental" for the build with every flag on.
+name=Rebirth-$version-$target${SUFFIX:-}
 bin_dir=$root/target/$target/$profile
 
 for b in orb orb-play OpenRB-338; do

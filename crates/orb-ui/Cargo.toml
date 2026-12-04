@@ -18,9 +18,20 @@ required-features = ["app"]
 # `app`: the standalone window on eframe (the binary, `impl eframe::App for App`; on wasm32 the
 # web page, `orb_ui::web`, task-172). The panel itself needs only egui, so the plugin's editor
 # (orb-plugin, task-201) takes the library without it and links no eframe or winit.
+#
+# Build flags (ROADMAP §5.10, docs/building.md "Build flags"): one per new thing, off by
+# default. Each is wired when its feature lands; with all off the build behaves like today
+# (old songs stay byte-identical either way). The flags never gate work that is already
+# committed (RKIT/RACK, per-instance kits).
 [features]
 default = ["app"]
 app = ["dep:eframe"]
+rack-modular = []
+skin-nova = []
+fx-dedicado = []
+# The VST3 host (T10): pulls the host crate into the app build; the VSTi module (Phase 1)
+# will use it. The crate builds with no system library (the Phase 0 spike's GO).
+vst-host = ["dep:orb-vst3-host"]
 
 [dependencies]
 orb-engine = { path = "../orb-engine" }
@@ -72,6 +83,8 @@ arboard = { version = "3.7", default-features = false }
 # instead, line below); merges with the base orb-player dep above, so the plugin (which takes
 # orb-ui without the `app` feature) does not pull it unless it builds orb-player itself.
 orb-player = { path = "../orb-player", features = ["midi"] }
+# Optional: only with the vst-host flag (the host has no wasm32 build).
+orb-vst3-host = { path = "../orb-vst3-host", optional = true }
 
 # The web build (task-172, docs/web.md): the AudioWorklet output of orb-player, the browser
 # glue (file pickers, downloads, localStorage, the error box) and `Instant` (std's panics on

@@ -81,6 +81,23 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked --no-fail-fast
 
+  experimental:
+    # The build flags (ROADMAP §5.10, docs/building.md "Build flags"): every flag on at
+    # once must compile and pass orb-ui's tests. Ubuntu only for now: the flags gate UI
+    # work, and the three-OS stable job covers the platforms; it grows to the full
+    # matrix when a flag wires platform code.
+    name: experimental flags (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the ALSA headers (cpal)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: experimental
+      - run: cargo clippy --locked -p orb-ui --all-targets --features rack-modular,skin-nova,fx-dedicado,vst-host -- -D warnings
+      - run: cargo test --locked --no-fail-fast -p orb-ui --features rack-modular,skin-nova,fx-dedicado,vst-host
+
   cli:
     # orb builds, tests and renders on a Linux machine with no audio libraries (task-296): the
     # job installs no libasound2-dev, and builds orb-cli alone (-p), which has no cpal.

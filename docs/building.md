@@ -721,6 +721,19 @@ Actions are pinned to a commit SHA (the version in a comment). No workflow uses 
     --locked --target wasm32-unknown-unknown -p orb-engine -p rbs -p rbm`, the web player's
     crates (task-171: `-p orb-player -p orb-worklet`, then `-p orb-web-demo`), the web page (task-172: `-p orb-web`, and its wasm32 clippy), then
     `scripts/wasm-check.sh` on the sets that need no external input (see "The wasm build").
+  - `experimental` on `ubuntu-latest`: the build flags (below) — `cargo clippy -p orb-ui
+    --all-targets --features rack-modular,skin-nova,fx-dedicado,vst-host -- -D warnings`
+    and `cargo test -p orb-ui` with the same features. Ubuntu only for now: the flags
+    gate UI work, and the three-OS stable job covers the platforms; it grows to the full
+    matrix when a flag wires platform code.
+- `standalone.yml`, on every push to main: the continuous standalone release. One job per
+  target (`x86_64-pc-windows-msvc`, `x86_64-apple-darwin`, `aarch64-apple-darwin`), each
+  building and packaging the stable profile and then the experimental profile (below) and
+  uploading both packages as one artifact (`standalone-<target>`); the release job then
+  uploads them to the rolling release `standalone-latest` (`--clobber`) and prunes the
+  older asset of every (target, profile) this run uploaded, so the release keeps exactly
+  one asset per target and profile (six files). A target that failed to build keeps its
+  previous asset; the release job runs `if: always()` and never fails the workflow.
 - `release.yml`, on a tag `v*` and by hand:
   - `prepare` computes one `SOURCE_DATE_EPOCH` and one `ORB_BUILD_BRANCH` (`scripts/release-env.sh`)
     so all packages agree. On a tag the build time is the tag's and a tag that is not
@@ -765,6 +778,40 @@ Actions are pinned to a commit SHA (the version in a comment). No workflow uses 
 
 Validation before merge: `actionlint .github/workflows/*.yml` and `shellcheck scripts/*.sh`
 (both from Homebrew). `act` was not used: it cannot run the macOS and Windows runners.
+
+### Build flags (ROADMAP §5.10)
+
+Decided by the user (2026-12-03): one Cargo feature per new thing, off by default, so a
+stable build and an experimental build exist side by side. The flags are declared on
+`orb-ui` (`crates/orb-ui/Cargo.toml`):
+
+| Flag | Gates | Wired |
+|---|---|---|
+| `rack-modular` | the modular rack (Module 5) | not yet: declared, wired when the feature lands |
+| `skin-nova` | the new skin | not yet: declared, wired when the feature lands |
+| `fx-dedicado` | the dedicated FX rack per instrument | not yet: declared, wired when the feature lands |
+| `vst-host` | the VST3 host (T10) | pulls the `orb-vst3-host` crate into the app build (no system library; the Phase 0 spike's GO); the VSTi module (Phase 1) will use it |
+
+With all flags off the build behaves like the current stable (old rack, old skin, no VST
+host), and old songs stay byte-identical with the flags on or off. The flags never gate
+work that is already committed (RKIT/RACK, per-instance kits).
+
+Two profiles, built on every push:
+- **stable**: every flag off. `cargo build -p orb-ui` and the `ci.yml` `test` job; the
+  rolling release's `Rebirth-<version>-<target>.zip` / `.tar.gz`.
+- **experimental**: every flag on (`--features rack-modular,skin-nova,fx-dedicado,vst-host`).
+  The `ci.yml` `experimental` job (clippy + `cargo test -p orb-ui`, ubuntu-latest); the
+  rolling release's `Rebirth-<version>-<target>-experimental.zip` / `.tar.gz`
+  (`scripts/package-standalone.sh` takes `SUFFIX=-experimental`; the stable and the
+  experimental package of one run share one `SOURCE_DATE_EPOCH`, set once in
+  `standalone.yml`, so they share the version string and differ only by the suffix).
+  Only the app binary changes between the two: the flags live on `orb-ui`, so `orb` and
+  `orb-play` are the stable ones in both packages.
+
+The rolling release (`standalone-latest`) keeps exactly one asset per target and profile:
+after each upload the release job deletes the older asset of every (target, profile) this
+run uploaded (matched by stripping `Rebirth-`, the version and the extension). A target
+that failed to build keeps its previous asset.
 
 ### Cutting a release (task-113)
 

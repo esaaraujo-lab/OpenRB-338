@@ -3,9 +3,52 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Flags de build — Fase 2)
+
+- **Delivered** (main, commit a anotar): as quatro flags existem como Cargo features
+  em `orb-ui` (`crates/orb-ui/Cargo.toml`): `rack-modular`, `skin-nova`,
+  `fx-dedicado` (declaradas, sem nada ligado ainda) e `vst-host` (liga a dependência
+  opcional `orb-vst3-host`, só fora do wasm32 — o crate do host entra na build do
+  app; o módulo VSTi da T10 Fase 1 vai usá-lo). Com todas desligadas a build se
+  comporta como hoje; o lock ganhou só a aresta `orb-ui` → `orb-vst3-host`.
+- **CI (`ci.yml`):** job novo `experimental` (ubuntu-latest) — clippy + `cargo test
+  -p orb-ui` com as quatro flags ligadas. Só ubuntu por enquanto: as flags ligam
+  trabalho de UI e o job estável de 3 OS cobre as plataformas; cresce para a
+  matriz completa quando uma flag ligar código de plataforma.
+- **Release contínuo (`standalone.yml` + `scripts/package-standalone.sh`):** cada
+  push gera as DUAS builds por target — estável
+  (`Rebirth-<versão>-<target>.zip/.tar.gz`) e experimental
+  (`Rebirth-<versão>-<target>-experimental.zip/.tar.gz`, `SUFFIX=-experimental`; as
+  duas do mesmo run partilham um `SOURCE_DATE_EPOCH` fixado no job, então só o
+  sufixo difere). Só o binário do app muda entre as duas: as flags moram em
+  `orb-ui`, então `orb` e `orb-play` são os estáveis nas duas. O job de release
+  agora poda o asset mais antigo de cada (target, perfil) que o run subiu —
+  `standalone-latest` fica com exatamente um asset por target e perfil (6
+  arquivos); um target que falhou mantém o asset anterior. A lógica da chave
+  (`key_of`: tira `Rebirth-`, versão e extensão) foi testada à mão com os 4
+  formatos de nome.
+- **Gates (`scripts/qc.sh --ui`):** fmt ok, clippy wasm ok, engine ok, ui RED pelos
+  pré-existentes (a cauda do qc mostra só o primeiro alvo, `part_textures` 188 vs
+  189 — o `cargo test` padrão para no primeiro alvo que falha). Quadro completo,
+  conferido com `--no-fail-fast`: **9 falhas pré-existentes** — 1 `part_textures`
+  + 2 `skin` + 6 `wired` (as do veredicto do Round 5) — **idênticas com e sem as
+  flags** (`diff` dos dois conjuntos vazio): as flags não causam regressão. O
+  `cargo check -p orb-ui` com as quatro flags ligadas passa; YAML dos dois
+  workflows válido; `bash -n` no script ok. `actionlint`/`shellcheck` não
+  existem nesta VM (só Homebrew) — rodar antes do merge, como manda o
+  `building.md`.
+- **Docs:** `docs/building.md` ganhou o job `experimental`, o workflow
+  `standalone.yml` (antes sem documentação) e a seção "Build flags (ROADMAP
+  §5.10)" com a tabela das flags e os dois perfis. ROADMAP §5.10 e Fase 2
+  atualizados.
+- **Takeaway:** a próxima flag a ligar é `rack-modular` (Módulo 5) — quando o
+  trabalho dela pousar, o `cfg(feature = "rack-modular")` entra no código e o
+  job experimental passa a testar comportamento de verdade, não só compilação.
+  `skin-nova` e `fx-dedicado` seguem declaradas até as features pousarem.
+
 ## 2026-12-04 (303 como o mockup tema-303.webp — ticks laranja, só a moderna)
 
-- **Delivered** (main, commit a anotar): a 303 moderna está como o mockup
+- **Delivered** (main, commit `0eeb9db`): a 303 moderna está como o mockup
   `site/img/tema-303.webp` no que o layout permite: os 11 ticks ao redor dos 6 knobs
   pretos agora são laranja (`#ff7a1c`, o mesmo do ponteiro — antes `#26282a`, quase
   pretos). O resto do §6.1 já estava feito no `cf8acb3` (títulos laranja `#c14a00`,
@@ -129,7 +172,7 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
 
 ## 2026-12-03 (Os 6 testes de interação verdes de novo — coordenadas da faixa do topo + madeira em 2 tiles)
 
-- **Delivered** (main, commit a anotar): os 6 testes de `crates/orb-ui/tests/interaction.rs`
+- **Delivered** (main, commit `ac88083`): os 6 testes de `crates/orb-ui/tests/interaction.rs`
   que falhavam no main (12 passed / 6 failed, os mesmos com e sem a Frente A) passam agora
   (18 passed / 0 failed). Causa: 5 testes usavam coordenadas da geometria antiga (painel
   624x625, antes da faixa de efeitos no topo do `cd057a5`) e 1 era um bug real do app.

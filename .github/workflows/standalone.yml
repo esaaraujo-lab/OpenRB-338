@@ -51,9 +51,22 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: standalone-${{ matrix.target }}
-      - name: Build the standalone binaries
+      - name: Set one build time for both profiles
+        # One SOURCE_DATE_EPOCH for the stable and the experimental package, so the two
+        # share the version string and differ only by the -experimental suffix.
+        run: echo "SOURCE_DATE_EPOCH=$(date +%s)" >> "$GITHUB_ENV"
+      - name: Build the standalone binaries (stable)
         run: cargo build --release --locked --target "${{ matrix.target }}" --bin orb --bin orb-play --bin OpenRB-338
-      - name: Package
+      - name: Package (stable)
+        run: scripts/package-standalone.sh "${{ matrix.target }}"
+      - name: Build the app with every flag on (experimental)
+        # Only the app binary changes: the flags live on orb-ui (docs/building.md
+        # "Build flags"), so orb and orb-play are the stable ones. It overwrites the
+        # stable OpenRB-338 in the target dir; the stable package is already made.
+        run: cargo build --release --locked --target "${{ matrix.target }}" -p orb-ui --features rack-modular,skin-nova,fx-dedicado,vst-host --bin OpenRB-338
+      - name: Package (experimental)
+        env:
+          SUFFIX: -experimental
         run: scripts/package-standalone.sh "${{ matrix.target }}"
       - uses: actions/upload-artifact@v4
         with:
@@ -98,3 +111,20 @@ jobs:
           gh release upload "$tag" "${files[@]}" --clobber
           echo "published ${#files[@]} assets to $tag:"
           ls -la "${files[@]}"
+          # prune: one asset per target and profile (ROADMAP §5.10) — delete the older
+          # assets of every (target, profile) this run uploaded, and keep the rest (a
+          # target that failed to build keeps its previous asset)
+          key_of() {
+            basename "$1" | sed -E -e 's/^Rebirth-//' -e 's/\.(zip|tar\.gz)$//' \
+              -e 's/^[0-9]{4}\.[0-9]{4}\.[0-9]{4}-//'
+          }
+          for f in "${files[@]}"; do
+            key=$(key_of "$f")
+            base=$(basename "$f")
+            gh release view "$tag" --json assets --jq '.assets[].name' | while read -r name; do
+              [ "$name" = "$base" ] && continue
+              [ "$(key_of "$name")" = "$key" ] || continue
+              echo "pruning old $name ($key)"
+              gh release delete-asset "$tag" "$name" --yes
+            done
+          done
