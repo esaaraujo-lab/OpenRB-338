@@ -100,6 +100,34 @@ impl Layout {
         Some(l)
     }
 
+    /// The one-row layout stretched to `height` units high (None: no taller than
+    /// this one): the row's rectangles grow vertically with it, so the row fills
+    /// a fullscreen focus or a landscape screen (Elton 2026-12-04). Same shape as
+    /// the focus branch's `stretched_focus`, kept identical so the two land as one.
+    pub fn stretched_focus(&self, height: f32) -> Option<Self> {
+        if height <= self.size.y {
+            return None;
+        }
+        let k = height / self.size.y;
+        let mut l = self.clone();
+        let grow = |rows: &mut [Ctl]| {
+            for c in rows.iter_mut() {
+                c.y *= k;
+                c.h *= k;
+            }
+        };
+        grow(&mut l.controls);
+        grow(&mut l.strips);
+        grow(&mut l.selects);
+        grow(&mut l.rows);
+        if let Some(logo) = l.logo.as_mut() {
+            logo.y *= k;
+            logo.h *= k;
+        }
+        l.size.y = height;
+        Some(l)
+    }
+
     /// Whether `p` is on the logo.
     pub fn on_logo(&self, p: Pos2) -> bool {
         self.logo.as_ref().is_some_and(|l| l.contains(p))
@@ -209,6 +237,14 @@ pub trait Skin: Send + Sync {
     /// bitmaps cannot grow, so it never stretches; the crossfade keeps both skins
     /// stretched alike so they stay aligned.
     fn stretched(&self, height: f32) -> Option<Arc<dyn Skin>> {
+        let _ = height;
+        None
+    }
+
+    /// The focused skin stretched to a panel `height` units high (None: the skin
+    /// does not focus-stretch, or the height is no taller than its layout): the
+    /// one row grows vertically to fill a fullscreen focus or a landscape screen.
+    fn stretched_focus(&self, height: f32) -> Option<Arc<dyn Skin>> {
         let _ = height;
         None
     }

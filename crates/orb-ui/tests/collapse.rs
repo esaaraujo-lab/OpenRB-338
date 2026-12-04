@@ -1,8 +1,8 @@
 //! The modular rack's collapse (Module 5, Passo 3): a right-click menu item
 //! turns a fixed row or a module into its 24 px bar, and the bar's button (or
 //! the menu's Expand) turns it back. Session-only: it never marks the song
-//! modified, and a new song starts expanded. The classic skin keeps the fixed
-//! rack, so its Collapse stays disabled.
+//! modified, and a new song starts expanded. Both skins collapse
+//! (web-classic-wide).
 
 #![cfg(feature = "rack-modular")]
 
@@ -259,8 +259,8 @@ fn focus_moves_off_a_collapsed_row() {
     assert_eq!(h.app.panel.focus, 2);
 }
 
-/// The collapse survives a theme switch (the classic shows the fixed rack
-/// while it is on) and a new song starts expanded.
+/// The collapse survives a theme switch (the classic collapses too,
+/// web-classic-wide) and a new song starts expanded.
 #[test]
 fn collapse_is_session_only_and_survives_a_theme_switch() {
     let mut h = Harness::new();
@@ -270,8 +270,8 @@ fn collapse_is_session_only_and_survives_a_theme_switch() {
     assert!(!h.app.doc.modified);
 
     h.set_theme(Theme::Classic);
-    assert_eq!(h.height(), 625.0);
-    assert!(h.app.skin_control_rect("tb303_1.collapse").is_none());
+    assert_eq!(h.height(), 534.0);
+    assert!(h.app.skin_control_rect("tb303_1.collapse").is_some());
 
     h.set_theme(Theme::Modern);
     assert_eq!(h.height(), 649.0);
@@ -283,15 +283,22 @@ fn collapse_is_session_only_and_survives_a_theme_switch() {
     assert!(h.app.skin_control_rect("tb303_1.collapse").is_none());
 }
 
-/// The classic skin has no collapse: its menu's Collapse does nothing.
+/// The classic skin collapses too (web-classic-wide): its menu's Collapse
+/// hides the row's controls behind the 24 px bar, and the bar's button brings
+/// them back.
 #[test]
-fn the_classic_skin_has_no_collapse() {
+fn the_classic_skin_collapses_too() {
     let mut h = Harness::new();
     h.set_theme(Theme::Classic);
     h.open_fixed_menu(0);
     h.click_menu_item("Collapse");
+    assert_eq!(h.height(), 534.0);
+    assert!(h.app.skin_control_rect("tb303_1.collapse").is_some());
+    assert!(h.app.skin_control_rect("tb303_1.cutoff").is_none());
+    let p = h.skin_center("tb303_1.collapse");
+    h.click_at(p);
+    h.frame(vec![]);
     assert_eq!(h.height(), 625.0);
-    assert!(h.app.skin_control_rect("tb303_1.collapse").is_none());
     assert!(h.app.skin_control_rect("tb303_1.cutoff").is_some());
 }
 

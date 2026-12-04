@@ -1,8 +1,7 @@
 //! The modular rack's menus (Module 5, Passo 2): the Add instrument menu from a
 //! right-click on the background and from the `+` button, the module menu from
 //! a right-click on a band, and the fixed rows' menu — the add tests in both
-//! skins (the classic has no `+` button and no bands, so its add comes from the
-//! background menu).
+//! skins (both have the `+` button and the bands, web-classic-wide).
 
 #![cfg(feature = "rack-modular")]
 
@@ -170,14 +169,18 @@ fn right_click_on_the_background_opens_the_add_menu_in_both_skins() {
     }
 }
 
-/// The `+` button opens the same menu (modern only: the classic has no `+`).
+/// The `+` button opens the same menu, in both skins.
 #[test]
 fn the_plus_button_opens_the_same_menu() {
-    let mut h = Harness::new();
-    h.click_at(Harness::center("rack.add"));
-    h.frame(vec![]);
-    for item in ADD_ITEMS {
-        assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
+    for theme in [Theme::Modern, Theme::Classic] {
+        let mut h = Harness::new();
+        h.set_theme(theme);
+        let p = h.skin_center("rack.add");
+        h.click_at(p);
+        h.frame(vec![]);
+        for item in ADD_ITEMS {
+            assert!(h.app.rack_menu_hit(item).is_some(), "{theme:?}: {item}");
+        }
     }
 }
 
@@ -299,20 +302,25 @@ fn a_fixed_rows_menu_duplicates_but_does_not_remove() {
     assert!(h.app.doc.modified);
 }
 
-/// The `+` button follows the rack: after a module, it sits after the last band.
+/// The `+` button follows the rack: after a module, it sits after the last
+/// band, in both skins (the band's top is the modern panel's 740 or the
+/// classic panel's 625).
 #[test]
 fn the_plus_button_follows_the_rack() {
-    let mut h = Harness::new();
-    h.open_add_menu();
-    h.click_menu_item("TR-808");
-    h.frame(vec![]);
-    // the button moved to the first band's free right margin
-    let p = h.skin_center("rack.add");
-    assert_eq!(p, Pos2::new(567.0, 797.0));
-    h.click_at(p);
-    h.frame(vec![]);
-    for item in ADD_ITEMS {
-        assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
+    for (theme, y) in [(Theme::Modern, 797.0), (Theme::Classic, 682.0)] {
+        let mut h = Harness::new();
+        h.set_theme(theme);
+        h.open_add_menu();
+        h.click_menu_item("TR-808");
+        h.frame(vec![]);
+        // the button moved to the first band's free right margin
+        let p = h.skin_center("rack.add");
+        assert_eq!(p, Pos2::new(567.0, y), "{theme:?}");
+        h.click_at(p);
+        h.frame(vec![]);
+        for item in ADD_ITEMS {
+            assert!(h.app.rack_menu_hit(item).is_some(), "{theme:?}: {item}");
+        }
     }
 }
 

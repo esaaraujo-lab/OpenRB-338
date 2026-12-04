@@ -59,8 +59,8 @@ pub struct Band {
 pub struct RackLayout {
     /// Every row of the skin, base rows first, then the bands in rack order.
     pub rows: Vec<Ctl>,
-    /// The panel's live height: the base 740 plus 115 per band, minus 91 per
-    /// collapsed row or band.
+    /// The panel's live height: the base height (740 modern, 625 classic) plus
+    /// 115 per band, minus 91 per collapsed row or band.
     pub height: f32,
     /// The module bands, in rack order.
     pub bands: Vec<Band>,
@@ -120,13 +120,35 @@ fn fixed_row(row: usize) -> Option<(&'static [&'static str], &'static str, Modul
 /// rows below move up by 91 per collapsed row or band, and the live height falls
 /// by the same.
 pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -> RackLayout {
+    build_with(base, modules, collapsed, 5, crate::layout::PANEL_H)
+}
+
+/// The classic skin's rack (web-classic-wide): 4 base rows (no sampler row) and
+/// the 625 panel. The classic table has no `rack.add` (its frozen set predates
+/// the modular rack), so the builder synthesizes the `+` button at the rack's
+/// end, from the classic set's `plus` part.
+pub fn build_classic(
+    base: &[Ctl],
+    modules: &[ModuleSpec],
+    collapsed: &HashSet<Owner>,
+) -> RackLayout {
+    build_with(base, modules, collapsed, 4, crate::layout::CLASSIC_PANEL_H)
+}
+
+fn build_with(
+    base: &[Ctl],
+    modules: &[ModuleSpec],
+    collapsed: &HashSet<Owner>,
+    row_count: usize,
+    base_h: f32,
+) -> RackLayout {
     // the base rows, rebuilt with a Y cursor (the plan's option A): the transport
     // and the top strip stay put, each machine row is 115 expanded or 24 collapsed
     let mut rows: Vec<Ctl> = Vec::with_capacity(base.len());
     let mut cursor = crate::skin::ROW_TOP;
-    let mut row_tops = [0.0; 5];
+    let mut row_tops = vec![0.0; row_count];
     for (r, top) in row_tops.iter_mut().enumerate() {
-        let (sections, machine, kind) = fixed_row(r).expect("five base rows");
+        let (sections, machine, kind) = fixed_row(r).expect("the base rows");
         let orig_top = crate::skin::ROW_TOP + BAND_H * r as f32;
         *top = cursor;
         if collapsed.contains(&Owner::Fixed(r)) {
@@ -272,9 +294,25 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -
             r.y = add_y;
         }
     }
+    // The classic table has no `rack.add`: synthesize the `+` button at the
+    // rack's end (the same geometry as the modern table's row, 551, 32 x 32),
+    // so the classic skin has the same visible affordance as the modern one.
+    if !rows.iter().any(|r| r.id == "rack.add") {
+        rows.push(Ctl {
+            id: "rack.add".into(),
+            section: "rack".into(),
+            kind: "trackadd".into(),
+            part: "plus".into(),
+            x: 551.0,
+            y: add_y,
+            w: 32.0,
+            h: 32.0,
+            params: Default::default(),
+        });
+    }
     // the panel row grows to the live height; the wood cheeks grow with it, like the
     // stretched skin's (their grain stretches, as there)
-    let scale = cursor / PANEL_H;
+    let scale = cursor / base_h;
     for r in &mut rows {
         if r.kind == "panel" {
             r.h = cursor;
@@ -520,5 +558,88 @@ mod tests {
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
         assert_eq!((add.x, add.y), (551.0, PANEL_H - 4.0));
+    }
+
+    #[test]
+    fn classic_no_modules_is_the_base_panel() {
+        let base = layout::classic_rows();
+        let l = build_classic(&base, &[], &HashSet::new());
+        assert_eq!(l.height, crate::layout::CLASSIC_PANEL_H);
+        assert!(l.bands.is_empty());
+        // the `+` button is synthesized (the classic table has none) in the
+        // 909 row's free right margin, as the modern table's
+        let add = l
+            .rows
+            .iter()
+            .find(|c| c.id == "rack.add")
+            .expect("rack.add");
+        assert_eq!((add.x, add.y), (551.0, 551.0));
+        assert_eq!(add.part, "plus");
+        // four rows, no sampler row
+        assert!(!l.rows.iter().any(|c| c.section == "ondamoler"));
+        assert_eq!(
+            l.rows.iter().filter(|c| c.kind == "row").count(),
+            4
+        );
+    }
+
+    #[test]
+    fn classic_band_clones_the_first_303() {
+        let l = build_classic(
+            &layout::classic_rows(),
+            &specs(&[ModuleKind::Tb303]),
+            &HashSet::new(),
+        );
+        assert_eq!(l.height, crate::layout::CLASSIC_PANEL_H + BAND_H);
+        assert_eq!(l.bands.len(), 1);
+        assert_eq!(l.bands[0].section, "tb303_3");
+        assert_eq!(l.bands[0].y, crate::layout::CLASSIC_PANEL_H);
+        // the machine's cutoff knob, retargeted and shifted (the source band's
+        // top is 165, so the shift is 625 - 165); the widened classic plate puts
+        // the cutoff at 238.61, not the original's 195.0
+        let c = l
+            .rows
+            .iter()
+            .find(|c| c.id == "tb303_3.cutoff")
+            .expect("the module's cutoff knob");
+        assert_eq!((c.x, c.y), (238.61, 637.0));
+        // the `+` button follows the band
+        let add = l
+            .rows
+            .iter()
+            .find(|c| c.id == "rack.add")
+            .expect("rack.add");
+        assert_eq!((add.x, add.y), (551.0, crate::layout::CLASSIC_PANEL_H + 41.0));
+    }
+
+    #[test]
+    fn classic_collapsed_row_is_only_its_bar() {
+        let base = layout::classic_rows();
+        let collapsed: HashSet<Owner> = [Owner::Fixed(0)].into_iter().collect();
+        let l = build_classic(&base, &[], &collapsed);
+        assert_eq!(
+            l.height,
+            crate::layout::CLASSIC_PANEL_H - (BAND_H - COLLAPSED_H)
+        );
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.bar"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.collapse"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.level"));
+        assert!(l.rows.iter().any(|c| c.id == "tb303_1.index"));
+        assert!(!l.rows.iter().any(|c| c.id == "tb303_1.cutoff"));
+        // the row's focus area stays, resized to the bar
+        let row = l
+            .rows
+            .iter()
+            .find(|c| c.kind == "row" && c.row() == Some(0))
+            .expect("row 0's focus area");
+        assert_eq!((row.y, row.h), (165.0, COLLAPSED_H));
+        // the rows below moved up by 91; the widened classic plate puts the
+        // cutoff at 238.61, not the original's 195.0
+        let c = l
+            .rows
+            .iter()
+            .find(|c| c.id == "tb303_2.cutoff")
+            .expect("the second 303's cutoff knob");
+        assert_eq!((c.x, c.y), (238.61, 201.0));
     }
 }

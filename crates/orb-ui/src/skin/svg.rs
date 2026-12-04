@@ -95,6 +95,34 @@ impl SvgSkin {
         Some(Arc::new(skin))
     }
 
+    /// The focused skin stretched to a panel `height` units high (None: no taller
+    /// than this one): the one row grows vertically to fill a fullscreen focus or
+    /// a landscape screen, so the painting follows the controller's stretched
+    /// rectangles. Same shape as the focus branch's, kept identical.
+    pub fn stretched_focus_skin(&self, height: f32) -> Option<Arc<SvgSkin>> {
+        let layout = self.layout.stretched_focus(height)?;
+        let k = height / self.layout.size.y;
+        let mut skin = Self {
+            layout,
+            parts: self.parts.clone(),
+            under: self.under.clone(),
+            focus: self.focus.clone(),
+            over: self.over.clone(),
+            marks: self.marks.clone(),
+        };
+        let grow = |rows: &mut Vec<Ctl>| {
+            for c in rows.iter_mut() {
+                c.y *= k;
+                c.h *= k;
+            }
+        };
+        grow(&mut skin.under);
+        grow(&mut skin.focus);
+        grow(&mut skin.over);
+        grow(&mut skin.marks);
+        Some(Arc::new(skin))
+    }
+
     /// The skin of only the row `row` (None: no such row): the focus mode's one module
     /// alone — the row's sections of the layout and of every layer, rebased to their
     /// bounding box (the pattern bars and the row's focus area widen rows 0..=3 to
@@ -426,6 +454,13 @@ impl Skin for SvgSkin {
 
     fn stretched(&self, height: f32) -> Option<Arc<dyn Skin>> {
         self.stretched_skin(height).map(|s| {
+            let s: Arc<dyn Skin> = s;
+            s
+        })
+    }
+
+    fn stretched_focus(&self, height: f32) -> Option<Arc<dyn Skin>> {
+        self.stretched_focus_skin(height).map(|s| {
             let s: Arc<dyn Skin> = s;
             s
         })

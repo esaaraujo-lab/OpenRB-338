@@ -9,6 +9,11 @@ pub use crate::skin::Ctl;
 pub const PANEL_W: f32 = 624.0;
 pub const PANEL_H: f32 = 740.0;
 
+/// The classic skin's panel height: 625 (4 rows of 115 + the 165 top strip), against
+/// the modern skin's 740 (the sampler row adds 115). The classic width is the same
+/// 624: its plates grew to fill it (web-classic-wide), not the panel.
+pub const CLASSIC_PANEL_H: f32 = 625.0;
+
 /// The space the app's windows and dialogs keep between their frame and the window's edge.
 pub const DIALOG_MARGIN: f32 = 12.0;
 
@@ -28,6 +33,13 @@ pub const LAYOUT_TSV: &str = include_str!("../../../assets/ui/layout.tsv");
 /// The modern skin's layout table, every row (controls and geometry).
 pub fn rows() -> Vec<Ctl> {
     crate::skin::table::parse(LAYOUT_TSV).expect("layout.tsv parses")
+}
+
+/// The classic skin's layout table (`assets/ui/classic.tsv`, the frozen set's
+/// table), every row (controls and geometry). The rack builder uses it for the
+/// classic skin's bands, the same way it uses [`rows`] for the modern skin.
+pub fn classic_rows() -> Vec<Ctl> {
+    crate::skin::table::parse(crate::skin::svg::CLASSIC_TSV).expect("classic.tsv parses")
 }
 
 /// The modern skin's controls (the table's rows that are controls, in its order): the ids the

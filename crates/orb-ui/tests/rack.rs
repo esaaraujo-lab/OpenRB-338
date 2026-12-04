@@ -138,14 +138,15 @@ fn removing_a_module_restores_the_base_rack() {
 #[test]
 fn adding_instruments_works_in_both_skins() {
     let mut h = Harness::new();
-    // the classic skin keeps the fixed rack: no module band
+    // the classic skin has bands too (web-classic-wide): the module's band is
+    // there, and the panel grows by one row
     h.app.command(Cmd::SetTheme(Theme::Classic));
     h.frame(vec![]);
     h.app.command(Cmd::AddModule(ModuleKind::Tb303));
     h.frame(vec![]);
     assert_eq!(h.app.modules.len(), 1);
-    assert!(!h.layout_has("tb303_3.cutoff"));
-    assert_eq!(h.panel_height(), 625.0);
+    assert!(h.layout_has("tb303_3.cutoff"));
+    assert_eq!(h.panel_height(), 625.0 + 115.0);
     // back to modern: the band is there
     h.app.command(Cmd::SetTheme(Theme::Modern));
     h.frame(vec![]);

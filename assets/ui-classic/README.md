@@ -33,9 +33,55 @@ every `*.svg` of this folder except `panel.svg`).
    `preview/panel_1x.png`.
 5. `git worktree remove --force <dir>`.
 
+## How the widening was made (reproduce it)
+
+The same throwaway worktree, with the widening patch on top of the patch
+above (never committed, in the `web-classic-wide` branch's notes):
+
+1. `crates/orb-ui-art/src/parts.rs`: `WIDE_K = 518.0 / 366.0` and `wx(x)`; every
+   plate-relative x and every plate-art width goes through `wx()` in the three
+   machine plates (`tb303_bg`, `tr808_bg`, `tr909_bg`), the 808's foreground
+   and mod window, the 909's chips and LEDs, and the step parts; the 303's key
+   and flag pills grow by k (9 to 12.7, 8.4 to 11.9). Heights, fonts, stroke
+   widths and control sizes stay. New parts: `rack_add` (`plus`, the amber
+   add button) and `collapse_bar` (`bar_303/808/909` + `collapse_arrow`).
+2. `crates/orb-ui-art/src/layout.rs`: the same `wx()` on every plate-relative
+   x in `tb303()`, `tr808()`, `tr909()` and `tsv()` (knobs, steps, strips,
+   legend and select rows, the mod window's name).
+3. `cargo run -p orb-ui-art -- gen && cargo run -p orb-ui-art -- check`
+   (326 parts x 3 scales, 0 problems).
+4. Copy here ONLY the files that changed against the frozen set, plus the five
+   new parts and the table: the logo files (`logo.svg`, `logo_open.svg`,
+   `logo_rb338.svg`) are NOT copied — the frozen set keeps the modern logo
+   (see "What differs" below).
+
 ## What differs from the modern set
 
 - The panel is 624x625 (no sampler row); the wood tiles are 312.5 px.
+- **The width is the exception to the freeze (Elton, 2026-12-04):** the
+  machine plates are 518 wide, not the original's 366 — every plate-relative x
+  and every plate-art width is scaled by k = 518 / 366, so the plates fill the
+  rack with no empty space at the right (the portrait phone's print showed the
+  panel ending at ~3/4 of the width). The visual is unchanged: the original
+  ReBirth style, the 303's piano keys, the original colors and labels — only
+  the width moved. The step pills, the legend chips, the display frames and
+  the mod window are wider by the same k; the controls keep their size, and
+  the pattern sections and the panel's 624x625 size do not move (the top
+  strip's order moved later — see the next bullet). Regenerated from the 15b3197 generator with the widening patch (see
+  "How it was made" below); the widened table is what `tests/classic.rs`
+  asserts (`the_classic_hit_areas_are_the_widened_ones`).
+- **The top strip's order is the second exception to the freeze (Elton,
+  2026-12-04):** the strip reads left to right PCF, DELAY, DIST, COMP,
+  MIXER1, MIXER2, MIXER3, MIXER4, MASTER — the effects next to the machines,
+  the master at the far right end. The modern skin keeps the mockup's order
+  (master left, effects right); only the classic inverts. The visual is
+  unchanged: the original ReBirth style, colors and labels — only the
+  sections' x origins moved (PCF 16, DELAY 102, DIST 188, COMP 274, mixers
+  360/404/448/492, MASTER 540, all at y 50; the strip still ends at 606).
+  The pattern sections and the panel's 624x625 size do not move. Regenerated
+  from the 15b3197 generator with the strip patch on top of the widening
+  patch; the table is what `tests/classic.rs` asserts (the strip's view
+  rectangles).
 - The colors are the pre-theme ones: silver 303 buttons (`btn_flag_rest`,
   not the theme's `btn_flag_green_rest`), gray knobs, the original plates.
 - The table names no `ondamoler`, `s3m_*` or `mixer5` row. The sampler's

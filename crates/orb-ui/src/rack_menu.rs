@@ -190,9 +190,9 @@ impl App {
         self.rack_menu_hits
             .insert("Add dedicated FX rack".to_string(), r.rect);
         // Collapse (Passo 3): the row's plate becomes its 24 px bar, or the bar
-        // becomes the plate again. Modern only (the plan's §2.3): the classic
-        // skin keeps the fixed rack, so the item is disabled there.
-        let modern = self.theme() != crate::settings::Theme::Classic;
+        // becomes the plate again. Both skins (web-classic-wide): the plan's
+        // §2.3 kept the classic fixed, but Elton's order (04/12) is that the
+        // classic modularizes too, so the item is enabled there as well.
         let collapsed = match target {
             MenuTarget::Fixed(f) => self.is_collapsed_row(f.row()),
             MenuTarget::Module(id) => self
@@ -202,7 +202,7 @@ impl App {
         };
         let label = if collapsed { "Expand" } else { "Collapse" };
         let r = ui.add_enabled(
-            modern && target != MenuTarget::Rack,
+            target != MenuTarget::Rack,
             egui::Button::new(label),
         );
         self.rack_menu_hits.insert(label.to_string(), r.rect);

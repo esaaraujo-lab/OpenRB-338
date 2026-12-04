@@ -36,6 +36,7 @@ use crate::skin::{Frame, Layout, Skin};
 /// Where the panel is on screen: the point of the panel's origin and points per panel pixel
 /// (per skin unit, for a skin whose units are not the panel's pixels).
 #[derive(Clone, Copy, Debug)]
+/// Where the panel sits on screen: its top-left corner and the points per panel unit.
 pub struct View {
     pub origin: Pos2,
     pub scale: f32,
@@ -321,6 +322,20 @@ pub struct App {
     pub focus: Option<usize>,
     /// The focused skin of the last frame, by its base skin and row.
     focus_cached: Option<FocusCached>,
+    /// The focused skin stretched to the fullscreen focus's height, by its focused
+    /// skin and the height (stretching clones the layout, so it runs only when the
+    /// skin or the height changes, like the tall skin's cache). Same shape as the
+    /// focus branch's, kept identical.
+    focus_tall_cached: Option<TallCached>,
+    /// The row the landscape mode shows alone (Elton 2026-12-04): one module per
+    /// screen, a vertical swipe shows the next one. Session-only; the rack, the
+    /// song and the row focus are untouched. When the rack shows, it follows the
+    /// rack's focus row, so turning the phone shows the row being worked on.
+    pub landscape_row: usize,
+    /// A landscape swipe in progress: where the pointer went down and whether it
+    /// went down on empty panel space (a swipe that starts on a control is the
+    /// control's drag, never a row switch).
+    landscape_swipe: Option<(Pos2, bool)>,
     /// Where the focus mode's back button was drawn last (None: not in focus mode).
     pub focus_back: Option<Rect>,
     /// The crossfade between the skins in progress (task-268) and the classic overlay's alpha
@@ -484,6 +499,9 @@ impl App {
             tall_cached: None,
             focus: None,
             focus_cached: None,
+            focus_tall_cached: None,
+            landscape_row: 0,
+            landscape_swipe: None,
             focus_back: None,
             fade: None,
             overlay_alpha: 0.0,
@@ -662,19 +680,37 @@ impl App {
     /// (its bitmaps cannot split), so it keeps the fixed rack.
     #[cfg(feature = "rack-modular")]
     fn rebuild_rack_skin(&mut self) {
-        if self.theme() == crate::settings::Theme::Classic
-            || (self.rack_layout == self.modules && self.collapsed_layout == self.collapsed)
-        {
+        if self.rack_layout == self.modules && self.collapsed_layout == self.collapsed {
             return;
         }
-        let layout =
-            crate::rack_layout::build(&crate::layout::rows(), &self.modules, &self.collapsed);
-        if let Ok(skin) = crate::skin::svg::SvgSkin::from_rows(
-            layout.rows,
-            crate::art::PartSet::embedded().clone(),
-        ) {
+        // The classic skin rebuilds from its own table (4 rows, the 625 panel)
+        // and the frozen classic parts (web-classic-wide); the rebuilt skin is
+        // stored in the classic cache, so `apply_theme` keeps serving it.
+        let classic = self.theme() == crate::settings::Theme::Classic;
+        let (layout, parts) = if classic {
+            (
+                crate::rack_layout::build_classic(
+                    &crate::layout::classic_rows(),
+                    &self.modules,
+                    &self.collapsed,
+                ),
+                crate::art::PartSet::classic().clone(),
+            )
+        } else {
+            (
+                crate::rack_layout::build(&crate::layout::rows(), &self.modules, &self.collapsed),
+                crate::art::PartSet::embedded().clone(),
+            )
+        };
+        if let Ok(skin) = crate::skin::svg::SvgSkin::from_rows(layout.rows, parts) {
             self.panel.ensure_controls(&skin.layout().controls);
-            self.skin = Arc::new(skin);
+            if classic {
+                let skin = Arc::new(skin);
+                self.classic = Some(skin.clone());
+                self.skin = skin;
+            } else {
+                self.skin = Arc::new(skin);
+            }
             self.rack_layout = self.modules.clone();
             self.collapsed_layout = self.collapsed.clone();
             self.rack_bands = layout.bands;
@@ -725,6 +761,92 @@ impl App {
         let s = skin.focused(row);
         self.focus_cached = s.clone().map(|s| (skin.clone(), row, s));
         s
+    }
+
+    /// The focused skin stretched to a fullscreen focus `height` units high, from the
+    /// cache when the skin and the height are the last ones asked for (None: the skin
+    /// does not focus-stretch, or the height is no taller than its layout).
+    fn focus_stretched(&mut self, skin: &Arc<dyn Skin>, height: f32) -> Option<Arc<dyn Skin>> {
+        if let Some((base, h, s)) = &self.focus_tall_cached
+            && Arc::ptr_eq(base, skin)
+            && *h == height
+        {
+            return Some(s.clone());
+        }
+        let s = skin.stretched_focus(height);
+        self.focus_tall_cached = s.clone().map(|s| (skin.clone(), height, s));
+        s
+    }
+
+    /// The landscape swipe's minimum vertical travel, screen points: a tap (no
+    /// movement) never switches rows.
+    const LANDSCAPE_SWIPE_DY: f32 = 48.0;
+
+    /// The landscape mode's swipe (Elton 2026-12-04): a vertical swipe on empty
+    /// panel space shows the next row (up) or the previous one (down); the wheel
+    /// does the same, one row per notch. A swipe that starts on a control is the
+    /// control's drag, never a row switch. A tap (no movement) switches nothing.
+    fn landscape_swipe(&mut self, ui: &Ui, view: &View, layout: &Layout, rows: usize) {
+        // the wheel, from this frame's raw events only: the smoothed delta
+        // lingers for a few frames, and a notch must move one row, not one per
+        // frame of the tail
+        let wheel: f32 = ui.input(|i| {
+            i.raw
+                .events
+                .iter()
+                .filter_map(|e| {
+                    if let egui::Event::MouseWheel { delta, .. } = e {
+                        Some(delta.y)
+                    } else {
+                        None
+                    }
+                })
+                .sum()
+        });
+        if wheel < -1.0 {
+            self.landscape_step(1, rows);
+            return;
+        }
+        if wheel > 1.0 {
+            self.landscape_step(-1, rows);
+            return;
+        }
+        let (pressed, released, pos) = ui.input(|i| {
+            (
+                i.pointer.button_pressed(egui::PointerButton::Primary),
+                i.pointer.button_released(egui::PointerButton::Primary),
+                i.pointer.latest_pos(),
+            )
+        });
+        if pressed
+            && let Some(p) = pos
+        {
+            let panel = view.to_panel(p);
+            let empty = !layout.controls.iter().any(|c| c.contains(panel))
+                && !layout.strips.iter().any(|c| c.contains(panel))
+                && !layout.selects.iter().any(|c| c.contains(panel));
+            self.landscape_swipe = Some((p, empty));
+            return;
+        }
+        if released
+            && let Some((start, empty)) = self.landscape_swipe.take()
+            && empty
+            && let Some(end) = pos
+        {
+            let dy = end.y - start.y;
+            if dy < -Self::LANDSCAPE_SWIPE_DY {
+                self.landscape_step(1, rows);
+            } else if dy > Self::LANDSCAPE_SWIPE_DY {
+                self.landscape_step(-1, rows);
+            }
+        }
+    }
+
+    /// One landscape row step, clamped to the skin's rows.
+    fn landscape_step(&mut self, delta: i32, rows: usize) {
+        let max = rows.saturating_sub(1) as i32;
+        let next = (self.landscape_row as i32 + delta).clamp(0, max);
+        self.landscape_row = next as usize;
     }
 
     /// The focus mode's double-click: in the rack, a double-click on a row's plate opens
@@ -1872,6 +1994,18 @@ impl App {
         });
         let layout = skin.layout();
         let view = View::fit_size(area, ppp, layout.size);
+        // The landscape mode (Elton 2026-12-04): a phone turned sideways shows one
+        // module per screen, the row filling the area, and a vertical swipe shows
+        // the next one. It is not the focus mode: the focus stays on its row alone,
+        // with no swipe to others. A plugin never goes landscape (its window is the
+        // host's). While the rack shows, the landscape row follows the rack's focus
+        // row, so turning the phone shows the row being worked on.
+        let landscape = !self.is_plugin()
+            && self.focus.is_none()
+            && area.width() / layout.size.x > area.height() / layout.size.y;
+        if !landscape {
+            self.landscape_row = self.panel.focus;
+        }
         // The focus mode's double-click: a row opens alone (its skin is built from the
         // rack's), a double-click again closes it.
         self.focus_toggle(ui, &view, layout, &skin);
@@ -1896,6 +2030,58 @@ impl App {
             }
             None => (skin.clone(), layout, view),
         };
+        // The landscape row alone, stretched to the area's height at the width's
+        // scale, so the one module fills the screen with no bands above or below
+        // it; the swipe below moves to the next row. A row with no skin (a module
+        // band) leaves the rack showing instead.
+        let rows = if landscape {
+            // the rows the skin focuses: the fixed rows of the skin being shown
+            // (the theme can name another skin — a test's set_skin, a crossfade —
+            // so the count comes from this layout, not the theme's base skin)
+            1 + layout
+                .rows
+                .iter()
+                .filter_map(|c| crate::skin::row_of_section(&c.section))
+                .max()
+                .unwrap_or(0)
+        } else {
+            0
+        };
+        let mut landscape_skin: Option<Arc<dyn Skin>> = None;
+        if landscape {
+            let row = self.landscape_row.min(rows.saturating_sub(1));
+            self.landscape_row = row;
+            // the rack's focus follows the landscape row, so turning the phone
+            // back shows the row being worked on
+            self.panel.focus = row;
+            if let Some(row_skin) = self.focus_skin(&skin, row) {
+                let scale = area.width() / row_skin.layout().size.x;
+                let height = area.height() / scale;
+                landscape_skin = self.focus_stretched(&row_skin, height).or(Some(row_skin));
+            }
+        }
+        let (skin, layout, view) = match (&focus_skin, &landscape_skin) {
+            (Some(focused), _) => {
+                let layout = focused.layout();
+                (
+                    focused.clone(),
+                    layout,
+                    View::fit_size(area, ppp, layout.size),
+                )
+            }
+            (None, Some(land)) => {
+                let layout = land.layout();
+                (
+                    land.clone(),
+                    layout,
+                    View::fit_size(area, ppp, layout.size),
+                )
+            }
+            (None, None) => (skin.clone(), layout, view),
+        };
+        if landscape && self.browser.is_none() && !self.asking() && !self.error_open() {
+            self.landscape_swipe(ui, &view, layout, rows);
+        }
         let now = ui.input(|i| i.time);
         self.track_resize(ui.ctx(), view.scale * ppp, now);
         // the desk and the panel's shadows, around any skin
@@ -1907,7 +2093,7 @@ impl App {
         if self.is_plugin() {
             // a plugin's editor has no keyboard at all (task-201): the host keeps its keys
             self.holds.clear();
-            if self.browser.is_none() && !self.asking() && !self.error_open() {
+            if !landscape && self.browser.is_none() && !self.asking() && !self.error_open() {
                 self.focus_click(ui, &view, layout);
             }
         } else if self.browser.is_none() && !self.asking() && !self.error_open() {
@@ -1955,7 +2141,12 @@ impl App {
                     self.pattern_keys(ui);
                     self.keyboard(ui);
                 }
-                self.focus_click(ui, &view, layout);
+                // In the landscape mode a press never refocuses the rack: the row
+                // shown is the landscape row, and the single row's area would
+                // otherwise refocus row 0 on every press.
+                if !landscape {
+                    self.focus_click(ui, &view, layout);
+                }
             }
         } else {
             self.holds.clear();

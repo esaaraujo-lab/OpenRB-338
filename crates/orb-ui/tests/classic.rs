@@ -109,70 +109,74 @@ fn the_classic_skin_does_not_stretch() {
 
 /// The 808's step strip, `(x - 14) / 16` of the step view (14, 90, 256, 20) of the section;
 /// the 909's, `(x - 26) / 21` of (26, 85, 336, 18) (`sub_446E4E`, `sub_444FB3`).
-fn original_step(machine808: bool, x: i32, y: i32) -> Option<usize> {
+/// The widened classic plates (Elton, 2026-12-04): every plate-relative x and every
+/// plate-art width is scaled by k = 518 / 366, so the plates fill the rack; the
+/// numbers below are the regenerated `classic.tsv`'s, rounded to two decimals.
+/// The strips' cells are the table widths over 16: 362.32 / 16 = 22.645 (808),
+/// 475.54 / 16 = 29.72125 (909); the legend cells are 22 * k = 31.14, the 909's
+/// 42 * k = 59.44 and 21 * k = 29.72. The points are plate-relative with the
+/// same +0.5 the scan adds to the absolute point.
+fn widened_step(machine808: bool, px: f32, py: f32) -> Option<usize> {
     let (vx, vy, w, h, cell) = if machine808 {
-        (14, 90, 256, 20, 16)
+        (19.81, 90.0, 362.32, 20.0, 362.32 / 16.0)
     } else {
-        (26, 85, 336, 18, 21)
+        (36.8, 85.0, 475.54, 18.0, 475.54 / 16.0)
     };
-    if !(vx..vx + w).contains(&x) || !(vy..vy + h).contains(&y) {
+    if !(vx..vx + w).contains(&px) || !(vy..vy + h).contains(&py) {
         return None;
     }
-    let i = (x - vx) / cell;
-    (i < 16).then_some(i as usize)
+    let i = ((px - vx) / cell).floor();
+    (0.0..16.0).contains(&i).then_some(i as usize)
 }
 
-/// The 808's selection (`sub_4433EE`): the legend (10, 71)..(274, 85), `(x - 10) / 22` under
-/// 12; the upper labels (78, 43)..(184, 55), `(x - 78) / 22 + 3`.
-fn original_808(x: i32, y: i32) -> Option<usize> {
-    if (10..274).contains(&x) && (71..85).contains(&y) {
-        let i = (x - 10) / 22;
-        return (i < 12).then_some(i as usize);
+/// The 808's selection, in absolute panel coordinates: the legend
+/// (104.15, 466)..(477.79, 480), `(x - 104.15) / 31.14` under 12; the upper
+/// labels (200.39, 438)..(350.41, 450), `(x - 200.39) / 31.14 + 3`.
+fn widened_808(px: f32, py: f32) -> Option<usize> {
+    if (466.0..480.0).contains(&py) && (104.15..477.79).contains(&px) {
+        let i = ((px - 104.15) / 31.14).floor() as i32;
+        return (0..12).contains(&i).then_some(i as usize);
     }
-    if (78..184).contains(&x) && (43..55).contains(&y) {
-        let i = (x - 78) / 22 + 3;
-        return (i < 12).then_some(i as usize);
+    if (438.0..450.0).contains(&py) && (200.39..350.41).contains(&px) {
+        let i = ((px - 200.39) / 31.14).floor() as i32 + 3;
+        return (0..12).contains(&i).then_some(i as usize);
     }
     None
 }
 
-/// The 909's selection (`sub_447500`): the legend (4, 4)..(362, 18) and the name row
-/// (26, 74)..(362, 84) by `dx`, both open to the left (everything left of the row is AC).
-/// The AC box (4, 44)..(26, 62) is not a select hit in this geometry.
-fn original_909(x: i32, y: i32) -> Option<usize> {
-    if (4..18).contains(&y) && x < 4 {
-        return Some(0);
+/// The 909's selection, in absolute panel coordinates: the legend
+/// (95.66, 514)..(602.34, 528) and the name row (126.8, 584)..(602.34, 594)
+/// by `dx`, both open to the left (everything left of the row is AC).
+fn widened_909(px: f32, py: f32) -> Option<usize> {
+    if !((514.0..528.0).contains(&py) || (584.0..594.0).contains(&py)) {
+        return None;
     }
-    if (74..84).contains(&y) && x < 26 {
-        return Some(0);
+    if px >= 602.34 {
+        return None;
     }
-    let legend = (4..362).contains(&x) && (4..18).contains(&y);
-    let names = (26..362).contains(&x) && (74..84).contains(&y);
-    if legend || names {
-        let i = if x < 26 {
-            0
-        } else if x < 236 {
-            (x - 26) / 42 + 1
-        } else {
-            (x - 236) / 21 + 6
-        };
-        return (i <= 11).then_some(i as usize);
-    }
-    None
+    let i = if px < 126.8 {
+        0
+    } else if px < 424.01 {
+        ((px - 126.8) / 59.44).floor() as i32 + 1
+    } else {
+        ((px - 424.01) / 29.72).floor() as i32 + 6
+    };
+    (0..12).contains(&i).then_some(i as usize)
 }
 
-/// The classic skin's hit areas are the modern skin's, read in IDA (docs/ui_spec.md sections
-/// 2, 4, 6, 7, 9): every whole pixel of both drum machines and 30 around them for the step
-/// strips and the instrument selection, the pattern grid's buttons, the PCF's faders, the
-/// knob spans.
+/// The classic skin's hit areas are the widened ones (Elton, 2026-12-04): every
+/// whole pixel of both drum machines and 30 around them for the step strips and
+/// the instrument selection, the pattern grid's buttons, the PCF's faders, the
+/// knob spans. The widened geometry is `widened_step` / `widened_808` /
+/// `widened_909` above, read off the regenerated `classic.tsv`.
 #[test]
-fn the_classic_hit_areas_are_the_originals() {
+fn the_classic_hit_areas_are_the_widened_ones() {
     let skin = orb_ui::skin::svg::classic();
     let l = skin.layout();
     for (section, ox, oy) in [("tr808", 90, 395), ("tr909", 90, 510)] {
         let strip = l.strips.iter().find(|s| s.section == section).unwrap();
         for y in -30..145 {
-            for x in -30..396 {
+            for x in -30..548 {
                 let p = Pos2::new((ox + x) as f32 + 0.5, (oy + y) as f32 + 0.5);
                 let step = strip
                     .contains(p)
@@ -180,13 +184,13 @@ fn the_classic_hit_areas_are_the_originals() {
                     .flatten();
                 assert_eq!(
                     step,
-                    original_step(section == "tr808", x, y),
+                    widened_step(section == "tr808", x as f32 + 0.5, y as f32 + 0.5),
                     "{section} step {x} {y}"
                 );
                 let want = if section == "tr808" {
-                    original_808(x, y)
+                    widened_808(p.x, p.y)
                 } else {
-                    original_909(x, y)
+                    widened_909(p.x, p.y)
                 };
                 assert_eq!(l.select_hit(section, p), want, "{section} select {x} {y}");
             }
@@ -281,14 +285,14 @@ fn the_classic_hit_areas_are_the_originals() {
         ("transport.loop", "toggle", (333.0, 3.0, 15.0, 18.0)),
         ("pattern1.on", "toggle", (21.0, 169.0, 13.0, 13.6)),
         ("pattern2.bankC", "grid", (51.5, 345.6, 14.6, 14.6)),
-        ("tb303_2.key1", "trigger", (152.8, 342.6, 8.4, 15.4)),
-        ("tb303_1.step", "trigger", (414.6, 255.0, 25.4, 17.0)),
-        ("tr808.slot7_switch", "vswitch", (259.0, 450.0, 11.0, 17.0)),
-        ("tr909.flam_button", "toggle", (97.6, 602.6, 14.8, 14.8)),
-        ("mixer3.comp", "radio", (193.0, 136.0, 24.0, 11.0)),
-        ("master.comp", "radio", (37.0, 142.0, 24.0, 11.0)),
-        ("pcf.mode", "vswitch", (315.0, 71.0, 9.0, 18.0)),
-        ("delay.steps_down", "repeat", (381.0, 81.0, 11.0, 9.0)),
+        ("tb303_2.key1", "trigger", (178.88, 342.6, 11.89, 15.4)),
+        ("tb303_1.step", "trigger", (549.41, 255.0, 25.4, 17.0)),
+        ("tr808.slot7_switch", "vswitch", (329.19, 450.0, 11.0, 17.0)),
+        ("tr909.flam_button", "toggle", (100.76, 602.6, 14.8, 14.8)),
+        ("mixer3.comp", "radio", (467.0, 136.0, 24.0, 11.0)),
+        ("master.comp", "radio", (561.0, 142.0, 24.0, 11.0)),
+        ("pcf.mode", "vswitch", (65.0, 71.0, 9.0, 18.0)),
+        ("delay.steps_down", "repeat", (131.0, 81.0, 11.0, 9.0)),
     ] {
         let c = ctl(cs, id, kind);
         assert_eq!((c.x, c.y, c.w, c.h), r, "{id}");
@@ -503,12 +507,17 @@ fn the_same_input_gives_the_same_state_in_both_skins() {
         assert_ne!(state(&m.app.panel), before, "{section} strip");
         assert_eq!(state(&m.app.panel), state(&c.app.panel), "{section} strip");
     }
-    // the instrument selection: the 808's CP on its legend, the 909's SD on its legend, in
-    // each skin's row (the columns are the original's in both)
-    for (section, x, inst) in [("tr808", 100.0 + 22.0 * 7.5, 7), ("tr909", 116.0 + 63.0, 2)] {
+    // the instrument selection: the 808's CP on its legend, the 909's SD on its legend,
+    // clicked at the center of the instrument's cell in each skin's own select row
+    // (the columns are the skin's: the classic's plates are wider, so the cells sit
+    // further right than the modern's)
+    for (section, inst) in [("tr808", 7), ("tr909", 2)] {
         for h in [&mut m, &mut c] {
             let l = h.app.skin().layout().clone();
             let a = l.selects.iter().find(|s| s.section == section).unwrap();
+            let segs = a.segments();
+            let seg = segs.iter().rev().find(|s| s.first <= inst as i32).unwrap();
+            let x = seg.x0 + seg.w * (inst as f32 - seg.first as f32 + 0.5);
             h.click_at(Pos2::new(x, a.y + a.h / 2.0));
         }
         let (pm, pc) = (&m.app.panel, &c.app.panel);

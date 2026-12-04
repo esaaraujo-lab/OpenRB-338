@@ -6,23 +6,23 @@ wood_right_1.bg	wood_right_1	bg	wood_right_1	608	0	16	312.5
 wood_right_2.bg	wood_right_2	bg	wood_right_2	608	312.5	16	312.5
 transport.bg	transport	bg	bg_transport	16	0	592	50	plugin=bg_transport_plugin
 logo	transport	logo	logo	474	1	134	48
-master.bg	master	bg	bg_master	16	50	66	115
-mixer1.bg	mixer1	bg	bg_mixer_1	86	50	44	115
-mixer2.bg	mixer2	bg	bg_mixer_2	130	50	44	115
-mixer3.bg	mixer3	bg	bg_mixer_3	174	50	44	115
-mixer4.bg	mixer4	bg	bg_mixer_4	218	50	44	115
-pcf.bg	pcf	bg	bg_pcf	266	50	82	115
-delay.bg	delay	bg	bg_delay	352	50	82	115
-dist.bg	dist	bg	bg_dist	438	50	82	115
-comp.bg	comp	bg	bg_comp	524	50	82	115
+pcf.bg	pcf	bg	bg_pcf	16	50	82	115
+delay.bg	delay	bg	bg_delay	102	50	82	115
+dist.bg	dist	bg	bg_dist	188	50	82	115
+comp.bg	comp	bg	bg_comp	274	50	82	115
+mixer1.bg	mixer1	bg	bg_mixer_1	360	50	44	115
+mixer2.bg	mixer2	bg	bg_mixer_2	404	50	44	115
+mixer3.bg	mixer3	bg	bg_mixer_3	448	50	44	115
+mixer4.bg	mixer4	bg	bg_mixer_4	492	50	44	115
+master.bg	master	bg	bg_master	540	50	66	115
 pattern1.bg	pattern1	bg	bg_pattern_1	16	165	70	115
-tb303_1.bg	tb303_1	bg	bg_tb303	90	165	366	115
+tb303_1.bg	tb303_1	bg	bg_tb303	90	165	518	115
 pattern2.bg	pattern2	bg	bg_pattern_2	16	280	70	115
-tb303_2.bg	tb303_2	bg	bg_tb303	90	280	366	115
+tb303_2.bg	tb303_2	bg	bg_tb303	90	280	518	115
 pattern3.bg	pattern3	bg	bg_pattern_3	16	395	70	115
-tr808.bg	tr808	bg	bg_tr808	90	395	366	115
+tr808.bg	tr808	bg	bg_tr808	90	395	518	115
 pattern4.bg	pattern4	bg	bg_pattern_4	16	510	70	115
-tr909.bg	tr909	bg	bg_tr909	90	510	366	115
+tr909.bg	tr909	bg	bg_tr909	90	510	518	115
 pattern1.focus	pattern1	focus	focus_off	86	165	4	115	row=0 on=focus_on
 pattern1.row	pattern1	row	-	16	165	510	115	row=0
 pattern2.focus	pattern2	focus	focus_off	86	280	4	115	row=1 on=focus_on
@@ -51,77 +51,77 @@ transport.loop_length	transport	display	seg_0..9,seg_blank	388	27	27	16
 transport.loop_length_up	transport	repeat	arrow_inc_rest	417	26	11	9
 transport.loop_length_down	transport	repeat	arrow_dec_rest	417	35	11	9
 transport.loop	transport	toggle	toggle_loop_on	333	3	15	18
-master.meter_l	master	meter	meter_15x56_6	21	74	15	56
-master.meter_r	master	meter	meter_15x56_6	62	74	15	56
-master.fader	master	fader	fader_track	42	75	15	54	handle=11
-master.comp	master	radio	mixsw_on	37	142	24	11
-mixer1.mute	mixer1	toggle	power_mix_on	88	54	17	14
-mixer1.meter	mixer1	meter	meter_14x14_2	114	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer1.pan	mixer1	knob	knob_gray	88	74	18	19	span=64
-mixer1.delay	mixer1	knob	knob_gray	110	74	18	19	span=64
-mixer1.level	mixer1	fader	fader_track	88	100	15	54	handle=11
-mixer1.dist	mixer1	toggle	mixsw_off	105	100	24	11
-mixer1.pcf	mixer1	radio	mixsw_off	105	118	24	11
-mixer1.comp	mixer1	radio	mixsw_off	105	136	24	11
-mixer2.mute	mixer2	toggle	power_mix_on	132	54	17	14
-mixer2.meter	mixer2	meter	meter_14x14_2	158	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer2.pan	mixer2	knob	knob_gray	132	74	18	19	span=64
-mixer2.delay	mixer2	knob	knob_gray	154	74	18	19	span=64
-mixer2.level	mixer2	fader	fader_track	132	100	15	54	handle=11
-mixer2.dist	mixer2	toggle	mixsw_on	149	100	24	11
-mixer2.pcf	mixer2	radio	mixsw_off	149	118	24	11
-mixer2.comp	mixer2	radio	mixsw_off	149	136	24	11
-mixer3.mute	mixer3	toggle	power_mix_on	176	54	17	14
-mixer3.meter	mixer3	meter	meter_14x14_3	202	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer3.pan	mixer3	knob	knob_gray	176	74	18	19	span=64
-mixer3.delay	mixer3	knob	knob_gray	198	74	18	19	span=64
-mixer3.level	mixer3	fader	fader_track	176	100	15	54	handle=11
-mixer3.dist	mixer3	toggle	mixsw_off	193	100	24	11
-mixer3.pcf	mixer3	radio	mixsw_off	193	118	24	11
-mixer3.comp	mixer3	radio	mixsw_off	193	136	24	11
-mixer4.mute	mixer4	toggle	power_mix_on	220	54	17	14
-mixer4.meter	mixer4	meter	meter_14x14_1	246	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer4.pan	mixer4	knob	knob_gray	220	74	18	19	span=64
-mixer4.delay	mixer4	knob	knob_gray	242	74	18	19	span=64
-mixer4.level	mixer4	fader	fader_track	220	100	15	54	handle=11
-mixer4.dist	mixer4	toggle	mixsw_off	237	100	24	11
-mixer4.pcf	mixer4	radio	mixsw_off	237	118	24	11
-mixer4.comp	mixer4	radio	mixsw_off	237	136	24	11
-pcf.on	pcf	toggle	power_fx_on	269	52	16	16
-pcf.meter	pcf	meter	meter_14x14_0	329	53	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-pcf.pattern	pcf	display	seg_0..9,seg_blank	276	73	18	16
-pcf.pattern_up	pcf	repeat	arrow_inc_rest	295	72	11	9
-pcf.pattern_down	pcf	repeat	arrow_dec_rest	295	81	11	9
-pcf.mode	pcf	vswitch	switch_fx_1	315	71	9	18
-pcf.freq	pcf	fader	fader_track	270	100	15	54	handle=11
-pcf.q	pcf	fader	fader_track	289	100	15	54	handle=11
-pcf.amt	pcf	fader	fader_track	308	100	15	54	handle=11
-pcf.dec	pcf	fader	fader_track	327	100	15	54	handle=11
-delay.on	delay	toggle	power_fx_on	355	52.5	16	16
-delay.meter	delay	meter	meter_14x14_4	415	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-delay.steps	delay	display	seg_0..9,seg_blank	361	73	19	16
-delay.steps_up	delay	repeat	arrow_inc_rest	381	72	11	9
-delay.steps_down	delay	repeat	arrow_dec_rest	381	81	11	9
-delay.triplet	delay	vswitch	switch_fx_1	401	72	9	18
-delay.pan	delay	knob	knob_gray	364	108	18	19	span=64
-delay.feedback	delay	knob	knob_gray	405	108	18	19	span=64
-dist.on	dist	toggle	power_fx_on	441	52.5	16	16
-dist.meter	dist	meter	meter_14x14_1	501	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-dist.amount	dist	knob	knob_gray	450	98	18	19	span=64
-dist.shape	dist	knob	knob_gray	491	98	18	19	span=64
-comp.on	comp	toggle	power_fx_on	527	52.5	16	16
-comp.meter	comp	meter	meter_14x14_3	587	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-comp.gr1	comp	meter	gr_led_green	532	76.5	7	7	on=gr_led_green off=gr_led_off_g
-comp.gr2	comp	meter	gr_led_green	539	76.5	7	7	on=gr_led_green off=gr_led_off_g
-comp.gr3	comp	meter	gr_led_green	546	76.5	7	7	on=gr_led_green off=gr_led_off_g
-comp.gr4	comp	meter	gr_led_amber	553	76.5	7	7	on=gr_led_amber off=gr_led_off_y
-comp.gr5	comp	meter	gr_led_amber	560	76.5	7	7	on=gr_led_amber off=gr_led_off_y
-comp.gr6	comp	meter	gr_led_off_y	567	76.5	7	7	on=gr_led_amber off=gr_led_off_y
-comp.gr7	comp	meter	gr_led_off_r	574	76.5	7	7	on=gr_led_red off=gr_led_off_r
-comp.gr8	comp	meter	gr_led_off_r	581	76.5	7	7	on=gr_led_red off=gr_led_off_r
-comp.gr9	comp	meter	gr_led_off_r	588	76.5	7	7	on=gr_led_red off=gr_led_off_r
-comp.ratio	comp	knob	knob_gray	536	107	18	19	span=64
-comp.threshold	comp	knob	knob_gray	577	107	18	19	span=64
+master.meter_l	master	meter	meter_15x56_6	545	74	15	56
+master.meter_r	master	meter	meter_15x56_6	586	74	15	56
+master.fader	master	fader	fader_track	566	75	15	54	handle=11
+master.comp	master	radio	mixsw_on	561	142	24	11
+mixer1.mute	mixer1	toggle	power_mix_on	362	54	17	14
+mixer1.meter	mixer1	meter	meter_14x14_2	388	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+mixer1.pan	mixer1	knob	knob_gray	362	74	18	19	span=64
+mixer1.delay	mixer1	knob	knob_gray	384	74	18	19	span=64
+mixer1.level	mixer1	fader	fader_track	362	100	15	54	handle=11
+mixer1.dist	mixer1	toggle	mixsw_off	379	100	24	11
+mixer1.pcf	mixer1	radio	mixsw_off	379	118	24	11
+mixer1.comp	mixer1	radio	mixsw_off	379	136	24	11
+mixer2.mute	mixer2	toggle	power_mix_on	406	54	17	14
+mixer2.meter	mixer2	meter	meter_14x14_2	432	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+mixer2.pan	mixer2	knob	knob_gray	406	74	18	19	span=64
+mixer2.delay	mixer2	knob	knob_gray	428	74	18	19	span=64
+mixer2.level	mixer2	fader	fader_track	406	100	15	54	handle=11
+mixer2.dist	mixer2	toggle	mixsw_on	423	100	24	11
+mixer2.pcf	mixer2	radio	mixsw_off	423	118	24	11
+mixer2.comp	mixer2	radio	mixsw_off	423	136	24	11
+mixer3.mute	mixer3	toggle	power_mix_on	450	54	17	14
+mixer3.meter	mixer3	meter	meter_14x14_3	476	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+mixer3.pan	mixer3	knob	knob_gray	450	74	18	19	span=64
+mixer3.delay	mixer3	knob	knob_gray	472	74	18	19	span=64
+mixer3.level	mixer3	fader	fader_track	450	100	15	54	handle=11
+mixer3.dist	mixer3	toggle	mixsw_off	467	100	24	11
+mixer3.pcf	mixer3	radio	mixsw_off	467	118	24	11
+mixer3.comp	mixer3	radio	mixsw_off	467	136	24	11
+mixer4.mute	mixer4	toggle	power_mix_on	494	54	17	14
+mixer4.meter	mixer4	meter	meter_14x14_1	520	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+mixer4.pan	mixer4	knob	knob_gray	494	74	18	19	span=64
+mixer4.delay	mixer4	knob	knob_gray	516	74	18	19	span=64
+mixer4.level	mixer4	fader	fader_track	494	100	15	54	handle=11
+mixer4.dist	mixer4	toggle	mixsw_off	511	100	24	11
+mixer4.pcf	mixer4	radio	mixsw_off	511	118	24	11
+mixer4.comp	mixer4	radio	mixsw_off	511	136	24	11
+pcf.on	pcf	toggle	power_fx_on	19	52	16	16
+pcf.meter	pcf	meter	meter_14x14_0	79	53	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+pcf.pattern	pcf	display	seg_0..9,seg_blank	26	73	18	16
+pcf.pattern_up	pcf	repeat	arrow_inc_rest	45	72	11	9
+pcf.pattern_down	pcf	repeat	arrow_dec_rest	45	81	11	9
+pcf.mode	pcf	vswitch	switch_fx_1	65	71	9	18
+pcf.freq	pcf	fader	fader_track	20	100	15	54	handle=11
+pcf.q	pcf	fader	fader_track	39	100	15	54	handle=11
+pcf.amt	pcf	fader	fader_track	58	100	15	54	handle=11
+pcf.dec	pcf	fader	fader_track	77	100	15	54	handle=11
+delay.on	delay	toggle	power_fx_on	105	52.5	16	16
+delay.meter	delay	meter	meter_14x14_4	165	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+delay.steps	delay	display	seg_0..9,seg_blank	111	73	19	16
+delay.steps_up	delay	repeat	arrow_inc_rest	131	72	11	9
+delay.steps_down	delay	repeat	arrow_dec_rest	131	81	11	9
+delay.triplet	delay	vswitch	switch_fx_1	151	72	9	18
+delay.pan	delay	knob	knob_gray	114	108	18	19	span=64
+delay.feedback	delay	knob	knob_gray	155	108	18	19	span=64
+dist.on	dist	toggle	power_fx_on	191	52.5	16	16
+dist.meter	dist	meter	meter_14x14_1	251	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+dist.amount	dist	knob	knob_gray	200	98	18	19	span=64
+dist.shape	dist	knob	knob_gray	241	98	18	19	span=64
+comp.on	comp	toggle	power_fx_on	277	52.5	16	16
+comp.meter	comp	meter	meter_14x14_3	337	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+comp.gr1	comp	meter	gr_led_green	282	76.5	7	7	on=gr_led_green off=gr_led_off_g
+comp.gr2	comp	meter	gr_led_green	289	76.5	7	7	on=gr_led_green off=gr_led_off_g
+comp.gr3	comp	meter	gr_led_green	296	76.5	7	7	on=gr_led_green off=gr_led_off_g
+comp.gr4	comp	meter	gr_led_amber	303	76.5	7	7	on=gr_led_amber off=gr_led_off_y
+comp.gr5	comp	meter	gr_led_amber	310	76.5	7	7	on=gr_led_amber off=gr_led_off_y
+comp.gr6	comp	meter	gr_led_off_y	317	76.5	7	7	on=gr_led_amber off=gr_led_off_y
+comp.gr7	comp	meter	gr_led_off_r	324	76.5	7	7	on=gr_led_red off=gr_led_off_r
+comp.gr8	comp	meter	gr_led_off_r	331	76.5	7	7	on=gr_led_red off=gr_led_off_r
+comp.gr9	comp	meter	gr_led_off_r	338	76.5	7	7	on=gr_led_red off=gr_led_off_r
+comp.ratio	comp	knob	knob_gray	286	107	18	19	span=64
+comp.threshold	comp	knob	knob_gray	327	107	18	19	span=64
 pattern1.on	pattern1	toggle	power_pat_on	21	169	13	13.6
 pattern1.pattern1	pattern1	grid	pat_btn_1_on	20.3	188.6	14.6	14.6
 pattern1.pattern2	pattern1	grid	pat_btn_2_off	35.9	188.6	14.6	14.6
@@ -190,243 +190,243 @@ pattern4.shuffle	pattern4	toggle	toggle_shuffle_off	20.5	604.7	15	15
 pattern4.steps	pattern4	display	seg_0..9,seg_blank	52	605	19	16
 pattern4.steps_up	pattern4	repeat	arrow_inc_rest	72	604	11	9
 pattern4.steps_down	pattern4	repeat	arrow_dec_rest	72	613	11	9
-tb303_1.wave	tb303_1	hswitch	switch_wave_1	114.65	183.5	16	12
-tb303_1.tune	tb303_1	knob	knob_303	162	177	30	30	span=62
-tb303_1.cutoff	tb303_1	knob	knob_303	195	177	30	30	span=62
-tb303_1.reso	tb303_1	knob	knob_303	228	177	30	30	span=62
-tb303_1.envmod	tb303_1	knob	knob_303	261	177	30	30	span=62
-tb303_1.decay	tb303_1	knob	knob_303	294	177	30	30	span=62
-tb303_1.accent	tb303_1	knob	knob_303	327	177	30	30	span=62
-tb303_1.edit_step	tb303_1	display	seg_0..9,seg_blank	420	190	19	16
-tb303_1.back	tb303_1	trigger	btn_pill_17x10_rest	418	227	17	10
-tb303_1.step	tb303_1	trigger	btn_step_rest	414.6	255	25.4	17
-tb303_1.pitch_led	tb303_1	led	led_303s_on	114	232	6	6
-tb303_1.pitch_button	tb303_1	trigger	btn_pill_15x8_rest	109.5	238.6	15	8.4
-tb303_1.clear	tb303_1	trigger	btn_pill_17x10_rest	108	261	17	10
-tb303_1.key0	tb303_1	trigger	key_white_rest	142	254	9	16
-tb303_1.key0_led	tb303_1	led	led_303_on	143.5	247	6	6
-tb303_1.key2	tb303_1	trigger	key_white_rest	163	254	9	16
-tb303_1.key2_led	tb303_1	led	led_303_off	164.5	247	6	6
-tb303_1.key4	tb303_1	trigger	key_white_rest	184	254	9	16
-tb303_1.key4_led	tb303_1	led	led_303_off	185.5	247	6	6
-tb303_1.key5	tb303_1	trigger	key_white_rest	205	254	9	16
-tb303_1.key5_led	tb303_1	led	led_303_off	206.5	247	6	6
-tb303_1.key7	tb303_1	trigger	key_white_rest	226	254	9	16
-tb303_1.key7_led	tb303_1	led	led_303_off	227.5	247	6	6
-tb303_1.key9	tb303_1	trigger	key_white_rest	247	254	9	16
-tb303_1.key9_led	tb303_1	led	led_303_off	248.5	247	6	6
-tb303_1.key11	tb303_1	trigger	key_white_rest	268	254	9	16
-tb303_1.key11_led	tb303_1	led	led_303_off	269.5	247	6	6
-tb303_1.key12	tb303_1	trigger	key_white_rest	289	254	9	16
-tb303_1.key12_led	tb303_1	led	led_303_off	290.5	247	6	6
-tb303_1.key1	tb303_1	trigger	key_black_rest	152.8	227.6	8.4	15.4
-tb303_1.key1_led	tb303_1	led	led_303s_off	154	221	6	6
-tb303_1.key3	tb303_1	trigger	key_black_rest	173.8	227.6	8.4	15.4
-tb303_1.key3_led	tb303_1	led	led_303s_off	175	221	6	6
-tb303_1.key6	tb303_1	trigger	key_black_rest	215.8	227.6	8.4	15.4
-tb303_1.key6_led	tb303_1	led	led_303s_off	217	221	6	6
-tb303_1.key8	tb303_1	trigger	key_black_rest	236.8	227.6	8.4	15.4
-tb303_1.key8_led	tb303_1	led	led_303s_off	238	221	6	6
-tb303_1.key10	tb303_1	trigger	key_black_rest	257.8	227.6	8.4	15.4
-tb303_1.key10_led	tb303_1	led	led_303s_off	259	221	6	6
-tb303_1.note_led	tb303_1	led	led_303_off	337	225	6	6
-tb303_1.rest_led	tb303_1	led	led_303_on	375	225	6	6
-tb303_1.note_pause	tb303_1	trigger	btn_pill_17x10_rest	384	223	17	10
-tb303_1.down	tb303_1	trigger	btn_flag_rest	314	254	9	16
-tb303_1.down_led	tb303_1	led	led_303_off	315.5	247	6	6
-tb303_1.up	tb303_1	trigger	btn_flag_rest	339	254	9	16
-tb303_1.up_led	tb303_1	led	led_303_off	340.5	247	6	6
-tb303_1.accent	tb303_1	trigger	btn_flag_rest	364	254	9	16
-tb303_1.accent_led	tb303_1	led	led_303_off	365.5	247	6	6
-tb303_1.slide	tb303_1	trigger	btn_flag_rest	389	254	9	16
-tb303_1.slide_led	tb303_1	led	led_303_off	390.5	247	6	6
-tb303_2.wave	tb303_2	hswitch	switch_wave_0	114.65	298.5	16	12
-tb303_2.tune	tb303_2	knob	knob_303	162	292	30	30	span=62
-tb303_2.cutoff	tb303_2	knob	knob_303	195	292	30	30	span=62
-tb303_2.reso	tb303_2	knob	knob_303	228	292	30	30	span=62
-tb303_2.envmod	tb303_2	knob	knob_303	261	292	30	30	span=62
-tb303_2.decay	tb303_2	knob	knob_303	294	292	30	30	span=62
-tb303_2.accent	tb303_2	knob	knob_303	327	292	30	30	span=62
-tb303_2.edit_step	tb303_2	display	seg_0..9,seg_blank	420	305	19	16
-tb303_2.back	tb303_2	trigger	btn_pill_17x10_pressed	418	342	17	10
-tb303_2.step	tb303_2	trigger	btn_step_pressed	414.6	370	25.4	17
-tb303_2.pitch_led	tb303_2	led	led_303s_off	114	347	6	6
-tb303_2.pitch_button	tb303_2	trigger	btn_pill_15x8_rest	109.5	353.6	15	8.4
-tb303_2.clear	tb303_2	trigger	btn_pill_17x10_rest	108	376	17	10
-tb303_2.key0	tb303_2	trigger	key_white_rest	142	369	9	16
-tb303_2.key0_led	tb303_2	led	led_303_on	143.5	362	6	6
-tb303_2.key2	tb303_2	trigger	key_white_rest	163	369	9	16
-tb303_2.key2_led	tb303_2	led	led_303_off	164.5	362	6	6
-tb303_2.key4	tb303_2	trigger	key_white_rest	184	369	9	16
-tb303_2.key4_led	tb303_2	led	led_303_off	185.5	362	6	6
-tb303_2.key5	tb303_2	trigger	key_white_rest	205	369	9	16
-tb303_2.key5_led	tb303_2	led	led_303_off	206.5	362	6	6
-tb303_2.key7	tb303_2	trigger	key_white_rest	226	369	9	16
-tb303_2.key7_led	tb303_2	led	led_303_off	227.5	362	6	6
-tb303_2.key9	tb303_2	trigger	key_white_rest	247	369	9	16
-tb303_2.key9_led	tb303_2	led	led_303_off	248.5	362	6	6
-tb303_2.key11	tb303_2	trigger	key_white_rest	268	369	9	16
-tb303_2.key11_led	tb303_2	led	led_303_off	269.5	362	6	6
-tb303_2.key12	tb303_2	trigger	key_white_rest	289	369	9	16
-tb303_2.key12_led	tb303_2	led	led_303_off	290.5	362	6	6
-tb303_2.key1	tb303_2	trigger	key_black_rest	152.8	342.6	8.4	15.4
-tb303_2.key1_led	tb303_2	led	led_303s_off	154	336	6	6
-tb303_2.key3	tb303_2	trigger	key_black_rest	173.8	342.6	8.4	15.4
-tb303_2.key3_led	tb303_2	led	led_303s_off	175	336	6	6
-tb303_2.key6	tb303_2	trigger	key_black_rest	215.8	342.6	8.4	15.4
-tb303_2.key6_led	tb303_2	led	led_303s_off	217	336	6	6
-tb303_2.key8	tb303_2	trigger	key_black_rest	236.8	342.6	8.4	15.4
-tb303_2.key8_led	tb303_2	led	led_303s_off	238	336	6	6
-tb303_2.key10	tb303_2	trigger	key_black_rest	257.8	342.6	8.4	15.4
-tb303_2.key10_led	tb303_2	led	led_303s_off	259	336	6	6
-tb303_2.note_led	tb303_2	led	led_303_on	337	340	6	6
-tb303_2.rest_led	tb303_2	led	led_303_off	375	340	6	6
-tb303_2.note_pause	tb303_2	trigger	btn_pill_17x10_rest	384	338	17	10
-tb303_2.down	tb303_2	trigger	btn_flag_rest	314	369	9	16
-tb303_2.down_led	tb303_2	led	led_303_off	315.5	362	6	6
-tb303_2.up	tb303_2	trigger	btn_flag_rest	339	369	9	16
-tb303_2.up_led	tb303_2	led	led_303_off	340.5	362	6	6
-tb303_2.accent	tb303_2	trigger	btn_flag_rest	364	369	9	16
-tb303_2.accent_led	tb303_2	led	led_303_on	365.5	362	6	6
-tb303_2.slide	tb303_2	trigger	btn_flag_rest	389	369	9	16
-tb303_2.slide_led	tb303_2	led	led_303_off	390.5	362	6	6
-tr808.ac_level	tr808	knob	knob_808_red	104	404	13	13	span=36
-tr808.bd_level	tr808	knob	knob_808_red	126	404	13	13	span=36
-tr808.bd_tone	tr808	knob	knob_808_white	126	426	13	13	span=36
-tr808.bd_decay	tr808	knob	knob_808_white	126	449	13	13	span=36
-tr808.sd_level	tr808	knob	knob_808_red	148	404	13	13	span=36
-tr808.sd_tone	tr808	knob	knob_808_white	148	426	13	13	span=36
-tr808.sd_snappy	tr808	knob	knob_808_white	148	449	13	13	span=36
-tr808.lt_level	tr808	knob	knob_808_red	170	404	13	13	span=36
-tr808.lt_tuning	tr808	knob	knob_808_white	170	426	13	13	span=36
-tr808.mt_level	tr808	knob	knob_808_red	192	404	13	13	span=36
-tr808.mt_tuning	tr808	knob	knob_808_white	192	426	13	13	span=36
-tr808.ht_level	tr808	knob	knob_808_red	214	404	13	13	span=36
-tr808.ht_tuning	tr808	knob	knob_808_white	214	426	13	13	span=36
-tr808.rs_level	tr808	knob	knob_808_red	236	404	13	13	span=36
-tr808.cp_level	tr808	knob	knob_808_red	258	404	13	13	span=36
-tr808.cb_level	tr808	knob	knob_808_red	280	404	13	13	span=36
-tr808.cy_level	tr808	knob	knob_808_red	302	404	13	13	span=36
-tr808.cy_tone	tr808	knob	knob_808_white	302	426	13	13	span=36
-tr808.cy_decay	tr808	knob	knob_808_white	302	449	13	13	span=36
-tr808.oh_level	tr808	knob	knob_808_red	324	404	13	13	span=36
-tr808.oh_decay	tr808	knob	knob_808_white	324	449	13	13	span=36
-tr808.ch_level	tr808	knob	knob_808_red	346	404	13	13	span=36
-tr808.slot3_switch	tr808	vswitch	switch_808_1	171	450	11	17
-tr808.slot4_switch	tr808	vswitch	switch_808_1	193	450	11	17
-tr808.slot5_switch	tr808	vswitch	switch_808_1	215	450	11	17
-tr808.slot6_switch	tr808	vswitch	switch_808_0	236	450	11	17
-tr808.slot7_switch	tr808	vswitch	switch_808_0	259	450	11	17
-tr808.mod_view	tr808	modview	mod_view	367.2	399.2	84.4	106	glass=mod_view_glass picture=4.2,3.7,76,76 name=2,86,80.4,19 font=6.6 ink=e8e2c2
-tr808.select_bd	tr808	area	sel808_BD	123.6	467.6	17.8	9.2
-tr808.step1	tr808	steps	step808_red_on	106	485.2	12.6	19
-tr808.step2	tr808	steps	step808_red_off	122	485.2	12.6	19
-tr808.step3	tr808	steps	step808_red_off	138	485.2	12.6	19
-tr808.step4	tr808	steps	step808_red_off	154	485.2	12.6	19
-tr808.step5	tr808	steps	step808_orange_on	170	485.2	12.6	19
-tr808.step6	tr808	steps	step808_orange_off	186	485.2	12.6	19
-tr808.step7	tr808	steps	step808_orange_off	202	485.2	12.6	19
-tr808.step8	tr808	steps	step808_orange_off	218	485.2	12.6	19
-tr808.step9	tr808	steps	step808_yellow_on	234	485.2	12.6	19
-tr808.step10	tr808	steps	step808_yellow_off	250	485.2	12.6	19
-tr808.step11	tr808	steps	step808_yellow_off	266	485.2	12.6	19
-tr808.step12	tr808	steps	step808_yellow_off	282	485.2	12.6	19
-tr808.step13	tr808	steps	step808_white_on	298	485.2	12.6	19
-tr808.step14	tr808	steps	step808_white_off	314	485.2	12.6	19
-tr808.step15	tr808	steps	step808_white_off	330	485.2	12.6	19
-tr808.step16	tr808	steps	step808_white_off	346	485.2	12.6	19
-tr909.ac_level	tr909	knob	knob_909	99	538	12	12	span=41
-tr909.bd_tune	tr909	knob	knob_909	120	538	12	12	span=41
-tr909.bd_level	tr909	knob	knob_909	140	538	12	12	span=41
-tr909.sd_tune	tr909	knob	knob_909	162	538	12	12	span=41
-tr909.sd_level	tr909	knob	knob_909	182	538	12	12	span=41
-tr909.lt_tune	tr909	knob	knob_909	204	538	12	12	span=41
-tr909.lt_level	tr909	knob	knob_909	224	538	12	12	span=41
-tr909.mt_tune	tr909	knob	knob_909	246	538	12	12	span=41
-tr909.mt_level	tr909	knob	knob_909	266	538	12	12	span=41
-tr909.ht_tune	tr909	knob	knob_909	288	538	12	12	span=41
-tr909.ht_level	tr909	knob	knob_909	308	538	12	12	span=41
-tr909.rs_level	tr909	knob	knob_909	330	538	12	12	span=41
-tr909.cp_level	tr909	knob	knob_909	350	538	12	12	span=41
-tr909.hh_level	tr909	knob	knob_909	392	538	12	12	span=41
-tr909.cc_level	tr909	knob	knob_909	414	538	12	12	span=41
-tr909.rc_level	tr909	knob	knob_909	434	538	12	12	span=41
-tr909.bd_attack	tr909	knob	knob_909	120	564	12	12	span=41
-tr909.bd_decay	tr909	knob	knob_909	140	564	12	12	span=41
-tr909.sd_tone	tr909	knob	knob_909	162	564	12	12	span=41
-tr909.sd_snappy	tr909	knob	knob_909	182	564	12	12	span=41
-tr909.lt_decay	tr909	knob	knob_909	204	564	12	12	span=41
-tr909.mt_decay	tr909	knob	knob_909	246	564	12	12	span=41
-tr909.ht_decay	tr909	knob	knob_909	288	564	12	12	span=41
-tr909.ch_decay	tr909	knob	knob_909	372	564	12	12	span=41
-tr909.oh_decay	tr909	knob	knob_909	392	564	12	12	span=41
-tr909.cc_tune	tr909	knob	knob_909	414	564	12	12	span=41
-tr909.rc_tune	tr909	knob	knob_909	434	564	12	12	span=41
-tr909.flam	tr909	knob	knob_909	99	586	12	12	span=41
-tr909.flam_button	tr909	toggle	toggle_flam_on	97.6	602.6	14.8	14.8
-tr909.select_bd	tr909	area	sel909_BD	116.8	514.6	39.6	9.2
-tr909.step1	tr909	steps	step909_2	119	595.4	16.4	16.8
-tr909.step2	tr909	steps	step909_0	140	595.4	16.4	16.8
-tr909.step3	tr909	steps	step909_0	161	595.4	16.4	16.8
-tr909.step4	tr909	steps	step909_0	182	595.4	16.4	16.8
-tr909.step5	tr909	steps	step909_2	203	595.4	16.4	16.8
-tr909.step6	tr909	steps	step909_0	224	595.4	16.4	16.8
-tr909.step7	tr909	steps	step909_0	245	595.4	16.4	16.8
-tr909.step8	tr909	steps	step909_0	266	595.4	16.4	16.8
-tr909.step9	tr909	steps	step909_2	287	595.4	16.4	16.8
-tr909.step10	tr909	steps	step909_0	308	595.4	16.4	16.8
-tr909.step11	tr909	steps	step909_3	329	595.4	16.4	16.8
-tr909.step12	tr909	steps	step909_0	350	595.4	16.4	16.8
-tr909.step13	tr909	steps	step909_2	371	595.4	16.4	16.8
-tr909.step14	tr909	steps	step909_0	392	595.4	16.4	16.8
-tr909.step15	tr909	steps	step909_1	413	595.4	16.4	16.8
-tr909.step16	tr909	steps	step909_0	434	595.4	16.4	16.8
-pcf.fg	pcf	fg	fg_pcf	270	153	76	7
-tr808.fg	tr808	fg	fg_tr808	168	439	107	10
-tr808.strip	tr808	strip	-	104	485	256	20	cells=16
-tr909.strip	tr909	strip	-	116	595	336	18	cells=16
-tr808.legend	tr808	select	-	100	466	264	14	cells=100:22:0 count=12
-tr808.upper	tr808	select	-	168	438	106	12	cells=168:22:3 count=12
-tr909.legend	tr909	select	-	94	514	358	14	cells=94:22:0,116:42:1,326:21:6 count=12 open=1
-tr909.names	tr909	select	-	116	584	336	10	cells=94:22:0,116:42:1,326:21:6 count=12 open=1
-tr808.mark_AC	tr808	mark	sel808_AC	101.6	467.6	17.8	9.2	slot=0 lit=lit808_AC litsel=litsel808_AC
-tr808.mark_BD	tr808	mark	sel808_BD	123.6	467.6	17.8	9.2	slot=1 lit=lit808_BD litsel=litsel808_BD
-tr808.mark_SD	tr808	mark	sel808_SD	145.6	467.6	17.8	9.2	slot=2 lit=lit808_SD litsel=litsel808_SD
-tr808.mark_LT	tr808	mark	sel808_LT	167.6	467.6	17.8	9.2	slot=3 lit=lit808_LT litsel=litsel808_LT
-tr808.mark_MT	tr808	mark	sel808_MT	189.6	467.6	17.8	9.2	slot=4 lit=lit808_MT litsel=litsel808_MT
-tr808.mark_HT	tr808	mark	sel808_HT	211.6	467.6	17.8	9.2	slot=5 lit=lit808_HT litsel=litsel808_HT
-tr808.mark_RS	tr808	mark	sel808_RS	233.6	467.6	17.8	9.2	slot=6 lit=lit808_RS litsel=litsel808_RS
-tr808.mark_CP	tr808	mark	sel808_CP	255.6	467.6	17.8	9.2	slot=7 lit=lit808_CP litsel=litsel808_CP
-tr808.mark_CB	tr808	mark	sel808_CB	277.6	467.6	17.8	9.2	slot=8 lit=lit808_CB litsel=litsel808_CB
-tr808.mark_CY	tr808	mark	sel808_CY	299.6	467.6	17.8	9.2	slot=9 lit=lit808_CY litsel=litsel808_CY
-tr808.mark_OH	tr808	mark	sel808_OH	321.6	467.6	17.8	9.2	slot=10 lit=lit808_OH litsel=litsel808_OH
-tr808.mark_CH	tr808	mark	sel808_CH	343.6	467.6	17.8	9.2	slot=11 lit=lit808_CH litsel=litsel808_CH
-tr808.mark_LC	tr808	mark	sel808_LC	168.6	439.4	17.8	8.8	slot=0 upper=1 lit=lit808_LC litsel=litsel808_LC
-tr808.mark_MC	tr808	mark	sel808_MC	190.6	439.4	17.8	8.8	slot=1 upper=1 lit=lit808_MC litsel=litsel808_MC
-tr808.mark_HC	tr808	mark	sel808_HC	212.6	439.4	17.8	8.8	slot=2 upper=1 lit=lit808_HC litsel=litsel808_HC
-tr808.mark_CL	tr808	mark	sel808_CL	234.6	439.4	17.8	8.8	slot=3 upper=1 lit=lit808_CL litsel=litsel808_CL
-tr808.mark_MA	tr808	mark	sel808_MA	256.6	439.4	17.8	8.8	slot=4 upper=1 lit=lit808_MA litsel=litsel808_MA
-tr909.mark_AC	tr909	mark	sel909_AC	96.4	514.6	18.4	9.2	slot=0 lit=- litsel=sel909_AC
-tr909.mark_BD	tr909	mark	sel909_BD	116.8	514.6	39.6	9.2	slot=1 lit=- litsel=sel909_BD
-tr909.mark_SD	tr909	mark	sel909_SD	158.8	514.6	39.6	9.2	slot=2 lit=- litsel=sel909_SD
-tr909.mark_LT	tr909	mark	sel909_LT	200.8	514.6	39.6	9.2	slot=3 lit=- litsel=sel909_LT
-tr909.mark_MT	tr909	mark	sel909_MT	242.8	514.6	39.6	9.2	slot=4 lit=- litsel=sel909_MT
-tr909.mark_HT	tr909	mark	sel909_HT	284.8	514.6	39.6	9.2	slot=5 lit=- litsel=sel909_HT
-tr909.mark_RS	tr909	mark	sel909_RS	326.8	514.6	19.8	9.2	slot=6 lit=- litsel=sel909_RS
-tr909.mark_CP	tr909	mark	sel909_CP	346.6	514.6	19.8	9.2	slot=7 lit=- litsel=sel909_CP
-tr909.mark_CH	tr909	mark	sel909_CH	368.8	514.6	19.8	9.2	slot=8 lit=- litsel=sel909_CH
-tr909.mark_OH	tr909	mark	sel909_OH	388.6	514.6	19.8	9.2	slot=9 lit=- litsel=sel909_OH
-tr909.mark_CC	tr909	mark	sel909_CC	410.8	514.6	19.8	9.2	slot=10 lit=- litsel=sel909_CC
-tr909.mark_RC	tr909	mark	sel909_RC	430.6	514.6	19.8	9.2	slot=11 lit=- litsel=sel909_RC
-tr909.led_AC	tr909	mark	led909ac_on	97.5	561.3	5	5	slot=0 lit=led909ac_lit litsel=led909ac_lit
-tr909.led_BD	tr909	mark	led909_on	119.5	585.8	5	5	slot=1 lit=led909_lit litsel=led909_lit
-tr909.led_SD	tr909	mark	led909_on	161.5	585.8	5	5	slot=2 lit=led909_lit litsel=led909_lit
-tr909.led_LT	tr909	mark	led909_on	203.5	585.8	5	5	slot=3 lit=led909_lit litsel=led909_lit
-tr909.led_MT	tr909	mark	led909_on	245.5	585.8	5	5	slot=4 lit=led909_lit litsel=led909_lit
-tr909.led_HT	tr909	mark	led909_on	287.5	585.8	5	5	slot=5 lit=led909_lit litsel=led909_lit
-tr909.led_RS	tr909	mark	led909_on	329.5	585.8	5	5	slot=6 lit=led909_lit litsel=led909_lit
-tr909.led_CP	tr909	mark	led909_on	358.7	585.8	5	5	slot=7 lit=led909_lit litsel=led909_lit
-tr909.led_CH	tr909	mark	led909_on	371.5	585.8	5	5	slot=8 lit=led909_lit litsel=led909_lit
-tr909.led_OH	tr909	mark	led909_on	400.7	585.8	5	5	slot=9 lit=led909_lit litsel=led909_lit
-tr909.led_CC	tr909	mark	led909_on	413.5	585.8	5	5	slot=10 lit=led909_lit litsel=led909_lit
-tr909.led_RC	tr909	mark	led909_on	442.7	585.8	5	5	slot=11 lit=led909_lit litsel=led909_lit
+tb303_1.wave	tb303_1	hswitch	switch_wave_1	124.89	183.5	16	12
+tb303_1.tune	tb303_1	knob	knob_303	191.9	177	30	30	span=62
+tb303_1.cutoff	tb303_1	knob	knob_303	238.61	177	30	30	span=62
+tb303_1.reso	tb303_1	knob	knob_303	285.31	177	30	30	span=62
+tb303_1.envmod	tb303_1	knob	knob_303	332.02	177	30	30	span=62
+tb303_1.decay	tb303_1	knob	knob_303	378.72	177	30	30	span=62
+tb303_1.accent	tb303_1	knob	knob_303	425.43	177	30	30	span=62
+tb303_1.edit_step	tb303_1	display	seg_0..9,seg_blank	557.05	190	26.89	16
+tb303_1.back	tb303_1	trigger	btn_pill_17x10_rest	554.22	227	17	10
+tb303_1.step	tb303_1	trigger	btn_step_rest	549.41	255	25.4	17
+tb303_1.pitch_led	tb303_1	led	led_303s_on	123.97	232	6	6
+tb303_1.pitch_button	tb303_1	trigger	btn_pill_15x8_rest	117.6	238.6	15	8.4
+tb303_1.clear	tb303_1	trigger	btn_pill_17x10_rest	115.48	261	17	10
+tb303_1.key0	tb303_1	trigger	key_white_rest	163.6	254	12.74	16
+tb303_1.key0_led	tb303_1	led	led_303_on	165.1	247	6	6
+tb303_1.key2	tb303_1	trigger	key_white_rest	193.32	254	12.74	16
+tb303_1.key2_led	tb303_1	led	led_303_off	194.82	247	6	6
+tb303_1.key4	tb303_1	trigger	key_white_rest	223.04	254	12.74	16
+tb303_1.key4_led	tb303_1	led	led_303_off	224.54	247	6	6
+tb303_1.key5	tb303_1	trigger	key_white_rest	252.76	254	12.74	16
+tb303_1.key5_led	tb303_1	led	led_303_off	254.26	247	6	6
+tb303_1.key7	tb303_1	trigger	key_white_rest	282.48	254	12.74	16
+tb303_1.key7_led	tb303_1	led	led_303_off	283.98	247	6	6
+tb303_1.key9	tb303_1	trigger	key_white_rest	312.2	254	12.74	16
+tb303_1.key9_led	tb303_1	led	led_303_off	313.7	247	6	6
+tb303_1.key11	tb303_1	trigger	key_white_rest	341.92	254	12.74	16
+tb303_1.key11_led	tb303_1	led	led_303_off	343.42	247	6	6
+tb303_1.key12	tb303_1	trigger	key_white_rest	371.64	254	12.74	16
+tb303_1.key12_led	tb303_1	led	led_303_off	373.14	247	6	6
+tb303_1.key1	tb303_1	trigger	key_black_rest	178.88	227.6	11.89	15.4
+tb303_1.key1_led	tb303_1	led	led_303s_off	180.58	221	6	6
+tb303_1.key3	tb303_1	trigger	key_black_rest	208.6	227.6	11.89	15.4
+tb303_1.key3_led	tb303_1	led	led_303s_off	210.3	221	6	6
+tb303_1.key6	tb303_1	trigger	key_black_rest	268.04	227.6	11.89	15.4
+tb303_1.key6_led	tb303_1	led	led_303s_off	269.74	221	6	6
+tb303_1.key8	tb303_1	trigger	key_black_rest	297.77	227.6	11.89	15.4
+tb303_1.key8_led	tb303_1	led	led_303s_off	299.46	221	6	6
+tb303_1.key10	tb303_1	trigger	key_black_rest	327.49	227.6	11.89	15.4
+tb303_1.key10_led	tb303_1	led	led_303s_off	329.19	221	6	6
+tb303_1.note_led	tb303_1	led	led_303_off	439.58	225	6	6
+tb303_1.rest_led	tb303_1	led	led_303_on	493.36	225	6	6
+tb303_1.note_pause	tb303_1	trigger	btn_pill_17x10_rest	506.1	223	17	10
+tb303_1.down	tb303_1	trigger	btn_flag_rest	407.03	254	12.74	16
+tb303_1.down_led	tb303_1	led	led_303_off	408.53	247	6	6
+tb303_1.up	tb303_1	trigger	btn_flag_rest	442.41	254	12.74	16
+tb303_1.up_led	tb303_1	led	led_303_off	443.91	247	6	6
+tb303_1.accent	tb303_1	trigger	btn_flag_rest	477.79	254	12.74	16
+tb303_1.accent_led	tb303_1	led	led_303_off	479.29	247	6	6
+tb303_1.slide	tb303_1	trigger	btn_flag_rest	513.17	254	12.74	16
+tb303_1.slide_led	tb303_1	led	led_303_off	514.67	247	6	6
+tb303_2.wave	tb303_2	hswitch	switch_wave_0	124.89	298.5	16	12
+tb303_2.tune	tb303_2	knob	knob_303	191.9	292	30	30	span=62
+tb303_2.cutoff	tb303_2	knob	knob_303	238.61	292	30	30	span=62
+tb303_2.reso	tb303_2	knob	knob_303	285.31	292	30	30	span=62
+tb303_2.envmod	tb303_2	knob	knob_303	332.02	292	30	30	span=62
+tb303_2.decay	tb303_2	knob	knob_303	378.72	292	30	30	span=62
+tb303_2.accent	tb303_2	knob	knob_303	425.43	292	30	30	span=62
+tb303_2.edit_step	tb303_2	display	seg_0..9,seg_blank	557.05	305	26.89	16
+tb303_2.back	tb303_2	trigger	btn_pill_17x10_pressed	554.22	342	17	10
+tb303_2.step	tb303_2	trigger	btn_step_pressed	549.41	370	25.4	17
+tb303_2.pitch_led	tb303_2	led	led_303s_off	123.97	347	6	6
+tb303_2.pitch_button	tb303_2	trigger	btn_pill_15x8_rest	117.6	353.6	15	8.4
+tb303_2.clear	tb303_2	trigger	btn_pill_17x10_rest	115.48	376	17	10
+tb303_2.key0	tb303_2	trigger	key_white_rest	163.6	369	12.74	16
+tb303_2.key0_led	tb303_2	led	led_303_on	165.1	362	6	6
+tb303_2.key2	tb303_2	trigger	key_white_rest	193.32	369	12.74	16
+tb303_2.key2_led	tb303_2	led	led_303_off	194.82	362	6	6
+tb303_2.key4	tb303_2	trigger	key_white_rest	223.04	369	12.74	16
+tb303_2.key4_led	tb303_2	led	led_303_off	224.54	362	6	6
+tb303_2.key5	tb303_2	trigger	key_white_rest	252.76	369	12.74	16
+tb303_2.key5_led	tb303_2	led	led_303_off	254.26	362	6	6
+tb303_2.key7	tb303_2	trigger	key_white_rest	282.48	369	12.74	16
+tb303_2.key7_led	tb303_2	led	led_303_off	283.98	362	6	6
+tb303_2.key9	tb303_2	trigger	key_white_rest	312.2	369	12.74	16
+tb303_2.key9_led	tb303_2	led	led_303_off	313.7	362	6	6
+tb303_2.key11	tb303_2	trigger	key_white_rest	341.92	369	12.74	16
+tb303_2.key11_led	tb303_2	led	led_303_off	343.42	362	6	6
+tb303_2.key12	tb303_2	trigger	key_white_rest	371.64	369	12.74	16
+tb303_2.key12_led	tb303_2	led	led_303_off	373.14	362	6	6
+tb303_2.key1	tb303_2	trigger	key_black_rest	178.88	342.6	11.89	15.4
+tb303_2.key1_led	tb303_2	led	led_303s_off	180.58	336	6	6
+tb303_2.key3	tb303_2	trigger	key_black_rest	208.6	342.6	11.89	15.4
+tb303_2.key3_led	tb303_2	led	led_303s_off	210.3	336	6	6
+tb303_2.key6	tb303_2	trigger	key_black_rest	268.04	342.6	11.89	15.4
+tb303_2.key6_led	tb303_2	led	led_303s_off	269.74	336	6	6
+tb303_2.key8	tb303_2	trigger	key_black_rest	297.77	342.6	11.89	15.4
+tb303_2.key8_led	tb303_2	led	led_303s_off	299.46	336	6	6
+tb303_2.key10	tb303_2	trigger	key_black_rest	327.49	342.6	11.89	15.4
+tb303_2.key10_led	tb303_2	led	led_303s_off	329.19	336	6	6
+tb303_2.note_led	tb303_2	led	led_303_on	439.58	340	6	6
+tb303_2.rest_led	tb303_2	led	led_303_off	493.36	340	6	6
+tb303_2.note_pause	tb303_2	trigger	btn_pill_17x10_rest	506.1	338	17	10
+tb303_2.down	tb303_2	trigger	btn_flag_rest	407.03	369	12.74	16
+tb303_2.down_led	tb303_2	led	led_303_off	408.53	362	6	6
+tb303_2.up	tb303_2	trigger	btn_flag_rest	442.41	369	12.74	16
+tb303_2.up_led	tb303_2	led	led_303_off	443.91	362	6	6
+tb303_2.accent	tb303_2	trigger	btn_flag_rest	477.79	369	12.74	16
+tb303_2.accent_led	tb303_2	led	led_303_on	479.29	362	6	6
+tb303_2.slide	tb303_2	trigger	btn_flag_rest	513.17	369	12.74	16
+tb303_2.slide_led	tb303_2	led	led_303_off	514.67	362	6	6
+tr808.ac_level	tr808	knob	knob_808_red	109.81	404	13	13	span=36
+tr808.bd_level	tr808	knob	knob_808_red	140.95	404	13	13	span=36
+tr808.bd_tone	tr808	knob	knob_808_white	140.95	426	13	13	span=36
+tr808.bd_decay	tr808	knob	knob_808_white	140.95	449	13	13	span=36
+tr808.sd_level	tr808	knob	knob_808_red	172.09	404	13	13	span=36
+tr808.sd_tone	tr808	knob	knob_808_white	172.09	426	13	13	span=36
+tr808.sd_snappy	tr808	knob	knob_808_white	172.09	449	13	13	span=36
+tr808.lt_level	tr808	knob	knob_808_red	203.22	404	13	13	span=36
+tr808.lt_tuning	tr808	knob	knob_808_white	203.22	426	13	13	span=36
+tr808.mt_level	tr808	knob	knob_808_red	234.36	404	13	13	span=36
+tr808.mt_tuning	tr808	knob	knob_808_white	234.36	426	13	13	span=36
+tr808.ht_level	tr808	knob	knob_808_red	265.5	404	13	13	span=36
+tr808.ht_tuning	tr808	knob	knob_808_white	265.5	426	13	13	span=36
+tr808.rs_level	tr808	knob	knob_808_red	296.63	404	13	13	span=36
+tr808.cp_level	tr808	knob	knob_808_red	327.77	404	13	13	span=36
+tr808.cb_level	tr808	knob	knob_808_red	358.91	404	13	13	span=36
+tr808.cy_level	tr808	knob	knob_808_red	390.04	404	13	13	span=36
+tr808.cy_tone	tr808	knob	knob_808_white	390.04	426	13	13	span=36
+tr808.cy_decay	tr808	knob	knob_808_white	390.04	449	13	13	span=36
+tr808.oh_level	tr808	knob	knob_808_red	421.18	404	13	13	span=36
+tr808.oh_decay	tr808	knob	knob_808_white	421.18	449	13	13	span=36
+tr808.ch_level	tr808	knob	knob_808_red	452.32	404	13	13	span=36
+tr808.slot3_switch	tr808	vswitch	switch_808_1	204.64	450	11	17
+tr808.slot4_switch	tr808	vswitch	switch_808_1	235.78	450	11	17
+tr808.slot5_switch	tr808	vswitch	switch_808_1	266.91	450	11	17
+tr808.slot6_switch	tr808	vswitch	switch_808_0	296.63	450	11	17
+tr808.slot7_switch	tr808	vswitch	switch_808_0	329.19	450	11	17
+tr808.mod_view	tr808	modview	mod_view	482.32	399.2	119.45	106	glass=mod_view_glass picture=21.73,3.7,76,76 name=19.53,86,80.4,19 font=6.6 ink=e8e2c2
+tr808.select_bd	tr808	area	sel808_BD	137.55	467.6	25.19	9.2
+tr808.step1	tr808	steps	step808_red_on	112.64	485.2	17.83	19
+tr808.step2	tr808	steps	step808_red_off	135.29	485.2	17.83	19
+tr808.step3	tr808	steps	step808_red_off	157.93	485.2	17.83	19
+tr808.step4	tr808	steps	step808_red_off	180.58	485.2	17.83	19
+tr808.step5	tr808	steps	step808_orange_on	203.22	485.2	17.83	19
+tr808.step6	tr808	steps	step808_orange_off	225.87	485.2	17.83	19
+tr808.step7	tr808	steps	step808_orange_off	248.51	485.2	17.83	19
+tr808.step8	tr808	steps	step808_orange_off	271.16	485.2	17.83	19
+tr808.step9	tr808	steps	step808_yellow_on	293.8	485.2	17.83	19
+tr808.step10	tr808	steps	step808_yellow_off	316.45	485.2	17.83	19
+tr808.step11	tr808	steps	step808_yellow_off	339.09	485.2	17.83	19
+tr808.step12	tr808	steps	step808_yellow_off	361.74	485.2	17.83	19
+tr808.step13	tr808	steps	step808_white_on	384.38	485.2	17.83	19
+tr808.step14	tr808	steps	step808_white_off	407.03	485.2	17.83	19
+tr808.step15	tr808	steps	step808_white_off	429.67	485.2	17.83	19
+tr808.step16	tr808	steps	step808_white_off	452.32	485.2	17.83	19
+tr909.ac_level	tr909	knob	knob_909	102.74	538	12	12	span=41
+tr909.bd_tune	tr909	knob	knob_909	132.46	538	12	12	span=41
+tr909.bd_level	tr909	knob	knob_909	160.77	538	12	12	span=41
+tr909.sd_tune	tr909	knob	knob_909	191.9	538	12	12	span=41
+tr909.sd_level	tr909	knob	knob_909	220.21	538	12	12	span=41
+tr909.lt_tune	tr909	knob	knob_909	251.34	538	12	12	span=41
+tr909.lt_level	tr909	knob	knob_909	279.65	538	12	12	span=41
+tr909.mt_tune	tr909	knob	knob_909	310.79	538	12	12	span=41
+tr909.mt_level	tr909	knob	knob_909	339.09	538	12	12	span=41
+tr909.ht_tune	tr909	knob	knob_909	370.23	538	12	12	span=41
+tr909.ht_level	tr909	knob	knob_909	398.54	538	12	12	span=41
+tr909.rs_level	tr909	knob	knob_909	429.67	538	12	12	span=41
+tr909.cp_level	tr909	knob	knob_909	457.98	538	12	12	span=41
+tr909.hh_level	tr909	knob	knob_909	517.42	538	12	12	span=41
+tr909.cc_level	tr909	knob	knob_909	548.56	538	12	12	span=41
+tr909.rc_level	tr909	knob	knob_909	576.86	538	12	12	span=41
+tr909.bd_attack	tr909	knob	knob_909	132.46	564	12	12	span=41
+tr909.bd_decay	tr909	knob	knob_909	160.77	564	12	12	span=41
+tr909.sd_tone	tr909	knob	knob_909	191.9	564	12	12	span=41
+tr909.sd_snappy	tr909	knob	knob_909	220.21	564	12	12	span=41
+tr909.lt_decay	tr909	knob	knob_909	251.34	564	12	12	span=41
+tr909.mt_decay	tr909	knob	knob_909	310.79	564	12	12	span=41
+tr909.ht_decay	tr909	knob	knob_909	370.23	564	12	12	span=41
+tr909.ch_decay	tr909	knob	knob_909	489.11	564	12	12	span=41
+tr909.oh_decay	tr909	knob	knob_909	517.42	564	12	12	span=41
+tr909.cc_tune	tr909	knob	knob_909	548.56	564	12	12	span=41
+tr909.rc_tune	tr909	knob	knob_909	576.86	564	12	12	span=41
+tr909.flam	tr909	knob	knob_909	102.74	586	12	12	span=41
+tr909.flam_button	tr909	toggle	toggle_flam_on	100.76	602.6	14.8	14.8
+tr909.select_bd	tr909	area	sel909_BD	127.93	514.6	56.05	9.2
+tr909.step1	tr909	steps	step909_2	131.04	595.4	23.21	16.8
+tr909.step2	tr909	steps	step909_0	160.77	595.4	23.21	16.8
+tr909.step3	tr909	steps	step909_0	190.49	595.4	23.21	16.8
+tr909.step4	tr909	steps	step909_0	220.21	595.4	23.21	16.8
+tr909.step5	tr909	steps	step909_2	249.93	595.4	23.21	16.8
+tr909.step6	tr909	steps	step909_0	279.65	595.4	23.21	16.8
+tr909.step7	tr909	steps	step909_0	309.37	595.4	23.21	16.8
+tr909.step8	tr909	steps	step909_0	339.09	595.4	23.21	16.8
+tr909.step9	tr909	steps	step909_2	368.81	595.4	23.21	16.8
+tr909.step10	tr909	steps	step909_0	398.54	595.4	23.21	16.8
+tr909.step11	tr909	steps	step909_3	428.26	595.4	23.21	16.8
+tr909.step12	tr909	steps	step909_0	457.98	595.4	23.21	16.8
+tr909.step13	tr909	steps	step909_2	487.7	595.4	23.21	16.8
+tr909.step14	tr909	steps	step909_0	517.42	595.4	23.21	16.8
+tr909.step15	tr909	steps	step909_1	547.14	595.4	23.21	16.8
+tr909.step16	tr909	steps	step909_0	576.86	595.4	23.21	16.8
+pcf.fg	pcf	fg	fg_pcf	20	153	76	7
+tr808.fg	tr808	fg	fg_tr808	200.39	439	151.44	10
+tr808.strip	tr808	strip	-	109.81	485	362.32	20	cells=16
+tr909.strip	tr909	strip	-	126.8	595	475.54	18	cells=16
+tr808.legend	tr808	select	-	104.15	466	373.64	14	cells=104.15:31.14:0 count=12
+tr808.upper	tr808	select	-	200.39	438	150.02	12	cells=200.39:31.14:3 count=12
+tr909.legend	tr909	select	-	95.66	514	506.68	14	cells=95.66:31.14:0,126.8:59.44:1,424.01:29.72:6 count=12 open=1
+tr909.names	tr909	select	-	126.8	584	475.54	10	cells=95.66:31.14:0,126.8:59.44:1,424.01:29.72:6 count=12 open=1
+tr808.mark_AC	tr808	mark	sel808_AC	106.42	467.6	25.19	9.2	slot=0 lit=lit808_AC litsel=litsel808_AC
+tr808.mark_BD	tr808	mark	sel808_BD	137.55	467.6	25.19	9.2	slot=1 lit=lit808_BD litsel=litsel808_BD
+tr808.mark_SD	tr808	mark	sel808_SD	168.69	467.6	25.19	9.2	slot=2 lit=lit808_SD litsel=litsel808_SD
+tr808.mark_LT	tr808	mark	sel808_LT	199.83	467.6	25.19	9.2	slot=3 lit=lit808_LT litsel=litsel808_LT
+tr808.mark_MT	tr808	mark	sel808_MT	230.96	467.6	25.19	9.2	slot=4 lit=lit808_MT litsel=litsel808_MT
+tr808.mark_HT	tr808	mark	sel808_HT	262.1	467.6	25.19	9.2	slot=5 lit=lit808_HT litsel=litsel808_HT
+tr808.mark_RS	tr808	mark	sel808_RS	293.24	467.6	25.19	9.2	slot=6 lit=lit808_RS litsel=litsel808_RS
+tr808.mark_CP	tr808	mark	sel808_CP	324.37	467.6	25.19	9.2	slot=7 lit=lit808_CP litsel=litsel808_CP
+tr808.mark_CB	tr808	mark	sel808_CB	355.51	467.6	25.19	9.2	slot=8 lit=lit808_CB litsel=litsel808_CB
+tr808.mark_CY	tr808	mark	sel808_CY	386.65	467.6	25.19	9.2	slot=9 lit=lit808_CY litsel=litsel808_CY
+tr808.mark_OH	tr808	mark	sel808_OH	417.78	467.6	25.19	9.2	slot=10 lit=lit808_OH litsel=litsel808_OH
+tr808.mark_CH	tr808	mark	sel808_CH	448.92	467.6	25.19	9.2	slot=11 lit=lit808_CH litsel=litsel808_CH
+tr808.mark_LC	tr808	mark	sel808_LC	201.24	439.4	25.19	8.8	slot=0 upper=1 lit=lit808_LC litsel=litsel808_LC
+tr808.mark_MC	tr808	mark	sel808_MC	232.38	439.4	25.19	8.8	slot=1 upper=1 lit=lit808_MC litsel=litsel808_MC
+tr808.mark_HC	tr808	mark	sel808_HC	263.52	439.4	25.19	8.8	slot=2 upper=1 lit=lit808_HC litsel=litsel808_HC
+tr808.mark_CL	tr808	mark	sel808_CL	294.65	439.4	25.19	8.8	slot=3 upper=1 lit=lit808_CL litsel=litsel808_CL
+tr808.mark_MA	tr808	mark	sel808_MA	325.79	439.4	25.19	8.8	slot=4 upper=1 lit=lit808_MA litsel=litsel808_MA
+tr909.mark_AC	tr909	mark	sel909_AC	99.06	514.6	26.04	9.2	slot=0 lit=- litsel=sel909_AC
+tr909.mark_BD	tr909	mark	sel909_BD	127.93	514.6	56.05	9.2	slot=1 lit=- litsel=sel909_BD
+tr909.mark_SD	tr909	mark	sel909_SD	187.37	514.6	56.05	9.2	slot=2 lit=- litsel=sel909_SD
+tr909.mark_LT	tr909	mark	sel909_LT	246.82	514.6	56.05	9.2	slot=3 lit=- litsel=sel909_LT
+tr909.mark_MT	tr909	mark	sel909_MT	306.26	514.6	56.05	9.2	slot=4 lit=- litsel=sel909_MT
+tr909.mark_HT	tr909	mark	sel909_HT	365.7	514.6	56.05	9.2	slot=5 lit=- litsel=sel909_HT
+tr909.mark_RS	tr909	mark	sel909_RS	425.14	514.6	28.02	9.2	slot=6 lit=- litsel=sel909_RS
+tr909.mark_CP	tr909	mark	sel909_CP	453.17	514.6	28.02	9.2	slot=7 lit=- litsel=sel909_CP
+tr909.mark_CH	tr909	mark	sel909_CH	484.59	514.6	28.02	9.2	slot=8 lit=- litsel=sel909_CH
+tr909.mark_OH	tr909	mark	sel909_OH	512.61	514.6	28.02	9.2	slot=9 lit=- litsel=sel909_OH
+tr909.mark_CC	tr909	mark	sel909_CC	544.03	514.6	28.02	9.2	slot=10 lit=- litsel=sel909_CC
+tr909.mark_RC	tr909	mark	sel909_RC	572.05	514.6	28.02	9.2	slot=11 lit=- litsel=sel909_RC
+tr909.led_AC	tr909	mark	led909ac_on	101.65	561.3	5	5	slot=0 lit=led909ac_lit litsel=led909ac_lit
+tr909.led_BD	tr909	mark	led909_on	132.79	585.8	5	5	slot=1 lit=led909_lit litsel=led909_lit
+tr909.led_SD	tr909	mark	led909_on	192.23	585.8	5	5	slot=2 lit=led909_lit litsel=led909_lit
+tr909.led_LT	tr909	mark	led909_on	251.67	585.8	5	5	slot=3 lit=led909_lit litsel=led909_lit
+tr909.led_MT	tr909	mark	led909_on	311.12	585.8	5	5	slot=4 lit=led909_lit litsel=led909_lit
+tr909.led_HT	tr909	mark	led909_on	370.56	585.8	5	5	slot=5 lit=led909_lit litsel=led909_lit
+tr909.led_RS	tr909	mark	led909_on	430	585.8	5	5	slot=6 lit=led909_lit litsel=led909_lit
+tr909.led_CP	tr909	mark	led909_on	471.33	585.8	5	5	slot=7 lit=led909_lit litsel=led909_lit
+tr909.led_CH	tr909	mark	led909_on	489.45	585.8	5	5	slot=8 lit=led909_lit litsel=led909_lit
+tr909.led_OH	tr909	mark	led909_on	530.77	585.8	5	5	slot=9 lit=led909_lit litsel=led909_lit
+tr909.led_CC	tr909	mark	led909_on	548.89	585.8	5	5	slot=10 lit=led909_lit litsel=led909_lit
+tr909.led_RC	tr909	mark	led909_on	590.21	585.8	5	5	slot=11 lit=led909_lit litsel=led909_lit

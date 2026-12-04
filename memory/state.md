@@ -456,6 +456,53 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   (ver `assets/ui-classic/README.md`). O Módulo 5 vai parametrizar as fileiras de
   verdade; até lá, não mexer na tabela clássica à mão.
 
+## 2026-12-04 (Clássica larga + modularização + paisagem — branch `web-classic-wide`)
+
+Ordem do Elton 04/12 08:45 (print 08:30): a clássica terminava em ~3/4 da largura,
+o resto preto à direita; e a modularização tinha que funcionar nela também.
+Print 09:34 + "estilo modo vídeo filme" (09:38) + esclarecimento 09:58/09:59: na
+paisagem, UM MÓDULO POR VEZ em tela cheia, rolando para baixo/cima troca de
+instrumento; o foco (dois toques) é outro modo — fica parado num módulo, sem rolar.
+
+- **Largura** (exceção documentada ao congelamento, só a largura): placas clássicas
+  366 → 518 (k = 518/366 ≈ 1,4153; todo x relativo à placa e toda largura de arte
+  escalam; alturas/fontes/traços ficam; pills das teclas da 303, steps 808/909,
+  chips e frames escalam). Regenerado no gerador do 15b3197 (patch em
+  `~/workspace/src/Reborn-338-classic-15b3197`, fora do repo); `layout.tsv` gerado
+  byte-idêntico ao `classic.tsv` congelado antes do widening; painel 1x conferido
+  visualmente (placas até a madeira, visual clássico intacto). Copiados só os
+  alterados + 5 partes novas (`bar_303/808/909`, `collapse_arrow`, `plus`) + a
+  tabela — NUNCA os logos (o 15b3197 tem os logos pré-Reborn). Testes: `classic.rs`
+  reescrito para a geometria alargada (strips 362,32/475,54; legenda 808 passo
+  31,14; nomes 909); `rack_layout.rs` 3 testes unit de clássica.
+- **Modularização na clássica**: `rebuild_rack_skin` reconstrói o rack clássico
+  (4 fileiras, 625) e guarda em `self.classic` (o `apply_theme` recria o skin a
+  cada frame); `rack.add` sintetizado quando falta; Collapse habilitado nas duas
+  skins (a ordem do Elton substitui o plano §2.3). Testes: `rack.rs`, `rack_menu.rs`
+  (o `+` nas duas skins), `collapse.rs` (clássica recolhe para 534).
+- **Paisagem**: NÃO é o fill anisotrópico (tentado e revertido — o esclarecimento
+  do Elton muda o alvo). Um módulo por vez em tela cheia: `focus_skin` da fileira
+  + `stretched_focus` (espelho da API do agente do foco — `Layout::stretched_focus`,
+  `Skin::stretched_focus`, `SvgSkin::stretched_focus_skin`, `App::focus_stretched`
+  + cache; o pai dedupa na integração) até a altura da área na escala da largura,
+  view uniforme. Estado próprio `landscape_row` (não usa `self.focus`); fora da
+  paisagem ele segue `panel.focus`; na paisagem `panel.focus` segue ele. Swipe
+  vertical em espaço vazio (±48 pt) troca de fileira; roda do mouse também; swipe
+  que começa num controle é o drag do controle; `focus_click` não roda na paisagem
+  (senão todo toque refocaria a fileira 0). Testes: `tests/landscape.rs` (5).
+- **Faixa do topo invertida (Elton 04/12 11:17, segunda exceção ao congelamento)**:
+  a clássica lê esquerda→direita **PCF, DELAY, DIST, COMP, MIXER1, MIXER2, MIXER3,
+  MIXER4, MASTER** — os efeitos ao lado das máquinas, o MASTER no extremo direito
+  (x 540..606). A moderna NÃO muda (mantém a ordem do mockup: MASTER à esquerda,
+  efeitos à direita). Origens novas (gerador do 15b3197 + patch da faixa sobre o
+  patch do widening): PCF 16, DELAY 102, DIST 188, COMP 274, mixers 360/404/448/492,
+  MASTER 540, todas em y 50; larguras e gaps de 4 intactos; a faixa termina em 606
+  como antes. Copiados só `panel.svg` + `classic.tsv` (os logos não se copiam).
+  `tests/classic.rs`: só os 4 x do view-rect da faixa mudaram (mixer3.comp 467,
+  master.comp 561, pcf.mode 65, delay.steps_down 131); o resto da faixa é por ID.
+- **Decide (Elton)**: o transporte some na paisagem (como no foco v1) — a
+  reprodução continua, o controle volta no retrato.
+
 ## 2026-12-03 (Os 6 testes de interação verdes de novo — coordenadas da faixa do topo + madeira em 2 tiles)
 
 - **Delivered** (main, commit `ac88083`): os 6 testes de `crates/orb-ui/tests/interaction.rs`
