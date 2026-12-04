@@ -1812,4 +1812,124 @@ mod routing {
         }
         assert_eq!((TAP_808, TAP_909, TAP_WIDTH), (4, 15, 26));
     }
+
+    /// A channel device that records the MIDI it gets and writes a constant: the
+    /// slot's probe for Passo 4 (the VSTi's proof with a real plugin is the Dexed
+    /// test, `tests/vsti_slot.rs`).
+    struct Probe {
+        notes: Rc<RefCell<Vec<crate::rack::MidiEvent>>>,
+        constant: f32,
+    }
+    impl SongDevice for Probe {}
+    impl ChannelDevice for Probe {
+        fn process(&mut self, bus: &mut Block, _ctx: &BlockContext) {
+            bus.fill(self.constant);
+        }
+        fn midi_event(&mut self, event: &crate::rack::MidiEvent) {
+            self.notes.borrow_mut().push(*event);
+        }
+    }
+
+    fn probe_engine(id: u32, constant: f32) -> (Engine, Rc<RefCell<Vec<crate::rack::MidiEvent>>>) {
+        let mut e = Engine::new(tables(), Devices::placeholders());
+        let notes = Rc::new(RefCell::new(Vec::new()));
+        let instance = crate::rack::ModuleInstance {
+            spec: crate::rack::ModuleSpec {
+                kind: crate::rack::ModuleKind::Tb303,
+                id,
+                kit: crate::rack::KitSource::Standard,
+                plugin: None,
+            },
+            device: crate::rack::ModuleDevice::Channel(Box::new(Probe {
+                notes: notes.clone(),
+                constant,
+            })),
+            samples: None,
+        };
+        let mut slot = crate::rack::ModuleSlot::new(instance, 4);
+        slot.mix = Frame::module_mix(&tables(), false);
+        e.frame.modules.push(slot);
+        (e, notes)
+    }
+
+    /// Passo 4, acceptance 4: the slot passes MIDI and returns audio — the queued
+    /// notes reach the device in order, the constant reaches l/r (center pan, so
+    /// both sides alike), the queue drains and nothing is dropped.
+    #[test]
+    fn module_slot_passes_midi_and_returns_audio() {
+        let (mut e, notes) = probe_engine(7, 0.5);
+        let note = |frame: u32, on: bool| crate::rack::MidiEvent {
+            frame,
+            channel: 0,
+            note: 60,
+            velocity: 100,
+            on,
+        };
+        e.module_midi(7, note(0, true));
+        e.module_midi(7, note(32, false));
+        e.module_midi(99, note(0, true));
+        let (l, r) = block_once(&mut e);
+        assert_eq!(notes.borrow().len(), 2);
+        assert_eq!(notes.borrow()[0], note(0, true));
+        assert_eq!(notes.borrow()[1], note(32, false));
+        assert!(e.frame.modules[0].midi.is_empty());
+        assert_eq!(e.frame.modules[0].dropped, 0);
+        assert!(e.frame.modules[0].mix.peak > 0.0);
+        // The gain ramps from GUARD toward the target, so the last samples of the
+        // first block carry the constant at about 7% of the target.
+        assert!(l[63] > 0.001);
+        assert!(r[63] > 0.001);
+        assert!((l[63] - r[63]).abs() < 0.001);
+    }
+
+    /// Passo 4: a silent module renders nothing new — the same block, bit for bit,
+    /// with and without it (old songs are byte-identical), through the real install
+    /// path (`set_modules` with a plugin-less VSTi, which builds silent).
+    #[test]
+    fn a_silent_module_renders_nothing_new() {
+        let mut bare = Engine::new(tables(), Devices::placeholders());
+        let (l0, r0) = block_once(&mut bare);
+        let mut with = Engine::new(tables(), Devices::placeholders());
+        with.frame.set_modules(
+            &[crate::rack::ModuleSpec {
+                kind: crate::rack::ModuleKind::Vsti,
+                id: 1,
+                kit: crate::rack::KitSource::Standard,
+                plugin: None,
+            }],
+            None,
+            &|_| None,
+        );
+        assert_eq!(with.frame.modules.len(), 1);
+        let (l1, r1) = block_once(&mut with);
+        assert_eq!(l0, l1);
+        assert_eq!(r0, r1);
+    }
+
+    /// Passo 4: a full queue drops the event and counts it, never blocks — 300
+    /// notes into a 256-deep queue leave 256 queued and 44 dropped.
+    #[test]
+    fn module_midi_queue_full_drops_and_counts() {
+        let (mut e, notes) = probe_engine(7, 0.0);
+        for frame in 0..300 {
+            e.module_midi(
+                7,
+                crate::rack::MidiEvent {
+                    frame,
+                    channel: 0,
+                    note: 60,
+                    velocity: 100,
+                    on: true,
+                },
+            );
+        }
+        assert_eq!(
+            e.frame.modules[0].midi.len(),
+            crate::rack::MODULE_MIDI_QUEUE
+        );
+        assert_eq!(e.frame.modules[0].dropped, 44);
+        let _ = block_once(&mut e);
+        assert_eq!(notes.borrow().len(), crate::rack::MODULE_MIDI_QUEUE);
+        assert!(e.frame.modules[0].midi.is_empty());
+    }
 }

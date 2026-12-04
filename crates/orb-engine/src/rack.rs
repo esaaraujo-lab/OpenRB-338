@@ -33,9 +33,10 @@ use crate::samples::SampleSet;
 pub const MAX_MODULES: usize = 8;
 
 /// One rack module's kind: the instruments the fixed rack already has, the sampler,
-/// and the four effect kinds. The sampler is spec-only in Fase 0 — the engine holds a
-/// single [`studio::Studio`](crate::studio::Studio), so a second sampler has no home
-/// yet and [`build_modules`] skips it.
+/// the VSTi (a hosted VST3 instrument, Passo 4 — the generic slot's first plugin
+/// kind), and the four effect kinds. The sampler is spec-only in Fase 0 — the engine
+/// holds a single [`studio::Studio`](crate::studio::Studio), so a second sampler has
+/// no home yet and [`build_modules`] skips it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ModuleKind {
@@ -44,6 +45,7 @@ pub enum ModuleKind {
     Tr808,
     Tr909,
     Sampler,
+    Vsti,
     Pcf,
     Delay,
     Dist,
@@ -89,13 +91,18 @@ impl KitSource {
 
 /// One rack module: its kind, its unique id in the session, and — for a drum machine —
 /// the kit it plays. Id 0 is unset (a spec that never got an id) and [`validate`] drops
-/// it. A non-drum kind's kit is ignored (the `RACK` chunk carries none for it).
+/// it. A non-drum kind's kit is ignored (the `RACK` chunk carries none for it). A VSTi
+/// kind's `plugin` is the plugin file's path: the Settings JSON carries it (the live
+/// session), the `RACK` chunk does not — Fase 3's `RPLG` chunk carries the path and the
+/// plugin's raw state blob, so a spec that round-trips through `RACK` alone loses its
+/// plugin and builds silent (recorded in `memory/state.md`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ModuleSpec {
     pub kind: ModuleKind,
     pub id: u32,
     pub kit: KitSource,
+    pub plugin: Option<String>,
 }
 
 impl ModuleSpec {
@@ -107,6 +114,7 @@ impl ModuleSpec {
                 ModuleKind::Tr808 => rbs::RackKind::Tr808,
                 ModuleKind::Tr909 => rbs::RackKind::Tr909,
                 ModuleKind::Sampler => rbs::RackKind::Sampler,
+                ModuleKind::Vsti => rbs::RackKind::Vsti,
                 ModuleKind::Pcf => rbs::RackKind::Pcf,
                 ModuleKind::Delay => rbs::RackKind::Delay,
                 ModuleKind::Dist => rbs::RackKind::Dist,
@@ -128,6 +136,7 @@ impl ModuleSpec {
                 rbs::RackKind::Tr808 => ModuleKind::Tr808,
                 rbs::RackKind::Tr909 => ModuleKind::Tr909,
                 rbs::RackKind::Sampler => ModuleKind::Sampler,
+                rbs::RackKind::Vsti => ModuleKind::Vsti,
                 rbs::RackKind::Pcf => ModuleKind::Pcf,
                 rbs::RackKind::Delay => ModuleKind::Delay,
                 rbs::RackKind::Dist => ModuleKind::Dist,
@@ -139,6 +148,8 @@ impl ModuleSpec {
                 .as_ref()
                 .map(KitSource::from_rbs)
                 .unwrap_or_default(),
+            // The RACK chunk carries no plugin path (Fase 3's RPLG does).
+            plugin: None,
         }
     }
 }
@@ -179,6 +190,60 @@ pub struct ModuleInstance {
     pub samples: Option<Arc<SampleSet>>,
 }
 
+/// One MIDI note for a module, with its frame inside the 64-frame block: the
+/// engine-side form of `orb_player::midi::Message` (NoteOn/NoteOff only). The engine
+/// cannot name the player's `Message` without a dependency cycle (orb-player depends
+/// on orb-engine), so the player converts when it builds `Command::ModuleMidi` — the
+/// plan's section 3.5 overlooks this, and the conversion lives in the player's apply
+/// arm (NoteOn/NoteOff only; any other message is skipped).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MidiEvent {
+    /// 0..64, the frame of the block the note falls on (clamped by the sender).
+    pub frame: u32,
+    /// The MIDI channel, 0 by default.
+    pub channel: u8,
+    pub note: u8,
+    /// 0 on a NoteOn is a note-off (the `Engine::live_note` convention).
+    pub velocity: u8,
+    /// True NoteOn, false NoteOff.
+    pub on: bool,
+}
+
+/// How many note events one slot's queue holds: a 16-step pattern chord is 32 events
+/// per step at most, and a block spans two steps at 999 BPM — 256 leaves margin; a
+/// full queue discards the event and counts it, never blocks or allocates.
+pub const MODULE_MIDI_QUEUE: usize = 256;
+
+/// What a generic module needs beyond its device: its MIDI queue (written by the
+/// player, read by the audio thread), its mixer strip index and its mix state. The
+/// queue is a fixed-capacity ring: pushing never allocates or blocks, and a full
+/// queue drops the event and counts it. The mix state is a fixed channel's
+/// [`ChannelState`](crate::frame::ChannelState) — defaults (level 100, pan 64
+/// centered) until the mixer learns module strips (Passo 0, decisão 7).
+pub struct ModuleSlot {
+    pub instance: ModuleInstance,
+    pub midi: crossbeam_queue::ArrayQueue<MidiEvent>,
+    /// The mixer strip index (4..; the fixed machines are 0..4).
+    pub channel: u8,
+    pub mix: crate::frame::ChannelState,
+    /// Events the full queue dropped (never blocks, never allocates).
+    pub dropped: usize,
+}
+
+impl ModuleSlot {
+    /// A slot for a built module: an empty queue, the default mix (the frame fills
+    /// the level/pan targets from the tables when it installs the slot).
+    pub fn new(instance: ModuleInstance, channel: u8) -> Self {
+        ModuleSlot {
+            instance,
+            midi: crossbeam_queue::ArrayQueue::new(MODULE_MIDI_QUEUE),
+            channel,
+            mix: crate::frame::ChannelState::default(),
+            dropped: 0,
+        }
+    }
+}
+
 /// Instantiate a validated module list from the same device code the fixed rack uses.
 /// `kits` resolves a drum spec's kit to its sample set (`None` when the kit cannot be
 /// resolved: the module then falls back to `samples`, the song's kit, per ROADMAP 5.2's
@@ -214,6 +279,7 @@ pub fn build_modules(
                 drum(&|set| Box::new(crate::tr909::Tr909::new(set, process.clone())))
             }
             ModuleKind::Sampler => continue,
+            ModuleKind::Vsti => (crate::vsti::load_device(&spec), None),
             ModuleKind::Pcf => (ModuleDevice::Insert(Box::new(crate::pcf::Pcf::new())), None),
             ModuleKind::Dist => (
                 ModuleDevice::Insert(Box::new(crate::dist::Distortion::new())),
@@ -246,6 +312,7 @@ mod tests {
             kind,
             id,
             kit: KitSource::Standard,
+            plugin: None,
         }
     }
 
@@ -294,22 +361,109 @@ mod tests {
     }
 
     #[test]
-    fn build_modules_builds_each_kind_once_and_skips_the_sampler() {
+    fn build_modules_builds_each_kind_once() {
         let process = ProcessState::new();
         let specs = vec![
             spec(ModuleKind::Tb303, 1),
             spec(ModuleKind::Tr808, 2),
             spec(ModuleKind::Tr909, 3),
-            spec(ModuleKind::Sampler, 4),
-            spec(ModuleKind::Pcf, 5),
-            spec(ModuleKind::Delay, 6),
-            spec(ModuleKind::Dist, 7),
-            spec(ModuleKind::Comp, 8),
+            spec(ModuleKind::Pcf, 4),
+            spec(ModuleKind::Delay, 5),
+            spec(ModuleKind::Dist, 6),
+            spec(ModuleKind::Comp, 7),
+            spec(ModuleKind::Vsti, 8),
         ];
         let built = build_modules(&specs, None, &|_| None, &process);
-        assert_eq!(built.len(), 7);
+        assert_eq!(built.len(), 8);
         let ids: Vec<u32> = built.iter().map(|instance| instance.spec.id).collect();
-        assert_eq!(ids, vec![1, 2, 3, 5, 6, 7, 8]);
+        assert_eq!(ids, vec![1, 2, 3, 4, 5, 6, 7, 8]);
+    }
+
+    #[test]
+    fn vsti_spec_without_a_plugin_builds_silent() {
+        let process = ProcessState::new();
+        let built = build_modules(&[spec(ModuleKind::Vsti, 1)], None, &|_| None, &process);
+        assert_eq!(built.len(), 1);
+        let ModuleDevice::Channel(mut device) = built.into_iter().next().unwrap().device else {
+            panic!("a VSTi module is a channel");
+        };
+        let tables = crate::tables::Tables::new();
+        let ctx = crate::frame::BlockContext {
+            tables: &tables,
+            meter_index: 0,
+            tempo: 120_000,
+            tick: 0,
+            stack_word: None,
+        };
+        let mut bus = [1.0f32; crate::frame::BLOCK];
+        device.process(&mut bus, &ctx);
+        assert!(bus.iter().all(|sample| *sample == 0.0));
+    }
+
+    #[test]
+    fn module_slot_queue_drains_in_frame_order_and_counts_discards() {
+        let process = ProcessState::new();
+        let instance = build_modules(&[spec(ModuleKind::Tb303, 7)], None, &|_| None, &process)
+            .into_iter()
+            .next()
+            .unwrap();
+        let mut slot = ModuleSlot::new(instance, 4);
+        assert_eq!(slot.channel, 4);
+        assert_eq!(slot.dropped, 0);
+        let note = |frame: u32| MidiEvent {
+            frame,
+            channel: 0,
+            note: 60,
+            velocity: 100,
+            on: true,
+        };
+        for frame in [10, 20, 5] {
+            assert!(slot.midi.push(note(frame)).is_ok());
+        }
+        let frames: Vec<u32> = (0..3).map(|_| slot.midi.pop().unwrap().frame).collect();
+        assert_eq!(frames, vec![10, 20, 5]);
+        for frame in 0..MODULE_MIDI_QUEUE + 44 {
+            if slot.midi.push(note(frame as u32)).is_err() {
+                slot.dropped += 1;
+            }
+        }
+        assert_eq!(slot.dropped, 44);
+        assert_eq!(slot.midi.len(), MODULE_MIDI_QUEUE);
+    }
+
+    #[test]
+    fn vsti_spec_round_trips_through_rack_but_loses_its_plugin() {
+        let mut spec = spec(ModuleKind::Vsti, 1);
+        spec.plugin = Some("plugins/Dexed.vst3".into());
+        let entry = spec.to_rbs();
+        assert_eq!(entry.kind, rbs::RackKind::Vsti);
+        let back = ModuleSpec::from_rbs(&entry);
+        assert_eq!(back.kind, ModuleKind::Vsti);
+        assert_eq!(back.id, 1);
+        // The RACK chunk carries no plugin path (Fase 3's RPLG does): a spec that
+        // round-trips through RACK alone builds silent.
+        assert_eq!(back.plugin, None);
+    }
+
+    #[test]
+    fn module_spec_plugin_round_trips_through_json() {
+        let mut spec = spec(ModuleKind::Vsti, 1);
+        spec.plugin = Some("plugins/Dexed.vst3".into());
+        let settings = crate::studio::Settings {
+            modules: vec![spec],
+            ..Default::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(json.contains("\"plugin\":\"plugins/Dexed.vst3\""));
+        let back: crate::studio::Settings = serde_json::from_str(&json).unwrap();
+        assert_eq!(
+            back.modules[0].plugin.as_deref(),
+            Some("plugins/Dexed.vst3")
+        );
+        let old = json.replace(",\"plugin\":\"plugins/Dexed.vst3\"", "");
+        assert_ne!(old, json);
+        let back: crate::studio::Settings = serde_json::from_str(&old).unwrap();
+        assert_eq!(back.modules[0].plugin, None);
     }
 
     #[test]
@@ -319,7 +473,7 @@ mod tests {
         settings.modules = vec![spec(ModuleKind::Tb303, 1), spec(ModuleKind::Tr808, 2)];
         let json = serde_json::to_string(&settings).unwrap();
         assert!(json.ends_with(
-            "\"modules\":[{\"kind\":\"tb303\",\"id\":1,\"kit\":\"standard\"},{\"kind\":\"tr808\",\"id\":2,\"kit\":\"standard\"}]}"
+            "\"modules\":[{\"kind\":\"tb303\",\"id\":1,\"kit\":\"standard\",\"plugin\":null},{\"kind\":\"tr808\",\"id\":2,\"kit\":\"standard\",\"plugin\":null}]}"
         ));
         let back: crate::studio::Settings = serde_json::from_str(&json).unwrap();
         assert_eq!(back.modules, settings.modules);
@@ -344,6 +498,7 @@ mod tests {
                     kit: KitSource::Mod {
                         name: "Acid Test".into(),
                     },
+                    plugin: None,
                 },
                 ModuleSpec {
                     kind: ModuleKind::Tr909,
@@ -351,6 +506,7 @@ mod tests {
                     kit: KitSource::User {
                         dir: "kits/909-live".into(),
                     },
+                    plugin: None,
                 },
             ],
             ..Default::default()
@@ -372,6 +528,7 @@ mod tests {
             kit: KitSource::Mod {
                 name: "Acid Test".into(),
             },
+            plugin: None,
         };
         assert_eq!(ModuleSpec::from_rbs(&drum.to_rbs()), drum);
         let synth = spec(ModuleKind::Tb303, 1);
@@ -390,6 +547,7 @@ mod tests {
                 kit: KitSource::Mod {
                     name: "Acid Test".into(),
                 },
+                plugin: None,
             },
             ModuleSpec {
                 kind: ModuleKind::Tr909,
@@ -397,6 +555,7 @@ mod tests {
                 kit: KitSource::Mod {
                     name: "Other".into(),
                 },
+                plugin: None,
             },
             spec(ModuleKind::Tr909, 4),
             spec(ModuleKind::Tr808, 5),

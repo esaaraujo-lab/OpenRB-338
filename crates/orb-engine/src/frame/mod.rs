@@ -331,6 +331,11 @@ pub trait ChannelDevice: SongDevice {
     /// Not in the original (task-258): every note [`ChannelDevice::live_note_on`] holds is let
     /// go (the plugin's all-notes-off and all-sound-off, the host's stop).
     fn live_notes_off(&mut self) {}
+    /// Not in the original: one MIDI note for a rack module, from its slot's
+    /// queue ([`crate::rack::MidiEvent`]). The default ignores it — only the
+    /// VSTi consumes the queue (the native kinds get their notes from the
+    /// sequencer in Fase 1, and from `live_note_*` while stopped).
+    fn midi_event(&mut self, _event: &crate::rack::MidiEvent) {}
     /// Not in the original: which of the device's sounds are sounding after the last block and
     /// whether their last hit had accent (the plugin's note-mode lights, task-202). Empty for
     /// the 303s and the placeholders.
@@ -1051,11 +1056,11 @@ pub struct Frame {
     /// Optional Studio instruments (the 3-M4T1C sampler); `None` keeps the original
     /// rendering exactly. Prepared outside the audio callback and swapped in whole.
     pub studio: Option<Box<crate::studio::Studio>>,
-    /// The modular rack's built modules (Fase 0 / T9.1): the registry's instances for
-    /// the settings' module list, empty when the list is empty. Built, not yet sounded
-    /// — the block loop still renders only the fixed four channels (Phase 1 wires them
-    /// in), so an empty list renders exactly as before.
-    pub modules: Vec<crate::rack::ModuleInstance>,
+    /// The modular rack's modules (Fase 1 / T9.1 + Passo 4): each holds its device,
+    /// its MIDI queue and its mix state; the block loop renders them after the four
+    /// fixed channels, before the sampler. An empty list (the default, and what every
+    /// old song loads with) renders exactly the fixed rack.
+    pub modules: Vec<crate::rack::ModuleSlot>,
     /// Optional TR-triggered ducking (the sampler's sidechain tool); the default state is
     /// disabled and preserves the original rendering exactly.
     pub sidechain: crate::sidechain::Ducker,
@@ -1156,12 +1161,33 @@ impl Frame {
         }
     }
 
+    /// A module slot's mix state at install: the fixed channels' defaults (level 100,
+    /// pan 64 centered, no send) until the mixer learns module strips (Passo 0,
+    /// decisão 7). The targets come from the same tables the fixed channels mix with.
+    fn module_mix(tables: &Tables, vintage: bool) -> ChannelState {
+        let t = &tables.level;
+        let pan = &tables.pan;
+        let pg = pan[100][64];
+        let send = if vintage {
+            (pg[0] + pg[1]) * t[0] * 0.5 + OFFSET
+        } else {
+            t[100] * t[0] + OFFSET
+        };
+        ChannelState {
+            target_l: OFFSET + pg[0],
+            target_r: OFFSET + pg[1],
+            send,
+            ..ChannelState::default()
+        }
+    }
+
     /// Rebuild the rack's modules from a module list (Fase 0 / T9.1): a no-op when the
     /// list is the one already built, so a settings swap that only touches the sampler
     /// does not reallocate on the audio thread. `kits` resolves a drum module's kit to
     /// its sample set; the player passes a resolver that knows the mods folder in
     /// Phase 1, and until then every drum module falls back to the song's kit (or
-    /// builds silent without one).
+    /// builds silent without one). Each built module becomes a slot (Passo 4) with
+    /// its own MIDI queue and mix state, sounding from the next block.
     pub fn set_modules(
         &mut self,
         specs: &[crate::rack::ModuleSpec],
@@ -1174,13 +1200,44 @@ impl Frame {
         if self
             .modules
             .iter()
-            .map(|module| &module.spec)
+            .map(|slot| &slot.instance.spec)
             .eq(specs.iter())
         {
             return;
         }
         let process = self.devices.process.clone();
-        self.modules = crate::rack::build_modules(&specs, samples, kits, &process);
+        let built = crate::rack::build_modules(&specs, samples, kits, &process);
+        let tables = self.tables.clone();
+        let vintage = self.vintage;
+        self.modules = built
+            .into_iter()
+            .enumerate()
+            .map(|(index, instance)| {
+                let mut slot = crate::rack::ModuleSlot::new(instance, 4 + index as u8);
+                slot.mix = Self::module_mix(&tables, vintage);
+                slot
+            })
+            .collect();
+    }
+
+    /// Enqueue one note for a module by id (the player's `Command::ModuleMidi`
+    /// arm). False when there is no such module; a full queue drops the event
+    /// and counts it, never blocks.
+    pub fn push_module_midi(&mut self, module: u32, event: crate::rack::MidiEvent) -> bool {
+        let Some(slot) = self
+            .modules
+            .iter_mut()
+            .find(|slot| slot.instance.spec.id == module)
+        else {
+            return false;
+        };
+        match slot.midi.push(event) {
+            Ok(()) => true,
+            Err(_) => {
+                slot.dropped += 1;
+                false
+            }
+        }
     }
 
     pub fn new(tables: Arc<Tables>, devices: Devices) -> Self {
@@ -1468,6 +1525,52 @@ impl Frame {
                     if let Some(studio) = &mut self.studio {
                         studio.channel(c, j, b * gl, b * gr);
                     }
+                }
+                gl += dl;
+                gr += dr;
+            }
+        }
+        // The modular rack's modules (Fase 1 / T9.1 + Passo 4): after the four fixed
+        // channels, before the sampler — each module drains its MIDI queue into its
+        // device, renders into the shared bus and mixes into l/r with its own
+        // level/pan, the fixed channels' math. No shared inserts here (the mixer's
+        // routing buttons do not exist for modules yet — Passo 0, decisão 7); the
+        // dedicated rack (Passo 5) inserts before this mix. Insert/Send modules
+        // build but do not sound in this loop, and no per-module tap is written
+        // (extending `Taps` would change the ReWire/export layout — state.md).
+        // An empty list renders nothing here: old songs are byte-identical.
+        for slot in self.modules.iter_mut() {
+            while let Some(event) = slot.midi.pop() {
+                if let crate::rack::ModuleDevice::Channel(device) = &mut slot.instance.device {
+                    device.midi_event(&event);
+                }
+            }
+            let crate::rack::ModuleDevice::Channel(device) = &mut slot.instance.device else {
+                continue;
+            };
+            device.process(bus, &ctx);
+            let v = abs_bits(bus[mi]);
+            if v > slot.mix.peak {
+                slot.mix.peak = v;
+            }
+            let sg = slot.mix.send as f64;
+            for (s, &b) in self.state.send.iter_mut().zip(bus.iter()) {
+                *s = st(b as f64 * sg + *s as f64);
+            }
+            let old_l = slot.mix.gain_l as f64;
+            let old_r = slot.mix.gain_r as f64;
+            let new_l = old_l * KEEP + slot.mix.target_l as f64 * TAKE;
+            let new_r = old_r * KEEP + slot.mix.target_r as f64 * TAKE;
+            slot.mix.gain_l = st(new_l);
+            slot.mix.gain_r = st(new_r);
+            let dl = (new_l - old_l) * RAMP;
+            let dr = (new_r - old_r) * RAMP;
+            let (mut gl, mut gr) = (old_l, old_r);
+            for i in (0..BLOCK).step_by(2) {
+                for j in i..i + 2 {
+                    let b = bus[j] as f64;
+                    l[j] = st(b * gl + l[j] as f64);
+                    r[j] = st(b * gr + r[j] as f64);
                 }
                 gl += dl;
                 gr += dr;
@@ -1979,6 +2082,14 @@ impl Engine {
             _ => return,
         };
         self.frame.devices.channels[c].live_notes_off();
+    }
+
+    /// Not in the original: one MIDI note for a rack module by id (the
+    /// `Command::ModuleMidi` arm): into the slot's queue, for the block loop to
+    /// drain. Unlike `live_note`, it is NOT ignored while the song plays — the
+    /// pattern editor's notes are the song's.
+    pub fn module_midi(&mut self, module: u32, event: crate::rack::MidiEvent) {
+        self.frame.push_module_midi(module, event);
     }
 
     /// Not in the original (task-218): the gate of channel device `d` (a 303, the 808 or the

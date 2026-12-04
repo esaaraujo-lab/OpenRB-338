@@ -159,6 +159,84 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   corridas completas desta sessão e expirada sem resposta nas duas, sem
   retentativa; as suítes terminaram offline. Próximo: Passo 4 (slot genérico
   MIDI/áudio, engine).
+- **Passo 4 — slot genérico MIDI/áudio (`engine: generic MIDI/audio module slot
+  (Module 5, Passo 4)`):** o slot genérico existe no engine: `MidiEvent` (o
+  `Message` do player, do lado do engine — NoteOn/NoteOff com o frame 0..64 do
+  bloco) + `ModuleSlot` (o `ModuleInstance`, a fila SPSC, o índice do canal e o
+  `ChannelState` do mix) + `ChannelDevice::midi_event` (default no-op — só o
+  VSTi consome a fila) + `Frame.modules: Vec<ModuleSlot>` + o loop dos módulos
+  em `block_taps` (depois dos 4 fixos, antes do sampler: drena a fila, renderiza
+  no bus compartilhado e mistura em l/r com a matemática dos fixos — suavização
+  0.93/0.07, rampa, pan) + `Engine::module_midi` / `Frame::push_module_midi` +
+  `Command::ModuleMidi { module, events: Vec<TimedMidi> }` (o braço do `apply`
+  converte `Message` → `MidiEvent`; o wire é o código 37, só NoteOn/NoteOff —
+  qualquer outra mensagem é pulada na escrita, o frame é travado em 0..63, e o
+  teste de round-trip cobre isso). `ModuleKind::Vsti` + `ModuleSpec.plugin:
+  Option<String>` (o caminho do plugin: o JSON dos Settings carrega; o chunk
+  `RACK` não — o `RPLG` da Fase 3 carrega o caminho e o blob de estado, por
+  isso um spec que passa só pelo `RACK` perde o plugin e constrói silencioso) +
+  o kind `Vsti` (byte 8) no `rbs::RackKind`. O dispositivo VSTi
+  (`crates/orb-engine/src/vsti.rs`, `VstiDevice`): carrega o plugin pelo
+  `orb-vst3-host` (só com a flag `vst-host`, fora do wasm32), sem plugin é
+  silêncio (sem caminho, sem a flag, ou a carga falhou — nunca um erro); o
+  estéreo do plugin vira mono `(L+R)/2` no bus do frame (o frame tem um bus por
+  canal; o estéreo de verdade para módulos é um follow-up). Mix do módulo na
+  instalação: os padrões dos fixos (level 100, pan 64 centrado, sem send — a
+  escala do engine é 0..127, não a 0..1000 da UI; o passo começou com 800/500
+  e o clippy/testes apanharam o índice fora da tabela). A flag `vst-host` do
+  `orb-ui` agora liga também `orb-engine/vst-host`. A UI não ganhou banda para
+  o VSTi neste passo (`rack_layout::build` dá `continue` no `Vsti`, como no
+  sampler — a banda vem com o dimensionamento do slot, Passo 7 — e o `bar_part`
+  reutiliza a `bar_303` se lá chegar); o som passa pelo slot do engine. Gancho
+  da persistência: `VstiDevice::plugin_state()` / `load_plugin_state()` (o blob
+  opaco, teto 16 MiB — `PLUGIN_STATE_MAX`; acima do teto é recusado, nunca
+  truncado) e `plugin_name()` / `latency_samples()` / `output_levels()` (o
+  medidor que o `process_audio` trava por bloco). Desvios do plano: o
+  `MidiEvent` do engine é um tipo próprio, não o `orb_player::midi::Message`
+  (o player depende do engine — reutilizar seria um ciclo; a conversão vive no
+  braço do `apply`, só NoteOn/NoteOff; a §3.5 do plano não vê isso); a fila é a
+  `crossbeam_queue::ArrayQueue` com capacidade 256 (a `SegQueue` é ilimitada e
+  aloca segmentos — não cumpre o "sem alocação no áudio"; cheia, descarta e
+  conta, nunca bloqueia); sem taps por módulo (estender `Taps` mudaria o layout
+  do ReWire/export); sem inserts compartilhados para módulos na Fase 1 (o
+  roteamento do mixer para módulos ainda não existe — Passo 0, decisão 7). Testes:
+  `rack.rs` (a fila drena em ordem e conta os descartes — 300 notas, 256 na
+  fila, 44 descartadas; o VSTi sem plugin constrói silencioso; o spec com
+  plugin passa pelo `RACK` mas perde o plugin; o plugin passa pelo JSON) +
+  `frame/tests.rs` (aceitação 4, com um `Probe`: as notas chegam ao device em
+  ordem, a constante chega a l/r, a fila drena, nada descartado; um módulo
+  silencioso renderiza bit a bit igual ao sem-módulo, pelo `set_modules` real;
+  a fila cheia descarta e conta) + `wire.rs` (`module_midi_round_trip`) +
+  `crates/orb-engine/tests/vsti_slot.rs` (Dexed 1.1.1 em `/tmp/vst3-spike`,
+  baixado do GitHub nesta sessão: a nota soa pelo slot — pico > 0.01 — e o
+  tempo de bloco cabe no callback: média 5,6–6,1 µs, pior 22–130 µs em 200
+  blocos) + o teste de contenção em `orb-vst3-host/tests/spike.rs`
+  (`block_time_under_meter_contention`: a thread de áudio processa 200 blocos
+  enquanto a da UI martela `output_levels()` — o mesmo mutex do
+  `process_audio`; média 5,8–10 µs, pior 39–861 µs, 1.069–11.831 leituras; é um
+  limite superior — o desenho real não tem essa contenção, porque a UI nunca
+  lê o medidor do plugin, só o pico do bus — e a média cabe nos 500 µs do
+  critério do spike). Dois achados: (1) dois testes a carregar o Dexed em
+  paralelo giram a 100% de CPU sem sair do lugar — as cargas de instâncias VST3
+  não gostam de concorrência, como o `SERIAL` do spike já dizia; o
+  `vsti_slot.rs` ganhou o seu próprio `SERIAL` (a corrida travada foi morta, e
+  com o serial os 2 testes passam em 0,2–0,4 s); (2) o Dexed não é
+  bit-determinístico entre cargas frescas — a primeira amostra já difere ~3e-11
+  (máx. 3,7e-9–6,2e-9 em 1 s, ruído de float dentro do plugin), por isso o
+  teste de determinismo afirma diferença máxima < 1e-6 em vez de igualdade
+  exata (5/5 corridas verdes). Gates: fmt nightly ok; clippy wasm ok (`-p
+  orb-web`); clippy nativo ok (engine/player/host/rbs + `-p orb-ui` com as 4
+  flags — o `field_reassign_with_default` no `module_mix` foi corrigido para a
+  sintaxe de struct update); engine ok (lib 320, 322 com `vst-host` — os 2
+  unitários do `vsti.rs` — + player verde, `corpus_golden` verde, sem módulos
+  byte-idêntico); spike 6/6; `cargo test -p orb-ui --no-fail-fast` exatamente
+  as 9 falhas pré-existentes, sem e com as 4 flags (lib `part_textures`
+  `the_textures_of_a_size_left_behind_are_dropped`, skin 2, `wired` 6 — os
+  mesmos nomes das corridas anteriores); `qc.sh --ui`: fmt, clippy_wasm e
+  engine ok, ui vermelho só no `part_textures` conhecido (como no main). A
+  suíte pediu de novo a aprovação de rede `esaaraujo-lab.github.io` e expirou
+  sem resposta (`userConfirmationStatus: timed_out`); as suítes terminaram
+  offline, sem retentativa. Próximo: Passo 5 (rack dedicado de FX).
 
 ## 2026-12-04 (Standalone fit + modo rádio — Fase 3, item 5 da skin)
 

@@ -39,3 +39,4 @@ pub mod tb303;
 mod test_cell;
 pub mod tr808;
 pub mod tr909;
+pub mod vsti;

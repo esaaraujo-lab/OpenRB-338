@@ -555,6 +555,7 @@ impl App {
             kind,
             id,
             kit: Default::default(),
+            plugin: None,
         });
         #[cfg(feature = "rack-modular")]
         {

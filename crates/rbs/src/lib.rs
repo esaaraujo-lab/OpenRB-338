@@ -966,6 +966,7 @@ pub enum RackKind {
     Tr808,
     Tr909,
     Sampler,
+    Vsti,
     Pcf,
     Delay,
     Dist,
@@ -983,6 +984,7 @@ impl RackKind {
             5 => RackKind::Delay,
             6 => RackKind::Dist,
             7 => RackKind::Comp,
+            8 => RackKind::Vsti,
             _ => return None,
         })
     }
@@ -997,6 +999,7 @@ impl RackKind {
             RackKind::Delay => 5,
             RackKind::Dist => 6,
             RackKind::Comp => 7,
+            RackKind::Vsti => 8,
         }
     }
 

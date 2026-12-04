@@ -476,6 +476,7 @@ mod tests {
                     kind: ModuleKind::Tb303,
                     id: 1,
                     kit: KitSource::Standard,
+                    plugin: None,
                 },
                 ModuleSpec {
                     kind: ModuleKind::Tr808,
@@ -483,6 +484,7 @@ mod tests {
                     kit: KitSource::Mod {
                         name: "Acid Test".into()
                     },
+                    plugin: None,
                 },
             ]
         );

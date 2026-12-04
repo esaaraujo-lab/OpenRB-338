@@ -13,6 +13,17 @@ serde = { version = "1", features = ["derive", "rc"] }
 rbs = { path = "../rbs" }
 # The tables' transcendentals, pinned so the tables are the same everywhere (task-048).
 libm = "=0.2.16"
+# The generic module slot's MIDI queue: a bounded ring, no allocation on the audio thread.
+crossbeam-queue = "0.3"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The VSTi module's device (T10): the VST3 host, native builds only.
+orb-vst3-host = { path = "../orb-vst3-host", optional = true }
+
+[features]
+default = []
+# The VST3 host (T10): a VSTi module's device, off the wasm build.
+vst-host = ["dep:orb-vst3-host"]
 
 [dev-dependencies]
 # The corpus tests: the manifest and the reference WAVs' sha256.

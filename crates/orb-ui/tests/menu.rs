@@ -574,6 +574,7 @@ fn compose_writes_the_rack_and_keeps_a_divergent_kit_assignment() {
             kind: ModuleKind::Tb303,
             id: 1,
             kit: KitSource::Standard,
+            plugin: None,
         },
         ModuleSpec {
             kind: ModuleKind::Tr808,
@@ -581,11 +582,13 @@ fn compose_writes_the_rack_and_keeps_a_divergent_kit_assignment() {
             kit: KitSource::Mod {
                 name: "Acid Test".into(),
             },
+            plugin: None,
         },
         ModuleSpec {
             kind: ModuleKind::Tr909,
             id: 3,
             kit: KitSource::Standard,
+            plugin: None,
         },
     ];
     let mod_name = opened.engine.mod_name.clone();

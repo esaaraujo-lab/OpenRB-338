@@ -23,11 +23,12 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use vst3_host::audio::AudioBuffers;
 use vst3_host::discovery::{ModuleInfo, SafeDiscoveryReport};
-use vst3_host::midi::{MidiChannel, NoteId};
+use vst3_host::midi::MidiChannel;
 use vst3_host::plugin::{Plugin, PluginInfo};
 use vst3_host::realtime::{RealtimePluginRunner, RtControl};
 
 pub use vst3_host::midi::MidiChannel as Channel;
+pub use vst3_host::midi::NoteId;
 
 /// A taxa do motor (`docs/plugin.md` §4): o host roda o VSTi a 44,1 kHz, sem
 /// resample.
@@ -395,6 +396,21 @@ impl HostedVsti {
     /// A latência declarada pelo plugin, em amostras (Fase 4 compensa-a).
     pub fn latency_samples(&self) -> u32 {
         self.plugin.latency_samples()
+    }
+
+    /// Os picos de saída que a UI lê (o medidor que `process_audio` trava em
+    /// cada bloco — a contenção que o teste da Fase 1 mede). Não existe no
+    /// caminho realtime, cujo medidor lê atômicos sem travar a thread de áudio.
+    pub fn output_levels(&self) -> (f32, f32) {
+        let levels = self.plugin.get_output_levels();
+        let peak = |index: usize| {
+            levels
+                .channels
+                .get(index)
+                .map(|level| level.peak)
+                .unwrap_or(0.0)
+        };
+        (peak(0), peak(1))
     }
 
     /// Se o controlador expõe um editor (`createView` devolve uma vista).

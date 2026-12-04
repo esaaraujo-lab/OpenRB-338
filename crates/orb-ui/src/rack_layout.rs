@@ -81,8 +81,14 @@ fn bar_part(kind: ModuleKind) -> &'static str {
         ModuleKind::Tr808 => "bar_808",
         ModuleKind::Tr909 => "bar_909",
         ModuleKind::Sampler => "bar_s3m",
-        // the dedicated rack's kinds have no band: they never reach the bar
-        ModuleKind::Pcf | ModuleKind::Delay | ModuleKind::Dist | ModuleKind::Comp => "bar_303",
+        // The dedicated rack's kinds have no band: they never reach the bar; the
+        // VSTi has no bar art yet either (its band comes with the slot sizing,
+        // Passo 7), so it reuses the 303's bar if it ever gets here.
+        ModuleKind::Pcf
+        | ModuleKind::Delay
+        | ModuleKind::Dist
+        | ModuleKind::Comp
+        | ModuleKind::Vsti => "bar_303",
     }
 }
 
@@ -193,13 +199,16 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec], collapsed: &HashSet<Owner>) -
                 ("tr909", "pattern4", format!("tr909_{}", 1 + seen_909))
             }
             // no band: the sampler is not addable (one sampler per song), and the
-            // effect kinds are the dedicated rack's (Passo 5), not instrument bands
-            // (the VSTi kind itself lands with its slot, Passo 4)
+            // effect kinds are the dedicated rack's (Passo 5), not instrument bands;
+            // the VSTi has no band yet either — its band comes with the slot sizing
+            // (Passo 7), when the plugin editor defines its size — so it sounds
+            // through the engine slot (Passo 4) without a panel row for now
             ModuleKind::Sampler
             | ModuleKind::Pcf
             | ModuleKind::Delay
             | ModuleKind::Dist
-            | ModuleKind::Comp => continue,
+            | ModuleKind::Comp
+            | ModuleKind::Vsti => continue,
         };
         pattern_n += 1;
         let pattern_section = format!("pattern{pattern_n}");
@@ -391,6 +400,7 @@ mod tests {
                 kind: *k,
                 id: i as u32 + 1,
                 kit: Default::default(),
+                plugin: None,
             })
             .collect()
     }

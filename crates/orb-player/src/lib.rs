@@ -174,6 +174,17 @@ impl std::fmt::Display for LoadError {
     }
 }
 
+/// One pattern-editor note for a rack module, with its frame inside the 64-frame
+/// block ([`Command::ModuleMidi`]). Only NoteOn/NoteOff travel — the wire skips
+/// any other message, and the apply arm converts to the engine's
+/// [`MidiEvent`](orb_engine::rack::MidiEvent) (the engine cannot name the
+/// player's [`Message`](crate::midi::Message) without a dependency cycle).
+#[derive(Clone, Debug)]
+pub struct TimedMidi {
+    pub frame: u32,
+    pub message: crate::midi::Message,
+}
+
 /// What the UI sends to the newest song (current, or pending: see the crate doc). Each variant
 /// names the engine message it stands for.
 pub enum Command {
@@ -321,6 +332,10 @@ pub enum Command {
     /// Audition a lane (its pad pressed; not a message of the original's): the step
     /// plays the AutoCut's slice at that index, 0 the whole region.
     StudioAudition { lane: u8, step: u8 },
+    /// The pattern editor's notes for a rack module by id (not a message of the
+    /// original's): into the slot's MIDI queue ([`Engine::module_midi`]), for the
+    /// block loop to drain into the module's device.
+    ModuleMidi { module: u32, events: Vec<TimedMidi> },
     /// Top-level msg 58 `{u16 mod}` (`sub_1001DC14`): the preview player plays `sample` from
     /// its start, replacing what it played. Built by [`Player::startup_sound`]; the box it
     /// replaces goes back through the garbage queue.
@@ -1046,9 +1061,9 @@ impl Audio {
                         Some(studio) => studio.replace_settings(settings),
                     };
                     engine.frame.sync_studio_drum_banks();
-                    // Fase 0 / T9.1: the rack's modules ride the settings box; rebuild
-                    // the frame's registry from them (a no-op when the list is unchanged,
-                    // and empty for every old session, so nothing sounds yet).
+                    // Fase 1 / T9.1 + Passo 4: the rack's modules ride the settings box;
+                    // rebuild the frame's slots from them (a no-op when the list is
+                    // unchanged, and empty for every old session, so nothing sounds).
                     let modules = engine
                         .frame
                         .studio
@@ -1059,6 +1074,37 @@ impl Audio {
                     old
                 };
                 self.throw(Garbage::Settings(old));
+            }
+            Command::ModuleMidi { module, events } => {
+                let engine = self.target();
+                for event in events {
+                    let midi = match event.message {
+                        crate::midi::Message::NoteOn {
+                            channel,
+                            note,
+                            velocity,
+                        } => orb_engine::rack::MidiEvent {
+                            frame: event.frame,
+                            channel,
+                            note,
+                            velocity,
+                            on: true,
+                        },
+                        crate::midi::Message::NoteOff {
+                            channel,
+                            note,
+                            velocity,
+                        } => orb_engine::rack::MidiEvent {
+                            frame: event.frame,
+                            channel,
+                            note,
+                            velocity,
+                            on: false,
+                        },
+                        _ => continue,
+                    };
+                    engine.module_midi(module, midi);
+                }
             }
             Command::StudioAudition { lane, step } => {
                 if let Some(s) = self.target().frame.studio.as_mut() {

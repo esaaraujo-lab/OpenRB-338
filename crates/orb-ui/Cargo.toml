@@ -30,8 +30,9 @@ rack-modular = []
 skin-nova = []
 fx-dedicado = []
 # The VST3 host (T10): pulls the host crate into the app build; the VSTi module (Phase 1)
-# will use it. The crate builds with no system library (the Phase 0 spike's GO).
-vst-host = ["dep:orb-vst3-host"]
+# uses it through the engine's slot. The crate builds with no system library (the Phase 0
+# spike's GO).
+vst-host = ["dep:orb-vst3-host", "orb-engine/vst-host"]
 
 [dependencies]
 orb-engine = { path = "../orb-engine" }

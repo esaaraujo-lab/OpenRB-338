@@ -351,3 +351,69 @@ fn editor_probe_without_attaching() {
         println!("SKIP: abrir o editor precisa de display (Fase 2, Windows/macOS)");
     }
 }
+
+/// Fase 1 — o pior caso de contenção do caminho `HostedVsti`: a thread de áudio
+/// processa 200 blocos enquanto a thread da UI martela o medidor
+/// (`output_levels`, o mesmo mutex que `process_audio` trava em cada bloco). É
+/// um limite superior — no desenho do slot a UI nunca lê o medidor do plugin
+/// (o frame lê o pico do bus), por isso a contenção real é menor — e a média
+/// tem de caber nos 500 us do critério do spike.
+#[test]
+fn block_time_under_meter_contention() {
+    let Some(path) = plugin_path() else {
+        println!("SKIP: sem plugin de teste (ORB_VST3_TEST_PLUGIN)");
+        return;
+    };
+    let _serial = lock_serial();
+    let mut vsti = HostedVsti::load(&path).expect("o Dexed carrega");
+    vsti.note_on(MidiChannel::Ch1, 60, 100, 0)
+        .expect("a nota liga");
+    // Warm-up: 10 blocos, para a inicialização preguiçosa do plugin ficar fora
+    // da medida.
+    let mut left = [0.0f32; BLOCK_FRAMES];
+    let mut right = [0.0f32; BLOCK_FRAMES];
+    for _ in 0..10 {
+        vsti.process_block(&mut left, &mut right)
+            .expect("o warm-up");
+    }
+    let shared = std::sync::Arc::new(Mutex::new(vsti));
+    let stop = std::sync::Arc::new(AtomicBool::new(false));
+    let meter = {
+        let shared = shared.clone();
+        let stop = stop.clone();
+        std::thread::spawn(move || {
+            let mut reads = 0u64;
+            while !stop.load(Ordering::Relaxed) {
+                let _ = shared
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .output_levels();
+                reads += 1;
+            }
+            reads
+        })
+    };
+    let mut total = Duration::ZERO;
+    let mut worst = Duration::ZERO;
+    for _ in 0..200 {
+        let start = Instant::now();
+        shared
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .process_block(&mut left, &mut right)
+            .expect("o bloco");
+        let took = start.elapsed();
+        total += took;
+        worst = worst.max(took);
+    }
+    stop.store(true, Ordering::Relaxed);
+    let reads = meter.join().expect("a thread do medidor");
+    let mean = total / 200;
+    println!(
+        "bloco sob contenção do medidor: média {mean:?}, pior {worst:?}, {reads} leituras (200 blocos, Dexed)"
+    );
+    assert!(
+        mean < Duration::from_micros(500),
+        "a média {mean:?} passa os 500 us"
+    );
+}

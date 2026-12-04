@@ -368,6 +368,7 @@ mod c {
     pub const STUDIO_SETTINGS: u8 = 34;
     pub const STUDIO_SAMPLE: u8 = 35;
     pub const STUDIO_AUDITION: u8 = 36;
+    pub const MODULE_MIDI: u8 = 37;
 }
 
 fn write_note_clock(w: &mut W, n: &NoteClock) {
@@ -632,6 +633,43 @@ fn write_command(w: &mut W, cmd: &Command) -> bool {
             w.u8(*lane);
             w.u8(*step);
         }
+        // The module's notes as (frame, on, channel, note, velocity) per note: only
+        // NoteOn/NoteOff travel, any other message is skipped (the frame is clamped
+        // to the 64-frame block).
+        Command::ModuleMidi { module, events } => {
+            w.u8(c::MODULE_MIDI);
+            w.u32(*module);
+            let notes: Vec<&crate::TimedMidi> = events
+                .iter()
+                .filter(|event| {
+                    matches!(
+                        event.message,
+                        crate::midi::Message::NoteOn { .. } | crate::midi::Message::NoteOff { .. }
+                    )
+                })
+                .collect();
+            w.u16(notes.len() as u16);
+            for event in notes {
+                let (on, channel, note, velocity) = match event.message {
+                    crate::midi::Message::NoteOn {
+                        channel,
+                        note,
+                        velocity,
+                    } => (1u8, channel, note, velocity),
+                    crate::midi::Message::NoteOff {
+                        channel,
+                        note,
+                        velocity,
+                    } => (0u8, channel, note, velocity),
+                    _ => unreachable!(),
+                };
+                w.u8(u8::try_from(event.frame.min(63)).unwrap_or(63));
+                w.u8(on);
+                w.u8(channel);
+                w.u8(note);
+                w.u8(velocity);
+            }
+        }
         Command::Load(_) => panic!("a raw Load reached the wire as a command"),
         Command::Mod(_) => panic!("a raw Mod reached the wire as a command"),
         Command::Preview(_) => return false,
@@ -746,6 +784,36 @@ fn read_command(r: &mut Rd) -> R<Command> {
             lane: r.u8()?,
             step: r.u8()?,
         },
+        c::MODULE_MIDI => {
+            let module = r.u32()?;
+            let count = r.u16()?;
+            let mut events = Vec::with_capacity(usize::from(count));
+            for _ in 0..count {
+                let frame = r.u8()?;
+                let on = r.u8()?;
+                let channel = r.u8()?;
+                let note = r.u8()?;
+                let velocity = r.u8()?;
+                let message = match on {
+                    0 => crate::midi::Message::NoteOff {
+                        channel,
+                        note,
+                        velocity,
+                    },
+                    1 => crate::midi::Message::NoteOn {
+                        channel,
+                        note,
+                        velocity,
+                    },
+                    _ => return Err(Malformed),
+                };
+                events.push(crate::TimedMidi {
+                    frame: u32::from(frame),
+                    message,
+                });
+            }
+            Command::ModuleMidi { module, events }
+        }
         _ => return Err(Malformed),
     })
 }
@@ -1334,6 +1402,82 @@ mod tests {
         }
     }
 
+    /// The module's notes cross as themselves: NoteOn/NoteOff with their frame,
+    /// channel, note and velocity; any other message is skipped on the write.
+    #[test]
+    fn module_midi_round_trip() {
+        let events = vec![
+            crate::TimedMidi {
+                frame: 0,
+                message: crate::midi::Message::NoteOn {
+                    channel: 0,
+                    note: 60,
+                    velocity: 100,
+                },
+            },
+            crate::TimedMidi {
+                frame: 32,
+                message: crate::midi::Message::NoteOff {
+                    channel: 0,
+                    note: 60,
+                    velocity: 0,
+                },
+            },
+            crate::TimedMidi {
+                frame: 63,
+                message: crate::midi::Message::ControlChange {
+                    channel: 0,
+                    controller: 7,
+                    value: 90,
+                },
+            },
+            crate::TimedMidi {
+                frame: 99,
+                message: crate::midi::Message::NoteOn {
+                    channel: 1,
+                    note: 64,
+                    velocity: 80,
+                },
+            },
+        ];
+        match round_trip(Command::ModuleMidi { module: 7, events }) {
+            Command::ModuleMidi { module, events } => {
+                assert_eq!(module, 7);
+                assert_eq!(events.len(), 3);
+                assert_eq!(events[0].frame, 0);
+                assert!(matches!(
+                    events[0].message,
+                    crate::midi::Message::NoteOn {
+                        channel: 0,
+                        note: 60,
+                        velocity: 100
+                    }
+                ));
+                assert_eq!(events[1].frame, 32);
+                assert!(matches!(
+                    events[1].message,
+                    crate::midi::Message::NoteOff {
+                        channel: 0,
+                        note: 60,
+                        velocity: 0
+                    }
+                ));
+                // The ControlChange is skipped on the write; the frame 99 note is
+                // clamped to the 64-frame block.
+                assert_eq!(events[2].frame, 63);
+                assert!(matches!(
+                    events[2].message,
+                    crate::midi::Message::NoteOn {
+                        channel: 1,
+                        note: 64,
+                        velocity: 80
+                    }
+                ));
+            }
+            _ => panic!("not the module MIDI"),
+        }
+    }
+
     /// Fase 0 / T9.1: the module list rides the Settings box at the end of the wire's
     /// StudioSettings message, and an old box without the field still loads empty.
     #[test]
@@ -1345,6 +1489,7 @@ mod tests {
                     kind: ModuleKind::Tb303,
                     id: 1,
                     kit: orb_engine::rack::KitSource::Standard,
+                    plugin: None,
                 },
                 ModuleSpec {
                     kind: ModuleKind::Tr808,
@@ -1352,6 +1497,7 @@ mod tests {
                     kit: orb_engine::rack::KitSource::Mod {
                         name: "Acid Test".into(),
                     },
+                    plugin: None,
                 },
             ],
             ..Default::default()

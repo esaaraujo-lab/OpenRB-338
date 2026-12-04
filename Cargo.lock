@@ -3697,8 +3697,10 @@ name = "orb-engine"
 version = "0.1.0"
 dependencies = [
  "claxon",
+ "crossbeam-queue",
  "libm",
  "orb-testkit",
+ "orb-vst3-host",
  "rbm",
  "rbs",
  "serde",
