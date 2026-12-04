@@ -115,8 +115,10 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
   janela, About, plugin VST3, site e README; nomes técnicos internos não mudam.
 - **Skin**: faixa de efeitos no topo (`cd057a5`), placas FX do sampler como
   cópias fiéis dos originais (`15b3197`), cores do tema nos painéis reais
-  (`cf8acb3`). Em andamento: troca de nomes das skins, design do 303 na web,
-  web exatamente como o mockup aprovado.
+  (`cf8acb3`). Logo da fênix na landing (`c72349b`), figura da skin
+  horizontal na landing (`517b912`), fit mobile Frente A integrado
+  (`8592e15`). Em andamento: troca de nomes das skins, design do 303 na web,
+  web exatamente como o mockup aprovado, Frente B (layout dos painéis).
 - **Decisões do dono em 2026-12-03** (detalhes em `memory/state.md`): `.rbse`
   é o formato canônico (um só arquivo, `.rbs` válido + chunk extra); mods por
   instância salvos no `.rbs`; rack de efeitos dedicado por instrumento;
@@ -124,11 +126,80 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
   pattern editor; host VST3 (T10) e suíte de plugins (T11) planejados e no
   roadmap; flags de build; fit da web/standalone; modo rádio aleatório;
   Android pedido (PWA vs nativo em aberto).
-- **T10 Fase 0 (spike do host) rodando** em worktree separado
-  (`OpenRB-338-vst3-host`, branch `vst3-host-spike`); nada no main ainda.
+- **T10 Fase 0 (spike do host) CONCLUÍDA e no main** (`7813924`, merge
+  `7f2c4a0`): GO para `vst3-host` 0.11.2; crate novo `orb-vst3-host`;
+  6/6 testes com o Dexed 1.1.1. Ressalvas no plano: caminho realtime não
+  totalmente sem locks; editor embutido não provado; prova em Windows/macOS
+  pendente.
 - **T2/T3 entregues** pelos kits por instância + `RKIT` (ver §6, "o que ficou
   para depois"); **T5 (ferramenta IPA) superseded** pela decisão de skin de
   03/12.
+- **Renomeação para Reborn 338** (`acc0287`, 51 arquivos): nome do produto
+  em tudo que o usuário vê; repo renomeado no GitHub
+  (`esaaraujo-lab/OpenRB-338` → `esaaraujo-lab/Reborn-338`); "Reborn" é
+  palavra genérica, risco de marca menor que "Reason".
+- **Ordem do dono (22:35):** assim que a skin terminar — clássico E moderno
+  completos e funcionais, verificados — prosseguir para o próximo passo
+  (Módulo 5, rack UI) sem esperar nova ordem.
+
+### 3.2 State as of 2026-12-03 (evening) — what is functional and validated in the Web app
+
+Verified live at https://esaaraujo-lab.github.io/Reborn-338/ (HTTP 200)
+unless noted:
+
+- **Product name Reborn 338, everywhere** (`acc0287`, 51 files): window
+  title, About, plugin VST3, site, README, docs; repo renamed on GitHub;
+  the old Pages URL 404s, the new one is live. Live check:
+  `<title>Reborn 338: open-source ReBirth RB-338 for macOS, Windows,
+  Linux</title>`.
+- **Phoenix logo on the landing page** (`c72349b`): header uses
+  `icon-fenix.png` + `logo-reborn-338-plate.webp` (the approved plate:
+  REBORN silver + 338 amber + phoenix); og + favicon updated. Live check:
+  both files referenced in the served HTML; deploy 47235511448 ✓.
+- **Horizontal skin on the landing page** (`517b912`): the skin figure
+  shows the approved horizontal mockup (`tela-efeitos-topo-full.webp`, top
+  FX strip); `og.jpg` regenerated from it. Live check: file referenced in
+  the served HTML; deploy 47236201171 ✓ (5m29s).
+- **Mobile fit, Frente A — integrated, deploy running** (`8592e15`, from
+  `393c7f9` on branch `web-mobile-fit`): the web page fills the whole phone
+  screen in portrait (390×844 → panel 390×820, scale 0.625, rows 71.875 pt,
+  equal 71.5 pt gaps, wooden rails 820 pt); no horizontal scroll, no
+  distortion, no cut controls; landscape unchanged (no spread — the panel
+  already fills the height). Gates: fmt ✓, clippy wasm ✓, engine 343 ✓;
+  geometric numbers verified by tests (`view_spread_tests`). Deploy
+  47245072655 running at the time of writing; visual check on the owner's
+  phone still pending. Only wasm32 + modern skin.
+- **T10 Phase 0 DONE** (`7813924`, merged `7f2c4a0`): the VST3-host spike
+  is green — GO for `vst3-host` 0.11.2; new crate `orb-vst3-host`;
+  `cargo test -p orb-vst3-host` 6/6 with Dexed 1.1.1 (0 allocations in 200
+  blocks steady-state). Caveats in the plan: realtime path not fully
+  lock-free (per-block meter mutex — Phase 1 must measure worst-case
+  contention); editor opening not proven (no display in the VM);
+  Windows/macOS proof still pending (spike ran on Linux).
+- **CI clippy fix** (`1746876`): `clippy::field_reassign_with_default`
+  in two rack tests; clippy workspace green; engine + orb-ui targeted
+  tests green.
+- **Release cleanup**: the rolling release `standalone-latest` had 118
+  assets; cleaned by hand to the newest 3 (one per platform). Automatic
+  pruning is part of Fase 2, not yet implemented.
+- **Known red on main (pre-existing, not a regression)**: 6 interaction
+  tests fail on main (`cargo test -p orb-ui --test interaction`, 12 passed
+  / 6 failed — identical with and without Frente A):
+  `every_part_loads_and_rasterizes_at_1x_2x_3x` (wood_left texture 48×2220
+  exceeds egui's 2048 max side), `fader_jumps_to_the_pointer_and_drags`,
+  `instrument_legends_select_and_drag_keeps_selecting`,
+  `tr808_steps_paint_across_a_drag_and_erase_from_a_lit_step`,
+  `tr909_step_click_cycles_and_modifiers_pick_the_value`,
+  `two_position_switch_flips_on_a_click_anywhere`. Cause: the skin's
+  geometry changes (top strip + shifted rows). Assigned to the skin agent
+  as part of "skin complete and functional".
+- **In progress right now**: Frente B (panel layout for the vertical fill,
+  branch `web-panel-fit`, own worktree); skin completion agent (skins
+  rename, serigraphy "Reborn 338" in both skins, 303 face like
+  `tema-303.webp`, build flags, standalone fit + radio). **Owner's order
+  (22:35): as soon as the skin is done — classic AND modern complete and
+  functional, verified — proceed to the next step (Module 5, rack UI) with
+  no new order needed.**
 
 ## 4. The owner's requirements (open work)
 
@@ -489,6 +560,12 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
 - **Motivo:** é o que o dono vê na tela; já está em andamento (não se reordena
   trabalho em voo); e o layout dinâmico é o pré-requisito comum da interação
   do rack.
+- **Estado em 03/12 à noite:** top strip + sampler FX + cores do tema no ar;
+  agente da skin relançado para o resto (troca de nomes das skins,
+  serigrafia, 303 igual ao mockup); 6 testes de interação vermelhos no main
+  (pré-existentes, geometria — com o agente da skin). A ordem do dono é que
+  o Módulo 5 comece assim que as duas skins estiverem completas e
+  funcionais.
 
 ### Fase 2 — Flags de build + limpeza do release (PARALELO com 1)
 
@@ -519,6 +596,11 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
   faixas pretas); o rádio é independente (usa a coleção que já existe). A
   decisão Android (PWA vs nativo) sai DEPOIS desta fase — o fit é a fundação
   da PWA.
+- **Estado em 03/12 à noite:** Frente A (escala da página) integrada em
+  `8592e15`, deploy no ar em andamento, checagem visual no celular do dono
+  pendente. Frente B (layout dos painéis) em andamento, branch
+  `web-panel-fit`. Fit do standalone + modo rádio ainda na fila do agente
+  da skin.
 ### Fase 4 — Rack: motor (PARALELO com 1–3)
 
 - **Entrada:** T9.1 Fase 0 pousou (`feace3a`/`f504d95`/`8ebc71a`).
