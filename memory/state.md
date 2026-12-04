@@ -57,6 +57,52 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   unitário em `model.rs` (os guardas). Limitação conhecida: com módulos, o
   painel não estica em janela alta (letterbox); o crossfade de troca de tema
   usa a skin moderna base (sem bandas) enquanto o tema é clássico.
+- **Passo 2 — menus + botão `+` (`ui: modular rack menus (Module 5, Passo 2)`):** botão
+  direito no rack abre o menu Add instrument e no módulo abre o menu dele; o `+`
+  abre o mesmo menu Add. Arte: parte nova `plus` (32×32, `+` âmbar `#f6a25c`,
+  `orb-ui-art/src/parts.rs`) + controle `rack.add` na tabela base (seção `rack`,
+  kind `rackadd`, 551,551,32,32 — a margem direita livre da fileira da 909; a da
+  sampler está ocupada pela sua placa PCF), 423→424 controles; a clássica filtra
+  `rack.*` sem mudar de geometria. O `+` acompanha o fim do rack
+  (`rack_layout::build` move-o para a última banda, 551,última+41) e os testes
+  de adicionar instrumento passam nas duas skins (o `+` só existe na moderna;
+  na clássica o add vem do menu de fundo). Menus em `crates/orb-ui/src/rack_menu.rs`
+  (novo, atrás da flag): `Popup::menu` no `+` (clique primário, ancorado ao botão)
+  e `Response::context_menu` no fundo e nas bandas (secundário, na posição do
+  ponteiro); o Add tem os 5 itens + contador (`N of 8 slots used` / `Rack full
+  (8 modules)`), sampler e VSTi desabilitados (o segundo sem casa; o VSTi até o
+  slot com host, Passo 4); o menu do módulo tem os 6 itens (Duplicate, Remove,
+  Add dedicated FX rack e Collapse desabilitados até os Passos 5/3, Pattern
+  editor, Load mod/kit); o da fileira fixa duplica a máquina como módulo e tem
+  Remove desabilitado, Pattern editor abre o editor fixo, Load mod/kit
+  desabilitado (as fixas mantêm o kit da música). `App`: `next_module_id`
+  (nunca reutiliza id removido; reset em `adopt_as`/`fresh`/refresh do plugin),
+  `rack_bands` (bandas da última skin construída), `rack_menu_target`,
+  `kit_target`, `rack_menu_hits` (acessor `rack_menu_hit`, como `browser_hit`) +
+  `skin_size`/`skin_control_rect` (a janela do Harness acompanha o rack);
+  Add/Duplicate/Remove marcam `doc.modified` e chamam `studio_start()` (sem
+  link, no-op). `Cmd::LoadKitForModule(u32)`: abre o browser de mods e a escolha
+  escreve `spec.kit` com o nome INFO (nunca o nome do ficheiro), via `chosen`
+  e via `Picked::Mod` na web; cancelar limpa o alvo. Com a flag desligada o `+`
+  some: o `compose` não o embute no `panel.svg` (é pintado vivo pela skin) e
+  `App::hidden` esconde-o — o build estável não mostra como adicionar
+  instrumentos. Desvios do plano: as áreas de fundo/banda vão ANTES do
+  `panel_input` (o egui dá o clique ao widget adicionado por último; o "depois
+  do panel_input" do plano poria o fundo por cima e roubaria o clique de todos
+  os controles); o `+` não guarda posição — usa `Popup::menu` nativo; sem menus
+  de rack com o foco aberto. Testes: `crates/orb-ui/tests/rack_menu.rs` (11,
+  com a flag; add nas duas skins) + 1 unitário em `rack_layout.rs` (o `+` segue
+  a última banda). Gates: fmt nightly ok; clippy wasm ok; clippy `-p orb-ui`
+  com as 4 flags ok; engine ok (313 + suítes); `orb-ui-art` ok; `orb-plugin`
+  check ok; `cargo test -p orb-ui --features rack-modular --no-fail-fast`
+  exatamente as 9 falhas pré-existentes (lib 192, `rack` 5/5, `rack_menu` 11/11,
+  clássica 9/9) e sem a flag as mesmas 9 (lib 189); `qc.sh --ui`: fmt, clippy_wasm
+  e engine ok, ui vermelho só no `part_textures` conhecido (como no main). A
+  suíte pede a aprovação de rede `esaaraujo-lab.github.io` (o teste do menu que
+  aperta Cmd+Shift+Y → Open Random busca o índice publicado): pedida 3 vezes
+  (07:38:59, 07:58:36 e 08:32:31 UTC), as 3 expiraram sem resposta e as suítes
+  terminaram offline; "Always allow" para esse host deixaria as próximas
+  corridas buscar o índice ao vivo. Próximo: Passo 3 (collapse).
 
 ## 2026-12-04 (Standalone fit + modo rádio — Fase 3, item 5 da skin)
 

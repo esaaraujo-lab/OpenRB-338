@@ -146,6 +146,28 @@ pub struct App {
     /// differs from `modules`, the next frame rebuilds the skin.
     #[cfg(feature = "rack-modular")]
     rack_layout: Vec<orb_engine::rack::ModuleSpec>,
+    /// The module bands of the last built runtime skin (Module 5, Passo 2): the
+    /// rack menu's hit areas, in rack order. Empty in the classic skin (no bands)
+    /// and with no modules.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) rack_bands: Vec<crate::rack_layout::Band>,
+    /// The next module id to hand out (Module 5, Passo 2): one past the highest
+    /// id in the rack, so a removed module's id is never reused in the session.
+    #[cfg(feature = "rack-modular")]
+    next_module_id: u32,
+    /// The target of the rack menu open now (Module 5, Passo 2): which fixed row
+    /// the background was right-clicked on, or the rack itself.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) rack_menu_target: crate::rack_menu::MenuTarget,
+    /// The module a browser opened for Load mod/kit is choosing for (Module 5,
+    /// Passo 2): None is the song's own kit (`use_kit`). Cleared when the browser
+    /// answers or is cancelled.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) kit_target: Option<u32>,
+    /// Where the rack menu drew each item last (Module 5, Passo 2): the tests'
+    /// click targets, like `browser_hit`. Cleared at the start of every frame.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) rack_menu_hits: std::collections::HashMap<String, egui::Rect>,
     /// Whether a song has settled yet; until then the "previous kit" of the startup sound's
     /// rule is none and the first song's mod plays (task-099).
     pub(crate) settled: bool,
@@ -360,6 +382,16 @@ impl App {
             modules: Vec::new(),
             #[cfg(feature = "rack-modular")]
             rack_layout: Vec::new(),
+            #[cfg(feature = "rack-modular")]
+            rack_bands: Vec::new(),
+            #[cfg(feature = "rack-modular")]
+            next_module_id: 1,
+            #[cfg(feature = "rack-modular")]
+            rack_menu_target: crate::rack_menu::MenuTarget::Rack,
+            #[cfg(feature = "rack-modular")]
+            kit_target: None,
+            #[cfg(feature = "rack-modular")]
+            rack_menu_hits: Default::default(),
             settled: false,
             errors: Default::default(),
             notified: Default::default(),
@@ -495,12 +527,27 @@ impl App {
     /// kit for a drum machine; the skin is rebuilt on the next frame. Returns the id.
     #[cfg(feature = "rack-modular")]
     pub fn add_module(&mut self, kind: orb_engine::rack::ModuleKind) -> u32 {
+        // the next free id, never reused in the session (Module 5, Passo 2): a
+        // removed module's id stays taken, so no satellite state can leak into a
+        // re-added module with the same id
+        #[cfg(feature = "rack-modular")]
+        let id = {
+            let id = self.next_module_id;
+            self.next_module_id += 1;
+            id
+        };
+        #[cfg(not(feature = "rack-modular"))]
         let id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
         self.modules.push(orb_engine::rack::ModuleSpec {
             kind,
             id,
             kit: Default::default(),
         });
+        #[cfg(feature = "rack-modular")]
+        {
+            self.doc.modified = true;
+            self.studio_start();
+        }
         id
     }
 
@@ -509,10 +556,13 @@ impl App {
     #[cfg(feature = "rack-modular")]
     pub fn duplicate_module(&mut self, id: u32) -> Option<u32> {
         let at = self.modules.iter().position(|m| m.id == id)?;
-        let new_id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
+        let new_id = self.next_module_id;
+        self.next_module_id += 1;
         let mut spec = self.modules[at].clone();
         spec.id = new_id;
         self.modules.insert(at + 1, spec);
+        self.doc.modified = true;
+        self.studio_start();
         Some(new_id)
     }
 
@@ -521,7 +571,21 @@ impl App {
     pub fn remove_module(&mut self, id: u32) -> bool {
         let before = self.modules.len();
         self.modules.retain(|m| m.id != id);
-        self.modules.len() != before
+        let removed = self.modules.len() != before;
+        if removed {
+            // the satellite state goes with the module, so a re-added module with
+            // the same id cannot inherit it (no satellite yet in Passo 2)
+            self.doc.modified = true;
+            self.studio_start();
+        }
+        removed
+    }
+
+    /// The next module id after the rack changed (Module 5, Passo 2): one past the
+    /// highest id in the rack.
+    #[cfg(feature = "rack-modular")]
+    pub(crate) fn reset_next_module_id(&mut self) {
+        self.next_module_id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
     }
 
     /// The modular rack's runtime skin (Module 5, Passo 1): when the rack changed, the
@@ -541,6 +605,7 @@ impl App {
             self.panel.ensure_controls(&skin.layout().controls);
             self.skin = Arc::new(skin);
             self.rack_layout = self.modules.clone();
+            self.rack_bands = layout.bands;
         }
     }
 
@@ -719,6 +784,12 @@ impl App {
             Poll::Open => {}
             Poll::Cancelled => {
                 self.browser = None;
+                // a Load mod/kit whose browser was cancelled chooses for nothing:
+                // a later ChooseMod must not inherit its target
+                #[cfg(feature = "rack-modular")]
+                {
+                    self.kit_target = None;
+                }
                 // a Save As that the prompt's Save started, and was cancelled, ends that action
                 self.after_save = None;
             }
@@ -1789,6 +1860,18 @@ impl App {
         // answer, then the settings box the row's state builds.
         self.studio_frame();
         // the skin draws the state (task-266).
+        // the rack menu's hit areas (Module 5, Passo 2): the background and the module
+        // bands go UNDER the controls, so a right-click on a control opens no menu
+        // (Decide 2) and a right-click on empty panel space opens the rack's; the
+        // areas are installed before `panel_input` because egui gives the click to
+        // the widget added last — the plan's "after panel_input" would put the
+        // background on top and steal every control's click
+        #[cfg(feature = "rack-modular")]
+        self.rack_menu_hits.clear();
+        #[cfg(feature = "rack-modular")]
+        if self.focus.is_none() && self.browser.is_none() && !self.asking() && !self.error_open() {
+            self.rack_background_input(ui, &view, layout);
+        }
         let pressed = self.panel_input(ui, &view, layout);
         let lit = self.note_lights(ui, now);
         if layout.logo.is_some() && self.logo_anim && self.logo_start.is_none() {

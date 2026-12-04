@@ -60,8 +60,9 @@ mod tests {
         // LOAD, 4 MODE, 4 CHOP, 8 knobs, REV, WARP, 16 step keys), its mixer strip's 8, its
         // bar selector's 3 and its exclusive FX plates' 18 controls (S·PCF: on, meter,
         // display, arrows, 4 knobs; S·DLY the same — the plates' two bg rows are not
-        // controls), copies of the originals, which stay
-        assert_eq!(c.len(), 423);
+        // controls), copies of the originals, which stay; and the rack's `+` button
+        // (Module 5, Passo 2), one more
+        assert_eq!(c.len(), 424);
         assert!(c.iter().all(|c| c.w > 0.0 && c.h > 0.0));
         let play = c.iter().find(|c| c.id == "transport.play").unwrap();
         assert_eq!((play.x, play.y, play.w, play.h), (112.0, 21.0, 32.0, 25.0));

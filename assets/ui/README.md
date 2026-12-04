@@ -232,6 +232,7 @@ position p of `docs/ui_spec.md` section 2. There is no value arc (task-179).
 | `btn_step_` | 25.4 x 17 | `rest`, `pressed` | 303 Step (with two grip lines) |
 | `key_white_`, `key_black_` | 9 x 16, 8.4 x 15.4 | `rest`, `pressed` | 303 note keys (the small silver buttons on the drawn keyboard) |
 | `btn_flag_` | 9 x 16 | `rest`, `pressed` | 303 Down, Up, Accent, Slide |
+| `plus` | 32 x 32, bleed 1 | — | the rack's `+` button (Module 5, Passo 2): an amber plus at the end of the rack, opening the Add instrument menu; painted live by the skin, never baked into `panel.svg`, so the flag-off build shows no `+` |
 
 Every `pressed` state is variant F (above). The push buttons' bleed is 3 (their shadow).
 
@@ -299,6 +300,7 @@ separated, a header line; `params` (optional) is `key=value` pairs separated by 
 |---|---|---|
 | `panel` | the skin's size (its units; the aspect is 624:740) | |
 | `bg` | a background, drawn first, in the table's order | `plugin=` the plugin's variant |
+| `rackadd` | the rack's `+` button (`rack.add`, 32 x 32 at the 909 row's free right margin; the runtime builder moves it to the last module band) | |
 | `logo` | the wordmark (drawn with the backgrounds; animated when the set has `<part>_open` and its other pieces) and the logo's click area | |
 | `focus` | a row's focus bar: `part` when the row has no focus | `row=` 0..3, `on=` |
 | `row` | a row's focus click area | `row=` |

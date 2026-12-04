@@ -460,6 +460,8 @@ impl App {
         // The per-machine kits of an RKIT chunk do not apply here yet: the plugin plays
         // its single kit (the host's mod), so a divergent assignment falls back to it.
         self.modules = crate::document::modules_of(&self.doc.source);
+        #[cfg(feature = "rack-modular")]
+        self.reset_next_module_id();
         self.studio_start();
         self.events_seen = 0;
         if let Some(link) = &mut self.link {
@@ -507,9 +509,12 @@ impl App {
         lit
     }
 
-    /// Whether the control `id` is hidden in a plugin's panel.
+    /// Whether the control `id` is hidden: the plugin's hidden set, and the rack's
+    /// `+` button while the modular rack is off (Module 5, Passo 2) — the stable
+    /// build shows no way to add instruments.
     pub fn hidden(&self, id: &str) -> bool {
         self.is_plugin() && PLUGIN_HIDDEN.contains(&id)
+            || (id == "rack.add" && !cfg!(feature = "rack-modular"))
     }
 
     /// The plugin's own parts of the panel, after the panel: the LEDs, the menus in the

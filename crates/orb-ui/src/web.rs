@@ -1481,7 +1481,7 @@ impl crate::app::App {
             Picked::Status(s) => self.status = Some(s),
             Picked::Collection(r) => self.web_collection_read(r),
             Picked::Mod(path) => match crate::browser::ModStatus::of(&path) {
-                crate::browser::ModStatus::Ready => self.use_kit(orb_cli::mods::Kit::Mod(path)),
+                crate::browser::ModStatus::Ready => self.use_picked_mod(path),
                 crate::browser::ModStatus::NeedsRecrypt => self.fail(format!(
                     "{}: not recrypted. Run `orb mod recrypt --rb20ful RB20FUL.DAT FILE -o \
                      OUT.rbm` once and choose OUT.rbm.",

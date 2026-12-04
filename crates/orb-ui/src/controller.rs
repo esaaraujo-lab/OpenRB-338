@@ -255,6 +255,18 @@ impl App {
                 }
                 false
             }
+            // The rack's `+` button (Module 5, Passo 2): a primary click opens the
+            // Add instrument menu, anchored to the button; the menu is the same
+            // code as the rack background's (`add_menu_contents`). Without the
+            // flag the button is hidden (`App::hidden`), so this never runs.
+            "rackadd" => {
+                #[cfg(feature = "rack-modular")]
+                {
+                    let r = hit(ui, p, view);
+                    egui::Popup::menu(&r).show(|ui| self.add_menu_contents(ui));
+                }
+                false
+            }
             kind => {
                 let r = hit(ui, p, view);
                 let down = r.is_pointer_button_down_on() || self.key_held(&c.id);

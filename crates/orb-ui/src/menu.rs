@@ -186,6 +186,10 @@ pub enum Cmd {
     /// The modular rack (Module 5): removes the module `id` from the rack.
     #[cfg(feature = "rack-modular")]
     RemoveModule(u32),
+    /// The modular rack (Module 5, Passo 2): the module menu's Load mod/kit — opens
+    /// the mod browser for the module `id`; the choice writes `spec.kit`.
+    #[cfg(feature = "rack-modular")]
+    LoadKitForModule(u32),
 }
 
 /// What Edit > Undo puts back: pattern `pattern` of row `row` held `bytes` before the command
@@ -765,6 +769,8 @@ impl App {
         // the rack comes with the song (its RACK chunk): the frame's registry builds it
         // when the next settings box goes out, below
         self.modules = document::modules_of(&opened.source);
+        #[cfg(feature = "rack-modular")]
+        self.reset_next_module_id();
         // the song document's constructor `sub_425C4D` opens the mod, then `sub_426C67`
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
@@ -891,6 +897,8 @@ impl App {
     /// panel and the document are made new.
     fn fresh(&mut self) {
         self.modules = Vec::new();
+        #[cfg(feature = "rack-modular")]
+        self.reset_next_module_id();
         if self.is_plugin() {
             // the plugin's new song, on the plugin's mod (task-201)
             match self.embed().map(|e| e.load_song(None)) {
@@ -1557,6 +1565,10 @@ impl App {
             Cmd::RemoveModule(id) => {
                 self.remove_module(id);
             }
+            #[cfg(feature = "rack-modular")]
+            Cmd::LoadKitForModule(id) => {
+                self.load_kit_for_module(id);
+            }
         }
     }
 
@@ -1977,6 +1989,65 @@ impl App {
         ));
     }
 
+    /// The module menu's Load mod/kit (Module 5, Passo 2): opens the mod browser
+    /// for the module `id`; the browser's choice writes `spec.kit` (see `chosen`).
+    /// Drums only — the menu disables it for other kinds.
+    #[cfg(feature = "rack-modular")]
+    pub fn load_kit_for_module(&mut self, id: u32) {
+        if !self.modules.iter().any(|m| m.id == id) {
+            return;
+        }
+        self.kit_target = Some(id);
+        self.command(Cmd::ChooseModFile);
+    }
+
+    /// Writes the chosen mod into the module `id`'s kit (Module 5, Passo 2): the
+    /// mod's INFO name, never the file name. The engine resolves the mod's
+    /// samples from the Mods folder when it builds the module; a mod it cannot
+    /// find there falls back to the song's kit.
+    #[cfg(feature = "rack-modular")]
+    fn apply_kit_to_module(&mut self, id: u32, path: PathBuf) {
+        let name = match session::mod_info(&path) {
+            Ok(info) => info.name,
+            Err(e) => {
+                self.fail(e);
+                return;
+            }
+        };
+        let Some(spec) = self.modules.iter_mut().find(|m| m.id == id) else {
+            return;
+        };
+        spec.kit = orb_engine::rack::KitSource::Mod { name };
+        self.doc.modified = true;
+        self.studio_start();
+    }
+
+    /// What a chosen mod is for: the module `kit_target` names (Module 5, Passo 2),
+    /// or the song's own kit.
+    fn choose_mod(&mut self, path: PathBuf) {
+        #[cfg(feature = "rack-modular")]
+        if let Some(id) = self.kit_target.take() {
+            self.apply_kit_to_module(id, path);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.use_kit(Kit::Mod(path));
+        #[cfg(target_arch = "wasm32")]
+        self.command(Cmd::UseKit(Kit::Mod(path)));
+    }
+
+    /// What a picked mod is for on the web (Module 5, Passo 2): the module
+    /// `kit_target` names, or the song's own kit.
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn use_picked_mod(&mut self, path: PathBuf) {
+        #[cfg(feature = "rack-modular")]
+        if let Some(id) = self.kit_target.take() {
+            self.apply_kit_to_module(id, path);
+            return;
+        }
+        self.use_kit(Kit::Mod(path));
+    }
+
     /// What a browser chose, by its mode (not an open: `open_song`).
     pub fn chosen(&mut self, mode: Mode, path: PathBuf) {
         match mode {
@@ -1988,10 +2059,7 @@ impl App {
             Mode::OpenSong => self.web_open_song(&path),
             Mode::SaveSong => self.save_to(&path),
             Mode::Export => self.export_to(&path),
-            #[cfg(not(target_arch = "wasm32"))]
-            Mode::ChooseMod => self.use_kit(Kit::Mod(path)),
-            #[cfg(target_arch = "wasm32")]
-            Mode::ChooseMod => self.command(Cmd::UseKit(Kit::Mod(path))),
+            Mode::ChooseMod => self.choose_mod(path),
         }
     }
 

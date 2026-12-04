@@ -131,6 +131,18 @@ pub fn build(base: &[Ctl], modules: &[ModuleSpec]) -> RackLayout {
         });
         cursor += BAND_H;
     }
+    // the rack's `+` button follows the end of the rack (Module 5, Passo 2): with
+    // no modules it stays where the base table puts it, at the 909 row's free
+    // right margin (551 = 510 + 41); with modules it moves to the last band's,
+    // so it is always after the last instrument
+    if let Some(last) = bands.last() {
+        let y = last.y + 41.0;
+        for r in &mut rows {
+            if r.id == "rack.add" {
+                r.y = y;
+            }
+        }
+    }
     // the panel row grows to the live height; the wood cheeks grow with it, like the
     // stretched skin's (their grain stretches, as there)
     let scale = cursor / PANEL_H;
@@ -221,5 +233,34 @@ mod tests {
         // no focus area, no strip, no select, no mark, no mod window in the band
         assert!(!l.rows.iter().any(|c| c.section == "tb303_3"
             && ["row", "focus", "strip", "select", "mark", "modview"].contains(&c.kind.as_str())));
+    }
+
+    #[test]
+    fn the_add_button_follows_the_last_band() {
+        let base = layout::rows();
+        // no modules: where the base table puts it, the 909 row's free right margin
+        let l = build(&base, &[]);
+        let add = l
+            .rows
+            .iter()
+            .find(|c| c.id == "rack.add")
+            .expect("rack.add");
+        assert_eq!((add.x, add.y), (551.0, 551.0));
+        // one module: after the last band, centered in its free right margin
+        let l = build(&base, &specs(&[ModuleKind::Tb303]));
+        let add = l
+            .rows
+            .iter()
+            .find(|c| c.id == "rack.add")
+            .expect("rack.add");
+        assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
+        // two modules: after the second band, not the first
+        let l = build(&base, &specs(&[ModuleKind::Tb303, ModuleKind::Tr808]));
+        let add = l
+            .rows
+            .iter()
+            .find(|c| c.id == "rack.add")
+            .expect("rack.add");
+        assert_eq!((add.x, add.y), (551.0, PANEL_H + BAND_H + 41.0));
     }
 }

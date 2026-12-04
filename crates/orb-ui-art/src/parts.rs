@@ -3125,6 +3125,34 @@ fn app_icon(out: &mut Vec<Part>) {
     }));
 }
 
+/// The rack's `+` button (Module 5, Passo 2): an amber plus on the panel's dark
+/// background, at the end of the rack; a press opens the Add instrument menu.
+/// The plus is the wave's amber (`#f6a25c`); the 303's orange ticks are `#ff7a1c`.
+fn rack_add(out: &mut Vec<Part>) {
+    out.push(Part::with_bleed("plus", 32.0, 32.0, 1.0, |s| {
+        line(
+            s,
+            16.0,
+            9.0,
+            16.0,
+            23.0,
+            "#f6a25c",
+            3.0,
+            r#" stroke-linecap="round""#,
+        );
+        line(
+            s,
+            9.0,
+            16.0,
+            23.0,
+            16.0,
+            "#f6a25c",
+            3.0,
+            r#" stroke-linecap="round""#,
+        );
+    }));
+}
+
 pub fn all_parts() -> Vec<Part> {
     let mut v = Vec::new();
     wood(&mut v);
@@ -3143,6 +3171,7 @@ pub fn all_parts() -> Vec<Part> {
     knob_909s(&mut v);
     fader(&mut v);
     transport_buttons(&mut v);
+    rack_add(&mut v);
     tb303_controls(&mut v);
     tr808_controls(&mut v);
     tr909_controls(&mut v);
