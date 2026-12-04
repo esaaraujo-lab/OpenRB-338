@@ -97,9 +97,8 @@ impl SvgSkin {
 
     /// The skin of only the row `row` (None: no such row): the focus mode's one module
     /// alone — the row's sections of the layout and of every layer, rebased to their
-    /// bounding box (the pattern bars and the row's focus area widen rows 0..=3 to
-    /// 510, the sampler's mixer to 592), the logo left out. The row's focus area
-    /// keeps the row's own index, so the controller's row focus stays the row.
+    /// bounding box (the row areas widen every row to 592), the logo left out. The row's
+    /// focus area keeps the row's own index, so the controller's row focus stays the row.
     pub fn focused_skin(&self, row: usize) -> Option<Arc<SvgSkin>> {
         let keep = |c: &Ctl| super::row_of_section(&c.section) == Some(row);
         let all = self
@@ -591,7 +590,7 @@ mod tests {
         );
         assert_eq!(
             at("tr808.bd_level"),
-            (126.0, 165.0 + 230.0 * 2.0 + 9.0 * 2.0, 13.0, 26.0)
+            (140.0, 165.0 + 230.0 * 2.0 + 9.0 * 2.0, 13.0, 26.0)
         );
         assert_eq!(
             at("tr909.step1"),
@@ -637,23 +636,23 @@ mod tests {
     }
 
     /// The focus mode's one row alone: only its sections, rebased to their bounding box
-    /// (the pattern bars widen rows 0..=3 to 510, the sampler's mixer to 592), the
-    /// logo left out, the row's focus area keeping the row's own index.
+    /// (the row areas widen every row to 592), the logo left out, the row's focus area
+    /// keeping the row's own index.
     #[test]
     fn the_focused_skin_holds_one_row() {
         let skin = modern();
         assert!(skin.focused_skin(5).is_none());
         let f808 = skin.focused_skin(2).expect("the 808 focuses");
-        assert_eq!(f808.layout().size, egui::vec2(510.0, 115.0));
+        assert_eq!(f808.layout().size, egui::vec2(592.0, 115.0));
         assert!(f808.layout().logo.is_none());
         let at = |id: &str| f808.layout().control(id).map(|c| (c.x, c.y, c.w, c.h));
         assert_eq!(
             at("tr808.bd_level"),
-            Some((126.0 - 16.0, 404.0 - 395.0, 13.0, 13.0))
+            Some((140.0 - 16.0, 404.0 - 395.0, 13.0, 13.0))
         );
         assert_eq!(
             at("tr808.step1"),
-            Some((106.0 - 16.0, 485.2 - 395.0, 12.6, 19.0))
+            Some((104.0 - 16.0, 485.2 - 395.0, 24.0, 19.0))
         );
         assert_eq!(at("transport.play"), None);
         assert_eq!(at("tb303_1.tune"), None);
@@ -663,7 +662,7 @@ mod tests {
                 .find(|r| r.part == part)
                 .map(|r| (r.x, r.y, r.w, r.h))
         };
-        assert_eq!(bg("bg_tr808"), Some((90.0 - 16.0, 0.0, 366.0, 115.0)));
+        assert_eq!(bg("bg_tr808"), Some((90.0 - 16.0, 0.0, 518.0, 115.0)));
         assert_eq!(bg("wood_left_1"), None);
         assert_eq!(bg("wood_left_2"), None);
         // the row's focus area is the whole focused panel, and it still names row 2

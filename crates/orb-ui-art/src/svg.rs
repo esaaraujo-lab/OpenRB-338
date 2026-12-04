@@ -407,7 +407,7 @@ pub fn defs() -> Vec<(String, String)> {
         down,
     ));
     v.push(lg("gKeyB", &[st(0.0, "#2a2a2a"), st(1.0, "#0c0c0c")], down));
-    v.push(lg("g808", &[st(0.0, "#1e1e1e"), st(1.0, "#161616")], down));
+    v.push(lg("g808", &[st(0.0, "#212121"), st(1.0, "#1a1512")], down));
     v.push(lg("g909", &[st(0.0, "#3d3d3a"), st(1.0, "#2b2b29")], down));
     v.push(lg(
         "g909hdr",
@@ -499,7 +499,7 @@ pub fn defs() -> Vec<(String, String)> {
     ));
     v.push(lg(
         "g808RedF",
-        &[st(0.0, "#f6473a"), st(1.0, "#d41f15")],
+        &[st(0.0, "#fbb669"), st(1.0, "#fc923c")],
         down,
     ));
     v.push(lg(
@@ -529,7 +529,7 @@ pub fn defs() -> Vec<(String, String)> {
     ));
     for (name, c) in [
         ("R", ["#ff6a55", "#e8372b", "#a8140e"]),
-        ("O", ["#ffb65a", "#f58a21", "#c9600c"]),
+        ("O", ["#fbb669", "#fd903e", "#c9600c"]),
         ("Y", ["#fff27a", "#f3dc3c", "#c4a916"]),
         ("W", ["#ffffff", "#f2f2ee", "#c4c5c0"]),
     ] {

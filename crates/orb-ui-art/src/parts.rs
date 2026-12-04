@@ -1948,12 +1948,14 @@ pub const NAMES_808: [&str; 12] = [
     "AC", "BD", "SD", "LT", "MT", "HT", "RS", "CP", "CB", "CY", "OH", "CH",
 ];
 pub const UPPER_808: [&str; 5] = ["LC", "MC", "HC", "CL", "MA"];
-/// The 808's chips: the legend row's at (11.6 + 22 i, 72.6), 17.8 x 9.2; the upper labels' at
-/// (78.6 + 22 k, 44.4), 17.8 x 8.8.
+/// The 808's chips: the legend row's at (11.6 + 36 i, 72.6), 17.8 x 9.2; the upper labels' at
+/// (119.6 + 36 k, 44.4), 17.8 x 8.8.
 pub const LEGEND_808: (f32, f32, f32, f32) = (11.6, 72.6, 17.8, 9.2);
-pub const UPPER_CHIP_808: (f32, f32, f32, f32) = (78.6, 44.4, 17.8, 8.8);
+/// The upper labels' chips: over the shared slots' columns 3..7 (the 36 pitch puts
+/// the first at 11.6 + 36 * 3).
+pub const UPPER_CHIP_808: (f32, f32, f32, f32) = (119.6, 44.4, 17.8, 8.8);
 /// The mod's window: the well (x, y, w, h) in the 808 and the picture's square in it.
-pub const MOD_VIEW_808: (f32, f32, f32, f32) = (277.2, 4.2, 84.4, 106.0);
+pub const MOD_VIEW_808: (f32, f32, f32, f32) = (427.6, 4.2, 84.4, 106.0);
 pub const MOD_PICTURE: (f32, f32, f32) = (4.2, 3.7, 76.0);
 
 /// An 808 chip of w x h at (x, y) with its label; selected, lighter with an orange ring.
@@ -2050,17 +2052,19 @@ fn chip808_ring(
 }
 
 /// The 808's knobs' column lines and labels color.
-const LAB_808: &str = "#d8d3b6";
+/// The 808's plate: 518 wide now, the full rack width (90..608 of the panel), the
+/// knobs, legend and steps respaced to a 36 pitch from the old 22.
+const LAB_808: &str = "#f4ce87";
 
 fn tr808_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tr808", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 114.0, 1.0, "url(#g808)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 395.0, &GRAIN_808);
-        stroke_path(s, "M1 114 V1 H365", "#fff", 0.6, r#"opacity="0.16""#);
-        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.6, r#"opacity="0.5""#);
-        for i in 0..13 {
-            let x = 9.5 + 22.0 * i as f32;
+    out.push(Part::new("bg_tr808", 518.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 517.0, 114.0, 1.0, "url(#g808)", "");
+        grain(s, (0.0, 0.0, 518.0, 115.0), 90.0, 395.0, &GRAIN_808);
+        stroke_path(s, "M1 114 V1 H517", "#fff", 0.6, r#"opacity="0.16""#);
+        stroke_path(s, "M517.2 1.4 V114.2 H1.4", "#000", 0.6, r#"opacity="0.5""#);
+        for i in 0..12 {
+            let x = 9.5 + 36.0 * i as f32;
             line(s, x, 4.5, x, 70.0, "#b9b49a", 0.45, r#"opacity="0.55""#);
             line(
                 s,
@@ -2073,9 +2077,10 @@ fn tr808_bg(out: &mut Vec<Part>) {
                 r#"opacity="0.5""#,
             );
         }
+        // the last column's right edge is the mod window's own border
         let lab = St::plain(LAB_808).w(500).ls(0.1);
         for i in 0..12 {
-            text(s, 20.5 + 22.0 * i as f32, 7.9, "LEVEL", 5.3, lab, "");
+            text(s, 20.5 + 36.0 * i as f32, 7.9, "LEVEL", 5.3, lab, "");
         }
         let row2 = [
             (1, "TONE"),
@@ -2086,7 +2091,7 @@ fn tr808_bg(out: &mut Vec<Part>) {
             (9, "TONE"),
         ];
         for (i, name) in row2 {
-            text(s, 20.5 + 22.0 * i as f32, 29.6, name, 5.3, lab, "");
+            text(s, 20.5 + 36.0 * i as f32, 29.6, name, 5.3, lab, "");
         }
         for (i, name) in [(1, "DECAY"), (2, "SNAPPY"), (9, "DECAY"), (10, "DECAY")] {
             let (size, st) = if name == "SNAPPY" {
@@ -2094,19 +2099,19 @@ fn tr808_bg(out: &mut Vec<Part>) {
             } else {
                 (5.3, lab)
             };
-            text(s, 20.5 + 22.0 * i as f32, 52.3, name, size, st, "");
+            text(s, 20.5 + 36.0 * i as f32, 52.3, name, size, st, "");
         }
         // (the upper labels' chips lie over the tone knobs' shadows: `fg_tr808`)
         let (lx, ly, lw, lh) = LEGEND_808;
         for (i, name) in NAMES_808.into_iter().enumerate() {
-            chip808(s, lx + 22.0 * i as f32, ly, lw, lh, name, false, true);
+            chip808(s, lx + 36.0 * i as f32, ly, lw, lh, name, false, true);
         }
     }));
 }
 
 /// The foregrounds: static art drawn over the controls, where a control's shadow or handle
 /// would otherwise lie over it (part, its rectangle in the section).
-pub const FG_TR808: (f32, f32, f32, f32) = (78.0, 44.0, 107.0, 10.0);
+pub const FG_TR808: (f32, f32, f32, f32) = (115.0, 44.0, 172.0, 10.0);
 pub const FG_PCF: (f32, f32, f32, f32) = (4.0, 103.0, 76.0, 7.0);
 
 fn foregrounds(out: &mut Vec<Part>) {
@@ -2117,7 +2122,7 @@ fn foregrounds(out: &mut Vec<Part>) {
         for (k, name) in UPPER_808.into_iter().enumerate() {
             chip808(
                 s,
-                ux + 22.0 * k as f32 - fx,
+                ux + 36.0 * k as f32 - fx,
                 uy - fy,
                 uw,
                 uh,
@@ -2148,7 +2153,7 @@ fn tr808_controls(out: &mut Vec<Part>) {
             |s| slide_v(s, 0.0, 0.0, 11.0, 17.0, pos),
         ));
     }
-    // the step keys, 12.6 x 19, with their LED at the top
+    // the step keys, 24 x 19, with their LED at the top: chunky like the mockup's
     for (color, c) in [
         ("red", "R"),
         ("orange", "O"),
@@ -2158,7 +2163,7 @@ fn tr808_controls(out: &mut Vec<Part>) {
         for (state, on) in [("off", false), ("on", true)] {
             out.push(Part::with_bleed(
                 format!("step808_{color}_{state}"),
-                12.6,
+                24.0,
                 19.0,
                 3.0,
                 |s| {
@@ -2166,7 +2171,7 @@ fn tr808_controls(out: &mut Vec<Part>) {
                         s,
                         0.8,
                         1.0,
-                        12.6,
+                        24.0,
                         18.6,
                         1.2,
                         "#000",
@@ -2176,14 +2181,14 @@ fn tr808_controls(out: &mut Vec<Part>) {
                         s,
                         0.0,
                         0.0,
-                        12.6,
+                        24.0,
                         19.0,
                         1.0,
                         &format!("url(#g808k{c})"),
                         r##"stroke="#0b0b0a" stroke-width="0.45""##,
                     );
-                    rect(s, 0.7, 0.6, 11.2, 0.6, 0.3, "#fff", r#"opacity="0.6""#);
-                    led_round(s, 6.3, 3.2, 1.15, "R", on);
+                    rect(s, 0.7, 0.6, 22.6, 0.6, 0.3, "#fff", r#"opacity="0.6""#);
+                    led_round(s, 12.0, 3.2, 1.15, "R", on);
                 },
             ));
         }

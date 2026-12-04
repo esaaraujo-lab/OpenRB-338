@@ -3,6 +3,52 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Placas largas — um agente por instrumento, a 808)
+
+- **Ordem do dono** (04/12 08:12, 08:14, 08:23): as placas das máquinas têm
+  366 de largura e terminam em 73% do painel; redesenhar as duas 303, a 808 e
+  a 909 para ocuparem toda a largura do rack, com as cores extraídas do
+  mockup `site/img/tema-moderno-completo.jpg` (separado por módulo em
+  `tema-moderno-{efeitos,303,808,909}.jpg`, commit `907465d`, e ampliado para
+  7680 de largura em `tema-moderno-*-8k.jpg`, commit `a31af68`). Um agente
+  por instrumento, cada um em worktree/branch próprios; só a skin MODERNA
+  muda — a clássica fica o painel congelado do `15b3197`. Este agente: a
+  808, branch `web-808-wide`, worktree `~/workspace/src/Reborn-338-808`.
+- **Paleta extraída do mockup** (amostragem por cluster/mediana em
+  `tema-moderno-808-8k.jpg`, 7680 de largura): painel preto `#212121` (topo)
+  → `#1a1512` (base) — gradiente `g808`; laranja dos knobs `#fc923c`
+  (mediana) / `#fbb669` (brilho) — face `g808RedF`; laranja dos passos
+  `#fd903e` (mediana) / `#fbb669` (brilho) — gradiente `g808kO` (a base
+  escura `#c9600c` é a borda sombreada, mantida); rótulos `#f4ce87` —
+  `LAB_808`; âmbar do display `#d7ab5e` (só referência — a 808 não ganhou
+  display, ver abaixo). O id interno `knob_808_red` / `g808RedF` foi mantido
+  (id estável da parte) embora a face agora seja laranja.
+- **Geometria nova (placa-local, 518×115, painel x=90..608):** pitch 22 →
+  36; 12 colunas de knobs em 14+36i (última em 410); janelas do mod em
+  427.6 (84.4 de largura, fim em 512); legend em 11.6+36i; upper chips
+  (LC/MC/HC/CL/MA) em 119.6+36k (colunas 3..7); switches dos slots em
+  123/159/195/231/267; passos 24×19 (eram 12.6×19) em 14+31i, strip
+  (14, 90, 496, 20) com células de 31 — a célula da strip casa com o passo
+  visual; legend select (10, 71, 416, 14), células de 36; upper select
+  (115, 43, 180, 12), células de 36; `ROW_AREA` 510 → 592 (16..608, a
+  largura útil entre as madeiras) — a área da fileira tem que cobrir a
+  placa inteira (menu de botão direito, foco por dois toques); com isso o
+  foco da 808 fica 592×115, e o das outras fileiras passa a 592 quando as
+  placas delas pousarem (o teste de foco delas terá que acompanhar).
+- **Decisões registradas (não são do Elton, são leitura do mockup):** sem
+  display "120 BPM" na placa — não é um controle real (o original não tem;
+  a janela do mod continua sendo a âncora da direita); os knobs das fileiras
+  2–3 continuam BRANCOS (o original; o escuro do mockup é borrão da IA, e
+  o briefing só pedia o laranja da fileira de LEVEL); o agrupamento de cor
+  dos passos (vermelho/laranja/amarelo/branco por grupo de 4) é o do
+  original — o mockup mostra tudo laranja, mas o agrupamento é identidade
+  do instrumento; sem faixa de título "TR-808" na placa — a altura da
+  fileira (115) não cabe o título sem encolher os controles, e as placas
+  atuais não têm título (o nome vive na barra de recolher/foco); os erros
+  da IA ("TB-303 2.0 Original Edition", "THAIS", "DUCAY", "REVO", "STEX",
+  "SLLAY", "VIP") NÃO foram para a tela.
+- **Gates:** (a preencher com os números antes/depois).
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir

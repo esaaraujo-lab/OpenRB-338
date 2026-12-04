@@ -202,13 +202,13 @@ pub const MOD_NAME_FONT: f32 = 6.6;
 pub const MOD_NAME_INK: &str = "e8e2c2";
 
 /// The drum machines' step strips, the hit areas of the step keys' row (section pixels, x y w
-/// h): 16 cells of 16 px from x 14 (808) and of 21 px from x 26 (909), the original's
+/// h): 16 cells of 31 px from x 14 (808) and of 21 px from x 26 (909), the original's
 /// (docs/ui_spec.md sections 6 and 7).
-pub const STRIP_808: (f32, f32, f32, f32) = (14.0, 90.0, 256.0, 20.0);
+pub const STRIP_808: (f32, f32, f32, f32) = (14.0, 90.0, 496.0, 20.0);
 pub const STRIP_909: (f32, f32, f32, f32) = (26.0, 85.0, 336.0, 18.0);
 
-/// The rows' focus click areas: x 16..526, y 165 + 115 r, 115 high (`sub_42ADBB`).
-pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 510.0, 115.0);
+/// The rows' focus click areas: x 16..608, y 165 + 115 r, 115 high (`sub_42ADBB`).
+pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 592.0, 115.0);
 
 /// The rows' geometry: the first row's top, the height of a machine row's band, and
 /// how many rows the panel has: the transport and the top strip (165 px), then the
@@ -467,34 +467,35 @@ fn tb303(b: &mut Builder, r: usize) {
     }
 }
 
-/// (x, y, design, id) of the 808's knobs.
+/// (x, y, design, id) of the 808's knobs: twelve columns at a 36 pitch, the full
+/// rack width (the first column at 14, the last at 410).
 const KNOBS_808: [(f32, f32, usize, &str); 22] = [
     (14.0, 9.0, KNOB_808_RED, "ac_level"),
-    (36.0, 9.0, KNOB_808_RED, "bd_level"),
-    (36.0, 31.0, KNOB_808_WHITE, "bd_tone"),
-    (36.0, 54.0, KNOB_808_WHITE, "bd_decay"),
-    (58.0, 9.0, KNOB_808_RED, "sd_level"),
-    (58.0, 31.0, KNOB_808_WHITE, "sd_tone"),
-    (58.0, 54.0, KNOB_808_WHITE, "sd_snappy"),
-    (80.0, 9.0, KNOB_808_RED, "lt_level"),
-    (80.0, 31.0, KNOB_808_WHITE, "lt_tuning"),
-    (102.0, 9.0, KNOB_808_RED, "mt_level"),
-    (102.0, 31.0, KNOB_808_WHITE, "mt_tuning"),
-    (124.0, 9.0, KNOB_808_RED, "ht_level"),
-    (124.0, 31.0, KNOB_808_WHITE, "ht_tuning"),
-    (146.0, 9.0, KNOB_808_RED, "rs_level"),
-    (168.0, 9.0, KNOB_808_RED, "cp_level"),
-    (190.0, 9.0, KNOB_808_RED, "cb_level"),
-    (212.0, 9.0, KNOB_808_RED, "cy_level"),
-    (212.0, 31.0, KNOB_808_WHITE, "cy_tone"),
-    (212.0, 54.0, KNOB_808_WHITE, "cy_decay"),
-    (234.0, 9.0, KNOB_808_RED, "oh_level"),
-    (234.0, 54.0, KNOB_808_WHITE, "oh_decay"),
-    (256.0, 9.0, KNOB_808_RED, "ch_level"),
+    (50.0, 9.0, KNOB_808_RED, "bd_level"),
+    (50.0, 31.0, KNOB_808_WHITE, "bd_tone"),
+    (50.0, 54.0, KNOB_808_WHITE, "bd_decay"),
+    (86.0, 9.0, KNOB_808_RED, "sd_level"),
+    (86.0, 31.0, KNOB_808_WHITE, "sd_tone"),
+    (86.0, 54.0, KNOB_808_WHITE, "sd_snappy"),
+    (122.0, 9.0, KNOB_808_RED, "lt_level"),
+    (122.0, 31.0, KNOB_808_WHITE, "lt_tuning"),
+    (158.0, 9.0, KNOB_808_RED, "mt_level"),
+    (158.0, 31.0, KNOB_808_WHITE, "mt_tuning"),
+    (194.0, 9.0, KNOB_808_RED, "ht_level"),
+    (194.0, 31.0, KNOB_808_WHITE, "ht_tuning"),
+    (230.0, 9.0, KNOB_808_RED, "rs_level"),
+    (266.0, 9.0, KNOB_808_RED, "cp_level"),
+    (302.0, 9.0, KNOB_808_RED, "cb_level"),
+    (338.0, 9.0, KNOB_808_RED, "cy_level"),
+    (338.0, 31.0, KNOB_808_WHITE, "cy_tone"),
+    (338.0, 54.0, KNOB_808_WHITE, "cy_decay"),
+    (374.0, 9.0, KNOB_808_RED, "oh_level"),
+    (374.0, 54.0, KNOB_808_WHITE, "oh_decay"),
+    (410.0, 9.0, KNOB_808_RED, "ch_level"),
 ];
 
-/// The 808's step keys: their left edges are 16 + 16 i, their tops 90.2.
-pub const STEP_X0_808: f32 = 16.0;
+/// The 808's step keys: their left edges are 14 + 31 i, their tops 90.2.
+pub const STEP_X0_808: f32 = 14.0;
 pub const STEP_Y_808: f32 = 90.2;
 
 fn tr808(b: &mut Builder) {
@@ -503,7 +504,7 @@ fn tr808(b: &mut Builder) {
         0.62, 0.78, 0.66, 0.7, 0.7, 0.7, 0.72, 0.68, 0.64, 0.7, 0.66, 0.7,
     ];
     for &(x, y, design, id) in KNOBS_808.iter() {
-        let col = ((x - 14.0) / 22.0) as usize;
+        let col = ((x - 14.0) / 36.0) as usize;
         let v = match y as i32 {
             9 => level[col],
             31 => 0.5,
@@ -511,7 +512,7 @@ fn tr808(b: &mut Builder) {
         };
         b.knob(id, design, x, y, v);
     }
-    for (i, x) in [81.0, 103.0, 125.0, 146.0, 169.0].into_iter().enumerate() {
+    for (i, x) in [123.0, 159.0, 195.0, 231.0, 267.0].into_iter().enumerate() {
         let pos = if i < 3 { 1 } else { 0 };
         b.part(
             &format!("slot{}_switch", i + 3),
@@ -557,7 +558,7 @@ fn tr808(b: &mut Builder) {
                 colors[i / 4],
                 if on { "on" } else { "off" }
             ),
-            STEP_X0_808 + 16.0 * i as f32,
+            STEP_X0_808 + 31.0 * i as f32,
             STEP_Y_808,
         );
     }
@@ -1036,8 +1037,8 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         at(o9, STRIP_909),
         "cells=16",
     );
-    // the 808: the legend row (12 cells of 22 from x 10) and the upper labels (the slots 3..7
-    // from x 78); the 909: the legend row and the name row, AC to x 26, then BD..HT 42 apart
+    // the 808: the legend row (12 cells of 36 from x 10) and the upper labels (the slots 3..7
+    // from x 115); the 909: the legend row and the name row, AC to x 26, then BD..HT 42 apart
     // and RS..RC 21 apart (docs/ui_spec.md sections 6 and 7)
     let cells = |o: (f32, f32), segs: &[(f32, f32, u32)]| {
         let v: Vec<String> = segs
@@ -1046,22 +1047,22 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
             .collect();
         format!("cells={} count=12", v.join(","))
     };
-    let legend808 = cells(o8, &[(10.0, 22.0, 0)]);
+    let legend808 = cells(o8, &[(10.0, 36.0, 0)]);
     row(
         "tr808.legend",
         "tr808",
         "select",
         "-",
-        at(o8, (10.0, 71.0, 264.0, 14.0)),
+        at(o8, (10.0, 71.0, 416.0, 14.0)),
         &legend808,
     );
-    let upper808 = cells(o8, &[(78.0, 22.0, 3)]);
+    let upper808 = cells(o8, &[(115.0, 36.0, 3)]);
     row(
         "tr808.upper",
         "tr808",
         "select",
         "-",
-        at(o8, (78.0, 43.0, 106.0, 12.0)),
+        at(o8, (115.0, 43.0, 180.0, 12.0)),
         &upper808,
     );
     let segs909 = format!(
@@ -1086,7 +1087,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     );
     let (lx, ly, lw, lh) = LEGEND_808;
     for (k, name) in NAMES_808.into_iter().enumerate() {
-        let r = at(o8, (lx + 22.0 * k as f32, ly, lw, lh));
+        let r = at(o8, (lx + 36.0 * k as f32, ly, lw, lh));
         let p = format!("slot={k} lit=lit808_{name} litsel=litsel808_{name}");
         row(
             &format!("tr808.mark_{name}"),
@@ -1099,7 +1100,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     }
     let (ux, uy, uw, uh) = UPPER_CHIP_808;
     for (k, name) in UPPER_808.into_iter().enumerate() {
-        let r = at(o8, (ux + 22.0 * k as f32, uy, uw, uh));
+        let r = at(o8, (ux + 36.0 * k as f32, uy, uw, uh));
         let p = format!("slot={k} upper=1 lit=lit808_{name} litsel=litsel808_{name}");
         row(
             &format!("tr808.mark_{name}"),
