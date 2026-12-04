@@ -93,7 +93,9 @@ window.addEventListener("keydown", (e) => {
 // The page's module, fetched with its progress shown (it is the bulk of the download).
 async function fetchModule(url) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status} ${r.statusText}`);
+  // A read of a local file (the offline APK loads the page from file://) answers status 0:
+  // fetch only rejects on a failed read, so 0 here is a good read, not an error.
+  if (!r.ok && r.status !== 0) throw new Error(`${url}: ${r.status} ${r.statusText}`);
   const total = Number(r.headers.get("content-length")) || 0;
   if (!r.body || !total) {
     progress("Downloading");

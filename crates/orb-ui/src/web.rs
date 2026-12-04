@@ -1720,7 +1720,9 @@ fn load_index() {
                     .await
                     .map_err(|e| format!("cannot download {INDEX_URL}: {}", js_text(e)))?;
             let resp: web_sys::Response = resp.dyn_into().map_err(|_| "not a response")?;
-            if !resp.ok() {
+            // A read of a local file (the offline APK bundles index.json next to the page)
+            // answers status 0: fetch only rejects on a failed read, so 0 is a good read.
+            if !resp.ok() && resp.status() != 0 {
                 return Err(format!("{INDEX_URL}: HTTP {}", resp.status()));
             }
             let text = wasm_bindgen_futures::JsFuture::from(resp.text().map_err(js_text)?)

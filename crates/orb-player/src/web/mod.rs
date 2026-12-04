@@ -531,7 +531,9 @@ impl WebOutput {
         let resp: Response = JsFuture::from(window.fetch_with_str(worklet_wasm_url))
             .await?
             .dyn_into()?;
-        if !resp.ok() {
+        // A read of a local file (the offline APK loads the page from file://) answers
+        // status 0: fetch only rejects on a failed read, so 0 here is a good read.
+        if !resp.ok() && resp.status() != 0 {
             return Err(format!("{worklet_wasm_url}: HTTP {}", resp.status()).into());
         }
         let wasm: ArrayBuffer = JsFuture::from(resp.array_buffer()?).await?.dyn_into()?;
