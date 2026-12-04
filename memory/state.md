@@ -3,6 +3,57 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Standalone fit + modo rádio — Fase 3, item 5 da skin)
+
+- **Delivered** (main, 2026-12-04, `ui: standalone fit and radio mode`): o item 5 fecha a skin — clássica e
+  moderna completas e funcionais. O próximo passo é o Módulo 5 (rack modular
+  UI), por ordem do dono (03/12 22:35 e 22:51), sem esperar nova ordem.
+- **Standalone fit:** nenhum mecanismo novo — o `App::show` compartilhado já
+  estica o painel (`Layout::stretched` + `grow_rows`, Frente B `b16b953`) na
+  web, no standalone e no plugin; verificado por teste novo
+  (`crates/orb-ui/tests/tall_window.rs`, 2 testes): numa janela 624×1315 o
+  passo 1 da 909 moderna está no lugar esticado (o clique lá cicla o passo
+  0 → 1 → 2 → 0; o lugar sem esticar não acerta nada) e a clássica não
+  estica (o clique no lugar base funciona). A clássica nunca estica porque
+  `Layout::stretched` devolve `None` para layouts sem 5 fileiras.
+- **Modo rádio no standalone** (`crates/orb-ui/src/radio.rs`, task-339; a web
+  já tinha o dela, task-338, todo em `#[cfg(wasm32)]`): Options > Radio Mode,
+  o indicador na barra de menus (com o botão "Next song") e File > Open
+  Random from Collection agora funcionam no nativo — antes eram no-ops
+  (`menu.rs`) e itens escondidos por `cfg`. O índice é o publicado
+  (`https://esaaraujo-lab.github.io/Reborn-338/web/index.json`, HTTP 200
+  conferido); músicas e mods baixam dele (URLs do `raw_base` do índice,
+  conferidos com `File::check`, tamanho + SHA-256) para o cache ao lado do
+  arquivo de settings (`OpenRB-338/radio-cache`, teto 256 MB, os mais antigos
+  saem primeiro). Sem `ureq`/`reqwest` no workspace: entrou o `ureq` 3.5.2
+  (`default-features = false`, `rustls`, só fora do wasm32) — na 3.x o
+  `Agent::config_builder().build()` devolve um `Config`, o agente se faz com
+  `Agent::new_with_config`. O pick é o mesmo `Index::random_song` da web
+  (sem repetir a música tocando; a pasta de Mods local serve de fallback
+  para o mod, como na web); o mod baixado vira `Kit::Mod` do cache via
+  `adopt_as` (agora `pub(crate)`); o título e o mod do que toca vão para a
+  linha de status ("Radio: {título} — {mod}"); abrir uma música à mão (ou
+  uma música nova) para o rádio, com status; música modificada é mantida
+  com status, como na web. "Open from Collection..." (navegar na coleção)
+  continua só na web — fora do escopo, anotado aqui. Downloads em threads
+  com `mpsc` + geração (`index_gen`/`pick`) para ignorar respostas velhas;
+  o `radio_frame` roda no fim de `App::show` (fora do plugin); o aleatório é
+  um xorshift64* local (sem dependência nova de `rand`).
+- **Gates:** fmt (nightly fixo) ok; clippy wasm (`-D warnings`) ok; engine
+  ok (15 binários); `cargo test -p orb-ui --no-fail-fast` com as mesmas
+  **9 falhas pré-existentes** do main (1 `part_textures` 188 vs 189 + 2
+  `skin` + 6 `wired`, as do veredicto do Round 5) — nenhuma a mais. Testes
+  novos: `radio` 5/5 (gerador, cache + poda, pick sem repetir) e
+  `tall_window` 2/2.
+- **Decide (para o dono, não trava nada):** o rádio baixa o índice
+  publicado do GitHub Pages a cada ligar (sem cache do índice em disco por
+  enquanto); se o dono quiser ouvir sem internet, o índice teria de ser
+  embutido ou baixado antes — hoje, sem rede, o rádio avisa que a coleção
+  não está disponível.
+- **Takeaway:** a skin terminou; o Módulo 5 é o próximo passo. O rádio
+  nativo é o espelho do da web — qualquer mudança de comportamento do rádio
+  tem de ir aos dois (`web.rs` e `radio.rs`).
+
 ## 2026-12-04 (Flags de build — Fase 2)
 
 - **Delivered** (main, commit a anotar): as quatro flags existem como Cargo features

@@ -532,7 +532,10 @@ Reborn 338 as a suite of VST3 plugins in one installer (the full plan in
   collection (`.rbs` + `.rbm`, via "Open Random from Collection" / the
   rb-songs/rb-mods index) nonstop, with on/off, next track, and now-playing
   (song title + mod); opening a song manually stops the radio. No immediate
-  repeats.
+  repeats. Delivered in the 2026-12-04 commit (task-339): the standalone downloads the
+  published index once, caches songs/mods next to the settings file (256 MB
+  cap), and shares the web's radio behaviour (Options > Radio Mode, the menu
+  bar indicator, File > Open Random from Collection).
 
 ## 6. Execution order (do it in this order)
 
@@ -595,7 +598,7 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
   Gates: fmt ok, clippy wasm ok, engine ok, ui RED só pelos 9 pré-existentes
   (idênticos com e sem as flags).
 
-### Fase 3 — Fit web/standalone + modo rádio (PARALELO com 1–2; vitória visível)
+### Fase 3 — Fit web/standalone + modo rádio (CONCLUÍDA 04/12)
 
 - **Entrada:** nenhuma para o rádio; para o fit, a Fase 1 pode estar em
   andamento (o fit escala qualquer painel; o resultado final se confere com
@@ -615,6 +618,13 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
   pendente. Frente B (layout dos painéis) em andamento, branch
   `web-panel-fit`. Fit do standalone + modo rádio ainda na fila do agente
   da skin.
+- **Estado em 04/12:** CONCLUÍDA no commit de 04/12 (task-339). O fit do standalone
+  já existia no caminho compartilhado (`App::show` + `Layout::stretched`,
+  Frente B) e foi verificado por teste (`tests/tall_window.rs`: a janela alta
+  estica a moderna e não estica a clássica, pelos cliques nas áreas
+  esticadas); o rádio do standalone baixa o índice publicado e toca a
+  coleção sem parar. A skin está terminada: o próximo passo é o Módulo 5
+  (rack modular UI), por ordem do dono (03/12 22:35 e 22:51).
 ### Fase 4 — Rack: motor (PARALELO com 1–3)
 
 - **Entrada:** T9.1 Fase 0 pousou (`feace3a`/`f504d95`/`8ebc71a`).

@@ -121,14 +121,14 @@ pub enum Cmd {
     /// File > Open from Collection... of the web (task-174): the in-app browser on the rb-songs
     /// collection. Nothing natively.
     OpenCollection,
-    /// File > Open Random from Collection of the web (task-326): a random song of the
-    /// collection that can open.
+    /// File > Open Random from Collection (task-326 on the web, task-339 in the
+    /// standalone): a random song of the collection that can open.
     OpenRandom,
-    /// Options > Radio Mode of the web (task-338): keeps opening random songs of the collection
-    /// at each loop end. Nothing natively.
+    /// Options > Radio Mode (task-338 on the web, task-339 in the standalone): keeps
+    /// opening random songs of the collection at each loop end.
     ToggleRadio,
-    /// The skip button at the right of the menu bar while radio mode is on (task-338): the next
-    /// random song now. Nothing natively.
+    /// The skip button at the right of the menu bar while radio mode is on (task-338
+    /// on the web, task-339 in the standalone): the next random song now.
     NextRadio,
     /// Mods > Use Collection of the web (task-174, the user's review of 2026-11-27), a check item
     /// checked while the Mods folder is the rb-mods collection: unchecked, it goes back to the
@@ -683,6 +683,9 @@ impl App {
     }
 
     fn open_now_inner(&mut self, path: &Path) {
+        // a song opened by hand stops the radio (task-339)
+        #[cfg(not(target_arch = "wasm32"))]
+        self.radio_stop_on_manual_open();
         if self.link.is_none() {
             self.fail("There is no player to open the song in.");
             return;
@@ -701,7 +704,7 @@ impl App {
 
     /// [`App::adopt`] for a song that may have no file (`path` is `None`: Untitled) and may be
     /// given its mod (`forced`: the mod's INFO name and kit) instead of the one it names.
-    fn adopt_as(
+    pub(crate) fn adopt_as(
         &mut self,
         path: Option<PathBuf>,
         opened: session::Opened,
@@ -923,6 +926,9 @@ impl App {
 
     /// Replaces the open song with the start state (`Link::load_new` stops the playing song).
     pub fn new_now(&mut self) {
+        // a new song stops the radio (task-339)
+        #[cfg(not(target_arch = "wasm32"))]
+        self.radio_stop_on_manual_open();
         self.fresh();
     }
 
@@ -1466,12 +1472,15 @@ impl App {
             #[cfg(target_arch = "wasm32")]
             Cmd::ChooseModsFolder => crate::web::pick(crate::web::Pick::ModsFolder),
             #[cfg(not(target_arch = "wasm32"))]
-            Cmd::ChooseModsFolder
-            | Cmd::OpenCollection
-            | Cmd::OpenRandom
-            | Cmd::ToggleRadio
-            | Cmd::NextRadio
-            | Cmd::UseCollection => {}
+            Cmd::ChooseModsFolder | Cmd::OpenCollection | Cmd::UseCollection => {}
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::OpenRandom => {
+                self.open_random();
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::ToggleRadio => self.toggle_radio(),
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::NextRadio => self.radio_next(),
             #[cfg(target_arch = "wasm32")]
             Cmd::OpenCollection => self.web_open_collection(),
             #[cfg(target_arch = "wasm32")]
@@ -2199,7 +2208,6 @@ impl App {
                 ui.add_enabled_ui(enabled, |ui| {
                     egui::MenuBar::new().ui(ui, |ui| {
                         self.menu_items(ui, &mut cmd);
-                        #[cfg(target_arch = "wasm32")]
                         self.radio_indicator(ui, &mut cmd);
                     });
                 });
@@ -2223,14 +2231,14 @@ impl App {
         }
     }
 
-    /// While radio mode is on (the web page, task-338): at the right end of the menu bar a
-    /// highlighted "Radio Mode" (a click turns it off) and the skip button "Next song", painted
+    /// While radio mode is on (task-338 on the web, task-339 in the standalone): at the
+    /// right end of the menu bar a highlighted "Radio Mode" (a click turns it off) and
+    /// the skip button "Next song", painted
     /// (no font has the glyph). They are placed from the bar's right edge, over the menus'
     /// space, so they are always on the screen; where the menus leave no room for the full
     /// label, it is "Radio" ([`radio_form`]).
-    #[cfg(target_arch = "wasm32")]
     fn radio_indicator(&mut self, ui: &mut Ui, cmd: &mut Option<Cmd>) {
-        if !self.web_radio.on {
+        if !self.radio_on() {
             return;
         }
         let row = ui.max_rect();
@@ -2301,13 +2309,11 @@ impl App {
             {
                 *cmd = Some(Cmd::OpenCollection);
             }
-            if cfg!(target_arch = "wasm32")
-                && item(
-                    ui,
-                    "Open Random from Collection",
-                    key(&shortcuts::OPEN_RANDOM),
-                )
-            {
+            if item(
+                ui,
+                "Open Random from Collection",
+                key(&shortcuts::OPEN_RANDOM),
+            ) {
                 *cmd = Some(Cmd::OpenRandom);
             }
             if !plugin && item(ui, "Save", key(&shortcuts::SAVE)) {
@@ -2511,10 +2517,10 @@ impl App {
                 *cmd = Some(Cmd::ToggleStartupSound);
                 ui.close();
             }
-            // the web page only (task-338): the collection is the page's
-            #[cfg(target_arch = "wasm32")]
+            // radio mode (task-338 on the web, task-339 in the standalone): the
+            // collection is the page's on the web, the downloaded index here
             if !plugin {
-                let mut on = self.web_radio.on;
+                let mut on = self.radio_on();
                 let r = ui
                     .checkbox(&mut on, "Radio Mode")
                     .on_hover_text("Keep playing random songs.");
@@ -2656,7 +2662,6 @@ fn item_if(
 }
 
 /// How the radio indicator is written in the menu bar (task-338).
-#[cfg(any(target_arch = "wasm32", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RadioForm {
     /// "Radio Mode" and the skip icon.
@@ -2667,7 +2672,6 @@ pub(crate) enum RadioForm {
 
 /// The form of the indicator in a bar `bar_w` wide whose menus take `menus_w`: the full one when
 /// it fits in what they leave (`full_w`, its label, gap and icon), else the short one (`short_w`).
-#[cfg(any(target_arch = "wasm32", test))]
 pub(crate) fn radio_form(bar_w: f32, menus_w: f32, full_w: f32, short_w: f32) -> RadioForm {
     let _ = short_w;
     if menus_w + full_w <= bar_w {
@@ -2679,7 +2683,6 @@ pub(crate) fn radio_form(bar_w: f32, menus_w: f32, full_w: f32, short_w: f32) ->
 
 /// The skip icon (a bar after two right-pointing triangles) in `rect`: the two triangles'
 /// corners and the bar's rectangle, centered, half the rectangle's height tall.
-#[cfg(any(target_arch = "wasm32", test))]
 pub(crate) fn skip_shapes(rect: egui::Rect) -> ([[egui::Pos2; 3]; 2], egui::Rect) {
     let h = rect.height() * 0.5;
     let tri = h * 0.55;
@@ -2704,7 +2707,6 @@ pub(crate) fn skip_shapes(rect: egui::Rect) -> ([[egui::Pos2; 3]; 2], egui::Rect
 
 /// The painted skip button: the icon in the text color of its state, with the highlight a
 /// button has under the pointer.
-#[cfg(target_arch = "wasm32")]
 fn skip_icon(ui: &mut Ui, size: egui::Vec2) -> egui::Response {
     let (rect, r) = ui.allocate_exact_size(size, egui::Sense::click());
     if ui.is_rect_visible(rect) {

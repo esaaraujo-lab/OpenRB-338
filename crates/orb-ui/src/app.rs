@@ -337,6 +337,9 @@ pub struct App {
     /// Options > Radio Mode (task-338).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_radio: crate::web::Radio,
+    /// Radio mode of the standalone app (task-339).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) radio: crate::radio::Radio,
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_target: Option<crate::document::SaveSlot<crate::web::SaveTarget>>,
 }
@@ -451,6 +454,8 @@ impl App {
             web_nav: Default::default(),
             #[cfg(target_arch = "wasm32")]
             web_radio: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            radio: Default::default(),
         }
     }
 
@@ -458,6 +463,15 @@ impl App {
     /// song replaces the document, and only then.
     pub fn doc_serial(&self) -> u64 {
         self.doc_serial
+    }
+
+    /// Whether radio mode is on: the web page's `web_radio` (task-338), the
+    /// standalone's `radio` (task-339).
+    pub(crate) fn radio_on(&self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        return self.web_radio.on;
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.radio.on;
     }
 
     /// The skin the main window's panel is drawn with.
@@ -1872,6 +1886,10 @@ impl App {
         self.close_if_allowed(&ctx);
         // the part textures this frame drew as placeholders, rasterized together
         flush_part_textures(&ctx);
+        // radio mode of the standalone app (task-339): the downloads land, the song
+        // plays, the next one opens at the loop end; nothing in the plugin
+        #[cfg(not(target_arch = "wasm32"))]
+        self.radio_frame();
         self.shown += 1;
         if self.shown == 2 {
             // the first frame draws no part (`track_resize`): the second is the first complete

@@ -83,6 +83,10 @@ arboard = { version = "3.7", default-features = false }
 # instead, line below); merges with the base orb-player dep above, so the plugin (which takes
 # orb-ui without the `app` feature) does not pull it unless it builds orb-player itself.
 orb-player = { path = "../orb-player", features = ["midi"] }
+# The radio mode's downloads (task-339): the collection index and the songs/mods of
+# rb-songs/rb-mods, fetched from the site like the web page fetches them. Native only (the
+# web page uses the browser's fetch). rustls only: no system TLS library to link.
+ureq = { version = "3", default-features = false, features = ["rustls"] }
 # Optional: only with the vst-host flag (the host has no wasm32 build).
 orb-vst3-host = { path = "../orb-vst3-host", optional = true }
 
