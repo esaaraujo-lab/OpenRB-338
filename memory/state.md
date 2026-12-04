@@ -3,9 +3,41 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (303 como o mockup tema-303.webp — ticks laranja, só a moderna)
+
+- **Delivered** (main, commit a anotar): a 303 moderna está como o mockup
+  `site/img/tema-303.webp` no que o layout permite: os 11 ticks ao redor dos 6 knobs
+  pretos agora são laranja (`#ff7a1c`, o mesmo do ponteiro — antes `#26282a`, quase
+  pretos). O resto do §6.1 já estava feito no `cf8acb3` (títulos laranja `#c14a00`,
+  knobs pretos com ponteiro laranja, DOWN/UP/ACCENT/SLIDE verdes, dígitos âmbar).
+- **O que NÃO mudou (decisão registrada):** as teclas ficam piano branco/preto e os
+  LEDs vermelhos — no 303 de verdade os passos são as teclas e os LEDs são vermelhos;
+  os 16 botões quadrados verdes do mockup são invenção da IA (o 303 real não tem
+  esses botões), e virá-los exigiria trocar o layout. Os "passos verdes" do mockup
+  no layout real são os DOWN/UP/ACCENT/SLIDE verdes. Sem título "TB-303" na fileira
+  (não há espaço no layout), sem knob TEMPO nem jacks (hardware, fora do plano).
+  O escovado do prata foi tentado e revertido: o filtro `brush` do desk só produz
+  riscos BRANCOS, invisíveis sobre a prata quase branca — para escovar a prata
+  seria preciso um filtro novo de riscos escuros. Registrado em
+  `memory/skin-topo-plano.md` §6.1.
+- **Só a skin moderna:** a clássica fica congelada no 15b3197 (knobs de alumínio,
+  títulos pretos) — a exceção do congelamento é só o wordmark (item 2).
+- **Gates (`scripts/qc.sh --ui`, sobre o main com a Frente B `b16b953`):** fmt ok,
+  clippy wasm ok, engine ok, ui RED por 1 teste só: o pré-existente
+  `part_textures::the_textures_of_a_size_left_behind_are_dropped` (188 vs 189 no
+  main novo — era 186 vs 187 antes da Frente B). `orb-ui-art -- check`: 323 parts
+  x 3 escalas, 0 problemas. Preview conferido por olho (ticks laranja nos 6 knobs).
+- **Correção (Frente B `b16b953`, integrada pelo pai):** o `spread` foi removido
+  (`fit_spread`, `Skin::spreads` não existem mais) — as fileiras esticam
+  (`Layout::stretched`, `grow_rows`) em vez de espalhar com vãos. A entrada do
+  item 1 abaixo falava em `spreads=false`; o mecanismo atual é: a clássica nunca
+  estica (`stretched` devolve `None`, 4 fileiras ≠ `ROW_COUNT` 5) e o teste virou
+  `the_classic_skin_does_not_stretch`. O modo foco (dois toques) é da Frente B,
+  não da skin.
+
 ## 2026-12-04 (Serigrafia "Reborn 338" no painel, nas duas skins)
 
-- **Delivered** (main, commit a anotar): o wordmark do painel diz `REBORN 338` nas duas
+- **Delivered** (main, commit `abec96d`): o wordmark do painel diz `REBORN 338` nas duas
   skins — REBORN em branco, 338 em âmbar, como o logo aprovado da fênix
   (`site/img/logo-reborn-338-phoenix.webp`). O subtítulo (`BASS LINE AND DRUM MACHINE`)
   e as 4 barras coloridas continuam. A marca da fênix em si NÃO foi para o painel: a
@@ -64,8 +96,9 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   O motor não depende da skin; só a fileira some. Uma música com lanes do sampler soa
   igual nas duas skins.
 - **Fiação:** `build.rs` embute `assets/ui` como `PARTS` e `assets/ui-classic` como
-  `PARTS_CLASSIC`; `art.rs` `PartSet::classic()`; `skin/svg.rs` `classic()` (OnceLock,
-  `spreads=false`) e `SvgSkin::new(table, parts, spreads)`; URIs clássicas
+  `PARTS_CLASSIC`; `art.rs` `PartSet::classic()`; `skin/svg.rs` `classic()` (OnceLock)
+  e `SvgSkin::new(table, parts)` — o `spreads` dessa fiação foi removido depois pela
+  Frente B (ver a correção na entrada do item 3 acima); URIs clássicas
   `bytes://orb-ui-classic/<name>.svg` (sem colisão com as modernas). Apagados
   `skin/classic.rs` (330 linhas) e `skin/bitmaps.rs` (426 linhas): sem mais bitmaps do
   kit, sem hi-res sets, sem `compose_panel`, sem a clássica seguir o kit. O crossfade

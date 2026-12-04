@@ -120,9 +120,10 @@ Arquitetura proposta e ordem de execução: seções 5–7. Convenções do repo
   (`8592e15`). Troca de nomes das skins pousou (`7bd18f7`): clássica é o
   painel congelado do `15b3197` (624x625, sem sampler), moderna é a interface
   atual; sampler toca normalmente na clássica, fileira oculta. Serigrafia
-  `REBORN 338` no painel nas duas skins (commit a anotar). Em andamento:
-  design do 303 na web, web exatamente como o mockup aprovado, Frente B
-  (layout dos painéis).
+  `REBORN 338` no painel nas duas skins (`abec96d`). 303 como o mockup
+  `tema-303.webp` (ticks laranja, commit a anotar). Frente B integrada
+  (`b16b953`): fileiras esticam + modo foco. Em andamento: web exatamente
+  como o mockup aprovado.
 - **Decisões do dono em 2026-12-03** (detalhes em `memory/state.md`): `.rbse`
   é o formato canônico (um só arquivo, `.rbs` válido + chunk extra); mods por
   instância salvos no `.rbs`; rack de efeitos dedicado por instrumento;

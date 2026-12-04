@@ -445,8 +445,9 @@ fn knob_body(s: &mut Svg, k: &KnobDesign) {
     match k.name {
         "knob_303" => {
             // a machined black cylinder seen from above: a dark knurled wall and a flat
-            // black top whose brushed finish reflects in dark sectors, the pointer orange
-            knob_ticks(s, cx, cy, 11.9, 14.5, 11, "#26282a", 1.25, 1.0);
+            // black top whose brushed finish reflects in dark sectors, the pointer orange;
+            // the tick marks are orange too, like the mockup's (tema-303.webp)
+            knob_ticks(s, cx, cy, 11.9, 14.5, 11, "#ff7a1c", 1.25, 1.0);
             let (r, t) = (10.0, 8.5);
             s.g_at(cx, cy);
             knob_shadow(s, 1.7, 2.1, 2.0 * r + 1.4, 0.09, 2.0 * r, 0.24);

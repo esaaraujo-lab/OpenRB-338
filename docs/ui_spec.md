@@ -2374,7 +2374,7 @@ All its input goes through the one controller (section 22); the skin has no inpu
   window's link to it and its hand cursor, the viewer's Space key and its `theme_viewer_filter`
   setting (an old settings file still loads; the key is dropped at the next save).
 - **Tests** (`crates/orb-ui/tests/classic.rs`): the classic panel is 624 x 625 with no sampler
-  row and does not spread; its controls are the modern skin's minus the sampler row's; its hit
+  row and does not stretch; its controls are the modern skin's minus the sampler row's; its hit
   areas against the IDA-read rects and maths above at every whole pixel of both drum machines
   and 30 around them, the grid's buttons, the faders' geometry and the knob spans; the same
   input gives the same panel state in the modern and the classic skin, per control kind; View >

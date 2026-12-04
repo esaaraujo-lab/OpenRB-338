@@ -665,6 +665,16 @@ mockups são referência de cor, não de geometria):
   `knob_303_*` muda — a 808/909 não são tocadas. O ponteiro
   (`knob_303_pointer`, `parts.rs:364-...`) hoje é `#151617` (quase
   invisível sobre preto) — trocar para laranja.
+  **Feito no item 3 da fila da skin:** os ticks ao redor dos knobs
+  também são laranja (`#ff7a1c`, o mesmo do ponteiro — o mockup mostra
+  os 11 ticks laranja; antes eram `#26282a`, quase pretos). O escovado
+  do prata foi tentado e revertido: o filtro `brush` do desk só produz
+  riscos BRANCOS (a matriz zera o RGB), invisíveis sobre a prata
+  quase branca — para escovar a prata seria preciso um filtro novo de
+  riscos escuros. A placa fica prata lisa.
+  **Só a skin moderna:** a clássica fica congelada no 15b3197 (knobs
+  de alumínio, títulos pretos) — a exceção do congelamento é só o
+  wordmark (item 2).
 - "Botões verdes": **decisão a registrar antes de pintar.** Os botões
   verdes do mockup são os 16 botões quadrados da fileira de passos da
   303. No layout real, esses 16 são: os flag buttons (`btn_flag_*`,
@@ -677,6 +687,14 @@ mockups são referência de cor, não de geometria):
   (todas as fileiras) — perguntar, não assumir. Os LEDs da 303
   (`led_303*`, vermelhos hoje, `parts.rs:1785-...`) ficam vermelhos
   (o mockup não pede trocar).
+  **Resolvido no item 3 da fila da skin:** os DOWN/UP/ACCENT/SLIDE
+  verdes (feitos no `cf8acb3`) SÃO os "passos verdes" do mockup no
+  layout real — são os botões de edição de passos. As teclas ficam
+  piano branco/preto e os LEDs vermelhos: no 303 de verdade os passos
+  são as teclas e os LEDs são vermelhos; os 16 botões quadrados verdes
+  do mockup são invenção da IA (o 303 real não tem esses botões), e
+  virar as teclas em botões verdes exigiria trocar o layout — fora do
+  escopo da skin. Se o Elton quiser os LEDs verdes, é outra decisão.
 - Display `edit_step`: dígitos `seg_*` viram âmbar globalmente (§6.5);
   o frame `display_frame` já é escuro — manter.
 - O que NÃO muda: teclas brancas/pretas (`gKeyW`/`gKeyB`), layout,
