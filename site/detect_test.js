@@ -28,8 +28,9 @@ assert.strictEqual(ids(detect(CHROME_WIN, "Win32", { platform: "Windows", archit
 assert.strictEqual(ids(detect(FF_LINUX, "Linux x86_64", null)), "linux-x64");
 assert.strictEqual(ids(detect(CHROME_LINUX_ARM, "Linux aarch64", null)), "linux-arm64");
 assert.strictEqual(ids(detect("Mozilla/5.0 (X11; Linux) Gecko", "Linux", null)), "linux-both");
-// phones and unknown systems: everything
+// phones and unknown systems: everything, except Android phones, which get the APKs
 assert.deepStrictEqual(detect(IPHONE, "iPhone", null), { os: null, arch: null });
-assert.deepStrictEqual(detect(ANDROID, "Linux armv8l", null), { os: null, arch: null });
+assert.deepStrictEqual(detect(ANDROID, "Linux armv8l", null), { os: "android", arch: null });
+assert.strictEqual(ids(detect(ANDROID, "Linux armv8l", null)), "android-both");
 assert.strictEqual(ids(detect("", "", null)), "all");
 console.log("detect_test: ok");

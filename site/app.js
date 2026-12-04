@@ -1,7 +1,7 @@
 // The download tabs, the macOS permission box and the screenshot zoom (task-212).
 // Without JavaScript every system's panel, both architectures, and the plain image links stay.
 (function () {
-  var OS_NAME = { mac: "macOS", windows: "Windows", linux: "Linux" };
+  var OS_NAME = { mac: "macOS", windows: "Windows", linux: "Linux", android: "Android" };
   var SVG = "http://www.w3.org/2000/svg";
   var panels = document.getElementById("panels");
   var tabs = document.querySelector(".tabs");
@@ -28,7 +28,7 @@
 
   function init(uaData) {
     var found = OrbDetect.detect(navigator.userAgent, navigator.platform, uaData);
-    ["mac", "windows", "linux"].forEach(function (os) {
+    ["mac", "windows", "linux", "android"].forEach(function (os) {
       var t = el("button", "tab");
       // the system's mark (a symbol of index.html) before its name
       var svg = document.createElementNS(SVG, "svg");

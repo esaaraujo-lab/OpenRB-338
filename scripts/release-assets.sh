@@ -13,6 +13,12 @@
 #   OpenRB-338-Plugins-<version>-<target>.pkg   the same two targets (task-238)
 #   OpenRB-338-<version>-<x64|arm64>-setup.exe
 #   OpenRB-338-<version>-<x86_64|aarch64>.AppImage
+# The release also carries two Android APKs, built by hand with android/build-apk.sh and
+# uploaded by hand (gh release upload): Reborn-338-Android-1.0.2-online.apk and
+# Reborn-338-Android-1.0.2-offline.apk. They are NOT in `expected` below (release.yml does
+# not build them) and this script does not put them in SHA256SUMS.txt: append their hashes
+# to it by hand when uploading them. tools/build_site.py links them on the downloads page
+# (APK_VERSION there is the APKs' version).
 # SHA256SUMS.txt lists them by name, sorted, in the format of `sha256sum -c`.
 set -euo pipefail
 

@@ -37,6 +37,11 @@ MODS_ZIP = "https://github.com/pingw33n/rb-mods/archive/refs/heads/main.zip"
 # rb-songs measured 8,275,852 bytes on 2026-11-18, rb-mods is the task's figure.
 SONGS_DETAIL = ".zip, about 35 MB"
 MODS_DETAIL = ".zip, about 1 GB"
+# The Android APKs carry the app's own version (versionName), not the release tag's date:
+# both are built by android/build-apk.sh, uploaded to the release by hand, and the site
+# build fails (release-sizes) when the release lacks one, so the release must carry them
+# before the Pages deploy.
+APK_VERSION = "1.0.2"
 
 MAC = {"arm64": "aarch64-apple-darwin", "x64": "x86_64-apple-darwin"}
 WIN = {"x64": "x86_64-pc-windows-msvc", "arm64": "aarch64-pc-windows-msvc"}
@@ -84,6 +89,15 @@ def assets(version):
                          f"OpenRB-338-{v}-{WIN[arch]}.zip"))
     out.append(asset("sums", None, None, ["archive"], "Checksums", "SHA256SUMS.txt",
                      "SHA256SUMS.txt"))
+    # Android: one APK per variant, both built by android/build-apk.sh (v1.0.2, versionCode 3).
+    # The online APK loads the live site and needs internet; the offline APK embeds the web
+    # app and opens without it, frozen at the build.
+    out.append(asset("android-online", "android", "online", ["app"],
+                     "Android, online", ".apk, always current",
+                     f"Reborn-338-Android-{APK_VERSION}-online.apk"))
+    out.append(asset("android-offline", "android", "offline", ["app"],
+                     "Android, offline", ".apk, engine included",
+                     f"Reborn-338-Android-{APK_VERSION}-offline.apk"))
     return out
 
 
@@ -171,8 +185,8 @@ def os_icon(os_):
 
 
 def rows(items, tag):
-    """Every asset of the release, by system (macOS, Windows, Linux), each with its mark."""
-    order = {"mac": 0, "windows": 1, "linux": 2, None: 3}
+    """Every asset of the release, by system (macOS, Windows, Linux, Android), each with its mark."""
+    order = {"mac": 0, "windows": 1, "linux": 2, "android": 3, None: 4}
     h = []
     for a in sorted(items, key=lambda a: order[a["os"]]):
         h.append(
@@ -206,7 +220,9 @@ def panels(tag, items):
     for os_, title, archs, arch_label in (
             ("mac", "macOS", ("arm64", "x64"), MAC_LABEL),
             ("windows", "Windows", ("x64", "arm64"), ARCH_LABEL),
-            ("linux", "Linux", ("x64", "arm64"), ARCH_LABEL)):
+            ("linux", "Linux", ("x64", "arm64"), ARCH_LABEL),
+            ("android", "Android", ("online", "offline"),
+             {"online": "Online", "offline": "Offline"})):
         if os_ == "mac":
             candidates = lambda arch: [(f"mac-{arch}-dmg", "Standalone"),
                                        (f"mac-{arch}-tar", "Standalone")]
@@ -214,9 +230,11 @@ def panels(tag, items):
             candidates = lambda arch: [(f"windows-{arch}-setup", "Standalone and plugins"),
                                        (f"windows-{arch}-zip", "Standalone"),
                                        (f"windows-{arch}-tar", "Standalone")]
-        else:
+        elif os_ == "linux":
             candidates = lambda arch: [(f"linux-{arch}-appimage", "Standalone"),
                                        (f"linux-{arch}-tar", "Standalone")]
+        else:
+            candidates = lambda arch: [(f"android-{arch}", "APK")]
         cells = []
         for arch in archs:
             cell = next(((by[i], text) for i, text in candidates(arch) if i in by), None)
@@ -243,7 +261,7 @@ def json_ld(tag, version):
         "url": SITE_URL,
         "image": SITE_URL + "img/og.jpg",
         "applicationCategory": "MultimediaApplication",
-        "operatingSystem": "macOS, Windows, Linux",
+        "operatingSystem": "macOS, Windows, Linux, Android",
         "softwareVersion": version,
         "downloadUrl": f"{REPO}/releases/tag/{tag}",
         "license": "https://www.gnu.org/licenses/gpl-3.0.html",
