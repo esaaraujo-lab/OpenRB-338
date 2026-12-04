@@ -1691,26 +1691,19 @@ fn note_icon(s: &mut Svg, x: f32, y: f32, scale: f32, ink: &str) {
     s.end_g();
 }
 
-fn rest_icon(s: &mut Svg, x: f32, y: f32) {
-    s.g_at(x, y);
-    let round = r#"stroke-linecap="round""#;
-    stroke_path(s, "M3.6 -6 L0.2 6", "#151515", 1.0, round);
-    let flags = "M3.5 -5.4 C2.4 -3.6 0.6 -3.4 -0.6 -4.2 M2.3 -1.6 C1.2 0.2 -0.6 0.4 -1.8 -0.4";
-    stroke_path(s, flags, "#151515", 0.8, round);
-    circle(s, -0.6, -4.9, 1.25, "#151515", "");
-    circle(s, -1.8, -1.1, 1.25, "#151515", "");
-    s.end_g();
-}
-
 /// The 303's knob row: the knobs' left edges (y 12), spread across the wide
-/// 518 plate (centers 122 + 56 k, the display at the right).
+/// 518 plate (centers 122 + 56 k).
 pub const KNOB_X_303: [f32; 6] = [107.0, 163.0, 219.0, 275.0, 331.0, 387.0];
-/// The 303's black keys: (center x, semitone); their pills are 8.4 x 15.4 at (x - 4.2, 62.6),
-/// their LEDs at (x, 59).
-pub const BLACK_303: [(f32, u8); 5] = [(78.7, 1), (111.7, 3), (177.7, 6), (210.7, 8), (243.7, 10)];
-/// The 303's white keys' semitones; their pills are 9 x 16 at (52 + 21 i, 89), their LEDs at
-/// (56.5 + 21 i, 85).
-pub const WHITE_303: [u8; 8] = [0, 2, 4, 5, 7, 9, 11, 12];
+/// The 303's step keys: 16 x 22 green buttons, left edges 54 + 22 i, tops 86 — the
+/// mockup's step row, measured off `tema-moderno-303-v2.jpg` (button ~16 wide,
+/// pitch ~22).
+pub const STEP_X0_303: f32 = 54.0;
+pub const STEP_DX_303: f32 = 22.0;
+pub const STEP_Y_303: f32 = 86.0;
+/// The 303's flag buttons: the same 16 x 22 green buttons, left edges 410.5 + 25 i,
+/// tops 86; their labels sit above, their LEDs between label and button.
+pub const FLAG_X0_303: f32 = 410.5;
+pub const FLAG_DX_303: f32 = 25.0;
 
 const INK_303: &str = "#1b1c1e";
 
@@ -1733,7 +1726,7 @@ fn tb303_bg(out: &mut Vec<Part>) {
         ] {
             stroke_path(s, d, INK_303, 1.05, r#"stroke-linejoin="miter""#);
         }
-        for x in [65.3, 440.0] {
+        for x in [65.3] {
             line(s, x, 6.0, x, 40.0, "#2a2b2d", 0.7, "");
             line(
                 s,
@@ -1760,10 +1753,8 @@ fn tb303_bg(out: &mut Vec<Part>) {
                 "",
             );
         }
-        text(s, 487.5, 13.2, "EDIT", 6.7, orange.ls(0.4), "");
-        text(s, 487.5, 21.2, "STEP", 6.7, orange.ls(0.4), "");
-        display_frame(s, 478.0, 25.0, 19.0, 16.0);
-        // the key plate: a silver bezel around an inset frame
+        // the step band: a silver bezel around an inset frame, the green step keys
+        // and the flag buttons straight on it — no piano keys (the mockup's row)
         rect(s, 0.5, 46.2, 517.0, 68.3, 1.0, "url(#g303bezel)", "");
         stroke_path(s, "M1 114 V46.8 H517", "#fff", 0.7, r#"opacity="0.85""#);
         stroke_path(s, "M517.2 47 V114.3 H1.4", "#000", 0.6, r#"opacity="0.35""#);
@@ -1777,73 +1768,22 @@ fn tb303_bg(out: &mut Vec<Part>) {
             "#f5f5f5",
             r##"stroke="#8e9195" stroke-width="0.5""##,
         );
-        rect(s, 8.0, 49.4, 501.4, 59.4, 0.5, "#101010", "");
-        let (x0, y0, y1) = (8.6, 50.0, 108.2);
+        rect(s, 8.0, 49.4, 501.4, 59.4, 0.5, "url(#g303top)", "");
+        let (x0, y1) = (8.6, 108.2);
         let white = St::plain("#f2f2f2").ls(0.3);
-        rect(s, x0, y0, 36.4, 37.0, 0.0, "#0b0b0b", "");
-        text(s, 27.0, 58.4, "PITCH", 6.6, white, "");
-        text(s, 27.0, 65.0, "MODE", 6.6, white, "");
+        // the selected step's note / rest state, and its pause button (pitch entry
+        // lives in the pattern editor's piano roll now)
+        rect(s, x0, 50.0, 36.4, 37.0, 0.0, "#0b0b0b", "");
+        text(s, 27.0, 58.4, "NOTE", 6.6, white, "");
+        text(s, 27.0, 65.0, "REST", 6.6, white, "");
         rect(s, x0, 87.4, 36.4, y1 - 87.4, 0.0, "url(#gKeyW)", "");
-        text(s, 27.0, 94.2, "CLEAR", 6.6, ink.ls(0.3), "");
-        for i in 0..8 {
-            let kx = 46.0 + 33.0 * i as f32;
-            rect(s, kx + 0.35, y0, 32.3, y1 - y0, 0.0, "url(#gKeyW)", "");
-            s.raw(&format!(
-                r##"<path d="M{} {} V{} H{} V{}" fill="#000" opacity="0.10"/>"##,
-                n(kx + 0.35),
-                n(y1 - 2.0),
-                n(y1),
-                n(kx + 32.65),
-                n(y1 - 2.0)
-            ));
-        }
-        for (bx, _) in BLACK_303 {
-            s.raw(&format!(
-                r#"<path d="M{} {} H{} V{} Q{} {} {} {} H{} Q{} {} {} {} Z" fill="url(#gKeyB)"/>"#,
-                n(bx - 7.0),
-                n(y0),
-                n(bx + 7.0),
-                n(79.4),
-                n(bx + 7.0),
-                n(81.6),
-                n(bx + 4.8),
-                n(81.6),
-                n(bx - 4.8),
-                n(bx - 7.0),
-                n(81.6),
-                n(bx - 7.0),
-                n(79.4)
-            ));
-            s.raw(&format!(
-                r##"<path d="M{} {} V{}" stroke="#000" stroke-opacity="0.18" stroke-width="1"/>"##,
-                n(bx + 7.5),
-                n(y0),
-                n(80.0)
-            ));
-        }
-        // the note and rest cells
-        rect(s, 318.0, y0, 60.0, 20.6, 0.0, "url(#gKeyW)", "");
-        rect(s, 379.0, y0, 60.0, 20.6, 0.0, "url(#gKeyW)", "");
-        note_icon(s, 338.2, 66.6, 0.95, "#151515");
-        rest_icon(s, 394.0, 61.6);
+        text(s, 27.0, 94.2, "PAUSE", 6.6, ink.ls(0.3), "");
+        // the step flags, at the right: their labels over the buttons (the mockup's
+        // DOWN / UP / ACCENT / SLIDE column)
         for (i, name) in ["DOWN", "UP", "ACCENT", "SLIDE"].into_iter().enumerate() {
-            let cx0 = 318.0 + 30.25 * i as f32;
-            text(
-                s,
-                cx0 + 14.8,
-                77.8,
-                name,
-                5.9,
-                St::plain("#f2f2f2").ls(0.15),
-                "",
-            );
-            rect(s, cx0, 80.2, 29.6, y1 - 80.2, 0.0, "url(#gKeyW)", "");
+            let cx = FLAG_X0_303 + FLAG_DX_303 * i as f32 + 8.0;
+            text(s, cx, 75.5, name, 5.9, ink.ls(0.3), "");
         }
-        // back and step
-        rect(s, 447.0, y0, 61.0, 28.8, 0.0, "url(#gKeyW)", "");
-        rect(s, 447.0, 79.6, 61.0, y1 - 79.6, 0.0, "url(#gKeyW)", "");
-        text(s, 477.5, 58.8, "BACK", 6.6, ink.ls(0.3), "");
-        text(s, 477.5, 87.6, "STEP", 6.6, ink.ls(0.3), "");
     }));
 }
 
@@ -1896,6 +1836,49 @@ fn tb303_controls(out: &mut Vec<Part>) {
                 |s| led_round(s, 3.0, 3.0, r, "R", on),
             ));
         }
+    }
+    // the step keys: 16 x 22 green buttons with a lamp at the top — the mockup's
+    // step row. `on` is a step with a note, `off` a rest, `lit` the edit step;
+    // `rest` / `pressed` are the flag buttons' held states.
+    for (suffix, pressed, lamp, outline) in [
+        ("off", false, false, false),
+        ("on", true, true, false),
+        ("lit", true, true, true),
+        ("rest", false, false, false),
+        ("pressed", true, true, false),
+    ] {
+        out.push(Part::with_bleed(
+            format!("step303_green_{suffix}"),
+            16.0,
+            22.0,
+            3.0,
+            move |s| {
+                pill_face(
+                    s,
+                    0.0,
+                    0.0,
+                    16.0,
+                    22.0,
+                    pressed,
+                    Some(1.6),
+                    "url(#gPillGreen)",
+                    "url(#gPillGreenLit)",
+                );
+                led_round(s, 8.0, 4.6, 1.15, "G", lamp);
+                if outline {
+                    rect(
+                        s,
+                        0.8,
+                        0.8,
+                        14.4,
+                        20.4,
+                        1.6,
+                        "none",
+                        r##"stroke="#fff" stroke-width="0.8" stroke-opacity="0.85""##,
+                    );
+                }
+            },
+        ));
     }
     // the push buttons
     for (name, w, h, r) in [

@@ -1519,6 +1519,11 @@ impl Panel {
                 }
                 "step" => s.move_edit(1),
                 "back" => s.move_edit(-1),
+                n if n.starts_with("step") => {
+                    // the panel's step keys select the edit step outright
+                    let i: usize = n["step".len()..].parse().unwrap_or(1);
+                    s.edit = (i.clamp(1, 16) - 1) as u8;
+                }
                 "pitch_button" => s.toggle_pitch(),
                 "clear" => {
                     s.patterns[pattern as usize] = [Step303::default(); 16];
@@ -1907,6 +1912,19 @@ impl Panel {
             // engine plays: the flam pass retriggers every value above 2 (tr909.rs, 0x1002B320),
             // so 4 is an accent with a flam and 5..=255 the flam hit alone.
             Look::Value(v.min(3))
+        } else if c.section.starts_with("tb303_") {
+            // the panel's step keys: the edit step is lit brightest, a step with
+            // a note is on, a rest is off; the running light inverts the step
+            // that is playing, like the 808's
+            let k = index_of(c.section.as_str(), "tb303_").unwrap_or(0).min(1);
+            let s = &self.synth[k];
+            if step as u8 == s.edit {
+                Look::Lit
+            } else {
+                let pattern = self.rows[k].pattern;
+                let on = !s.patterns[pattern as usize][step].rest;
+                Look::OnOff(on != (self.playing_step303[k] == Some(step)))
+            }
         } else if c.section.starts_with("tr808") {
             // a module 808's steps are off until its sequencer lands (the 808's steps are
             // on/off frames, so an off step is OnOff, not a value frame)

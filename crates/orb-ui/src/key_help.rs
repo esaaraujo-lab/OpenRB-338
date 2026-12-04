@@ -430,7 +430,7 @@ pub fn groups(is_mac: bool) -> Vec<Group> {
         Group {
             title: "Program Synth mode, a 303 focused",
             mode: Some(KeyMode::Synth),
-            note: "The keys press the focused 303's panel keys.",
+            note: "The keys set the focused 303's edit step's note (the panel's step keys pick the step).",
             rows: vec![
                 row(
                     "C F V G B N J M K , L . /",

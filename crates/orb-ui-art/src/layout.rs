@@ -7,9 +7,10 @@
 use std::collections::HashMap;
 
 use crate::parts::{
-    BANK_Y, BLACK_303, FG_PCF, FG_TR808, GR_COLORS, KEY_X, KEY_Y, KEYCAP, KNOB_SWEEP, KNOB_X_303,
-    KNOBS, KNOBS_909, LEGEND_808, LOGO_X, LOGO_Y, MOD_PICTURE, MOD_VIEW_808, NAMES_808, NAMES_909,
-    SEAM, UPPER_808, UPPER_CHIP_808, WHITE_303, chip_909, led_909,
+    BANK_Y, FG_PCF, FG_TR808, FLAG_DX_303, FLAG_X0_303, GR_COLORS, KEY_X, KEY_Y, KEYCAP,
+    KNOB_SWEEP, KNOB_X_303, KNOBS, KNOBS_909, LEGEND_808, LOGO_X, LOGO_Y, MOD_PICTURE,
+    MOD_VIEW_808, NAMES_808, NAMES_909, SEAM, STEP_DX_303, STEP_X0_303, STEP_Y_303, UPPER_808,
+    UPPER_CHIP_808, chip_909, led_909,
 };
 use crate::svg::{Part, Svg, defs_for, n};
 
@@ -377,62 +378,8 @@ fn tb303(b: &mut Builder, r: usize) {
     {
         b.knob(name, KNOB_303, KNOB_X_303[k], 12.0, vals[k]);
     }
-    b.display("edit_step", 478.0, 25.0, 19.0, 2, " 1");
-    let pressed = if first { "rest" } else { "pressed" };
-    b.part(
-        "back",
-        "trigger",
-        &format!("btn_pill_17x10_{pressed}"),
-        469.0,
-        62.0,
-    );
-    b.part(
-        "step",
-        "trigger",
-        &format!("btn_step_{pressed}"),
-        464.8,
-        90.0,
-    );
     let led = |on: bool| if on { "on" } else { "off" };
-    b.part(
-        "pitch_led",
-        "led",
-        &format!("led_303s_{}", led(first)),
-        24.0,
-        67.0,
-    );
-    b.part("pitch_button", "trigger", "btn_pill_15x8_rest", 19.5, 73.6);
-    b.part("clear", "trigger", "btn_pill_17x10_rest", 18.0, 96.0);
-    // the keys (C lit) with their LEDs
-    for (i, note) in WHITE_303.into_iter().enumerate() {
-        let x = 57.65 + 33.0 * i as f32;
-        b.part(&format!("key{note}"), "trigger", "key_white_rest", x, 89.0);
-        let state = led(note == 0);
-        b.part(
-            &format!("key{note}_led"),
-            "led",
-            &format!("led_303_{state}"),
-            x + 1.5,
-            82.0,
-        );
-    }
-    for (bx, note) in BLACK_303 {
-        b.part(
-            &format!("key{note}"),
-            "trigger",
-            "key_black_rest",
-            bx - 4.2,
-            62.6,
-        );
-        b.part(
-            &format!("key{note}_led"),
-            "led",
-            "led_303s_off",
-            bx - 3.0,
-            56.0,
-        );
-    }
-    // the step's note and rest LEDs and the note / pause button, then the flags
+    // the selected step's note / rest state and its pause button, at the left
     let flags: &[&str] = if first {
         &["rest"]
     } else {
@@ -442,27 +389,38 @@ fn tb303(b: &mut Builder, r: usize) {
         "note_led",
         "led",
         &format!("led_303_{}", led(flags.contains(&"note"))),
-        354.0,
-        60.0,
+        11.0,
+        53.0,
     );
     b.part(
         "rest_led",
         "led",
         &format!("led_303_{}", led(flags.contains(&"rest"))),
-        402.0,
+        11.0,
         60.0,
     );
-    b.part("note_pause", "trigger", "btn_pill_17x10_rest", 411.0, 58.0);
+    b.part("note_pause", "trigger", "btn_pill_17x10_rest", 18.0, 96.0);
+    // the 16 step keys: one green button per step, selecting the edit step
+    for i in 0..16 {
+        b.part(
+            &format!("step{}", i + 1),
+            "steps",
+            "step303_green_off",
+            STEP_X0_303 + STEP_DX_303 * i as f32,
+            STEP_Y_303,
+        );
+    }
+    // the step flags, at the right: DOWN / UP / ACCENT / SLIDE
     for (i, name) in ["down", "up", "accent", "slide"].into_iter().enumerate() {
-        let x = 328.3 + 30.25 * i as f32;
-        b.part(name, "trigger", "btn_flag_green_rest", x, 89.0);
+        let x = FLAG_X0_303 + FLAG_DX_303 * i as f32;
+        b.part(name, "trigger", "step303_green_rest", x, STEP_Y_303);
         let state = led(flags.contains(&name));
         b.part(
             &format!("{name}_led"),
             "led",
             &format!("led_303_{state}"),
-            x + 1.5,
-            82.0,
+            x + 5.0,
+            79.0,
         );
     }
 }
