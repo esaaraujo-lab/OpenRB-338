@@ -176,6 +176,10 @@ pub const KNOB_GRAY: usize = 4;
 /// The community 909 skin's small knob sprite (the frames `knob_909s_0..64`), the
 /// 3-M4T1C row's own FX plates' knob.
 pub const KNOB_909S: usize = 5;
+/// The effects strip's orange knob (the same geometry as `KNOB_GRAY`, only the
+/// face differs): the mixer's pan and delay send, the delay's, the distortion's
+/// and the compressor's knobs.
+pub const KNOB_FX: usize = 6;
 
 /// The pixels of vertical drag for a knob's full range, by section: the original's (the
 /// knob ctor's fourth argument, docs/ui_spec.md section 2): TB-303 62, TR-808 36, TR-909 41,
@@ -708,8 +712,8 @@ fn mixer(b: &mut Builder, c: usize) {
             4.0,
         );
         b.params(header_meter_params());
-        b.knob("pan", KNOB_GRAY, 2.0, 24.0, 0.5);
-        b.knob("delay", KNOB_GRAY, 24.0, 24.0, 0.2);
+        b.knob("pan", KNOB_FX, 2.0, 24.0, 0.5);
+        b.knob("delay", KNOB_FX, 24.0, 24.0, 0.2);
         b.fader("level", 2.0, 50.0, 0.72);
         let dist = if c == 1 { "mixsw_on" } else { "mixsw_off" };
         b.part("dist", "toggle", dist, 19.0, 50.0);
@@ -749,7 +753,7 @@ fn master(b: &mut Builder) {
 /// (the 70 px S·DLY plate's meter sits left of the 82 px plates' 63).
 fn fx_header(b: &mut Builder, y: f32, on: bool, level: u8, meter_x: f32) {
     let state = if on { "on" } else { "off" };
-    b.part("on", "toggle", &format!("power_fx_{state}"), 3.0, y - 0.5);
+    b.part("on", "toggle", &format!("power_fx_{state}"), 2.0, y - 0.5);
     b.part(
         "meter",
         "meter",
@@ -771,7 +775,7 @@ fn effects(b: &mut Builder) {
     // old column, only the origins move (and the distortion's knobs rise to center
     // them in the 115 px band); their backgrounds grow to the band's height
     b.section("pcf", "bg_pcf", 266.0, 50.0);
-    fx_header(b, 2.5, true, 0, 63.0);
+    fx_header(b, 2.5, true, 0, 65.0);
     b.display("pattern", 10.0, 23.0, 18.0, 2, "25");
     b.arrows("pattern", "repeat", 29.0, 22.0);
     b.part("mode", "vswitch", "switch_fx_1", 49.0, 21.0);
@@ -787,20 +791,20 @@ fn effects(b: &mut Builder) {
         .push(("fg_pcf".into(), b.ox + fx, b.oy + fy));
 
     b.section("delay", "bg_delay", 352.0, 50.0);
-    fx_header(b, 3.0, true, 4, 63.0);
+    fx_header(b, 3.0, true, 4, 65.0);
     b.display("steps", 9.0, 23.0, 19.0, 2, " 3");
     b.arrows("steps", "repeat", 29.0, 22.0);
     b.part("triplet", "vswitch", "switch_fx_1", 49.0, 22.0);
-    b.knob("pan", KNOB_GRAY, 12.0, 58.0, 0.5);
-    b.knob("feedback", KNOB_GRAY, 53.0, 58.0, 0.42);
+    b.knob("pan", KNOB_FX, 12.0, 58.0, 0.5);
+    b.knob("feedback", KNOB_FX, 53.0, 58.0, 0.42);
 
     b.section("dist", "bg_dist", 438.0, 50.0);
-    fx_header(b, 3.0, true, 1, 63.0);
-    b.knob("amount", KNOB_GRAY, 12.0, 48.0, 0.5);
-    b.knob("shape", KNOB_GRAY, 53.0, 48.0, 0.36);
+    fx_header(b, 3.0, true, 1, 65.0);
+    b.knob("amount", KNOB_FX, 12.0, 48.0, 0.5);
+    b.knob("shape", KNOB_FX, 53.0, 48.0, 0.36);
 
     b.section("comp", "bg_comp", 524.0, 50.0);
-    fx_header(b, 3.0, true, 3, 63.0);
+    fx_header(b, 3.0, true, 3, 65.0);
     for (i, color) in GR_COLORS.into_iter().enumerate() {
         // the demo: the idle compressor at unity gain, LEDs 1 to 5 lit, as the app lights them
         let state = match (i < 5, color) {
@@ -824,8 +828,8 @@ fn effects(b: &mut Builder) {
         };
         b.params(format!("on=gr_led_{lit} off=gr_led_off_{color}"));
     }
-    b.knob("ratio", KNOB_GRAY, 12.0, 57.0, 0.52);
-    b.knob("threshold", KNOB_GRAY, 53.0, 57.0, 0.5);
+    b.knob("ratio", KNOB_FX, 12.0, 57.0, 0.52);
+    b.knob("threshold", KNOB_FX, 53.0, 57.0, 0.5);
 
     // the 3-M4T1C row's own FX: faithful copies of the originals now, not half-height
     // plates — the PCF with its four faders and mode switch, the delay 70 wide like the

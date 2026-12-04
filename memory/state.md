@@ -1397,3 +1397,74 @@ implementing:
 - **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
   novo instrumento finalizado é deployado na versão web para testes (deploy
   do Pages após o instrumento pousar no main).
+
+## Frente FX — rack de efeitos do topo (Elton, 2026-12-04 08:23)
+
+- **Agente:** um por instrumento; este cuida só da faixa do topo (branch
+  `web-fx-wide`, worktree `~/workspace/src/Reborn-338-efeitos`). Não toca
+  303/808/909 nem o sampler. A clássica fica congelada no `15b3197`.
+- **Alvo:** `site/img/tema-moderno-completo.jpg` e o recorte
+  `site/img/tema-moderno-efeitos.jpg` (+ a versão 8k
+  `tema-moderno-efeitos-8k.jpg`, 7680 de largura). A faixa já ocupa a
+  largura toda; o trabalho é a FIDELIDADE ao mockup (cores, rótulos,
+  acabamento). Nada de esticar SVG; regenerar com
+  `cargo run -p orb-ui-art -- gen && -- check`.
+- **Paleta extraída do mockup** (mediana dos pixels correspondentes em
+  `tema-moderno-efeitos.jpg`, 1070×293):
+  - placa (metal escuro) `#313131`
+  - título âmbar `#daaa82` (subtítulo `#d7a58a`, mesma família)
+  - rótulos (tan claro) `#c7a98f`
+  - knob laranja `#c96e37` (knobs do DIST `#a45021`–`#ae5722`, mesma
+    família, mais escuros pelo sombreado); ponteiro claro `#f3bf98`
+  - LED verde aceso `#61ad40` (verde do medidor `#60a236`)
+  - LED âmbar `#cca15d` (âmbar do medidor `#d9a86d`)
+  - display âmbar `#fdcb76` (o "8" `#f6c09e`, o medidor GR `#fdd88a`)
+  - fundo do display `#2b2b29`
+  - handle do fader (cinza escuro) `#3f3b38`
+- **Plano (sem mexer em geometria):** placa `#313131`; headers planos
+  escuros (sem o gradiente brilhante) com o título em âmbar; novo knob
+  `knob_fx` de face laranja (mesma geometria do `knob_gray`, só muda a
+  arte) nos knobs da faixa (mixer pan/delay, delay pan/feedback, dist
+  amount/shape, comp ratio/thres); rótulos da faixa em tan; medidores
+  `meter_14x14` e `meter_15x56` com âmbar no topo + verde (sem vermelho);
+  fundo do display `#2b2b29`. Nenhum controle muda de lugar: os testes
+  de coordenadas (`interaction.rs`, master fader e delay triplet) seguem
+  válidos.
+- **Decide (registrado, não decidido sozinho):**
+  1. **COMP mantido.** O mockup mostra 5 seções; o painel real tem 6
+     placas (DIST + COMP separados). Nenhum controle é removido: DIST
+     mantém AMOUNT/SHAPE, COMP mantém RATIO/THRES + medidor GR. O
+     THRESHOLD/RATIO sob o título DISTORTION no mockup é a IA misturando
+     parâmetros do compressor na seção de distorção — valem os rótulos do
+     painel real (`layout.tsv`). Se o Elton quiser 5 seções, o comp tem
+     que ser fundido no master ou escondido (decisão maior).
+  2. **Volume do master continua fader.** O mockup mostra um knob
+     VOLUME; o controle real é `master.fader` (15×54, testado em
+     `fader_jumps_to_the_pointer_and_drags`). Trocar fader por knob é
+     mudança funcional de comportamento testado.
+  3. **Subtítulos fora.** OUTPUT/CHANNELS/FILTER-ENVELOPE/FEEDBACK/
+     DRIVE-TONE não cabem na banda de 115 px junto com o toggle+medidor
+     e os controles reais; os títulos de uma linha em âmbar carregam o
+     visual. Subtítulos exigiriam a banda mais alta (muda a altura do
+     painel — decisão maior).
+  4. **Sem LEDs POWER/CLIP.** Não há sinal de clip ligado na faixa; os
+     medidores já mostram o nível.
+  5. **Dígitos sem mudança.** Os sete segmentos ficam `#ffb02e`
+     (peça compartilhada com os displays da 303/808/909; o âmbar do
+     mockup `#fdcb76` é da mesma família).
+  6. **LEDs GR mantêm as cores de severidade** (verde/âmbar/vermelho por
+     posição) em vez do âmbar uniforme do mockup.
+  7. **Handles dos faders uniformes escuros** (o handle laranja do CH1
+     no mockup é a IA destacando o primeiro fader; todos usam a mesma
+     peça).
+  8. **Mixer sem título abrangente.** "MIXER CHANNELS" não atravessa 4
+     placas separadas; os canais mantêm mute+medidor no header e o
+     rótulo CHn no pé (como o mockup, que traz CH1–CH4 embaixo).
+- **QC:** skill `qc-reborn-338` roda antes de reportar pronto (ordem do
+  Elton 04/12 08:29).
+- **Correção do Elton 04/12 11:17:** a inversão da faixa do topo (efeitos
+  ao lado das máquinas, volume na ponta direita) é SÓ para o modo
+  CLÁSSICO — o moderno PERMANECE como está (ordem do mockup, MASTER à
+  esquerda). A ordem anterior de inverter na moderna está anulada; esta
+  faixa continua fiel ao mockup, sem inversão. A inversão do clássico
+  não é deste agente (clássica congelada, fora do escopo).

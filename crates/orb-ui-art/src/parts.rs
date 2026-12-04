@@ -30,7 +30,7 @@ pub struct KnobDesign {
     pub bleed: f32,
 }
 
-pub const KNOBS: [KnobDesign; 6] = [
+pub const KNOBS: [KnobDesign; 7] = [
     KnobDesign {
         name: "knob_303",
         w: 30.0,
@@ -82,6 +82,17 @@ pub const KNOBS: [KnobDesign; 6] = [
         cy: 9.5,
         bleed: 0.0,
     },
+    // The effects strip's knobs: the gray knob's geometry (same rectangle, so the
+    // layout does not move) with an orange face sampled from the mockup. Last, so
+    // the earlier designs keep their indices.
+    KnobDesign {
+        name: "knob_fx",
+        w: 18.0,
+        h: 19.0,
+        cx: 9.0,
+        cy: 9.5,
+        bleed: 3.0,
+    },
 ];
 
 // ---------------------------------------------------------------- primitives
@@ -90,7 +101,7 @@ pub const KNOBS: [KnobDesign; 6] = [
 pub const GRAY: &str = "#5f7079";
 
 /// The effects strip's dark plate (the strip's panels are dark, not the transport gray).
-pub const GRAY_FX: &str = "#232326";
+pub const GRAY_FX: &str = "#313131";
 /// The panel's dark seams between the plates.
 pub const SEAM: &str = "#14181b";
 
@@ -133,6 +144,16 @@ impl St {
     const fn label() -> Self {
         Self {
             fill: "#edf1f3",
+            anchor: Anchor::Middle,
+            weight: 500,
+            ls: 0.15,
+        }
+    }
+    /// The effects strip's label: light tan, sampled from the mockup
+    /// (`tema-moderno-efeitos.jpg`).
+    const fn fx_label() -> Self {
+        Self {
+            fill: "#c7a98f",
             anchor: Anchor::Middle,
             weight: 500,
             ls: 0.15,
@@ -287,7 +308,7 @@ fn led_round(s: &mut Svg, cx: f32, cy: f32, r: f32, color: &str, on: bool) {
 /// The dark frame and the face of a seven-segment display (the digits are parts).
 fn display_frame(s: &mut Svg, x: f32, y: f32, w: f32, h: f32) {
     rect(s, x - 0.8, y - 0.8, w + 1.6, h + 1.6, 0.8, "#0a0a0a", "");
-    rect(s, x, y, w, h, 0.4, "#1c0505", "");
+    rect(s, x, y, w, h, 0.4, "#2b2b29", "");
 }
 
 /// The dark frame of a pair of arrow keys (up at (x, y), down at (x, y + 9)).
@@ -388,6 +409,8 @@ fn knobs(out: &mut Vec<Part>) {
                 "knob_808_red" => pointer(s, cx, cy, -2.1, -4.8, "#210403", 1.2, false),
                 "knob_808_white" => pointer(s, cx, cy, -2.1, -4.8, "#101112", 1.2, false),
                 "knob_909" => pointer(s, cx, cy, -1.9, -4.4, "#ff7a1c", 1.25, false),
+                // the strip's orange knob: a light pointer, sampled from the mockup
+                "knob_fx" => pointer(s, cx, cy, -0.7, -5.2, "#f3bf98", 1.1, true),
                 _ => pointer(s, cx, cy, -0.7, -5.2, "#fff", 1.1, true),
             },
         ));
@@ -504,6 +527,12 @@ fn knob_body(s: &mut Svg, k: &KnobDesign) {
             circle(s, 0.0, 0.0, t - 0.15, "none", &rim7);
             s.end_g();
         }
+        "knob_fx" => {
+            // the effects strip's knob: the gray knob's collar and ticks with an
+            // orange face, like the mockup's (tema-moderno-efeitos.jpg)
+            knob_ticks(s, cx, cy, 9.4, 11.6, 7, "#e6ecef", 0.7, 0.9);
+            fx_knob_cap(s, cx, cy);
+        }
         _ => {
             // the gray sections': a flat blue-gray cap in a black knurled collar
             knob_ticks(s, cx, cy, 9.4, 11.6, 7, "#e6ecef", 0.7, 0.9);
@@ -528,6 +557,27 @@ fn gray_knob_cap(s: &mut Svg, cx: f32, cy: f32) {
         "0.4 0.62",
     );
     circle(s, 0.0, 0.0, t, "url(#gGrayTop)", "");
+    circle(s, 0.0, 0.0, t - 0.2, "none", &rim(0.4));
+    s.end_g();
+}
+
+/// The effects strip's orange knob's collar and cap centered at (cx, cy),
+/// without its ticks: the gray knob's collar with the mockup's orange face.
+fn fx_knob_cap(s: &mut Svg, cx: f32, cy: f32) {
+    let rim = |w: f32| format!(r#"stroke="url(#gRimLight)" stroke-width="{}""#, n(w));
+    let (r, t) = (7.7, 5.75);
+    s.g_at(cx, cy);
+    knob_shadow(s, 1.4, 1.7, 2.0 * r + 1.4, 0.10, 2.0 * r, 0.30);
+    circle(s, 0.0, 0.0, r, "url(#gGrayCollar)", &sk("#050506", 0.35));
+    knurl(
+        s,
+        (r + t) / 2.0 + 0.1,
+        "#8a9098",
+        0.35,
+        r - t - 0.5,
+        "0.4 0.62",
+    );
+    circle(s, 0.0, 0.0, t, "url(#gFxFace)", "");
     circle(s, 0.0, 0.0, t - 0.2, "none", &rim(0.4));
     s.end_g();
 }
@@ -829,13 +879,15 @@ fn onoff(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, sz: f32, on: bool, frame: 
 }
 
 /// The 4-segment meter of a header, w x h at (x, y), `level` segments lit from the bottom.
+/// The mockup's meters are green with amber at the top (tema-moderno-efeitos.jpg:
+/// green `#60a236`, amber `#d9a86d`).
 fn meter4(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, level: usize) {
     rect(s, x + 1.5, y + 1.0, w - 3.0, h - 2.0, 0.8, "#101010", "");
     let cols = [
-        ("#ff3a2c", "#4a120e"),
-        ("#ffb02e", "#4a3410"),
-        ("#d8f23a", "#3c4312"),
-        ("#48e83c", "#12401a"),
+        ("#d9a86d", "#4a3410"),
+        ("#60a236", "#1d3a1a"),
+        ("#60a236", "#1d3a1a"),
+        ("#60a236", "#1d3a1a"),
     ];
     let sh = (h - 4.4) / 4.0;
     for (i, (lit, dark)) in cols.into_iter().enumerate() {
@@ -936,6 +988,14 @@ fn knob_scale(s: &mut Svg, kx: f32, ky: f32, lo: &str, hi: &str, title: &str) {
     stext(s, kx - 2.6, ky + 24.2, lo, 5.4, St::label());
     stext(s, kx + 20.8, ky + 24.2, hi, 5.4, St::label());
     stext(s, kx + 9.0, ky + 31.2, title, 6.2, St::label());
+}
+
+/// The printed scale and title of an effects-strip knob at (kx, ky): the
+/// strip's tan labels instead of the near-white ones.
+fn knob_scale_fx(s: &mut Svg, kx: f32, ky: f32, lo: &str, hi: &str, title: &str) {
+    stext(s, kx - 2.6, ky + 24.2, lo, 5.4, St::fx_label());
+    stext(s, kx + 20.8, ky + 24.2, hi, 5.4, St::fx_label());
+    stext(s, kx + 9.0, ky + 31.2, title, 6.2, St::fx_label());
 }
 
 /// A gray plate of w x h at the part's origin, placed at (ox, oy) of the panel.
@@ -2131,7 +2191,7 @@ fn foregrounds(out: &mut Vec<Part>) {
     out.push(Part::with_bleed("fg_pcf", fw, fh, 1.0, |s| {
         for (i, name) in ["FREQ", "Q", "AMT", "DEC"].into_iter().enumerate() {
             let x = 11.5 + 19.0 * i as f32 - fx;
-            stext(s, x, 108.4 - fy, name, 5.8, St::label().ls(0.1));
+            stext(s, x, 108.4 - fy, name, 5.8, St::fx_label().ls(0.1));
         }
     }));
 }
@@ -2761,8 +2821,10 @@ fn mixer_bg(out: &mut Vec<Part>) {
             // (the "CHn" title does not fit between them in 44 px)
             out.push(Part::new(format!("bg_mixer_{}", c + 1), 44.0, 115.0, |s| {
                 fx_plate(s, 44.0, 115.0, 86.0 + 44.0 * c as f32, 50.0);
-                header(s, 2.0, 4.0, 40.0, 13.0, "gHdrMix", "", 22.0, 8.4, 0.5);
-                let l = St::label();
+                // no header bar: the mockup's mixer has just the plate, the mute
+                // lamp and the meter on top of the fader (the bar's gradient
+                // belonged to the old theme)
+                let l = St::fx_label();
                 stext(s, 11.0, 48.5, "PAN", 5.2, l);
                 stext(s, 33.0, 48.5, "DLY", 5.2, l);
                 stext(s, 31.0, 66.5, "DIST", 5.2, l);
@@ -2826,25 +2888,16 @@ fn master_bg(out: &mut Vec<Part>) {
     // below them; the old plate's side scales (Clip/-6/-12/-24/-36) do not fit in 66 px
     out.push(Part::new("bg_master", 66.0, 115.0, |s| {
         fx_plate(s, 66.0, 115.0, 16.0, 50.0);
-        header_tinted(
-            s,
-            3.0,
-            4.0,
-            60.0,
-            14.0,
-            "gHdrMaster",
-            "MASTER",
-            33.0,
-            9.0,
-            0.6,
-            "#ff9a3a",
-        );
+        // the mockup's title, plain amber on the plate (no header bar)
+        stext(s, 33.0, 14.0, "MASTER", 9.0, St::plain("#daaa82").ls(0.6));
         for x in [5.0, 46.0] {
             rect(s, x + 4.2, 26.4, 6.6, 51.2, 0.8, "#0d0f10", "");
         }
-        stext(s, 33.0, 89.0, "COMP", 6.2, St::label());
+        stext(s, 33.0, 89.0, "COMP", 6.2, St::fx_label());
     }));
-    // the master's two meters: 10 segments in a 15 x 56 column, 11 states
+    // the master's two meters: 10 segments in a 15 x 56 column, 11 states.
+    // The mockup's level meter is green with amber at the top
+    // (green `#60a236`, amber `#d9a86d`).
     for level in 0..=10 {
         out.push(Part::with_bleed(
             format!("meter_15x56_{level}"),
@@ -2855,9 +2908,8 @@ fn master_bg(out: &mut Vec<Part>) {
                 for i in 0..10 {
                     let on = 9 - i < level;
                     let (lit, dark) = match i {
-                        0..=1 => ("#ff3b2c", "#4a1310"),
-                        2..=3 => ("#ffc42e", "#4a3a10"),
-                        _ => ("#43e03a", "#143f1a"),
+                        0..=1 => ("#d9a86d", "#4a3410"),
+                        _ => ("#60a236", "#1d3a1a"),
                     };
                     let y = 3.6 + 5.0 * i as f32;
                     if on {
@@ -2882,18 +2934,17 @@ fn master_bg(out: &mut Vec<Part>) {
 // ---------------------------------------------------------------- the effects
 
 fn fx_header(s: &mut Svg, title: &str, y: f32, ls: f32, w: f32) {
-    header_tinted(
+    // the mockup has no header bar, just the amber title on the dark plate
+    // (tema-moderno-efeitos.jpg: title `#daaa82`); the on-toggle and the
+    // meter are layout parts that flank the title, so it is sized to fit
+    // between them
+    stext(
         s,
-        3.0,
-        y,
-        w,
-        15.0,
-        "gHdrFxDark",
-        title,
         3.0 + w / 2.0,
-        9.2,
-        ls,
-        "#ff9a3a",
+        y + 10.0,
+        title,
+        6.5,
+        St::plain("#daaa82").ls(ls),
     );
 }
 
@@ -2902,10 +2953,10 @@ fn fx_bg(out: &mut Vec<Part>) {
     // the origins move to the strip and the backgrounds grow to the band's 115 px
     out.push(Part::new("bg_pcf", 82.0, 115.0, |s| {
         fx_plate(s, 82.0, 115.0, 266.0, 50.0);
-        fx_header(s, "PCF", 2.5, 3.2, 76.0);
+        fx_header(s, "PCF FILTER", 2.5, 0.3, 76.0);
         display_frame(s, 10.0, 23.0, 18.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
-        let l = St::label();
+        let l = St::fx_label();
         stext(s, 61.0, 28.2, "BP", 5.8, l.start());
         stext(s, 61.0, 37.6, "LP", 5.8, l.start());
         stext(s, 24.5, 46.8, "PATTERN", 6.0, l);
@@ -2914,36 +2965,43 @@ fn fx_bg(out: &mut Vec<Part>) {
     }));
     out.push(Part::new("bg_delay", 82.0, 115.0, |s| {
         fx_plate(s, 82.0, 115.0, 352.0, 50.0);
-        fx_header(s, "DELAY", 3.0, 0.4, 76.0);
+        fx_header(s, "DELAY TIME", 3.0, 0.3, 76.0);
         display_frame(s, 9.0, 23.0, 19.0, 16.0);
         arrows_frame(s, 29.0, 22.0);
         // the triplet sign and a note
         s.raw(concat!(
             r##"<path d="M60.6 26.6 Q61.4 23.6 64.2 23.4 M68.6 23.4 Q71.4 23.6 72.2 26.6" "##,
-            r##"fill="none" stroke="#edf1f3" stroke-width="0.6" stroke-linecap="round"/>"##
+            r##"fill="none" stroke="#c7a98f" stroke-width="0.6" stroke-linecap="round"/>"##
         ));
-        stext(s, 66.4, 26.4, "3", 5.6, St::label().ls(0.0));
-        note_icon(s, 66.0, 39.2, 0.62, "#edf1f3");
-        stext(s, 18.5, 46.6, "STEPS", 6.0, St::label());
-        knob_scale(s, 12.0, 58.0, "L", "R", "PAN");
-        knob_scale(s, 53.0, 58.0, "0", "10", "F.BACK");
+        stext(s, 66.4, 26.4, "3", 5.6, St::fx_label().ls(0.0));
+        note_icon(s, 66.0, 39.2, 0.62, "#c7a98f");
+        stext(s, 18.5, 46.6, "STEPS", 6.0, St::fx_label());
+        knob_scale_fx(s, 12.0, 58.0, "L", "R", "PAN");
+        knob_scale_fx(s, 53.0, 58.0, "0", "10", "F.BACK");
     }));
     out.push(Part::new("bg_dist", 82.0, 115.0, |s| {
         fx_plate(s, 82.0, 115.0, 438.0, 50.0);
-        fx_header(s, "DIST", 3.0, 0.6, 76.0);
+        fx_header(s, "DISTORTION", 3.0, 0.3, 76.0);
         // the knobs rise to center them in the 115 px band (they were at y 28 in the
         // 65 px plate); their titles rise with them
-        knob_scale(s, 12.0, 48.0, "0", "10", "AMOUNT");
-        knob_scale(s, 53.0, 48.0, "0", "10", "SHAPE");
+        knob_scale_fx(s, 12.0, 48.0, "0", "10", "AMOUNT");
+        knob_scale_fx(s, 53.0, 48.0, "0", "10", "SHAPE");
     }));
     out.push(Part::new("bg_comp", 82.0, 115.0, |s| {
         fx_plate(s, 82.0, 115.0, 524.0, 50.0);
-        fx_header(s, "COMP", 3.0, 0.8, 76.0);
+        fx_header(s, "COMP", 3.0, 0.3, 76.0);
         for (i, t) in ["-40", "-20", "0", "+20", "+40"].into_iter().enumerate() {
-            stext(s, 11.5 + 14.0 * i as f32, 41.4, t, 5.2, St::label().ls(0.0));
+            stext(
+                s,
+                11.5 + 14.0 * i as f32,
+                41.4,
+                t,
+                5.2,
+                St::fx_label().ls(0.0),
+            );
         }
-        knob_scale(s, 12.0, 57.0, "0", "10", "RATIO");
-        knob_scale(s, 53.0, 57.0, "0", "10", "THRES");
+        knob_scale_fx(s, 12.0, 57.0, "0", "10", "RATIO");
+        knob_scale_fx(s, 53.0, 57.0, "0", "10", "THRES");
     }));
     // the 3-M4T1C row's own FX: faithful copies of the originals — the PCF full height
     // with its faders (its captions are the second `fg_pcf`), the delay 70 wide like the

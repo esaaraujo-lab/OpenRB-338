@@ -374,18 +374,8 @@ pub fn defs() -> Vec<(String, String)> {
         &[st(0.0, "#3d62b8"), st(0.5, "#2c4b9c"), st(1.0, "#213a80")],
         down,
     ));
-    // the effects strip's headers: dark, with orange titles (the blue gHdrFx is the
-    // task-179 theme; the strip is black/orange)
-    v.push(lg(
-        "gHdrFxDark",
-        &[st(0.0, "#23252b"), st(1.0, "#121216")],
-        down,
-    ));
-    v.push(lg(
-        "gHdrMaster",
-        &[st(0.0, "#2a2a2e"), st(1.0, "#141416")],
-        down,
-    ));
+    // the effects strip's headers are flat dark now (the mockup has no header
+    // bar, just the amber title on the plate), so no header gradient is used
     v.push(lg(
         "gSheen",
         &[(0.0, "#fff", 0.10), (0.5, "#fff", 0.0), (1.0, "#000", 0.14)],
@@ -500,6 +490,13 @@ pub fn defs() -> Vec<(String, String)> {
     v.push(lg(
         "g808RedF",
         &[st(0.0, "#f6473a"), st(1.0, "#d41f15")],
+        down,
+    ));
+    // the effects strip's orange knob face, sampled from the mockup
+    // (tema-moderno-efeitos.jpg): light `#c96e37`, dark `#a45021`
+    v.push(lg(
+        "gFxFace",
+        &[st(0.0, "#d97a3e"), st(1.0, "#a45021")],
         down,
     ));
     v.push(lg(

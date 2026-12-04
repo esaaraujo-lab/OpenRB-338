@@ -64,38 +64,38 @@ master.fader	master	fader	fader_track	42	75	15	54	handle=11
 master.comp	master	radio	mixsw_on	37	142	24	11
 mixer1.mute	mixer1	toggle	power_mix_on	88	54	17	14
 mixer1.meter	mixer1	meter	meter_14x14_2	114	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer1.pan	mixer1	knob	knob_gray	88	74	18	19	span=64
-mixer1.delay	mixer1	knob	knob_gray	110	74	18	19	span=64
+mixer1.pan	mixer1	knob	knob_fx	88	74	18	19	span=64
+mixer1.delay	mixer1	knob	knob_fx	110	74	18	19	span=64
 mixer1.level	mixer1	fader	fader_track	88	100	15	54	handle=11
 mixer1.dist	mixer1	toggle	mixsw_off	105	100	24	11
 mixer1.pcf	mixer1	radio	mixsw_off	105	118	24	11
 mixer1.comp	mixer1	radio	mixsw_off	105	136	24	11
 mixer2.mute	mixer2	toggle	power_mix_on	132	54	17	14
 mixer2.meter	mixer2	meter	meter_14x14_2	158	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer2.pan	mixer2	knob	knob_gray	132	74	18	19	span=64
-mixer2.delay	mixer2	knob	knob_gray	154	74	18	19	span=64
+mixer2.pan	mixer2	knob	knob_fx	132	74	18	19	span=64
+mixer2.delay	mixer2	knob	knob_fx	154	74	18	19	span=64
 mixer2.level	mixer2	fader	fader_track	132	100	15	54	handle=11
 mixer2.dist	mixer2	toggle	mixsw_on	149	100	24	11
 mixer2.pcf	mixer2	radio	mixsw_off	149	118	24	11
 mixer2.comp	mixer2	radio	mixsw_off	149	136	24	11
 mixer3.mute	mixer3	toggle	power_mix_on	176	54	17	14
 mixer3.meter	mixer3	meter	meter_14x14_3	202	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer3.pan	mixer3	knob	knob_gray	176	74	18	19	span=64
-mixer3.delay	mixer3	knob	knob_gray	198	74	18	19	span=64
+mixer3.pan	mixer3	knob	knob_fx	176	74	18	19	span=64
+mixer3.delay	mixer3	knob	knob_fx	198	74	18	19	span=64
 mixer3.level	mixer3	fader	fader_track	176	100	15	54	handle=11
 mixer3.dist	mixer3	toggle	mixsw_off	193	100	24	11
 mixer3.pcf	mixer3	radio	mixsw_off	193	118	24	11
 mixer3.comp	mixer3	radio	mixsw_off	193	136	24	11
 mixer4.mute	mixer4	toggle	power_mix_on	220	54	17	14
 mixer4.meter	mixer4	meter	meter_14x14_1	246	54	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-mixer4.pan	mixer4	knob	knob_gray	220	74	18	19	span=64
-mixer4.delay	mixer4	knob	knob_gray	242	74	18	19	span=64
+mixer4.pan	mixer4	knob	knob_fx	220	74	18	19	span=64
+mixer4.delay	mixer4	knob	knob_fx	242	74	18	19	span=64
 mixer4.level	mixer4	fader	fader_track	220	100	15	54	handle=11
 mixer4.dist	mixer4	toggle	mixsw_off	237	100	24	11
 mixer4.pcf	mixer4	radio	mixsw_off	237	118	24	11
 mixer4.comp	mixer4	radio	mixsw_off	237	136	24	11
-pcf.on	pcf	toggle	power_fx_on	269	52	16	16
-pcf.meter	pcf	meter	meter_14x14_0	329	53	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+pcf.on	pcf	toggle	power_fx_on	268	52	16	16
+pcf.meter	pcf	meter	meter_14x14_0	331	53	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 pcf.pattern	pcf	display	seg_0..9,seg_blank	276	73	18	16
 pcf.pattern_up	pcf	repeat	arrow_inc_rest	295	72	11	9
 pcf.pattern_down	pcf	repeat	arrow_dec_rest	295	81	11	9
@@ -104,20 +104,20 @@ pcf.freq	pcf	fader	fader_track	270	100	15	54	handle=11
 pcf.q	pcf	fader	fader_track	289	100	15	54	handle=11
 pcf.amt	pcf	fader	fader_track	308	100	15	54	handle=11
 pcf.dec	pcf	fader	fader_track	327	100	15	54	handle=11
-delay.on	delay	toggle	power_fx_on	355	52.5	16	16
-delay.meter	delay	meter	meter_14x14_4	415	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+delay.on	delay	toggle	power_fx_on	354	52.5	16	16
+delay.meter	delay	meter	meter_14x14_4	417	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 delay.steps	delay	display	seg_0..9,seg_blank	361	73	19	16
 delay.steps_up	delay	repeat	arrow_inc_rest	381	72	11	9
 delay.steps_down	delay	repeat	arrow_dec_rest	381	81	11	9
 delay.triplet	delay	vswitch	switch_fx_1	401	72	9	18
-delay.pan	delay	knob	knob_gray	364	108	18	19	span=64
-delay.feedback	delay	knob	knob_gray	405	108	18	19	span=64
-dist.on	dist	toggle	power_fx_on	441	52.5	16	16
-dist.meter	dist	meter	meter_14x14_1	501	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
-dist.amount	dist	knob	knob_gray	450	98	18	19	span=64
-dist.shape	dist	knob	knob_gray	491	98	18	19	span=64
-comp.on	comp	toggle	power_fx_on	527	52.5	16	16
-comp.meter	comp	meter	meter_14x14_3	587	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+delay.pan	delay	knob	knob_fx	364	108	18	19	span=64
+delay.feedback	delay	knob	knob_fx	405	108	18	19	span=64
+dist.on	dist	toggle	power_fx_on	440	52.5	16	16
+dist.meter	dist	meter	meter_14x14_1	503	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
+dist.amount	dist	knob	knob_fx	450	98	18	19	span=64
+dist.shape	dist	knob	knob_fx	491	98	18	19	span=64
+comp.on	comp	toggle	power_fx_on	526	52.5	16	16
+comp.meter	comp	meter	meter_14x14_3	589	53.5	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 comp.gr1	comp	meter	gr_led_green	532	76.5	7	7	on=gr_led_green off=gr_led_off_g
 comp.gr2	comp	meter	gr_led_green	539	76.5	7	7	on=gr_led_green off=gr_led_off_g
 comp.gr3	comp	meter	gr_led_green	546	76.5	7	7	on=gr_led_green off=gr_led_off_g
@@ -127,9 +127,9 @@ comp.gr6	comp	meter	gr_led_off_y	567	76.5	7	7	on=gr_led_amber off=gr_led_off_y
 comp.gr7	comp	meter	gr_led_off_r	574	76.5	7	7	on=gr_led_red off=gr_led_off_r
 comp.gr8	comp	meter	gr_led_off_r	581	76.5	7	7	on=gr_led_red off=gr_led_off_r
 comp.gr9	comp	meter	gr_led_off_r	588	76.5	7	7	on=gr_led_red off=gr_led_off_r
-comp.ratio	comp	knob	knob_gray	536	107	18	19	span=64
-comp.threshold	comp	knob	knob_gray	577	107	18	19	span=64
-s3m_pcf.on	s3m_pcf	toggle	power_fx_on	529	627	16	16
+comp.ratio	comp	knob	knob_fx	536	107	18	19	span=64
+comp.threshold	comp	knob	knob_fx	577	107	18	19	span=64
+s3m_pcf.on	s3m_pcf	toggle	power_fx_on	528	627	16	16
 s3m_pcf.meter	s3m_pcf	meter	meter_14x14_0	589	628	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 s3m_pcf.pattern	s3m_pcf	display	seg_0..9,seg_blank	536	648	18	16
 s3m_pcf.pattern_up	s3m_pcf	repeat	arrow_inc_rest	555	647	11	9
@@ -139,7 +139,7 @@ s3m_pcf.freq	s3m_pcf	fader	fader_track	530	675	15	54	handle=11
 s3m_pcf.q	s3m_pcf	fader	fader_track	549	675	15	54	handle=11
 s3m_pcf.amt	s3m_pcf	fader	fader_track	568	675	15	54	handle=11
 s3m_pcf.dec	s3m_pcf	fader	fader_track	587	675	15	54	handle=11
-s3m_delay.on	s3m_delay	toggle	power_fx_on	19	627	16	16
+s3m_delay.on	s3m_delay	toggle	power_fx_on	18	627	16	16
 s3m_delay.meter	s3m_delay	meter	meter_14x14_4	67	628	14	14	map=0,1,1,1,2,2,2,3,3,4,4
 s3m_delay.steps	s3m_delay	display	seg_0..9,seg_blank	25	648	19	16
 s3m_delay.steps_up	s3m_delay	repeat	arrow_inc_rest	45	647	11	9
