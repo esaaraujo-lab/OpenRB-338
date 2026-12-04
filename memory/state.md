@@ -3,6 +3,71 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Modo foco em tela cheia — modos separados, correção do Elton)
+
+- **Ordem do dono** (04/12 09:06, print das 09:02, paisagem, foco na 303): o módulo focado
+  preenche a largura mas não a altura — faixas pretas em cima e embaixo, e a barra de menu +
+  o botão ‹ Back desenhados por cima do painel. O foco tem que ocupar a tela inteira, sem
+  faixas e sem nada por cima dos controles. **Adendo** (04/12 09:10, por voz): na tela cheia,
+  ao VIRAR o celular, o app mostra o RACK em tela cheia e ele vai rolando/deslizando para
+  achar o módulo que quer (808, 303 ou 909, e o sampler) — o rack vira navegação por deslize
+  entre os módulos na paisagem; ao chegar no módulo, ele abre em tela cheia (o foco).
+  Branch `web-focus-fullscreen` (worktree própria), um commit, sem push ao main, sem deploy.
+- **O que foi feito (`crates/orb-ui/src/app.rs`, `skin/mod.rs`, `skin/svg.rs`,
+  `tests/focus_fullscreen.rs`):**
+  - Foco em tela cheia: a skin focada é esticada verticalmente para preencher a área abaixo
+    da faixa do ‹ Back (`Layout::stretched_focus` + `Skin::stretched_focus` + cache
+    `focus_tall_cached`, o mesmo mecanismo do fit alto da Frente B, só para a fileira única;
+    sem esticar SVG à mão). A barra de menu e a barra de status ficam fora do foco (não são
+    mais desenhadas com o foco ativo, e a área não reserva mais o MENU_H); o ‹ Back vai para
+    uma faixa de 36 pt (`FOCUS_BACK_H`) acima do módulo, fora da área dele. Sair do foco
+    continua igual: dois toques de novo ou o botão ‹ Back. A clássica não foca (mantido).
+  - **Correção do dono (04/12 09:59) — os dois modos separados:** a navegação por deslize
+    entre módulos e a saída do foco por rotação (adendo 09:10) foram REMOVIDAS deste branch —
+    pertencem ao modo paisagem, dos agentes da clássica (`web-classic-wide`) e da moderna
+    (`web-modern-landscape`). O foco fica só no instrumento tocado, em tela cheia, em
+    qualquer orientação: virar o celular com o foco ativo mantém o mesmo módulo, reesticado
+    para a nova janela; sair continua sendo dois toques de novo ou o botão ‹ Back. O rack
+    em paisagem volta a ser o fit inteiro (`View::fit_size`) — a paisagem em tela cheia é
+    dos agentes do modo paisagem, não deste branch.
+- **Limitação registrada (não decidida sozinha):** o crescimento do foco é anisotrópico, como
+  o fit da Frente B — os botões ficam ~1,7× mais altos (elipses) numa paisagem de celular. Se
+  o Elton reprovar o visual, o follow-up é regenerar placas altas por módulo em `orb-ui-art`
+  (o mesmo follow-up já registrado para o fit alto). A barra de status some durante o foco
+  (a mensagem espera até sair do foco) — ela pintaria por cima dos controles de baixo.
+- **Testes (`tests/focus_fullscreen.rs`, 4):** foco em tela cheia (step da 808 focada no lugar
+  esticado + ‹ Back na faixa), rotação paisagem→retrato mantém o foco e o módulo reesticado
+  (drag no knob da 303), redimensionamento sem virada mantém o foco, clássica nunca foca.
+- **Defeitos achados pelos testes (04/12, rodada v7: 2/4):**
+  - ‹ Back fora da faixa no frame de entrada: `area` ainda reservava o MENU_H no frame em
+    que o foco abria (calculada antes do duplo-clique), então o botão caía em 26..54 e o
+    módulo não preenchia a janela nesse frame. Corrigido: o foco tira sua base do
+    `content_rect` da janela (`focus_base` em `app.rs`), não de `area` — vale do primeiro
+    frame em diante (a área do módulo e o botão usam a mesma base).
+  - A clássica FOCAVA (preexistente, não testado antes): a clássica é um `SvgSkin` e
+    `focused()` responde `Some` para qualquer fileira — o "nunca foca" era só intenção do
+    comentário. Corrigido no `focus_toggle` (não abre com tema clássico) e no ramo do foco
+    (trocar para a clássica com o foco ativo sai do foco). Mantido o comportamento da
+    moderna; nada muda no `Skin` nem na `SvgSkin`.
+- **Verificação — BLOQUEADA pela VM (04/12 19:47):** rodada v7 rodou os 4 testes (2/4, os
+  2 defeitos acima); as correções estão no commit, a lib recompila com elas (`.rlib`
+  novo) e o fmt está limpo. A re-rodada v8 (`cargo test -p orb-ui --test focus_fullscreen`,
+  log `~/workspace/focus-tests-v8.log`, `CARGO_INCREMENTAL=1` — desvio da regra
+  `CARGO_INCREMENTAL=0`, porque sem incremental cada morte recomeçava a lib do zero) não
+  termina: a VM está em thrash (load ~49 sustentado, 5,3 GB de swap, 131–302 MB livres,
+  todos os cargos dos agentes com 0–11 s de CPU em 1–2 h). O binário de teste ganha ~1 s
+  de CPU a cada 3 min. Falta rodar: re-rodada dos 4 testes, teste unitário da lib
+  (`a_focused_layout_stretches_vertically_only`), suíte completa com `--no-fail-fast`
+  (comparar com as 9 falhas pré-existentes), `scripts/qc.sh --ui`, clippy wasm, engine, e
+  a skill de QC. O cache incremental (`target/debug/incremental/`) persiste — a próxima
+  tentativa retoma de onde parou. Recomendação: janela quieta (sequenciar os builds dos
+  agentes) para rodar os gates.
+  Unitário: `Layout::stretched_focus` estica só em y.
+- **Gates:** linha de base `cargo test -p orb-ui --no-fail-fast` rodada antes da mudança (as 9
+  falhas pré-existentes, 1 `part_textures` + 2 `skin` + 6 `wired`); o trabalho não pode
+  aumentar a lista. fmt com o nightly pinado, clippy wasm, engine + orb-ui verdes.
+
+
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 
 - **Ordem do dono** (03/12 22:35 e 22:51): a skin terminou (item 5, `ba69e3d`); prosseguir

@@ -77,6 +77,11 @@ impl View {
     }
 }
 
+/// The top strip of the focus mode, in points: the ‹ Back button's bar above the
+/// focused module (the button is 28 tall, 4 points of padding top and bottom), so
+/// the button never covers a control — it sits outside the module's area.
+pub const FOCUS_BACK_H: f32 = 36.0;
+
 /// The panel height that fills `area` at the width's scale: the panel keeps its width
 /// (Front A scales the page to it) and grows tall instead of letterboxing, so the
 /// rows grow to fill the whole height. `size.y` when the area is no taller than the
@@ -321,6 +326,10 @@ pub struct App {
     pub focus: Option<usize>,
     /// The focused skin of the last frame, by its base skin and row.
     focus_cached: Option<FocusCached>,
+    /// The focused skin stretched to the fullscreen focus's height, by its focused
+    /// skin and the height (stretching clones the layout, so it runs only when the
+    /// skin or the height changes, like the tall skin's cache).
+    focus_tall_cached: Option<TallCached>,
     /// Where the focus mode's back button was drawn last (None: not in focus mode).
     pub focus_back: Option<Rect>,
     /// The crossfade between the skins in progress (task-268) and the classic overlay's alpha
@@ -484,6 +493,7 @@ impl App {
             tall_cached: None,
             focus: None,
             focus_cached: None,
+            focus_tall_cached: None,
             focus_back: None,
             fade: None,
             overlay_alpha: 0.0,
@@ -727,6 +737,21 @@ impl App {
         s
     }
 
+    /// The focused skin stretched to a fullscreen focus `height` units high, from the
+    /// cache when the skin and the height are the last ones asked for (None: the skin
+    /// does not focus-stretch, or the height is no taller than its layout).
+    fn focus_stretched(&mut self, skin: &Arc<dyn Skin>, height: f32) -> Option<Arc<dyn Skin>> {
+        if let Some((base, h, s)) = &self.focus_tall_cached
+            && Arc::ptr_eq(base, skin)
+            && *h == height
+        {
+            return Some(s.clone());
+        }
+        let s = skin.stretched_focus(height);
+        self.focus_tall_cached = s.clone().map(|s| (skin.clone(), height, s));
+        s
+    }
+
     /// The focus mode's double-click: in the rack, a double-click on a row's plate opens
     /// that row alone; in focus, any double-click closes it again (the back button does
     /// too). Only a skin that focuses opens it (the classic's bitmaps cannot split);
@@ -736,7 +761,14 @@ impl App {
     /// must not yank the row into focus. A double-click is also two clicks: the row
     /// takes the focus and the controls under it act as usual.
     fn focus_toggle(&mut self, ui: &Ui, view: &View, layout: &Layout, skin: &Arc<dyn Skin>) {
-        if self.is_plugin() || self.browser.is_some() || self.asking() || self.error_open() {
+        // the classic theme never focuses: its frozen bitmaps cannot split into
+        // one row alone (the skin's `focused` still answers, so the theme gates it)
+        if self.is_plugin()
+            || self.browser.is_some()
+            || self.asking()
+            || self.error_open()
+            || self.theme() == crate::settings::Theme::Classic
+        {
             return;
         }
         let double = ui.input(|i| {
@@ -1817,8 +1849,9 @@ impl App {
         // a plugin's editor: the plugin's song when it changed (task-201)
         self.embed_refresh();
         let mut avail = ui.ctx().content_rect();
-        if self.menu {
-            // the panel takes the window below the menu bar
+        if self.menu && self.focus.is_none() {
+            // the panel takes the window below the menu bar; in focus the menu is
+            // out (the focused module takes the whole window, no bar over it)
             avail.min.y += MENU_H;
         }
         let ppp = ui.ctx().pixels_per_point();
@@ -1880,19 +1913,52 @@ impl App {
         // theme switch while focused) leaves the focus and the rack shows instead.
         let mut focus_skin: Option<Arc<dyn Skin>> = None;
         if let Some(row) = self.focus {
-            match self.focus_skin(&skin, row) {
-                Some(f) => focus_skin = Some(f),
-                None => self.focus = None,
+            if self.theme() == crate::settings::Theme::Classic {
+                // a switch to the classic theme while focused leaves the focus:
+                // the classic skin's bitmaps cannot split, so it has no focused row
+                self.focus = None;
+            } else {
+                match self.focus_skin(&skin, row) {
+                    Some(f) => focus_skin = Some(f),
+                    None => self.focus = None,
+                }
             }
+        }
+        // The back strip above the focused module: the module fills the window below
+        // it, so the ‹ Back button never covers a control. The stretched skin is
+        // computed here (it needs the area) and kept in `focus_stretched`, so the
+        // layout below borrows from a skin that stays put.
+        // in focus the menu is out, so the module fills the window below the back
+        // strip from the first frame on: `area` still carries the menu's reservation
+        // on the frame the focus opens (it was computed before the double-click),
+        // so the focus takes its base from the window, not from `area`
+        let focus_base = if self.focus.is_some() {
+            ui.ctx().content_rect()
+        } else {
+            area
+        };
+        let module_area = Rect::from_min_max(
+            Pos2::new(focus_base.min.x, focus_base.min.y + FOCUS_BACK_H),
+            focus_base.max,
+        );
+        let mut focus_stretched: Option<Arc<dyn Skin>> = None;
+        if let Some(focused) = &focus_skin {
+            let scale =
+                (module_area.width() / focused.layout().size.x).max(1.0 / focused.layout().size.x);
+            focus_stretched = self.focus_stretched(focused, module_area.height() / scale);
         }
         let (skin, layout, view) = match &focus_skin {
             Some(focused) => {
-                let layout = focused.layout();
-                (
-                    focused.clone(),
-                    layout,
-                    View::fit_size(area, ppp, layout.size),
-                )
+                // the focused module fills the window below the back strip: its one
+                // row grows vertically to the area's height at the width's scale, no
+                // letterbox bands above and below it
+                let skin = focus_stretched.clone().unwrap_or_else(|| focused.clone());
+                let layout = focus_stretched
+                    .as_ref()
+                    .map(|s| s.layout())
+                    .unwrap_or_else(|| focused.layout());
+                let view = View::fit_size(module_area, ppp, layout.size);
+                (skin, layout, view)
             }
             None => (skin.clone(), layout, view),
         };
@@ -1978,6 +2044,8 @@ impl App {
         if self.focus.is_none() && self.browser.is_none() && !self.asking() && !self.error_open() {
             self.rack_background_input(ui, &view, layout);
         }
+        // The rack's scroll on a short wide screen: a drag on empty panel space
+        // slides the rack up and down (the focus addendum's swipe navigation).
         let pressed = self.panel_input(ui, &view, layout);
         let lit = self.note_lights(ui, now);
         if layout.logo.is_some() && self.logo_anim && self.logo_start.is_none() {
@@ -2032,12 +2100,14 @@ impl App {
                 skin.paint(ui, &view, &frame);
             }
         }
-        // The focus mode's way back: a button at the desk's top-left, below the menu
-        // bar, never over the module (the module is centered; the button sits in the
-        // desk above it).
+        // The focus mode's way back: a button in the strip above the module, never
+        // over it — the module fills the window below the strip, so the button
+        // cannot cover any control.
         if self.focus.is_some() {
-            let rect =
-                Rect::from_min_size(avail.min + Vec2::new(12.0, 12.0), Vec2::new(96.0, 28.0));
+            let rect = Rect::from_min_size(
+                Pos2::new(focus_base.min.x + 12.0, focus_base.min.y + 4.0),
+                Vec2::new(96.0, 28.0),
+            );
             self.focus_back = Some(rect);
             if ui.put(rect, egui::Button::new("‹ Back")).clicked() {
                 self.focus = None;
@@ -2114,11 +2184,17 @@ impl App {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f64(t - now));
         }
-        self.status_bar(ui);
+        // the status bar stays out of the focus too: it would paint over the
+        // module's bottom controls (the message waits until the focus is left)
+        if self.focus.is_none() {
+            self.status_bar(ui);
+        }
         let ctx = ui.ctx().clone();
         // before everything that takes keys, which it takes away (the box is drawn above all)
         self.error_box_ui(&ctx);
-        if self.menu {
+        // the menu bar stays out of the focus too: it would paint over the module's
+        // top controls (the menu comes back with the rack)
+        if self.menu && self.focus.is_none() {
             self.menu_bar(ui);
         }
         self.browse(&ctx);

@@ -100,6 +100,35 @@ impl Layout {
         Some(l)
     }
 
+    /// The focused skin's layout stretched to a `height` units high (None: no taller
+    /// than this one): the focused module's one row grows vertically to fill a
+    /// fullscreen focus — every rectangle scales in y and h by `height / size.y`,
+    /// so the module fills the window with no letterbox bands above and below it.
+    /// The x positions and widths stay put (the width's scale already rules).
+    pub fn stretched_focus(&self, height: f32) -> Option<Self> {
+        if height <= self.size.y {
+            return None;
+        }
+        let k = height / self.size.y;
+        let mut l = self.clone();
+        let grow = |rows: &mut [Ctl]| {
+            for c in rows.iter_mut() {
+                c.y *= k;
+                c.h *= k;
+            }
+        };
+        grow(&mut l.controls);
+        grow(&mut l.strips);
+        grow(&mut l.selects);
+        grow(&mut l.rows);
+        if let Some(logo) = l.logo.as_mut() {
+            logo.y *= k;
+            logo.h *= k;
+        }
+        l.size.y = height;
+        Some(l)
+    }
+
     /// Whether `p` is on the logo.
     pub fn on_logo(&self, p: Pos2) -> bool {
         self.logo.as_ref().is_some_and(|l| l.contains(p))
@@ -221,6 +250,15 @@ pub trait Skin: Send + Sync {
         None
     }
 
+    /// The focused skin stretched to a panel `height` units high (None: the skin
+    /// does not focus-stretch, or the height is no taller than this layout): the
+    /// focused module's one row grows to fill a fullscreen focus, no letterbox
+    /// bands. The classic skin never focuses, so it never stretches this way.
+    fn stretched_focus(&self, height: f32) -> Option<Arc<dyn Skin>> {
+        let _ = height;
+        None
+    }
+
     /// Draws the panel's state at `view` (the skin's rectangle on screen).
     fn paint(&self, ui: &mut Ui, view: &View, frame: &Frame);
 
@@ -303,5 +341,29 @@ mod tests {
         assert!(mark(&p, &lit, "tr909", false, 11).lit);
         p.inst909 = 4;
         assert!(mark(&p, &lit, "tr909", false, 4).selected);
+    }
+
+    #[test]
+    fn a_focused_layout_stretches_vertically_only() {
+        let focused = crate::skin::svg::modern()
+            .focused_skin(2)
+            .expect("the modern skin focuses the 808");
+        let base = focused.layout().size;
+        assert!(base.y > 0.0);
+        assert!(focused.layout().stretched_focus(base.y).is_none());
+        assert!(focused.layout().stretched_focus(base.y - 1.0).is_none());
+        let height = base.y * 2.0;
+        let grown = focused
+            .layout()
+            .stretched_focus(height)
+            .expect("twice as tall stretches");
+        assert_eq!(grown.size, Vec2::new(base.x, height));
+        // every rectangle scales in y and h by 2, x and w stay put
+        for (a, b) in focused.layout().controls.iter().zip(grown.controls.iter()) {
+            assert_eq!((b.x, b.w), (a.x, a.w), "{}", a.id);
+            assert_eq!((b.y, b.h), (a.y * 2.0, a.h * 2.0), "{}", a.id);
+        }
+        assert_eq!(grown.controls.len(), focused.layout().controls.len());
+        assert_eq!(grown.rows.len(), focused.layout().rows.len());
     }
 }
