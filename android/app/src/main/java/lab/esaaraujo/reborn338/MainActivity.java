@@ -1,6 +1,8 @@
 package lab.esaaraujo.reborn338;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -8,9 +10,14 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 /**
  * Hybrid shell (v1): the published Reborn 338 web app inside a fullscreen
@@ -22,6 +29,10 @@ import android.webkit.WebViewClient;
  * <p>The URL forces {@code ?skin=modern}: the code default is Modern, but a
  * saved theme or a {@code ?skin=classic} URL can leave the classic skin
  * active; the APK always opens the modern skin.
+ *
+ * <p>If the system WebView cannot start (missing or disabled on the phone),
+ * the app used to crash on launch with no message. Now it shows a fallback
+ * screen with the cause and a button to open the app in the browser.
  */
 public class MainActivity extends Activity {
 
@@ -36,28 +47,71 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemBars();
 
-        webView = new WebView(this);
-        setContentView(webView);
+        try {
+            webView = new WebView(this);
+            setContentView(webView);
 
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setDatabaseEnabled(true);
-        // The app starts its AudioContext from a tap; no gesture gate so
-        // playback works after the first interaction.
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+            WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setDatabaseEnabled(true);
+            // The app starts its AudioContext from a tap; no gesture gate so
+            // playback works after the first interaction.
+            settings.setMediaPlaybackRequiresUserGesture(false);
+            settings.setAllowFileAccess(false);
+            settings.setAllowContentAccess(false);
+            settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-        webView.setWebViewClient(new WebViewClient());
-        webView.setWebChromeClient(new WebChromeClient());
+            webView.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onReceivedError(WebView view, WebResourceRequest request,
+                        WebResourceError error) {
+                    if (request.isForMainFrame()) {
+                        showFallback("Não consegui carregar o app ("
+                                + error.getDescription()
+                                + "). Verifique a internet e toque em tentar de novo.");
+                    }
+                }
+            });
+            webView.setWebChromeClient(new WebChromeClient());
 
-        if (savedInstanceState == null) {
-            webView.loadUrl(APP_URL);
-        } else {
-            webView.restoreState(savedInstanceState);
+            if (savedInstanceState == null) {
+                webView.loadUrl(APP_URL);
+            } else {
+                webView.restoreState(savedInstanceState);
+            }
+        } catch (Exception e) {
+            showFallback("Não consegui abrir o WebView do sistema ("
+                    + e.getMessage()
+                    + "). Atualize o Android System WebView na Play Store e tente de novo.");
         }
+    }
+
+    /** Fallback screen: the cause, a button to open the app in the browser, retry. */
+    private void showFallback(String message) {
+        TextView text = new TextView(this);
+        text.setText("Reborn 338\n\n" + message);
+        text.setTextSize(18);
+        text.setPadding(48, 48, 48, 48);
+
+        Button browserButton = new Button(this);
+        browserButton.setText("Abrir no navegador");
+        browserButton.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(APP_URL));
+            startActivity(intent);
+        });
+
+        Button retryButton = new Button(this);
+        retryButton.setText("Tentar de novo");
+        retryButton.setOnClickListener(v -> recreate());
+
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(48, 48, 48, 48);
+        layout.addView(text);
+        layout.addView(browserButton);
+        layout.addView(retryButton);
+        setContentView(layout);
     }
 
     private void hideSystemBars() {
@@ -80,19 +134,25 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) {
+            webView.saveState(outState);
+        }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        webView.onPause();
+        if (webView != null) {
+            webView.onPause();
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+        }
     }
 
     @Override
@@ -105,7 +165,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
+        if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
             super.onBackPressed();
