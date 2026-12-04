@@ -31,7 +31,7 @@ sed 's|<manifest |<manifest package="lab.esaaraujo.reborn338" |' \
 "$BT/aapt2" compile --dir app/src/main/res -o app/build/manual/compiled.zip
 "$BT/aapt2" link -I "$ANDROID_HOME/platforms/android-34/android.jar" \
     --manifest app/build/manual/AndroidManifest.xml \
-    --version-code 2 --version-name 1.0.1 \
+    --version-code 3 --version-name 1.0.2 \
     --min-sdk-version 24 --target-sdk-version 34 \
     -o app/build/manual/app.unaligned.apk \
     --java app/build/manual/gen app/build/manual/compiled.zip --auto-add-overlay

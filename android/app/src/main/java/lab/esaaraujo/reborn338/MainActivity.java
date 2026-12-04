@@ -45,11 +45,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        hideSystemBars();
 
         try {
             webView = new WebView(this);
             setContentView(webView);
+            // A DecorView só existe depois do setContentView: chamar
+            // hideSystemBars antes disso derruba o app com NPE em
+            // PhoneWindow.getInsetsController (crash da v1.0.1).
+            hideSystemBars();
 
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);
@@ -112,9 +115,15 @@ public class MainActivity extends Activity {
         layout.addView(browserButton);
         layout.addView(retryButton);
         setContentView(layout);
+        hideSystemBars();
     }
 
     private void hideSystemBars() {
+        // Sem DecorView não há o que esconder — sem essa guarda o
+        // getInsetsController() derruba o app com NPE.
+        if (getWindow().peekDecorView() == null) {
+            return;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             getWindow().setDecorFitsSystemWindows(false);
             WindowInsetsController controller = getWindow().getInsetsController();
