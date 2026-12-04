@@ -233,6 +233,9 @@ impl Bus {
     /// One mirrored insert on one side of the dry bus: copy the shared insert's parameter
     /// block, process a mono copy of the channel, and keep the result only when the channel
     /// had audio (the mirrors of a silent side stay silent without losing their state).
+    /// A mirror advances once per block per side; the original's shared instance advances
+    /// once per routed channel per block, so with two channels the mirrors run counter-driven
+    /// updates (the Distortion's gain smoothing) at half the original's rate.
     fn mirror(
         effect: &dyn InsertEffect,
         mirror: &mut dyn InsertEffect,

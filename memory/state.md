@@ -1397,3 +1397,23 @@ implementing:
 - **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
   novo instrumento finalizado é deployado na versão web para testes (deploy
   do Pages após o instrumento pousar no main).
+
+## Revisão de engenharia — 04/12 (branch eng-plan, commit cbc1fbe)
+
+- 7 repos externos analisados (PCF, Distort, Delay, Android/Kyoaikun, nice-plug,
+  ModLoader, Acid-Recall/MIDI) — detalhes em `memory/eng-analises.md`; plano com
+  histórico completo, método e próximas rodadas em `memory/eng-plano.md`.
+- Veredicto: o motor está fiel; os gaps são extensões e produto, não bugs de DSP.
+  Delay: zero divergências. PCF/Dist: fiéis, com 1 extensão cada.
+- Fixes pequenos e seguros no mesmo commit: `PatternOverride` no PCF (+3 testes,
+  `cargo test -p orb-engine --lib pcf` 20 passed); `Plugin::setup_logger` no
+  orb-plugin; doc do mirror do Distortion (meia taxa); stem como nome de mod sem
+  INFO + exato antes de case-insensitive (`mods.rs`); `docs/midi.md` §3 atualizado.
+- Pendente antes de integrar (VM saturada + reboot 16:01): `cargo test -p orb-cli
+  --test mods` e `cargo check -p orb-plugin`.
+- ROADMAP.md: Fase 1 marcada terminada em `ba69e3d` e reprovada no QC 04/12
+  (redesign em andamento); Fase 9 = híbrido entregue, nativo por último; Fase 10
+  nova = Reborn AI (standalone + web, VST fora).
+- Reborn AI: skills `ia-*` criadas (motor, standalone, web, arquitetura, mp3-midi,
+  apis, mcps, estilos, 303, manuais, master + 4 de synths) e publicadas no repo
+  `esaaraujo-lab/reborn-ai-skills` (commit `9e76e2c`), servido via jsDelivr.

@@ -185,6 +185,14 @@ pub fn scan(dir: &Path) -> Result<Vec<(PathBuf, Option<String>)>, Fail> {
                     .and_then(|b| Rbm::parse(b).ok())
                     .and_then(|r| r.info().map(|i| i.name.clone())),
             };
+            // a valid mod without INFO shows its file stem (ModLoader parity: a mod without
+            // a valid INFO uses the stem as its display name)
+            let name = name.or_else(|| {
+                crate::fs::read(&p)
+                    .ok()
+                    .and_then(|b| Rbm::parse(b).ok())
+                    .and_then(|_| p.file_stem().map(|s| s.to_string_lossy().into_owned()))
+            });
             (p, name)
         })
         .collect())
@@ -206,17 +214,31 @@ pub fn find_in_dir(dir: &Path, name: &str) -> Result<Option<PathBuf>, Fail> {
 
 /// [`find_in_dir`] with a preferred file name (the UI's remembered choice among mods that share
 /// an INFO name, task-151): that file when it is in `dir` and its INFO name matches, else the
-/// first match in [`byte_order`].
+/// first match in [`byte_order`]. An exact INFO match wins over a case-insensitive one
+/// (ModLoader parity: the original compares exactly); the case-insensitive match is the
+/// fallback, so the task-145 deliberate difference stands.
 pub fn find_preferring(
     dir: &Path,
     name: &str,
     preferred: Option<&str>,
 ) -> Result<Option<PathBuf>, Fail> {
-    let found: Vec<PathBuf> = scan(dir)?
-        .into_iter()
-        .filter(|(_, n)| n.as_deref().is_some_and(|n| names_match(n, name)))
-        .map(|(p, _)| p)
-        .collect();
+    let scanned = scan(dir)?;
+    let found: Vec<PathBuf> = {
+        let exact: Vec<PathBuf> = scanned
+            .iter()
+            .filter(|(_, n)| n.as_deref() == Some(name))
+            .map(|(p, _)| p.clone())
+            .collect();
+        if exact.is_empty() {
+            scanned
+                .into_iter()
+                .filter(|(_, n)| n.as_deref().is_some_and(|n| names_match(n, name)))
+                .map(|(p, _)| p)
+                .collect()
+        } else {
+            exact
+        }
+    };
     let pref = preferred.and_then(|f| found.iter().find(|p| p.file_name().is_some_and(|n| n == f)));
     Ok(pref.or(found.first()).cloned())
 }

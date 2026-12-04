@@ -201,6 +201,15 @@ impl Plugin for OrbPlugin {
         instance::migrate_state(state);
     }
 
+    /// The plugin's own diagnostic log from library load, not only after the editor opens
+    /// (nice-plug's `setup_logger`, task-260's [`plugin_log`]): `Some(true)` when the log
+    /// is on, `Some(false)` when it is off, so a headless host's `process` calls are logged
+    /// too.
+    fn setup_logger() -> Option<bool> {
+        plugin_log::init();
+        Some(plugin_log::enabled())
+    }
+
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Self::Editor> {
         Some(editor::OrbEditor::new(self.params.clone()))
     }

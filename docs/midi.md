@@ -63,8 +63,9 @@ the defaults of the three shifted fields are [G]. On the test machine the MIDI s
   Standard Mapping (`StandardMapping`), which turns timed MIDI bytes into timed `Action`s, each
   with the player's `Command` (`Action::command`) or a view change (the shown bank, the focus,
   the selected drum instrument, the keyboard mode). It does not know where the bytes come from:
-  the VST3 plugin will feed it the host's events with their sample offsets, task-188 a MIDI
-  port. Which 64-frame block applies an action is the caller's choice (the plugin: the first
+  the VST3 plugin feeds it the host's events with their sample offsets, and in the standalone
+  a MIDI port feeds it (`crates/orb-player/src/midi_io.rs`, midir; the port of task-188 is
+  done — only its Quick Mapping is still open). Which 64-frame block applies an action is the caller's choice (the plugin: the first
   block that starts at or after its time, never an earlier one, task-227); the layer only
   keeps the time.
 - **The state.** The toggles read a `State` (the mixer's switches, the effects' on switches, the
@@ -75,8 +76,11 @@ the defaults of the three shifted fields are [G]. On the test machine the MIDI s
   shows the new values from the snapshot (`Link::follow`), as for a mouse change
   (`crates/orb-ui/tests/midi.rs`).
 - **Settings.** One channel (`StandardMapping::channel`, default channel 1), the keyboard mode
-  (`StandardMapping::mode`, default Select Patterns); no menu item, setting, port, LED or Quick
-  Mapping (task-188). No Remote MIDI Control on/off: the original's is off by default [G]
+  (`StandardMapping::mode`, default Select Patterns); the Options menu has Sync to MIDI Clock,
+  Remote MIDI Control and Send MIDI Clock (`crates/orb-ui/src/menu.rs:101–107`), the settings
+  hold the input/output port and the channel (`crates/orb-ui/src/settings.rs:211–229`), and
+  the panel shows Sync and MIDI LEDs (`crates/orb-ui/src/embed.rs:219`). Quick Mapping is
+  still open (task-188). No Remote MIDI Control on/off: the original's is off by default [G]
   (section 2), orb's layer acts whenever a source feeds it (a deliberate difference; the plugin
   and task-188 decide when to feed it). The layer's default channel is 1; the plugin
   (`docs/plugin.md` section 8) feeds it only when its own Standard Mapping setting is on (off by

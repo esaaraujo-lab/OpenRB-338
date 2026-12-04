@@ -551,7 +551,11 @@ na prática, hoje o agente da skin carrega as Fases 1–3 numa fila serial — a
 ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
 (Fase 2) → fit + rádio (Fase 3).
 
-### Fase 1 — Skin: fechar a base visual (EM ANDAMENTO)
+Histórico completo do que foi feito e validado (cada item com commit e validação), como foi
+feito (worktrees, QC, gates, deploy por instrumento) e as próximas rodadas em ordem:
+`memory/eng-plano.md` (revisão de engenharia, 04/12).
+
+### Fase 1 — Skin: fechar a base visual (TERMINADA em `ba69e3d`, REPROVADA no QC 04/12 — redesign em andamento)
 
 - **Entrada:** main em `cf8acb3` (faixa no topo + placas do sampler + cores do
   tema pousaram).
@@ -571,12 +575,13 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
 - **Motivo:** é o que o dono vê na tela; já está em andamento (não se reordena
   trabalho em voo); e o layout dinâmico é o pré-requisito comum da interação
   do rack.
-- **Estado em 03/12 à noite:** top strip + sampler FX + cores do tema no ar;
-  agente da skin relançado para o resto (troca de nomes das skins,
-  serigrafia, 303 igual ao mockup); 6 testes de interação vermelhos no main
-  (pré-existentes, geometria — com o agente da skin). A ordem do dono é que
-  o Módulo 5 comece assim que as duas skins estiverem completas e
-  funcionais.
+- **Estado em 04/12:** terminada em `ba69e3d` (fit + rádio), mas REPROVADA no QC 04/12
+  08:38 — o app não renderiza como o mockup aprovado (placas modernas ainda com geometria
+  original, 366 de largura). Redesign em andamento com 1 agente por instrumento (303/808/
+  909/efeitos, branches `web-*-wide`); clássica com correção de largura (`web-classic-wide`);
+  foco tela cheia (`web-focus-fullscreen`); paisagem filme (`web-modern-landscape`). O Módulo
+  5 começou mesmo assim (ordem do dono 03/12 22:51: prosseguir até finalizar o projeto
+  principal); a Fase 1 só é dada como pronta quando o redesign passar no QC.
 
 ### Fase 2 — Flags de build + limpeza do release (PARALELO com 1) — CONCLUÍDA 2026-12-04
 
@@ -710,15 +715,30 @@ ordem dentro da fila dele passa a ser: skin (Fase 1, com o 303) → flags
   depende delas — por isso vão depois, sem serem esquecidas. T1 foi pedido
   em 01/12 e continua válido; só não está no caminho visível agora.
 
-### Fase 9 — Android (POR ÚLTIMO)
+### Fase 9 — Android (híbrido ENTREGUE 04/12; nativo POR ÚLTIMO)
 
-- **Entrada:** Fase 3 pronta (o fit é a fundação da PWA) + a escolha do dono
-  (PWA instalável vs app nativo — ainda em aberto).
-- **Trabalho:** PWA primeiro (dias, usa o app web existente); app nativo
-  depois (semanas, NDK/áudio/toque, Play Store).
-- **Saída:** PWA instalável no celular; depois, app nativo.
-- **Motivo:** depende do fit da Fase 3 e da escolha do dono; o nativo é o
-  trabalho mais longo e o de menor retorno imediato.
+- **Entrada:** Fase 3 pronta (o fit é a fundação) + a escolha do dono (04/12 08:37: APK
+  híbrido — app web dentro de uma WebView nativa, instalável por sideload).
+- **Trabalho:** APK híbrido (feito: v1.0.2, `141a4a0`, versionCode 3 — WebView do site
+  publicado ao vivo, tela de fallback, build sem Gradle); app nativo depois (ponte JNI,
+  base no desenho do Kyoaikun/openrb-338-android — ver `memory/eng-plano.md` §3).
+- **Saída:** APK híbrido instalável no celular; depois, app nativo offline (abre `.rbs`
+  local, targetSdk 33+, arm64 + x86_64, build via CI no GitHub Actions).
+- **Motivo:** o híbrido já entrega o app no celular; o nativo é o trabalho mais longo e
+  o de menor retorno imediato. O modo foco tem que existir no APK (ordem do dono 04/12).
+
+### Fase 10 — Reborn AI: motor de geração de patterns e música completa (após 5; standalone + web, VST fora)
+
+- **Entrada:** Passo 6 do Módulo 5 (pattern editor por plugin) pronto.
+- **Trabalho:** gerador local offline-first (Markov, ritmos euclidianos, escalas,
+  GENERATE/ALTER/SHIFT) + arranjo de faixa completa; integração no editor (standalone,
+  depois web); `.exe` de IA + motor Python silencioso; skills no GitHub via jsDelivr com
+  cache local; MP3 → MIDI → remix.
+- **Saída:** botão Gerar no editor (standalone e web) produzindo pattern + arranjo válidos
+  sem rede e sem chave; skill nova baixada via jsDelivr e usada offline depois.
+- **Motivo:** é o que o dono pediu em 04/12 11:39 ("vamos criar a Reborn AI"). O VST não
+  tem IA — o fluxo dele é um clique exportando o MIDI para a faixa da DAW (fluxo C, T11).
+  Plano completo e skills: `memory/eng-plano.md` §5 e `~/workspace/custom-skills/ia-*`.
 
 ### O que ficou para depois (e por quê)
 
