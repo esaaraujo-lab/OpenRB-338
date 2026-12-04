@@ -545,8 +545,8 @@ fn tr808(b: &mut Builder) {
     b.overlay("mod_view_glass", x + px, y + py);
     // BD selected: its legend chip's mark
     let (lx, ly, _, _) = LEGEND_808;
-    b.part("select_bd", "area", "sel808_BD", lx + 22.0, ly);
-    b.overlay(&format!("sel808_{}", NAMES_808[1]), lx + 22.0, ly);
+    b.part("select_bd", "area", "sel808_BD", lx + 36.0, ly);
+    b.overlay(&format!("sel808_{}", NAMES_808[1]), lx + 36.0, ly);
     let colors = ["red", "orange", "yellow", "white"];
     for i in 0..16 {
         let on = i % 4 == 0;
