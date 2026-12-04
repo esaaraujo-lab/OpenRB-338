@@ -34,6 +34,22 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   do app web no APK nesta v1; a WebView tem que carregar sempre o site
   publicado, para o APK acompanhar o redesenho automaticamente.
   Registrado em `android/README.md` e aqui.
+- **APK debug construído e verificado** (branch `android-hybrid-apk`,
+  `app/build/outputs/apk/debug/app-debug.apk`, 255.457 bytes):
+  `apksigner verify` OK; `aapt dump badging`: pacote
+  `lab.esaaraujo.reborn338`, versionCode 1, versionName 1.0, sdk 24,
+  target 34, label "Reborn 338", activity lançável `MainActivity`,
+  `classes.dex` presente, ícones da fênix embutidos. Build SEM Gradle
+  (`android/build-apk.sh`, aapt2 + javac + d8 + zipalign + apksigner) —
+  o Gradle não funciona nesta VM (o daemon dele usa TCP em 127.0.0.1 e
+  o sandbox intercepta o TCP de processos JVM; provado com um teste de
+  socket em Java que recebeu "muse: Other TCP ..." no lugar dos bytes).
+  Dois consertos no caminho: o manifest precisa do `package` (o aapt2
+  não tira do namespace — cópia gerada no build, original intacto) e o
+  `javac` precisa de `-encoding UTF-8` (o comentário da MainActivity
+  tem um travessão). Instalação e primeiro uso no celular do dono ainda
+  NÃO validados — sem emulador/dispositivo nesta VM; validar após o
+  primeiro build (ver `android/README.md`).
 
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 

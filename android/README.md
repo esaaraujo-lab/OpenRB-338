@@ -20,35 +20,42 @@ nativo completo (eframe/NDK) fica para depois (Fase 9 do ROADMAP).
 
 ## Build (reproduzível)
 
-Pré-requisitos (os comandos que instalam tudo nesta VM):
+Sem Gradle: nesta VM o Gradle não funciona — o daemon dele fala com o
+cliente por TCP em 127.0.0.1 e o sandbox intercepta o TCP de processos
+JVM ("muse: Other TCP ...", tag 109 no protocolo do daemon); a saída é
+sempre "Could not receive a message from the daemon", mesmo com
+`--no-daemon`. O build é manual, só com ferramentas de arquivo (aapt2,
+javac, d8, zipalign, apksigner) — ver `build-apk.sh`.
 
 ```sh
-sudo apt-get update && sudo apt-get install -y openjdk-17-jdk
-# Android SDK command-line tools em $ANDROID_HOME/cmdline-tools/latest
-curl -sL -o cmdline-tools.zip \
-  https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-unzip -q cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools/tmp
-mv $ANDROID_HOME/cmdline-tools/tmp/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-  "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-# Gradle 8.7 (o wrapper baixa sozinho; o binário direto serve para gerá-lo)
-curl -sL -o gradle-8.7-bin.zip \
-  https://services.gradle.org/distributions/gradle-8.7-bin.zip
-unzip -q gradle-8.7-bin.zip -d $ANDROID_HOME/..
-```
-
-Build do APK debug (sideload, sem Play Store):
-
-```sh
-export ANDROID_HOME=$HOME/Android/Sdk   # ou o caminho do seu SDK
+export JAVA_HOME=$HOME/Android/jdk-17 ANDROID_HOME=$HOME/Android/Sdk
 cd android
-./gradlew assembleDebug
+sh build-apk.sh
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Versões: AGP 8.5.2, Gradle 8.7, compileSdk/targetSdk 34, minSdk 24
-(Android 7.0+), JDK 17.
+Pré-requisitos (o que funcionou de fato nesta VM — o `apt-get update`
+travou 6+ min sem sair do lugar e o `sdkmanager` falha no proxy de
+egresso, `HttpURLConnection.doTunneling`):
+
+```sh
+# JDK 17 Temurin (o apt não instalou; download direto funciona)
+curl -sL -o jdk17.tar.gz \
+  "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jdk/hotspot/normal/eclipse"
+mkdir -p $HOME/Android/jdk-17
+tar -xzf jdk17.tar.gz -C $HOME/Android/jdk-17 --strip-components=1
+# Pacotes do SDK com curl (o sdkmanager não passa pelo proxy) + unzip à
+# mão em $ANDROID_HOME (os zips trazem um diretório extra no topo —
+# mover o conteúdo um nível acima):
+#   platforms;android-34 -> platform-34-ext12_r01.zip
+#   build-tools;34.0.0   -> build-tools_r34-linux.zip
+#   platform-tools       -> platform-tools_r37.0.3-linux.zip
+# Proxy sem autenticação para downloads (se algum dia o Gradle voltar):
+#   ~/.gradle/gradle.properties com systemProp.http(s).proxyHost=Port
+```
+
+Versões: build-tools 34.0.0, compileSdk/targetSdk 34, minSdk 24
+(Android 7.0+), JDK 17 Temurin. Sem AGP/Gradle neste build.
 
 ## Instalar no celular (sideload)
 

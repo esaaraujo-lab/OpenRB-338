@@ -42,3 +42,4 @@ android/local.properties
 android/.gradle/
 android/app/build/
 android/*.apk
+android/debug.keystore
