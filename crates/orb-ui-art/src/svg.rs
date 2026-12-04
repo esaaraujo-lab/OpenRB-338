@@ -393,12 +393,12 @@ pub fn defs() -> Vec<(String, String)> {
     ));
     v.push(lg(
         "g303top",
-        &[st(0.0, "#f6f6f6"), st(0.6, "#e3e4e5"), st(1.0, "#cfd0d2")],
+        &[st(0.0, "#b9b9b9"), st(0.6, "#a7a5a6"), st(1.0, "#919193")],
         down,
     ));
     v.push(lg(
         "g303bezel",
-        &[st(0.0, "#dcdddf"), st(1.0, "#b9babd")],
+        &[st(0.0, "#a3a3a3"), st(1.0, "#929091")],
         down,
     ));
     v.push(lg(
@@ -431,7 +431,7 @@ pub fn defs() -> Vec<(String, String)> {
     ));
     v.push(lg(
         "gPillGreen",
-        &[st(0.0, "#8dff7a"), st(0.5, "#3aa832"), st(1.0, "#1e7a1a")],
+        &[st(0.0, "#8dff7a"), st(0.5, "#2dba54"), st(1.0, "#1e7a1a")],
         diag,
     ));
     v.push(lg(

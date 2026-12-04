@@ -1702,11 +1702,12 @@ fn rest_icon(s: &mut Svg, x: f32, y: f32) {
     s.end_g();
 }
 
-/// The 303's knob row: the knobs' left edges (y 12).
-pub const KNOB_X_303: [f32; 6] = [72.0, 105.0, 138.0, 171.0, 204.0, 237.0];
+/// The 303's knob row: the knobs' left edges (y 12), spread across the wide
+/// 518 plate (centers 122 + 56 k, the display at the right).
+pub const KNOB_X_303: [f32; 6] = [107.0, 163.0, 219.0, 275.0, 331.0, 387.0];
 /// The 303's black keys: (center x, semitone); their pills are 8.4 x 15.4 at (x - 4.2, 62.6),
 /// their LEDs at (x, 59).
-pub const BLACK_303: [(f32, u8); 5] = [(67.0, 1), (88.0, 3), (130.0, 6), (151.0, 8), (172.0, 10)];
+pub const BLACK_303: [(f32, u8); 5] = [(78.7, 1), (111.7, 3), (177.7, 6), (210.7, 8), (243.7, 10)];
 /// The 303's white keys' semitones; their pills are 9 x 16 at (52 + 21 i, 89), their LEDs at
 /// (56.5 + 21 i, 85).
 pub const WHITE_303: [u8; 8] = [0, 2, 4, 5, 7, 9, 11, 12];
@@ -1718,11 +1719,11 @@ const INK_303: &str = "#1b1c1e";
 const ORANGE_303: &str = "#c14a00";
 
 fn tb303_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tb303", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 45.0, 1.0, "url(#g303top)", "");
-        stroke_path(s, "M1 45 V1 H365", "#fff", 0.7, r#"opacity="0.9""#);
-        stroke_path(s, "M365.2 1.4 V45.2 H1.4", "#000", 0.6, r#"opacity="0.3""#);
+    out.push(Part::new("bg_tb303", 518.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 517.0, 45.0, 1.0, "url(#g303top)", "");
+        stroke_path(s, "M1 45 V1 H517", "#fff", 0.7, r#"opacity="0.9""#);
+        stroke_path(s, "M517.2 1.4 V45.2 H1.4", "#000", 0.6, r#"opacity="0.3""#);
         let ink = St::plain(INK_303);
         let orange = St::plain(ORANGE_303);
         text(s, 32.65, 8.4, "WAVEFORM", 6.7, orange.ls(0.4), "");
@@ -1732,7 +1733,7 @@ fn tb303_bg(out: &mut Vec<Part>) {
         ] {
             stroke_path(s, d, INK_303, 1.05, r#"stroke-linejoin="miter""#);
         }
-        for x in [65.3, 274.7] {
+        for x in [65.3, 440.0] {
             line(s, x, 6.0, x, 40.0, "#2a2b2d", 0.7, "");
             line(
                 s,
@@ -1751,7 +1752,7 @@ fn tb303_bg(out: &mut Vec<Part>) {
         {
             text(
                 s,
-                87.0 + 33.0 * i as f32,
+                122.0 + 56.0 * i as f32,
                 8.4,
                 name,
                 6.7,
@@ -1759,24 +1760,24 @@ fn tb303_bg(out: &mut Vec<Part>) {
                 "",
             );
         }
-        text(s, 339.5, 13.2, "EDIT", 6.7, orange.ls(0.4), "");
-        text(s, 339.5, 21.2, "STEP", 6.7, orange.ls(0.4), "");
-        display_frame(s, 330.0, 25.0, 19.0, 16.0);
+        text(s, 487.5, 13.2, "EDIT", 6.7, orange.ls(0.4), "");
+        text(s, 487.5, 21.2, "STEP", 6.7, orange.ls(0.4), "");
+        display_frame(s, 478.0, 25.0, 19.0, 16.0);
         // the key plate: a silver bezel around an inset frame
-        rect(s, 0.5, 46.2, 365.0, 68.3, 1.0, "url(#g303bezel)", "");
-        stroke_path(s, "M1 114 V46.8 H365", "#fff", 0.7, r#"opacity="0.85""#);
-        stroke_path(s, "M365.2 47 V114.3 H1.4", "#000", 0.6, r#"opacity="0.35""#);
+        rect(s, 0.5, 46.2, 517.0, 68.3, 1.0, "url(#g303bezel)", "");
+        stroke_path(s, "M1 114 V46.8 H517", "#fff", 0.7, r#"opacity="0.85""#);
+        stroke_path(s, "M517.2 47 V114.3 H1.4", "#000", 0.6, r#"opacity="0.35""#);
         rect(
             s,
             6.6,
             48.4,
-            352.2,
+            502.2,
             61.6,
             1.2,
             "#f5f5f5",
             r##"stroke="#8e9195" stroke-width="0.5""##,
         );
-        rect(s, 8.0, 49.4, 349.4, 59.4, 0.5, "#101010", "");
+        rect(s, 8.0, 49.4, 501.4, 59.4, 0.5, "#101010", "");
         let (x0, y0, y1) = (8.6, 50.0, 108.2);
         let white = St::plain("#f2f2f2").ls(0.3);
         rect(s, x0, y0, 36.4, 37.0, 0.0, "#0b0b0b", "");
@@ -1785,14 +1786,14 @@ fn tb303_bg(out: &mut Vec<Part>) {
         rect(s, x0, 87.4, 36.4, y1 - 87.4, 0.0, "url(#gKeyW)", "");
         text(s, 27.0, 94.2, "CLEAR", 6.6, ink.ls(0.3), "");
         for i in 0..8 {
-            let kx = 46.0 + 21.0 * i as f32;
-            rect(s, kx + 0.35, y0, 20.3, y1 - y0, 0.0, "url(#gKeyW)", "");
+            let kx = 46.0 + 33.0 * i as f32;
+            rect(s, kx + 0.35, y0, 32.3, y1 - y0, 0.0, "url(#gKeyW)", "");
             s.raw(&format!(
                 r##"<path d="M{} {} V{} H{} V{}" fill="#000" opacity="0.10"/>"##,
                 n(kx + 0.35),
                 n(y1 - 2.0),
                 n(y1),
-                n(kx + 20.65),
+                n(kx + 32.65),
                 n(y1 - 2.0)
             ));
         }
@@ -1821,28 +1822,28 @@ fn tb303_bg(out: &mut Vec<Part>) {
             ));
         }
         // the note and rest cells
-        rect(s, 215.2, y0, 51.2, 20.6, 0.0, "url(#gKeyW)", "");
-        rect(s, 267.2, y0, 49.6, 20.6, 0.0, "url(#gKeyW)", "");
-        note_icon(s, 231.0, 66.6, 0.95, "#151515");
-        rest_icon(s, 277.0, 61.6);
+        rect(s, 318.0, y0, 60.0, 20.6, 0.0, "url(#gKeyW)", "");
+        rect(s, 379.0, y0, 60.0, 20.6, 0.0, "url(#gKeyW)", "");
+        note_icon(s, 338.2, 66.6, 0.95, "#151515");
+        rest_icon(s, 394.0, 61.6);
         for (i, name) in ["DOWN", "UP", "ACCENT", "SLIDE"].into_iter().enumerate() {
-            let cx0 = 215.2 + 25.4 * i as f32;
+            let cx0 = 318.0 + 30.25 * i as f32;
             text(
                 s,
-                cx0 + 12.7,
+                cx0 + 14.8,
                 77.8,
                 name,
                 5.9,
                 St::plain("#f2f2f2").ls(0.15),
                 "",
             );
-            rect(s, cx0, 80.2, 24.8, y1 - 80.2, 0.0, "url(#gKeyW)", "");
+            rect(s, cx0, 80.2, 29.6, y1 - 80.2, 0.0, "url(#gKeyW)", "");
         }
         // back and step
-        rect(s, 317.6, y0, 39.2, 28.8, 0.0, "url(#gKeyW)", "");
-        rect(s, 317.6, 79.6, 39.2, y1 - 79.6, 0.0, "url(#gKeyW)", "");
-        text(s, 337.2, 58.8, "BACK", 6.6, ink.ls(0.3), "");
-        text(s, 337.2, 87.6, "STEP", 6.6, ink.ls(0.3), "");
+        rect(s, 447.0, y0, 61.0, 28.8, 0.0, "url(#gKeyW)", "");
+        rect(s, 447.0, 79.6, 61.0, y1 - 79.6, 0.0, "url(#gKeyW)", "");
+        text(s, 477.5, 58.8, "BACK", 6.6, ink.ls(0.3), "");
+        text(s, 477.5, 87.6, "STEP", 6.6, ink.ls(0.3), "");
     }));
 }
 

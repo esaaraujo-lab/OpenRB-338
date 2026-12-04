@@ -1397,3 +1397,12 @@ implementing:
 - **Regra nova incluída (§7).** Deploy por instrumento (Elton, 19:51): cada
   novo instrumento finalizado é deployado na versão web para testes (deploy
   do Pages após o instrumento pousar no main).
+
+## TB-303 placa larga (web-303-wide, commit 3d1c64e, 04/12/2026)
+
+- **Feito.** `bg_tb303` 366→518 (x 90..608, largura toda do rack); knobs reespalhados (centros 122+56k, y 12); teclas brancas passo 33 (46+33i, 32,3 de largura), pretas em [78.7, 111.7, 177.7, 210.7, 243.7]; note/rest 318..378/379..439, flags 318+30.25i, back/step 447..508, display em (478, 25). Uma placa serve as duas fileiras. Só a moderna; clássica intocada (`classic.tsv` e partes congeladas fora do commit).
+- **Paleta amostrada de `site/img/tema-moderno-303.jpg`.** Prata `g303top` #b9b9b9/#a7a5a6/#919193; bezel `g303bezel` #a3a3a3/#929091; verde `gPillGreen` meio #2dba54; âmbar do display fica #ffb02e (já na faixa amostrada #ebb972–#fecf77); rótulos laranja ficam #c14a00 (fora da lista de cores do brief). Rótulos da placa são os do painel real/`layout.tsv` — sub-rótulos embaralhados da imagem 8k ignorados.
+- **Evidência.** `gen` exit 0 (331 arquivos); `check` 329 parts, 0 problemas; `fmt nightly-2026-10-18` exit 0; `layout.tsv` conferido (tune 197, cutoff 253, display 568, back 559, step 554.8, key0 147.65, key12 378.65, down 418.3, slide 509.05 — coordenadas do painel). Teste alto/foco atualizado (`skin/svg.rs`: `bg_tb303` 518×230).
+- **Testes mortos pela VM, não por falha.** Suíte cheia `cargo test -p orb-ui --no-fail-fast` morta com SIGTERM duas vezes (drain do runtime, como a da 808); a corrida `--lib` também foi morta com SIGTERM após ~67 min, ainda compilando. As 9 falhas pré-existentes conhecidas (1 part_textures + 2 skin + 6 wired) não foram re-verificadas por uma corrida completa neste branch. Deploy da 303 autorizado pelo Elton em 04/12 13:08 com esta evidência.
+- **QC `qc-reborn-338`: PARCIAL.** Verdes com evidência: gen/check/fmt, moderna só, sem SVG esticado, rótulos certos, cores amostradas, um commit, sem push ao main, sem deploy. Pendente por morte da VM: suíte completa de testes e `corpus_golden` (engine intocado).
+- **Scratch.** `.qc-logs/` não commitado (a corrida `--lib` escreve lá) — apagar quando a corrida terminar.
