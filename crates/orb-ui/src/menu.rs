@@ -4,9 +4,9 @@
 //! What each item does (docs/ui_spec.md section 18):
 //! - **File**: New (Ctrl/Cmd+N: the state of the app's start), Open (Ctrl/Cmd+O), Save (Ctrl/Cmd+S;
 //!   the texts come from [`crate::shortcuts`]; a song that was never saved goes to Save As), Save
-//!   As, Info ([`crate::info`]), Export loop as audio file. The browser (task-046) returns paths
-//!   only; the writes happen here and their errors are shown in the message box
-//!   ([`crate::error_box`]).
+//!   As, Info ([`crate::info`]), Export loop as audio file, Export Standard .rbs (the song as a
+//!   plain ReBirth file, every fork chunk stripped). The browser (task-046) returns paths only; the
+//!   writes happen here and their errors are shown in the message box ([`crate::error_box`]).
 //! - **Edit**: Undo (one level), Cut, Copy, Paste, Duplicate and Clear Pattern on the focused
 //!   pattern editor's pattern, else on the focused row's selected pattern ([`App::undo`],
 //!   [`App::copy_pattern`], [`App::paste_pattern`], [`App::duplicate_pattern`],
@@ -92,6 +92,9 @@ pub enum Cmd {
     Save,
     SaveAs,
     Export,
+    /// File > Export Standard .rbs: the song as a plain ReBirth file, every fork
+    /// chunk stripped (Step 5 of the 3-M4T1C's 909 rework).
+    ExportStandardRbs,
     /// File > Info: the current song's information window.
     Info,
     /// Help > Keyboard Shortcuts.
@@ -1078,6 +1081,33 @@ impl App {
         Ok(song)
     }
 
+    /// The song as a standard `.rbs`: the panel's state with every fork chunk
+    /// stripped ([`document::standard_rbs`]), so a plain ReBirth opens it.
+    pub fn song_for_standard_rbs(&mut self) -> Result<rbs::Song, String> {
+        Ok(document::standard_rbs(&self.song_for_save(false)?))
+    }
+
+    /// Exports the song as a standard `.rbs` to `path`: an export, so the
+    /// song's file and its modified flag do not change. An error is shown in
+    /// the message box and nothing else changes.
+    pub fn export_standard_rbs_to(&mut self, path: &Path) {
+        self.action(|s| s.export_standard_rbs_to_inner(path));
+    }
+
+    fn export_standard_rbs_to_inner(&mut self, path: &Path) {
+        let result = self.song_for_standard_rbs().and_then(|song| {
+            let bytes = song
+                .write()
+                .map_err(|e| format!("cannot write the song: {e}"))?;
+            session::write_file(path, &bytes)?;
+            Ok(())
+        });
+        match result {
+            Ok(()) => self.status = Some(format!("Exported {}", path.display())),
+            Err(e) => self.fail(e),
+        }
+    }
+
     /// Save: to the song's file, or Save As for a song that has none. On the web: to where the
     /// last Save As of this song went (a file handle, or a download again), else Save As.
     pub fn save(&mut self) {
@@ -1302,6 +1332,35 @@ impl App {
         crate::web::pick_save(crate::web::SaveFor::Song, &name);
     }
 
+    /// File > Export Standard .rbs on the web: the browser's save picker for
+    /// `SONG.rbs`, else a download (`web_export_standard_rbs_to` once the
+    /// browser answers).
+    #[cfg(target_arch = "wasm32")]
+    fn web_export_standard_rbs(&mut self) {
+        let name = self.doc.name();
+        let stem = Path::new(&name)
+            .file_stem()
+            .map_or_else(|| "Untitled".into(), |s| s.to_string_lossy().into_owned());
+        crate::web::pick_save(crate::web::SaveFor::StandardRbs, &format!("{stem}.rbs"));
+    }
+
+    /// Exports the song as a standard `.rbs` to `target` (the browser's answer
+    /// to Export Standard .rbs).
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn web_export_standard_rbs_to(&mut self, target: crate::web::SaveTarget) {
+        let bytes = match self.song_for_standard_rbs().and_then(|song| {
+            song.write()
+                .map_err(|e| format!("cannot write the song: {e}"))
+        }) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.fail(e);
+                return;
+            }
+        };
+        crate::web::write_target(crate::web::SaveFor::StandardRbs, &target, bytes);
+    }
+
     /// File > Export on the web: the browser's save picker for `SONG.flac`, else a download
     /// (`web_export_to` once the browser answers).
     #[cfg(target_arch = "wasm32")]
@@ -1372,6 +1431,13 @@ impl App {
                 self.status = Some(format!("Exported {name}{how}"));
             }
             (crate::web::SaveFor::Export, Err(e)) => {
+                self.status = None;
+                self.fail(format!("{name}: cannot export: {e}"));
+            }
+            (crate::web::SaveFor::StandardRbs, Ok(())) => {
+                self.status = Some(format!("Exported {name}{how}"));
+            }
+            (crate::web::SaveFor::StandardRbs, Err(e)) => {
                 self.status = None;
                 self.fail(format!("{name}: cannot export: {e}"));
             }
@@ -1507,6 +1573,7 @@ impl App {
                 Cmd::Save
                     | Cmd::SaveAs
                     | Cmd::Export
+                    | Cmd::ExportStandardRbs
                     | Cmd::KeyHelp
                     | Cmd::AudioOutput
                     | Cmd::SetKeyMode(_)
@@ -1542,6 +1609,12 @@ impl App {
                          mode.",
                     );
                 }
+            }
+            Cmd::ExportStandardRbs => {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.open_browser(Mode::ExportStandardRbs);
+                #[cfg(target_arch = "wasm32")]
+                self.web_export_standard_rbs();
             }
             Cmd::Info => self.show_info(),
             Cmd::KeyHelp => self.show_key_help(),
@@ -2157,6 +2230,7 @@ impl App {
             Mode::OpenSong => self.web_open_song(&path),
             Mode::SaveSong => self.save_to(&path),
             Mode::Export => self.export_to(&path),
+            Mode::ExportStandardRbs => self.export_standard_rbs_to(&path),
             Mode::ChooseMod => self.choose_mod(path),
         }
     }
@@ -2533,6 +2607,10 @@ impl App {
             };
             if r.clicked() {
                 *cmd = Some(Cmd::Export);
+                ui.close();
+            }
+            if item(ui, "Export Standard .rbs...", None) {
+                *cmd = Some(Cmd::ExportStandardRbs);
                 ui.close();
             }
         });

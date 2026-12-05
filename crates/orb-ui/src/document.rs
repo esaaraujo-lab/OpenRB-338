@@ -283,6 +283,21 @@ pub fn smpl_of(panel: &Panel) -> Option<rbs::Smpl> {
     })
 }
 
+/// A composed song as a standard `.rbs`: every fork chunk stripped (RKIT, RACK,
+/// RFXD, RGEN, SMPL and the `.rbsx`'s OGEN), so the four devices are
+/// byte-identical to the song as saved and a plain ReBirth opens it. Unknown
+/// chunks the fork does not own are kept, as a normal save keeps them.
+pub fn standard_rbs(song: &rbs::Song) -> rbs::Song {
+    let mut song = song.clone();
+    song.rkit = None;
+    song.rack = None;
+    song.rfxd = None;
+    song.rgen = None;
+    song.smpl = None;
+    song.unknown.retain(|u| u.tag != crate::rbsx::TAG);
+    song
+}
+
 /// The song to write: `base` with the panel's state (`link` has the patterns) over it.
 /// `modules` is the session's rack (the `RACK` chunk); `dedicated` is the session's
 /// dedicated racks (the `RACK` chunk for modules, the `RFXD` chunk for the fixed

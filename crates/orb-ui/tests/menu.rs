@@ -636,6 +636,69 @@ fn compose_writes_the_rack_and_keeps_a_divergent_kit_assignment() {
     assert_eq!(song.rkit, base.rkit);
 }
 
+/// Export Standard .rbs strips every fork chunk but keeps the four devices
+/// byte-identical.
+#[test]
+fn standard_rbs_strips_every_fork_chunk_but_keeps_the_devices() {
+    use orb_engine::rack::{KitSource, ModuleKind, ModuleSpec};
+    let path = root().join("tests/songs/shipped/Silent Default Song.rbs");
+    let opened = session::open_song(&path).unwrap();
+    let (mut link, _audio) = Link::new(tables(), Some(samples()));
+    let mut panel = Panel::new();
+    link.load(&opened.engine, Some(samples()), &mut panel)
+        .unwrap();
+    // the sampler holds a pattern step and a sample, so the song carries SMPL
+    panel.set_step_sampler(0, 2);
+    panel.sampler_samples[0] = Some(orb_ui::model::SampleRef {
+        name: "kick.wav".into(),
+        format: "wav".into(),
+        bytes: std::sync::Arc::new(vec![1, 2, 3, 4]),
+    });
+    let modules = vec![ModuleSpec {
+        kind: ModuleKind::Tb303,
+        id: 1,
+        kit: KitSource::Standard,
+        plugin: None,
+    }];
+    let base = opened.source.clone();
+    let song = compose(
+        &base,
+        &panel,
+        &link,
+        "Other Mod",
+        &modules,
+        &[],
+        Some(rbs::Rgen {
+            lines: b"scale=IONIAN\n".to_vec(),
+        }),
+        orb_ui::document::smpl_of(&panel),
+    );
+    assert!(song.rkit.is_some());
+    assert!(song.rack.is_some());
+    assert!(song.rgen.is_some());
+    assert!(song.smpl.is_some());
+    let plain = orb_ui::document::standard_rbs(&song);
+    assert_eq!(plain.rkit, None);
+    assert_eq!(plain.rack, None);
+    assert_eq!(plain.rfxd, None);
+    assert_eq!(plain.rgen, None);
+    assert_eq!(plain.smpl, None);
+    // the four devices, the mixer, the effects and the tracks are untouched
+    assert_eq!(plain.tb303, song.tb303);
+    assert_eq!(plain.tr808, song.tr808);
+    assert_eq!(plain.tr909, song.tr909);
+    assert_eq!(plain.mixer, song.mixer);
+    assert_eq!(plain.delay, song.delay);
+    assert_eq!(plain.pcf, song.pcf);
+    assert_eq!(plain.dist, song.dist);
+    assert_eq!(plain.comp, song.comp);
+    assert_eq!(plain.tracks, song.tracks);
+    // the stripped bytes parse as a plain song, with no SMPL in them
+    let back = rbs::Song::parse(&plain.write().unwrap()).unwrap();
+    assert_eq!(back.smpl, None);
+    assert_eq!(back.tb303, song.tb303);
+}
+
 /// What differs between two songs, for the message of a failing test.
 fn first_difference(a: &rbs::Song, b: &rbs::Song) -> String {
     macro_rules! chk {

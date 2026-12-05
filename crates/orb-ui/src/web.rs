@@ -382,6 +382,8 @@ pub enum SaveFor {
     Song,
     /// File > Export audio: the loop as FLAC.
     Export,
+    /// File > Export Standard .rbs: the song as a plain ReBirth file.
+    StandardRbs,
 }
 
 /// Where the browser writes a saved file: the file handle the user chose in the browser's save
@@ -899,6 +901,7 @@ pub fn pick_save(what: SaveFor, suggested: &str) {
     let (description, mime, ext) = match what {
         SaveFor::Song => ("ReBirth song", "application/octet-stream", ".rbs"),
         SaveFor::Export => ("FLAC audio", "audio/flac", ".flac"),
+        SaveFor::StandardRbs => ("ReBirth song", "application/octet-stream", ".rbs"),
     };
     let accept = js_sys::Object::new();
     let set = |o: &JsValue, k: &str, v: &JsValue| {
@@ -1507,6 +1510,7 @@ impl crate::app::App {
             Picked::Dropped(name, bytes) => self.web_dropped(&name, &bytes),
             Picked::SaveTo(SaveFor::Song, t) => self.web_save_to(t),
             Picked::SaveTo(SaveFor::Export, t) => self.web_export_to(t),
+            Picked::SaveTo(SaveFor::StandardRbs, t) => self.web_export_standard_rbs_to(t),
             Picked::SaveCancelled(what) => self.web_save_cancelled(what),
             Picked::Written(what, name, how, r) => self.web_written(what, &name, how, r),
             Picked::Error(e) => self.fail(e),
@@ -1529,7 +1533,7 @@ impl crate::app::App {
         let name = file_name(path);
         let format = path
             .extension()
-            .map(|e| e.to_string_lossy().to_ascii_lowercase().into_owned())
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
         self.sampler_import = Some((
             lane,
