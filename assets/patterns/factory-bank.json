@@ -4,11 +4,11 @@
   {
    "slot": "303-1/A1",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_10_Fminor bar 1",
+   "name": "YHM_150_A_Tech_Syn_Bass_1 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_10_Fminor.mid",
+    "file": "Beatport.Sounds.Hard.Techno.Rage.WAV.MiDi/Beatport Sounds Hard Techno Rage WAV MiDi-ARCADiA/YHM_MIDI_FILES/YHM_BASS_MIDI/YHM_150_A_Tech_Syn_Bass_1.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_10_Fminor\u0000",
+    "track": "YHM_150_A_Tech_Syn_Bass_1",
     "bpm": 120.0,
     "key": null
    },
@@ -17,34 +17,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "F!",
-     "F!",
-     "G#^!",
-     "F!",
-     "F!",
-     "F!",
      "A^!",
-     "F!",
-     "F!",
-     "F!",
-     "F#^!",
-     "F!",
-     "F^!",
-     "F!",
-     "F!",
-     "F!"
+     "A!",
+     "A!",
+     "A!",
+     "A^!",
+     "A!",
+     "A!",
+     "A!",
+     "A^!",
+     "A!",
+     "A^!",
+     "A!",
+     "A^!",
+     "A!",
+     "A!",
+     "A!"
     ]
    }
   },
   {
    "slot": "303-1/A2",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_11_160BPM_E bar 1",
+   "name": "HTX Acidline 001 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_11_160BPM_E.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hard.&.Dark.Industrial.Techno.Vol.2.WAV.MiDi/Definition Of Hard Techno DOHT Hard & Dark Industrial Techno Vol. 2 WAV MiDi/03 HTX Synth Loops/01 HTX Acidlines/HTX Acidline 001.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_11_160BPM_E\u0000",
-    "bpm": 120.0,
+    "track": "Transistor Bass 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -52,33 +52,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     ".",
-     ".",
-     "E!",
-     ".",
-     ".",
-     ".",
-     "E!",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E"
+     "G",
+     "G",
+     "D#^",
+     "F",
+     "G",
+     "D^",
+     "Gv",
+     "Gv",
+     "G",
+     "G",
+     "D#^",
+     "F",
+     "F^",
+     "G#",
+     "Gv",
+     "Gv"
     ]
    }
   },
   {
    "slot": "303-1/A3",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian bar 1",
+   "name": "HTR Revolution Bass 01 - G Phrygian MIDI bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hard.Revolution.Vol.1.Bundle.WAV.MiDi.Surge.Vital.Presets/Definition Of Hard Techno DOHT Hard Revolution Vol. 1 Bundle WAV MiDi Surge Vital Presets/05 HTR Midi Files/HTR Revolution Bass Midi/HTR Revolution Bass 01 - G Phrygian MIDI.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian\u0000",
+    "track": "TML-Ress 01 -G Phrygian",
     "bpm": 120.0,
     "key": null
    },
@@ -87,33 +87,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "B",
-     ".B",
-     "D#",
-     "F#^",
-     ".F#^",
-     "D#^!",
-     "C'^",
-     ".C'^",
-     "D#v!",
-     ".D#v",
-     ".",
-     ".",
-     "D#v!",
-     ".D#v",
-     ".",
-     "."
+     "G!",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G",
+     ".G"
     ]
    }
   },
   {
    "slot": "303-1/A4",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor bar 1",
+   "name": "HTS Arp Loop 01 150bpm Gm bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_13_160BPM_D#minor.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hard.Techno.Storm.Vol.1.WAV.MiDi.Ableton.Template/Definition Of Hard Techno DOHT Hard Techno Storm Vol. 1 WAV MiDi Ableton Template/03 HTS Synths & Sounds/01 HTS Arp Loops/HTS Arp Loop 01 150bpm Gm.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor\u0000",
+    "track": "ARP01\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -122,33 +122,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "D#",
-     "D#",
-     "D#",
-     ".",
-     ".",
-     ".",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     ".",
-     "D#",
-     ".D#"
+     "D#v!",
+     "Gv!",
+     "A#v!",
+     "G#v!",
+     "C!",
+     "C'^!",
+     "D!",
+     "B^!",
+     "G#!",
+     "G!",
+     "A#!",
+     "D^!",
+     "D#v!",
+     "Gv!",
+     "A#v!",
+     "C'^!"
     ]
    }
   },
   {
    "slot": "303-1/A5",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_1_FPhrygian bar 1",
+   "name": "PETDuo Bonus Midi 01_Gbmin bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_1_FPhrygian.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hardtechno.Resistance.by.PETDuo.WAV.MiDi/Definition Of Hard Techno DOHT Hardtechno Resistance by PETDuo WAV MiDi/04 PETDuo MIDI/PETDuo Bonus Midi 01_Gbmin.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_1_FPhrygian\u0000",
+    "track": "lfmt_128_arp_loop_thirty_Gbmin\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -157,34 +157,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "F#v",
+     ".",
+     "F#",
      ".",
      ".",
      ".",
      ".",
      ".",
+     "F#v",
      ".",
-     "F!",
-     ".F",
-     "F!",
-     ".F",
-     "F!",
-     ".F",
-     "F!",
-     ".F",
-     "F!",
-     ".F"
+     ".",
+     ".",
+     ".",
+     "G!",
+     "E",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/A6",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_2_D# bar 1",
+   "name": "SSP Bonus Midi File 1 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_2_D#.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 1.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_2_D#\u0000",
-    "bpm": 120.0,
+    "track": "MIDI 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -192,33 +192,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "G!",
+     "G!",
+     "G#!~",
+     "G!",
+     "G!",
      ".",
-     "D#!",
-     "D#!",
-     "D#!",
+     "G#!",
+     ".G#",
      ".",
-     "D#!",
-     "D#!",
-     "D#!",
+     "G!",
+     ".G",
      ".",
-     "D#!",
-     "D#!",
-     "D#!",
+     "G!",
      ".",
-     "D#!",
-     "D#!",
-     "D#!"
+     "G!",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/A7",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_3_D#Phrygian bar 1",
+   "name": "Bass Loop001 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_3_D#Phrygian.mid",
+    "file": "Innovation.Sounds.Filterheadz.Hardgroove.Techno.WAV.MiDi/Filterheadz Hardgroove Techno/Bass Loops midi/Bass Loop001.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_3_D#Phrygian\u0000",
+    "track": "MIDI 30",
     "bpm": 120.0,
     "key": null
    },
@@ -227,33 +227,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     ".",
-     ".",
-     "D#!",
-     ".D#",
-     ".D#",
-     ".D#",
-     ".",
-     "D#!",
-     ".",
-     ".",
-     "E!",
-     ".E",
-     ".",
-     ".",
-     "E!",
-     ".E"
+     "G#^!",
+     "F^!",
+     "C'^!",
+     "Cv!",
+     "Cv!",
+     "Cv!",
+     "D!",
+     "D^!",
+     "G#^!",
+     "F^!",
+     "C'^!",
+     "Cv!",
+     "Cv!",
+     "Cv!",
+     "D!",
+     "D^!"
     ]
    }
   },
   {
    "slot": "303-1/A8",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_4_F#minor bar 1",
+   "name": "Melody 1 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_4_F#minor.mid",
+    "file": "Julien.Earle.Best.Hard.Techno.Kicks.EVER.WAV/Julien Earle Best Hard Techno Kicks EVER WAV-ARCADiA/Free Bonus Synth Melody Kits/Melody 1 - 142 BPM A#/Melody 1.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_4_F#minor\u0000",
+    "track": "\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -262,21 +262,21 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "A#!",
+     ".A#",
+     "A#!",
+     "B!",
      ".",
      ".",
-     "F#v!",
-     ".F#v",
-     "G!",
-     ".G",
+     "D^!",
      ".",
-     "F#v!",
+     "D^!",
+     "C#^!",
+     ".",
+     "C#^!",
      ".",
      ".",
-     "F#v!",
-     ".F#v",
-     "F#!",
      ".",
-     "F#v!",
      "."
     ]
    }
@@ -284,11 +284,11 @@
   {
    "slot": "303-1/B1",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_5_E bar 1",
+   "name": "303_01_C_148_STP_KIS bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_5_E.mid",
+    "file": "Keep.It.Sample.Isotope.Hard.Techno.WAV.MiDi.MP4/Keep It Sample - Isotope [FULL]/KIS_Isotope_MIDI/303_01_C_148_STP_KIS.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_5_E\u0000",
+    "track": "303_01_C_148_STP_KIS\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -298,32 +298,32 @@
     "shuffle": false,
     "steps": [
      ".",
-     "E!",
-     "E!",
-     "E!",
      ".",
-     "E!",
-     "E!",
-     "E!",
      ".",
-     "E!",
-     "E!",
-     "E!",
      ".",
-     "E!",
-     "E!",
-     "E!"
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "C",
+     ".",
+     "C",
+     ".",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/B2",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_6_AMajor bar 1",
+   "name": "RY_KORTEX_DROP_KIT_001_SCREECH_1_C_155bpm bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_6_AMajor.mid",
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/1. Drop Kits/Drop Kit 01 C 155BPM/_MIDI/RY_KORTEX_DROP_KIT_001_SCREECH_1_C_155bpm.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_6_AMajor\u0000",
+    "track": "RY_KORTEX_DROP_KIT_001_SCREECH_1_C_155bpm",
     "bpm": 120.0,
     "key": null
    },
@@ -332,34 +332,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "G#v!",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     ".G#v",
-     "Av!",
-     ".Av",
-     ".Av",
-     ".Av"
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/B3",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_7_Aminor bar 1",
+   "name": "RK_HT7_Synth_Loop_01_155bpm_C bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_7_Aminor.mid",
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_01_155bpm_C.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_7_Aminor\u0000",
-    "bpm": 120.0,
+    "track": "Massive 01",
+    "bpm": 155.0,
     "key": null
    },
    "pattern": {
@@ -367,34 +367,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "C'^!",
-     ".",
-     "E!",
-     "B!",
+     "C'!",
+     ".C'",
      ".",
      ".",
-     "C'^!",
-     ".",
-     "E!",
-     "B!",
-     "C'^!",
+     "C'!",
+     ".C'",
      ".",
      ".",
+     "C'!",
+     ".C'",
      ".",
      ".",
-     "."
+     "A!",
+     "A!",
+     "A!",
+     ".A"
     ]
    }
   },
   {
    "slot": "303-1/B4",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_8_A#minor bar 1",
+   "name": "01_SR_BLACKWORKS_MIDI_ACID_LOOP_A# bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_8_A#minor.mid",
+    "file": "Samples.Revolution.BLACKWORKS.Hard.Techno.&.Shranz.Sample.Pack.FULL.BUNDLE.WAV.MiDi.Sylenth1.Serum.Presets/Samples Revolution BLACKWORKS Hard Techno & Shranz Sample Pack FULL BUNDLE WAV MiDi Sylenth1 Serum Presets/MIDIs/01_SR_BLACKWORKS_MIDI_ACID_LOOP_A#.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_8_A#minor\u0000",
-    "bpm": 120.0,
+    "track": "Serum_x64 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -402,34 +402,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "F!",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F",
-     ".F"
+     "A#!",
+     ".A#",
+     "A#!",
+     ".",
+     ".",
+     ".",
+     "A#!",
+     ".A#",
+     ".",
+     ".",
+     "A#!",
+     ".",
+     "A#!",
+     ".A#",
+     "A#!",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/B5",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_9_E bar 1",
+   "name": "01_SR_VERKNIPT_MIDI_150_A# bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_9_E.mid",
+    "file": "Samples.Revolution.VERKNIPT.Sample.Pack.2025.Hard.Techno.&.Schranz.FULL.BUNDLE.WAV.MiDi.Sylenth1.Presets/Samples Revolution VERKNIPT Sample Pack 2025 (Hard Techno & Schranz) FULL BUNDLE WAV MiDi Sylenth1 Presets/MIDIs/01_SR_VERKNIPT_MIDI_150_A#.mid",
     "bar": 1,
-    "track": "VS_Purgatory_Synth_MIDI_9_E\u0000",
-    "bpm": 120.0,
+    "track": "Serum_x64 2",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -437,34 +437,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "A#v!",
+     ".A#v",
      ".",
      ".",
      ".",
-     "E!",
      ".",
-     "E!",
-     ".E",
      ".",
-     "E!",
-     "E!",
-     ".E",
-     "E!",
-     "E!",
-     "E!",
-     ".E",
-     "E!"
+     ".",
+     "C#!",
+     ".C#",
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/B6",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_10_Fminor bar 2",
+   "name": "OBI Reese Bassline MIDI 1 A Dorian bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_10_Fminor.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_10_Fminor\u0000",
-    "bpm": 120.0,
+    "file": "TSOHT #7 - Hardtechno Signature Pack (20 Years O.B.I.)/03 OBI Synths & Sounds/01 OBI Reese Basslines MIDI/OBI Reese Bassline MIDI 1 A Dorian.mid",
+    "bar": 1,
+    "track": "Surge 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -472,33 +472,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "F!",
-     "F!",
-     "G#!",
-     "F!",
-     "F!",
-     "F!",
-     "A^!",
-     "F!",
-     "F!",
-     "F!",
-     "F#^!",
-     "F!",
-     "F^!",
-     "F!",
-     "F!",
-     "F!"
+     "A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A",
+     ".A"
     ]
    }
   },
   {
    "slot": "303-1/B7",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_11_160BPM_E bar 2",
+   "name": "TKNVLT_HTMIDI1_ACID_MIDI_1 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_11_160BPM_E.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_11_160BPM_E\u0000",
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Acid MIDI/TKNVLT_HTMIDI1_ACID_MIDI_1.mid",
+    "bar": 1,
+    "track": "track 1",
     "bpm": 120.0,
     "key": null
    },
@@ -508,102 +508,102 @@
     "shuffle": false,
     "steps": [
      ".",
-     ".",
-     "E!",
-     ".",
-     ".",
-     ".",
-     "E!",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E"
+     "A",
+     "A",
+     "A!",
+     "A",
+     "A",
+     "A^",
+     "A",
+     "A",
+     "A",
+     "A",
+     "A!",
+     "A",
+     "A",
+     "A#~",
+     "Av"
     ]
    }
   },
   {
    "slot": "303-1/B8",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian bar 2",
+   "name": "TKNVLT_MSTRCLSS_ACID_01 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian\u0000",
-    "bpm": 120.0,
-    "key": null
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Acid MIDI/TKNVLT_MSTRCLSS_ACID_01.mid",
+    "bar": 1,
+    "track": "TKNVLT - ACID MIDI",
+    "bpm": 150.0,
+    "key": "C"
    },
    "pattern": {
     "device": "303",
     "length": 16,
     "shuffle": false,
     "steps": [
-     "B",
-     ".B",
+     "C!",
+     "C'!",
+     "C",
+     "C",
+     "C'!",
+     "C",
+     "C",
+     "C'!",
+     "C",
+     "C",
+     "C#^!",
+     "C#",
+     "C#",
+     "D^!",
      "D#",
-     "F#^",
-     ".F#^",
-     "D#^!",
-     "C'^",
-     ".C'^",
-     "D#v!",
-     ".D#v",
-     "D#v!",
-     ".D#v",
-     "D#v!",
-     ".D#v",
-     "D#v!",
-     ".D#v"
+     "D#^!"
     ]
    }
   },
   {
    "slot": "303-1/C1",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor bar 2",
+   "name": "TKNVLT_HTSER2_CLIP_MIDI_ACID_C_01 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_13_160BPM_D#minor.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor\u0000",
+    "file": "Teknovault.Serum.2.Hard.Techno.Presets.Vol.1.Serum.2.Presets.MiDi/Teknovault Serum 2 Hard Techno Presets (Vol. 1) Serum 2 Presets MiDi-ARCADiA/Clip MIDI/Acid/TKNVLT_HTSER2_CLIP_MIDI_ACID_C_01.mid",
+    "bar": 1,
+    "track": "TKNVLT - ACID MIDI",
     "bpm": 120.0,
-    "key": null
+    "key": "C"
    },
    "pattern": {
     "device": "303",
     "length": 16,
     "shuffle": false,
     "steps": [
-     ".",
-     ".",
+     "C",
+     "C",
+     "Cv!",
+     ".Cv",
+     "Cv!",
+     ".Cv",
+     "C#",
+     "C#",
+     "Cv!",
+     ".Cv",
+     "Cv!",
+     ".Cv",
      "D#",
      "D#",
-     "D#",
-     "D#",
-     "D#",
-     ".",
-     "D#",
-     "G#",
-     "D#",
-     "D#",
-     ".",
-     "D#",
-     "D#",
-     "."
+     "Cv!",
+     ".Cv"
     ]
    }
   },
   {
    "slot": "303-1/C2",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_1_FPhrygian bar 2",
+   "name": "VS_Purgatory_Screech_MIDI_10_D# bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_1_FPhrygian.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_1_FPhrygian\u0000",
+    "file": "Vortex.Samples.Purgatory.Hard.Techno.Presets.for.Vital.WAV.MiDi.ViTAL.Presets/Vortex Samples Purgatory Hard Techno Presets for Vital WAV MiDi ViTAL Presets-ARCADiA/7. Screech Loops/2. MIDI/VS_Purgatory_Screech_MIDI_10_D#.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Screech_MIDI_10_D#\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -612,20 +612,20 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "F!",
-     ".F",
+     "D#",
+     ".D#",
      ".",
      ".",
-     "F!",
-     ".F",
+     "D#",
+     ".D#",
+     "D#",
      ".",
-     "F!",
-     ".",
-     ".",
-     "F#!",
-     ".",
-     ".",
-     ".",
+     "D#",
+     ".D#",
+     "D#",
+     ".D#",
+     "D#",
+     ".D#",
      ".",
      "."
     ]
@@ -634,11 +634,11 @@
   {
    "slot": "303-1/C3",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_2_D# bar 2",
+   "name": "VS_Xtasis_Screech_MIDI_10_155BPM_D# bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_2_D#.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_2_D#\u0000",
+    "file": "Vortex.Samples.Xtasis.Hard.Techno.Sample.Pack.WAV.MiDi.Serum.Presets/Vortex Samples Xtasis - Hard Techno Sample Pack WAV MiDi Serum Presets/18. Screech Loops/2. MIDI/VS_Xtasis_Screech_MIDI_10_155BPM_D#.mid",
+    "bar": 1,
+    "track": "VS_Xtasis_Screech_MIDI_10_155BPM_D#\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -647,33 +647,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "D#!",
+     ".D#",
+     ".D#",
+     ".D#",
+     ".",
      ".",
      "D#!",
-     "D#!",
-     "D#!",
+     ".D#",
+     ".D#",
+     ".D#",
+     ".",
      ".",
      "D#!",
-     "D#!",
-     "D#!",
-     ".",
-     "D#!",
-     "D#!",
-     "D#!",
-     ".",
-     "D#!",
-     "D#!",
-     "D#!"
+     ".D#",
+     ".D#",
+     ".D#"
     ]
    }
   },
   {
    "slot": "303-1/C4",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_3_D#Phrygian bar 2",
+   "name": "YHM_150_A_Tech_Syn_Bass_1 bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_3_D#Phrygian.mid",
+    "file": "Beatport.Sounds.Hard.Techno.Rage.WAV.MiDi/Beatport Sounds Hard Techno Rage WAV MiDi-ARCADiA/YHM_MIDI_FILES/YHM_BASS_MIDI/YHM_150_A_Tech_Syn_Bass_1.mid",
     "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_3_D#Phrygian\u0000",
+    "track": "YHM_150_A_Tech_Syn_Bass_1",
     "bpm": 120.0,
     "key": null
    },
@@ -682,34 +682,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     ".",
-     ".",
-     "D#!",
-     ".D#",
-     ".D#",
-     ".D#",
-     ".",
-     "D#!",
-     ".",
-     ".",
-     "E!",
-     ".E",
-     ".E",
-     ".E",
-     ".E",
-     ".E"
+     "A^!",
+     "A!",
+     "A!",
+     "A!",
+     "A^!",
+     "A!",
+     "A!",
+     "A!",
+     "A^!",
+     "A!",
+     "A^!",
+     "A!",
+     "A^!",
+     "A!",
+     "A!",
+     "A!"
     ]
    }
   },
   {
    "slot": "303-1/C5",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_4_F#minor bar 2",
+   "name": "HTX Acidline 002 bar 1",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_4_F#minor.mid",
-    "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_4_F#minor\u0000",
-    "bpm": 120.0,
+    "file": "Definition.Of.Hard.Techno.DOHT.Hard.&.Dark.Industrial.Techno.Vol.2.WAV.MiDi/Definition Of Hard Techno DOHT Hard & Dark Industrial Techno Vol. 2 WAV MiDi/03 HTX Synth Loops/01 HTX Acidlines/HTX Acidline 002.mid",
+    "bar": 1,
+    "track": "Transistor Bass 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -717,33 +717,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "F",
      ".",
+     "F",
+     "F",
+     ".F",
+     "E",
+     "G^~",
+     "F#^",
+     "F",
      ".",
-     "F#v!",
-     ".F#v",
-     "G^!",
+     "F",
+     "G^",
      ".G^",
-     ".",
-     "F#!",
-     ".",
-     ".",
-     "F#v!",
-     ".F#v",
-     "F#^!",
-     ".",
-     "F#!",
-     "."
+     "F#^",
+     ".F#^",
+     "F"
     ]
    }
   },
   {
    "slot": "303-1/C6",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_5_E bar 2",
+   "name": "HTR Revolution Bass 01 - G Phrygian MIDI bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_5_E.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hard.Revolution.Vol.1.Bundle.WAV.MiDi.Surge.Vital.Presets/Definition Of Hard Techno DOHT Hard Revolution Vol. 1 Bundle WAV MiDi Surge Vital Presets/05 HTR Midi Files/HTR Revolution Bass Midi/HTR Revolution Bass 01 - G Phrygian MIDI.mid",
     "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_5_E\u0000",
+    "track": "TML-Ress 01 -G Phrygian",
     "bpm": 120.0,
     "key": null
    },
@@ -752,33 +752,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     ".",
-     "E!",
-     "E!",
-     "E!",
-     ".",
-     "E!",
-     "E!",
-     "E!",
-     ".",
-     "E!",
-     "E!",
-     "E!",
-     ".",
-     "E!",
-     "E!",
-     "E!"
+     "G#!",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     ".G#",
+     "G#^!",
+     ".G#^",
+     ".G#^",
+     ".G#^"
     ]
    }
   },
   {
    "slot": "303-1/C7",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_6_AMajor bar 2",
+   "name": "HTS Arp Loop 01 150bpm Gm bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_6_AMajor.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hard.Techno.Storm.Vol.1.WAV.MiDi.Ableton.Template/Definition Of Hard Techno DOHT Hard Techno Storm Vol. 1 WAV MiDi Ableton Template/03 HTS Synths & Sounds/01 HTS Arp Loops/HTS Arp Loop 01 150bpm Gm.mid",
     "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_6_AMajor\u0000",
+    "track": "ARP01\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -787,33 +787,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
+     "G#!",
      "G#^!",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     ".G#^",
-     "A!",
-     ".A",
-     ".A",
-     ".A"
+     "Fv!",
+     "Gv!",
+     "D!",
+     "A#v!",
+     "F^!",
+     "G!",
+     "Fv!",
+     "Cv!",
+     "Dv!",
+     "A#v!",
+     "D#v!",
+     "Gv!",
+     "G#^!",
+     "G#^!"
     ]
    }
   },
   {
    "slot": "303-1/C8",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_7_Aminor bar 2",
+   "name": "PETDuo Bonus Midi 01_Gbmin bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_7_Aminor.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Hardtechno.Resistance.by.PETDuo.WAV.MiDi/Definition Of Hard Techno DOHT Hardtechno Resistance by PETDuo WAV MiDi/04 PETDuo MIDI/PETDuo Bonus Midi 01_Gbmin.mid",
     "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_7_Aminor\u0000",
+    "track": "lfmt_128_arp_loop_thirty_Gbmin\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -822,21 +822,21 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "C'^!",
+     "F#v",
      ".",
-     "E!",
-     "B!",
-     ".",
-     ".",
-     "C'^!",
-     ".",
-     "E!",
-     "B!",
-     "C'^!",
+     "F#",
      ".",
      ".",
      ".",
      ".",
+     ".",
+     "F#v",
+     ".",
+     ".",
+     ".",
+     ".",
+     "G!",
+     "E",
      "."
     ]
    }
@@ -844,12 +844,12 @@
   {
    "slot": "303-1/D1",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_8_A#minor bar 2",
+   "name": "SSP Bonus Midi File 1 bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_8_A#minor.mid",
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 1.mid",
     "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_8_A#minor\u0000",
-    "bpm": 120.0,
+    "track": "MIDI 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -857,33 +857,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "C#^!",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^",
-     ".C#^"
+     "G!",
+     "G!",
+     "G#!~",
+     "G!",
+     "G!",
+     ".",
+     "G#!",
+     ".G#",
+     ".",
+     "G!",
+     ".G",
+     ".",
+     "G!",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/D2",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_9_E bar 2",
+   "name": "Bass Loop001 bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_9_E.mid",
+    "file": "Innovation.Sounds.Filterheadz.Hardgroove.Techno.WAV.MiDi/Filterheadz Hardgroove Techno/Bass Loops midi/Bass Loop001.mid",
     "bar": 2,
-    "track": "VS_Purgatory_Synth_MIDI_9_E\u0000",
+    "track": "MIDI 30",
     "bpm": 120.0,
     "key": null
    },
@@ -892,33 +892,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     ".",
-     "E!",
-     "E!",
-     ".E",
-     "E!",
-     "E!",
-     "E!",
-     ".E",
-     "E!"
+     "G#^!",
+     "F^!",
+     "C'^!",
+     "Cv!",
+     "Cv!",
+     "Cv!",
+     "D!",
+     "D^!",
+     "G#^!",
+     "F^!",
+     "C'^!",
+     "Cv!",
+     "Cv!",
+     "Cv!",
+     "D!",
+     "D^!"
     ]
    }
   },
   {
    "slot": "303-1/D3",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_10_Fminor bar 3",
+   "name": "Melody 1 bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_10_Fminor.mid",
-    "bar": 3,
-    "track": "VS_Purgatory_Synth_MIDI_10_Fminor\u0000",
+    "file": "Julien.Earle.Best.Hard.Techno.Kicks.EVER.WAV/Julien Earle Best Hard Techno Kicks EVER WAV-ARCADiA/Free Bonus Synth Melody Kits/Melody 1 - 142 BPM A#/Melody 1.mid",
+    "bar": 2,
+    "track": "\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -927,33 +927,33 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "F!",
-     "F!",
-     "G#^!",
-     "F!",
-     "F!",
-     "F!",
-     "A^!",
-     "F!",
-     "F!",
-     "F!",
-     "F#^!",
-     "F!",
-     "F^!",
-     "F!",
-     "F!",
-     "F!"
+     "A#!",
+     ".A#",
+     "A#!",
+     "B!",
+     ".",
+     ".",
+     "D^!",
+     ".",
+     "B!",
+     "C#^!",
+     ".",
+     "A#!",
+     ".",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/D4",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_11_160BPM_E bar 3",
+   "name": "303_01_C_148_STP_KIS bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_11_160BPM_E.mid",
-    "bar": 3,
-    "track": "VS_Purgatory_Synth_MIDI_11_160BPM_E\u0000",
+    "file": "Keep.It.Sample.Isotope.Hard.Techno.WAV.MiDi.MP4/Keep It Sample - Isotope [FULL]/KIS_Isotope_MIDI/303_01_C_148_STP_KIS.mid",
+    "bar": 2,
+    "track": "303_01_C_148_STP_KIS\u0000",
     "bpm": 120.0,
     "key": null
    },
@@ -964,31 +964,31 @@
     "steps": [
      ".",
      ".",
-     "E!",
      ".",
      ".",
      ".",
-     "E!",
-     ".E",
-     ".",
-     ".",
-     "E!",
      ".",
      ".",
      ".",
-     "E!",
-     "E!"
+     ".",
+     ".",
+     "C",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/D5",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian bar 3",
+   "name": "RY_KORTEX_DROP_KIT_001_SCREECH_1_C_155bpm bar 5",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian.mid",
-    "bar": 3,
-    "track": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian\u0000",
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/1. Drop Kits/Drop Kit 01 C 155BPM/_MIDI/RY_KORTEX_DROP_KIT_001_SCREECH_1_C_155bpm.mid",
+    "bar": 5,
+    "track": "RY_KORTEX_DROP_KIT_001_SCREECH_1_C_155bpm",
     "bpm": 120.0,
     "key": null
    },
@@ -997,34 +997,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "B",
-     ".B",
-     "D#",
-     "F#^",
-     ".F#^",
-     "D#^!",
-     "C'^",
-     ".C'^",
-     "D#v!",
-     "D#v!",
-     "D#v!",
-     "D#v!",
-     "D#v!",
-     "D#v!",
-     "D#v!",
-     "D#v!"
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/D6",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor bar 3",
+   "name": "RK_HT7_Synth_Loop_01_155bpm_C bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_13_160BPM_D#minor.mid",
-    "bar": 3,
-    "track": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor\u0000",
-    "bpm": 120.0,
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_01_155bpm_C.mid",
+    "bar": 2,
+    "track": "Massive 01",
+    "bpm": 155.0,
     "key": null
    },
    "pattern": {
@@ -1032,34 +1032,34 @@
     "length": 16,
     "shuffle": false,
     "steps": [
-     "D#",
-     "D#",
-     "D#",
+     "C'^!",
+     ".C'^",
      ".",
      ".",
+     "C'^!",
+     ".C'^",
      ".",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
-     "D#",
      ".",
-     "D#",
-     ".D#"
+     "C'^!",
+     ".C'^",
+     ".",
+     ".",
+     "Av!",
+     "Av!",
+     "Av!",
+     ".Av"
     ]
    }
   },
   {
    "slot": "303-1/D7",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_1_FPhrygian bar 3",
+   "name": "01_SR_BLACKWORKS_MIDI_ACID_LOOP_A# bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_1_FPhrygian.mid",
-    "bar": 3,
-    "track": "VS_Purgatory_Synth_MIDI_1_FPhrygian\u0000",
-    "bpm": 120.0,
+    "file": "Samples.Revolution.BLACKWORKS.Hard.Techno.&.Shranz.Sample.Pack.FULL.BUNDLE.WAV.MiDi.Sylenth1.Serum.Presets/Samples Revolution BLACKWORKS Hard Techno & Shranz Sample Pack FULL BUNDLE WAV MiDi Sylenth1 Serum Presets/MIDIs/01_SR_BLACKWORKS_MIDI_ACID_LOOP_A#.mid",
+    "bar": 2,
+    "track": "Serum_x64 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -1069,32 +1069,102 @@
     "steps": [
      ".",
      ".",
+     "A#!",
+     ".A#",
+     ".",
+     ".",
+     "A#!",
+     "A#!",
+     "A#!",
+     ".A#",
+     "A#!",
      ".",
      ".",
      ".",
-     ".",
-     "F!",
-     ".F",
-     "F!",
-     ".F",
-     "F!",
-     ".F",
-     "F!",
-     ".F",
-     "F!",
-     ".F"
+     "A#!",
+     "."
     ]
    }
   },
   {
    "slot": "303-1/D8",
    "device": "303-1",
-   "name": "VS_Purgatory_Synth_MIDI_2_D# bar 3",
+   "name": "01_SR_VERKNIPT_MIDI_150_A# bar 2",
    "source": {
-    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_2_D#.mid",
-    "bar": 3,
-    "track": "VS_Purgatory_Synth_MIDI_2_D#\u0000",
-    "bpm": 120.0,
+    "file": "Samples.Revolution.VERKNIPT.Sample.Pack.2025.Hard.Techno.&.Schranz.FULL.BUNDLE.WAV.MiDi.Sylenth1.Presets/Samples Revolution VERKNIPT Sample Pack 2025 (Hard Techno & Schranz) FULL BUNDLE WAV MiDi Sylenth1 Presets/MIDIs/01_SR_VERKNIPT_MIDI_150_A#.mid",
+    "bar": 2,
+    "track": "Serum_x64 2",
+    "bpm": 150.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "A#v!",
+     ".A#v",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "C#!",
+     ".C#",
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A1",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_01_155bpm_C bar 1",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_01_155bpm_C.mid",
+    "bar": 1,
+    "track": "Massive 01 (D)",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "C'!",
+     ".C'",
+     ".",
+     ".",
+     "C'!",
+     ".C'",
+     ".",
+     ".",
+     "C'!",
+     ".C'",
+     ".",
+     ".",
+     "A!",
+     "A!",
+     "A!",
+     ".A"
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A2",
+   "device": "303-2",
+   "name": "01_SR_VERKNIPT_MIDI_150_A# bar 1",
+   "source": {
+    "file": "Samples.Revolution.VERKNIPT.Sample.Pack.2025.Hard.Techno.&.Schranz.FULL.BUNDLE.WAV.MiDi.Sylenth1.Presets/Samples Revolution VERKNIPT Sample Pack 2025 (Hard Techno & Schranz) FULL BUNDLE WAV MiDi Sylenth1 Presets/MIDIs/01_SR_VERKNIPT_MIDI_150_A#.mid",
+    "bar": 1,
+    "track": "Serum_x64 1",
+    "bpm": 150.0,
     "key": null
    },
    "pattern": {
@@ -1103,22 +1173,2321 @@
     "shuffle": false,
     "steps": [
      ".",
-     "D#!",
-     "D#!",
-     "D#!",
      ".",
-     "D#!",
-     "D#!",
-     "D#!",
+     "C!",
+     ".C",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C",
      ".",
-     "D#!",
-     "D#!",
-     "D#!",
      ".",
-     "D#!",
-     "D#!",
-     "D#!"
+     ".",
+     ".",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C"
     ]
+   }
+  },
+  {
+   "slot": "303-2/A3",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_01_155bpm_C bar 2",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_01_155bpm_C.mid",
+    "bar": 2,
+    "track": "Massive 01 (D)",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "C'^!",
+     ".C'^",
+     ".",
+     ".",
+     "C'^!",
+     ".C'^",
+     ".",
+     ".",
+     "C'^!",
+     ".C'^",
+     ".",
+     ".",
+     "Av!",
+     "Av!",
+     "Av!",
+     ".Av"
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A4",
+   "device": "303-2",
+   "name": "01_SR_VERKNIPT_MIDI_150_A# bar 2",
+   "source": {
+    "file": "Samples.Revolution.VERKNIPT.Sample.Pack.2025.Hard.Techno.&.Schranz.FULL.BUNDLE.WAV.MiDi.Sylenth1.Presets/Samples Revolution VERKNIPT Sample Pack 2025 (Hard Techno & Schranz) FULL BUNDLE WAV MiDi Sylenth1 Presets/MIDIs/01_SR_VERKNIPT_MIDI_150_A#.mid",
+    "bar": 2,
+    "track": "Serum_x64 1",
+    "bpm": 150.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "C!",
+     ".C",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C"
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A5",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_01_155bpm_C bar 3",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_01_155bpm_C.mid",
+    "bar": 3,
+    "track": "Massive 01 (D)",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "C'!",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A6",
+   "device": "303-2",
+   "name": "01_SR_VERKNIPT_MIDI_150_A# bar 3",
+   "source": {
+    "file": "Samples.Revolution.VERKNIPT.Sample.Pack.2025.Hard.Techno.&.Schranz.FULL.BUNDLE.WAV.MiDi.Sylenth1.Presets/Samples Revolution VERKNIPT Sample Pack 2025 (Hard Techno & Schranz) FULL BUNDLE WAV MiDi Sylenth1 Presets/MIDIs/01_SR_VERKNIPT_MIDI_150_A#.mid",
+    "bar": 3,
+    "track": "Serum_x64 1",
+    "bpm": 150.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "C!",
+     ".C",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C"
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A7",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_02_155bpm_C bar 1",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_02_155bpm_C.mid",
+    "bar": 1,
+    "track": "Massive 01",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "C!",
+     ".C",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-2/A8",
+   "device": "303-2",
+   "name": "01_SR_VERKNIPT_MIDI_150_A# bar 4",
+   "source": {
+    "file": "Samples.Revolution.VERKNIPT.Sample.Pack.2025.Hard.Techno.&.Schranz.FULL.BUNDLE.WAV.MiDi.Sylenth1.Presets/Samples Revolution VERKNIPT Sample Pack 2025 (Hard Techno & Schranz) FULL BUNDLE WAV MiDi Sylenth1 Presets/MIDIs/01_SR_VERKNIPT_MIDI_150_A#.mid",
+    "bar": 4,
+    "track": "Serum_x64 1",
+    "bpm": 150.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "C!",
+     ".C",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     "A#v!",
+     ".A#v",
+     "C!",
+     ".C"
+    ]
+   }
+  },
+  {
+   "slot": "303-2/B1",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_02_155bpm_C bar 2",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_02_155bpm_C.mid",
+    "bar": 2,
+    "track": "Massive 01",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "C!",
+     ".C",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-2/B2",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_02_155bpm_C bar 3",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_02_155bpm_C.mid",
+    "bar": 3,
+    "track": "Massive 01",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "C!",
+     ".C",
+     ".C",
+     ".C",
+     ".C",
+     ".C",
+     ".C",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-2/B3",
+   "device": "303-2",
+   "name": "RK_HT7_Synth_Loop_02_155bpm_C bar 4",
+   "source": {
+    "file": "Riemann.Kollektion.Riemann.Hard.Techno.7.WAV.MiDi.Massive.Sylenth.Presets/Riemann Kollektion Riemann Hard Techno 7 WAV MiDi Massive Sylenth Presets/MIDI Synths/RK_HT7_Synth_Loop_02_155bpm_C.mid",
+    "bar": 4,
+    "track": "Massive 01",
+    "bpm": 155.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "C!",
+     ".C",
+     ".C",
+     ".C",
+     ".C",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "808/A1",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 1",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 1,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....x.x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....x.x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/A2",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 1",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 1,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/A3",
+   "device": "808",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 1,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".xxx.xxx.xxxx...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": ".xxx.xxx.xxxx..."
+    }
+   }
+  },
+  {
+   "slot": "808/A4",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_01 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_01.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.x......xx.....",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/A5",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 2",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 2,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "x...x..x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x...x..x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/A6",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 2",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 2,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/A7",
+   "device": "808",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 2",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 2,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".xxx.xxx.xxxx...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": ".xxx.xxx.xxxx..."
+    }
+   }
+  },
+  {
+   "slot": "808/A8",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_02 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_02.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "........x...x...",
+     "mt": "x...x...........",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/B1",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 3",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 3,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....x.x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....x.x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/B2",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 3",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 3,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/B3",
+   "device": "808",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 3",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 3,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".xxx.xxx....x...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": ".xxx.xxx..x.x..."
+    }
+   }
+  },
+  {
+   "slot": "808/B4",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_03 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_03.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.....x.xxx.....",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/B5",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 4",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 4,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "x...x..x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x...x..x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/B6",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 4",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 4,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/B7",
+   "device": "808",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 4",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 4,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".xxx.xxx.xxxx...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": ".xxx.xxx.xxxx..."
+    }
+   }
+  },
+  {
+   "slot": "808/B8",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_04 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_04.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "..x...x..xx.x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/C1",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 5",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 5,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....x.x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....x.x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/C2",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 5",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 5,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/C3",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_05 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_05.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "....x.....x.x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/C4",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 6",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 6,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "x...x..x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x...x..x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/C5",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 6",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 6,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/C6",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_06 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_06.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "..........x.x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "....x.x.........",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/C7",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 7",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 7,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....x.x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....x.x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/C8",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 7",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 7,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/D1",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_07 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_07.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x...............",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/D2",
+   "device": "808",
+   "name": "SSP Bonus Midi File 50 bar 8",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 8,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "x...x..x........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x...x..x........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/D3",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 8",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 8,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/D4",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_08 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_08.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.......x.......",
+     "mt": "....x...........",
+     "ht": "............x...",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/D5",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 9",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 9,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/D6",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_09 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_09.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.x...x.........",
+     "mt": "........x...x.x.",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "808/D7",
+   "device": "808",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 10",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 10,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "xxxxxxxxxxxxxxxx"
+    }
+   }
+  },
+  {
+   "slot": "808/D8",
+   "device": "808",
+   "name": "TKNVLT_KICK_FILL_MIDI_10 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_10.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "808",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.x.........x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "cb": "................",
+     "cy": "................",
+     "oh": "................",
+     "ch": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A1",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 1",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 1,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....X.X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....X.X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A2",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 1",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 1,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A3",
+   "device": "909",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 1,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".XXX.XXX.XXXX...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": ".XXX.XXX.XXXX...",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A4",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_01 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_01.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.x......xx.....",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A5",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 2",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 2,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "X...X..X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "X...X..X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A6",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 2",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 2,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A7",
+   "device": "909",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 2",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 2,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".XXX.XXX.XXXX...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": ".XXX.XXX.XFXX...",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/A8",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_02 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_02.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "........x...x...",
+     "mt": "x...x...........",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B1",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 3",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 3,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....X.X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....X.X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B2",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 3",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 3,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B3",
+   "device": "909",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 3",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 3,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".XXX.XXX....X...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": ".XXX.XXX..x.X...",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B4",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_03 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_03.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.....x.xxx.....",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B5",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 4",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 4,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "X...X..X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "X...X..X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B6",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 4",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 4,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B7",
+   "device": "909",
+   "name": "TKNVLT_HTMIDI1_PSY_MIDI_5 bar 4",
+   "source": {
+    "file": "Teknovault.Hard.Techno.MIDI.Vol.1.MiDi/TKNVLT - Hard Techno MIDI (vol. 1)/Psy MIDI/TKNVLT_HTMIDI1_PSY_MIDI_5.mid",
+    "bar": 4,
+    "track": "track 1",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".XXX.XXX.XXXX...",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": ".XXX.XXX.XFXX...",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/B8",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_04 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_04.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "..x...x..xx.x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C1",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 5",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 5,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....X.X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....X.X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C2",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 5",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 5,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C3",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_05 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_05.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "....x.....x.x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C4",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 6",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 6,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "X...X..X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "X...X..X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C5",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 6",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 6,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C6",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_06 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_06.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "..........x.x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "....x.x........."
+    }
+   }
+  },
+  {
+   "slot": "909/C7",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 7",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 7,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": ".....X.X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": ".....X.X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/C8",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 7",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 7,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D1",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_07 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_07.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x...............",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D2",
+   "device": "909",
+   "name": "SSP Bonus Midi File 50 bar 8",
+   "source": {
+    "file": "Definition.Of.Hard.Techno.DOHT.Schranz.Signature.Pack.WAV.MiDi/Definition Of Hard Techno DOHT Schranz Signature Pack WAV MiDi/Bonus Midi Files/SSP Bonus Midi File 50.mid",
+    "bar": 8,
+    "track": "10. Shot C# Phrygian/Locrian",
+    "bpm": 145.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "X...X..X........",
+     "bd": "................",
+     "sd": "................",
+     "lt": "X...X..X........",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D3",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 8",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 8,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D4",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_08 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_08.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.......x.......",
+     "mt": "....x...........",
+     "ht": "............x...",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D5",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 9",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 9,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D6",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_09 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_09.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.x...x.........",
+     "mt": "........x...x.x.",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D7",
+   "device": "909",
+   "name": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm bar 10",
+   "source": {
+    "file": "Raveyard.Sounds.Diablo.Vol.2.Hard.Techno.Essentials.Bundle.WAV.MiDi.Serum.Presets/Raveyard Sounds Diablo Vol.2 Hard Techno Essentials Bundle WAV MiDi Serum Presets/RY_KORTEX_HARD_TECHNO_SAMPLES/11. Acid Loops/_MIDI/RY_KORTEX_ACID_LOOP_014_F#min_155bpm.mid",
+    "bar": 10,
+    "track": "RY_KORTEX_ACID_LOOP_014_F#min_155bpm",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "................",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "xxxxxxxxxxxxxxxx",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
+   }
+  },
+  {
+   "slot": "909/D8",
+   "device": "909",
+   "name": "TKNVLT_KICK_FILL_MIDI_10 bar 1",
+   "source": {
+    "file": "Teknovault.Hard.Techno.Sound-Design.Suite.MULTiFORMAT/Teknovault Hard Techno Sound-Design Suite/TKNVLT - HARD TECHNO SOUND-DESIGN SUITE/_BONUS - Hard Techno MIDI Collection/Kick Fill MIDI/TKNVLT_KICK_FILL_MIDI_10.mid",
+    "bar": 1,
+    "track": "TKNVLT - KICK FILL MIDI",
+    "bpm": 150.0,
+    "key": "C"
+   },
+   "pattern": {
+    "device": "909",
+    "length": 16,
+    "shuffle": false,
+    "lanes": {
+     "ac": "................",
+     "bd": "................",
+     "sd": "................",
+     "lt": "x.x.........x...",
+     "mt": "................",
+     "ht": "................",
+     "rs": "................",
+     "cp": "................",
+     "ch": "................",
+     "oh": "................",
+     "cc": "................",
+     "rc": "................"
+    }
    }
   }
  ]
