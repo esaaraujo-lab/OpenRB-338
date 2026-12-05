@@ -3,6 +3,26 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (MIDI standalone R1 — plano; branch midi-standalone)
+
+- **O que é:** plano da frente MIDI do standalone (`memory/midi-standalone-plano.md`),
+  ordem do Elton 04:00/04:14 — roda em paralelo com o clone 808/909 e o rework do
+  sampler. Escopo: sync master/slave, leitura nativa de teclados, MIDI Learn,
+  mapeamento adaptativo (303 = teclas/notas, 808/909/sampler = batidas por tecla).
+- **Decisão registrada (task-194): tocar ao vivo SIM** — ordem direta do Elton
+  04:00; o original não tocava por nota (`docs/midi.md` §4), o standalone passa a
+  tocar. Canais dos dispositivos = os do plugin (ch 1 = 303-1, ch 2 = 303-2,
+  ch 3 = 808, ch 4 = 909, ch 5 = sampler 3-M4T1C).
+- **Lacunas verificadas no main 0d7d8ea:** `Device::midi_event` é no-op salvo o
+  VSTi (`frame/mod.rs:338`); sem Learn, sem adaptativo, sem auto-detect (a porta
+  virtual é criada quando não há porta nomeada); sem parada do escravo em 500 ms
+  e sem offset IN / delay OUT. O resto existe: Parser/StandardMapping/ClockSync/
+  ClockMaster/MidiRouter, portas midir, MidiRuntime, `Command::ModuleMidi`.
+- **Próximo passo:** implementar os passos 1–7 do plano (motor → router → Learn +
+  adaptativo → auto-detect → clock → UI → docs/gates). Não tocar em skins/layout
+  nem no sampler por dentro; o mapa adaptativo mora em `orb-player/src/midi.rs`
+  para o VST reutilizar depois.
+
 ## 2026-12-04 (Clone ORB-303 — Worker 2, fiação da UI; branch orb-303-clone)
 
 - **O que é:** a fiação dos controles da TB-303 clonada do ORB-338X (Worker 1
