@@ -85,8 +85,8 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   olho (`assets/ui/preview/panel_1x.png` + crops): 303 metálica com malha e
   grade atrás do piano, 808 preta brilhante 518, 909 creme 518 com grade à
   direita, sem colisão EDIT STEP × RATE.
-- **Commit:** `ui: clone the ORB-338X TB-303 art and layout` (a fazer — 1 commit,
-  push do branch, nunca main).
+- **Commit:** `ui: clone the ORB-338X TB-303 art and layout` (`66de4da`, 78
+  arquivos, push do branch `orb-303-clone`, nunca main).
 - **Para o Worker 2 (fiação, não feito aqui):** `crates/orb-ui/src/art.rs` tem
   seu próprio `KNOBS: [KnobDesign; 6]` e `knob_design(part)` dá panic em nome
   desconhecido — adicionar `knob_lfo`, `knob_22`, `knob_small` e atualizar
