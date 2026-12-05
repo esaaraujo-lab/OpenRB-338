@@ -64,6 +64,17 @@ pub struct Settings {
     pub high_cut: f64,
     pub width: f64,
     pub lanes: [Lane; LANES],
+    /// The 3-M4T1C pattern bank in 909 form (32 patterns x 194 bytes: shuffle, length,
+    /// 16 steps of the AC column + 11 instruments). The last field before `modules`, so
+    /// it rides at the end of the wire's Settings JSON with the rest of the sampler.
+    #[serde(default = "sampler::default_patterns", with = "sampler::serde_bank")]
+    pub sampler_patterns: Box<sampler::Patterns>,
+    /// The per-instrument LEVEL/TUNE/DECAY, FLAM and ACCENT in the 909's 33-byte layout.
+    #[serde(default = "sampler::default_params", with = "sampler::serde_params")]
+    pub sampler_params: crate::tr909::Params,
+    /// The bank's playing pattern.
+    #[serde(default)]
+    pub sampler_pattern: u8,
     /// The modular rack's module list (Fase 0 / T9.1): the runtime carrier of the `RACK`
     /// chunk — the song's modules, with a kit per drum module. Empty when absent (old
     /// JSON loads with no modules); the last field, so it rides at the end of the wire's
@@ -87,6 +98,9 @@ impl Default for Settings {
             drum_gain_db: [0.0; 2],
             sampler_bus: SamplerBusSettings::default(),
             lanes: std::array::from_fn(|_| Lane::default()),
+            sampler_patterns: sampler::default_patterns(),
+            sampler_params: crate::tr909::DEFAULT_PARAMS,
+            sampler_pattern: 0,
             sends: [0.0; 4],
             enabled: true,
             return_gain: 0.25,
@@ -121,6 +135,7 @@ impl Settings {
         for lane in &mut self.lanes {
             lane.sanitize();
         }
+        self.sampler_pattern = self.sampler_pattern.min(crate::tr909::PATTERNS as u8 - 1);
         self.sends = self.sends.map(|x| finite(x, 0.0, 1.0));
         self.return_gain = finite(self.return_gain, 0.0, 1.0);
         self.predelay_ms = finite(self.predelay_ms, 0.0, 200.0);
@@ -150,7 +165,6 @@ pub struct Studio {
     smooth_return: f64,
     wet_remaining: usize,
     ducker: crate::sidechain::Ducker,
-    lane_duckers: [crate::sidechain::Ducker; LANES],
     /// The last prepare's `ticks_per_frame`: the row's own delay reads the tempo at its
     /// route (the steps' length).
     last_ticks_per_frame: f64,
@@ -179,7 +193,6 @@ impl Studio {
             smooth_return: 0.0,
             wet_remaining: 0,
             ducker: crate::sidechain::Ducker::default(),
-            lane_duckers: std::array::from_fn(|_| crate::sidechain::Ducker::default()),
             last_ticks_per_frame: 0.0,
         }
     }
@@ -235,31 +248,12 @@ impl Studio {
     }
 
     pub fn modulation(&mut self, mut data: Modulation) {
-        // GLOBAL lanes preserve the shared source and release; explicit lane routes override
-        // only their machine and voice. TB depth controls stay independent from sampler depth.
+        // The global sidechain only: the per-lane sidechain and gater are gone, the duck
+        // applies to the whole row. TB depth controls stay independent from sampler depth.
         data.config.depth = [65; 2];
         self.ducker.set_config(data.config);
         let duck = self.ducker.gains_for_voices(data.drum_counts, data.audible);
-        self.sampler.set_modulation(data.gates, duck[0]);
-        for (i, ducker) in self.lane_duckers.iter_mut().enumerate() {
-            let lane = &self.settings.lanes[i];
-            let mut config = data.config;
-            config.enabled = lane.sidechain && lane.sidechain_source != 0;
-            config.source = match lane.sidechain_source {
-                1 => crate::sidechain::Source::Tr808,
-                2 => crate::sidechain::Source::Tr909,
-                _ => crate::sidechain::Source::Both,
-            };
-            config.instrument = lane.sidechain_instrument;
-            ducker.set_config(config);
-            // Track all counters even in GLOBAL mode: choosing a new source must not replay hits.
-            let gains = ducker.gains_for_voices(data.drum_counts, data.audible);
-            if lane.sidechain_source != 0 {
-                self.sampler.set_lane_duck(i, gains[0]);
-            }
-        }
-        self.sampler
-            .set_drum_modulation(data.drum_triggers, data.ticks_per_frame);
+        self.sampler.set_modulation(duck[0]);
     }
 
     pub fn channel(&mut self, channel: usize, sample: usize, left: f64, right: f64) {
@@ -294,7 +288,7 @@ impl Studio {
         self.last_ticks_per_frame = ticks_per_frame;
         self.sampler_bus.clear();
         self.sampler.process(
-            &self.settings.lanes,
+            &self.settings,
             tick,
             ticks_per_frame,
             playing,

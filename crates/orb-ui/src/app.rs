@@ -1284,38 +1284,15 @@ impl App {
 
     /// The whole settings box the row's state builds.
     pub fn sampler_settings(&self) -> orb_engine::studio::Settings {
-        use orb_engine::studio::sampler::{Lane, Mode, STEPS};
+        use orb_engine::studio::sampler::Lane;
         let p = &self.panel;
-        let mode_of = |m: u8| match m {
-            1 => Mode::AutoCut,
-            2 => Mode::Gate,
-            3 => Mode::Loop,
-            _ => Mode::OneShot,
-        };
-        let lanes = std::array::from_fn(|i| {
-            let mut steps = vec![0u8; STEPS];
-            steps[..512].copy_from_slice(&p.sampler_steps[i]);
-            Lane {
-                steps,
-                bars: 32,
-                mode: mode_of(p.sampler_modes[i]),
-                slices: p.sampler_slices[i],
-                pitch: ((p.sampler_lane_value(i, "pitch") as f64 / 1000.0 * 48.0 - 24.0).round()
-                    as i8)
-                    .clamp(-24, 24),
-                gain: p.sampler_lane_value(i, "level") as f64 / 1000.0 * 1.25,
-                pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
-                attack_ms: 0.1 + p.sampler_lane_value(i, "attack") as f64 * 0.999_9,
-                release_ms: 1.0 + p.sampler_lane_value(i, "release") as f64 * 0.499,
-                gate: p.sampler_lane_value(i, "gate") as f64 / 1000.0,
-                start: (p.sampler_lane_value(i, "start") as f64 / 1000.0).min(0.999),
-                end: (p.sampler_lane_value(i, "end") as f64 / 1000.0).max(0.001),
-                reverse: p.sampler_lane_flag(i, "reverse"),
-                warp: p.sampler_lane_flag(i, "warp"),
-                warp_bpm: 60.0 + p.sampler_lane_value(i, "warp_bpm") as f64 * 0.14,
-                warp_beats: 1 + (p.sampler_lane_value(i, "warp_beats") * 15 / 1000) as u16,
-                ..Lane::default()
-            }
+        // Passo 1 (sampler-909-engine): the engine is a 909 of samples now, but the panel
+        // is still the old 8-lane one — only its pan survives into the new Lane, and the
+        // pattern bank/params ride the Settings defaults until Passo 2 moves the state
+        // into the document and rewires the panel.
+        let lanes = std::array::from_fn(|i| Lane {
+            pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
+            ..Lane::default()
         });
         orb_engine::studio::Settings {
             sampler_bus: orb_engine::studio::SamplerBusSettings {
