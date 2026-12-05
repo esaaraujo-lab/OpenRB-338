@@ -1557,3 +1557,14 @@ implementing:
   o build exigir. PATTERN (`bg_pattern`) e MIX (`bg_mixer`) são SVGs separados.
   DEFEITO visto no preview: "EDIT STEP" colide com o 4º "RATE SYN WF AMT" —
   corrigir na portagem. Decisão 13 no plano; Worker 1 avisado.
+- **Fundos 808/909/moderno aprovados (Elton, 22:11).** Os quatro fundos juntos são
+  o conjunto do clone. `fundo-painel-808.svg` (preto metálico brilhante) no lugar
+  do `bg_tr808.svg` do ORB; `fundo-painel-909.svg` (cores originais creme/laranja)
+  no lugar do `bg_tr909.svg`; `fundo-painel-moderno.svg` (624×740, teal REBORN 338)
+  como fundo do painel moderno. Script `fundos_808_909_moderno.py`. Conferir na
+  portagem: 12 colunas do fundo da 909 (padrão ORB) vs 11 da nossa 909; 4 faixas
+  de grade do moderno vs posições das fileiras. Decisão 14 no plano; Worker 1 avisado.
+- **Reversão .rbsx (Elton, 22:08, registrada no plano).** "Nosso sistema deve ser
+  compatível com rbsx tambem" — abrir e salvar `.rbsx` além de `.rbs`/`.rbse`.
+  Reverte a decisão 6 (só `RGEN`, nunca `.rbsx`); a persistência é da frente de
+  compatibilidade `.rbsx` (agente lançado em 22:08). O clone só guarda estado de UI.

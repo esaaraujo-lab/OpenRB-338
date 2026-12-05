@@ -71,6 +71,10 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
    Decide da frente de funções (branch `orb-338x-features`, `memory/state.md` e
    `memory/orb-338x-features-plano.md` §1.5/§2.5). NÃO criar outro chunk, NUNCA `.rbsx`.
    Ler esse plano antes de definir qualquer estado persistido.
+   **REVERTIDA pelo Elton em 22:08** — "nosso sistema deve ser compatível com rbsx
+   tambem": o Reborn deve abrir e salvar `.rbsx` além de `.rbs`/`.rbse`. A persistência
+   passa a ser da frente de compatibilidade `.rbsx` (agente lançado em 22:08); o clone
+   do painel só guarda estado de UI e segue o que aquela frente definir.
 7. **Lógica GENERATE/LFO é da outra frente** (`orb-338x-features`). Aqui é o painel:
    os controles existem e guardam estado de UI; o botão RNDM abre o menu GENERATE
    (gancho; se o menu ainda não existe neste branch, deixar o gancho + registrar
@@ -99,6 +103,22 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
     (`bg_tb303`): gradientes metálicos + padrão de malha/furos, mantendo rótulos e
     controles legíveis (a malha não pode competir com o texto nem com os
     controles). Nome continua Reborn 338.
+13. **Fundo do painel APROVADO (Elton, 04/12 22:05):** o fundo da 303 clonada é o
+    arquivo aprovado `~/workspace/your_files/fundo-painel-303.svg` (SVG único,
+    366×115, viewBox 366×115) + preview `fundo-painel-303.jpg` + script
+    reprodutível `~/workspace/tools/reborn-rack-pillow/fundo_painel_303.py` — no
+    lugar do `bg_tb303` do ORB. Metal escovado (gradiente
+    #e3e5e9→#c9cbd1→#b3b6bc→#c6c9ce + sheen) + micro-malha na face (pattern mesh
+    6×6) + painel de grade perfurada no meio (pattern meshBold 10×10) + rótulos
+    em Inter (33 `<text>`). O bloco PATTERN (bg_pattern 70×115) e a coluna MIX
+    (bg_mixer) continuam como SVGs separados — este fundo é só o painel. Knobs,
+    botões, LEDs e teclas continuam sendo peças separadas por cima dele.
+    Atenção: (1) a placa é 518 de largura, o SVG é 366 — adaptar via o script
+    reprodutível para 518 (regenerar com os parâmetros de largura, não esticar o
+    SVG); (2) os rótulos estão como `<text>` em Inter — converter para caminhos
+    se o build exigir (o ORB faz assim); (3) DEFEITO no preview: o rótulo "EDIT
+    STEP" colide com o 4º grupo "RATE SYN WF AMT" — corrigir a posição dele na
+    portagem (acima do bloco de LEDs EDIT STEP, sem sobrepor os rótulos do LFO).
 11. **Arranjo TODO NA VERTICAL (Elton, 21:42).** A única mudança no clone: as fileiras
     303 clonadas do ORB empilham na vertical como no nosso rack (uma acima da outra,
     tela de celular, fit-to-width), não no grid largo de desktop do ORB. O painel da
@@ -121,6 +141,21 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
     Knobs, botões, LEDs e teclas continuam peças separadas por cima. DEFEITO visto
     no preview: o rótulo "EDIT STEP" colide com o 4º grupo "RATE SYN WF AMT" —
     corrigir a posição na portagem.
+14. **Fundos 808/909/moderno APROVADOS (Elton, 22:11).** Os quatro fundos juntos são o
+    conjunto do clone (303 já enviado antes). `~/workspace/your_files/` (SVG + JPG
+    cada) + script `~/workspace/tools/reborn-rack-pillow/fundos_808_909_moderno.py`:
+    (1) `fundo-painel-808.svg` (366×115) — 808 PRETO METÁLICO BRILHANTE (gloss forte,
+    rótulos #e9edf2, nomes creme #f7f1c2), no lugar do `bg_tr808.svg` do ORB;
+    (2) `fundo-painel-909.svg` (366×115) — 909 CORES ORIGINAIS (creme #dcd9d0,
+    laranja #f08a24, texto #1b1c1e, grade metálica à direita), no lugar do
+    `bg_tr909.svg` do ORB; (3) `fundo-painel-moderno.svg` (624×740) — fundo do
+    painel moderno (azul-marinho #1d2127, faixa teal #3b8a8f com REBORN 338, linha
+    laranja #f08a24, faixas de grade onde assentam as fileiras). 808/909 adaptam
+    para 518 via o script (não esticar); moderno já está em tamanho cheio. Rótulos
+    `<text>` Inter → caminhos se o build exigir. Conferir na portagem: (a) o fundo
+    da 909 traz 12 colunas no padrão do ORB (CP, CC, RC) contra as 11 da nossa 909
+    (HC, CR/RD) — adaptar os rótulos via o script se preciso; (b) as 4 faixas de
+    grade do fundo moderno contra as posições das nossas fileiras.
 
 ## Divisão do trabalho
 
