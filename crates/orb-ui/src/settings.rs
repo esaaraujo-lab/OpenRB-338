@@ -350,6 +350,12 @@ pub struct MidiSettings {
     /// The learned map (D5/D6): the `[midi.learn]` table. Empty by default.
     #[serde(default, skip_serializing_if = "LearnedSettings::is_empty")]
     pub learn: LearnedSettings,
+    /// Offset IN (D8), in microseconds: added to an incoming message's time before the
+    /// router sees it (latency compensation; negative shifts earlier). 0 by default.
+    pub input_offset_us: i64,
+    /// Delay OUT (D8), in microseconds: the master clock is sent that much later. 0 by
+    /// default.
+    pub output_delay_us: u64,
 }
 
 impl Default for MidiSettings {
@@ -362,6 +368,8 @@ impl Default for MidiSettings {
             send_clock: false,
             output_port: None,
             learn: LearnedSettings::default(),
+            input_offset_us: 0,
+            output_delay_us: 0,
         }
     }
 }
@@ -813,6 +821,17 @@ impl Settings {
                 .filter(|n| (1..=16).contains(n))
                 .map(|n| n as u8)
                 .unwrap_or(16);
+            s.midi.input_offset_us = t
+                .get("input_offset_us")
+                .and_then(|v| v.as_integer())
+                .filter(|n| (-1_000_000..=1_000_000).contains(n))
+                .unwrap_or(0);
+            s.midi.output_delay_us = t
+                .get("output_delay_us")
+                .and_then(|v| v.as_integer())
+                .filter(|n| (0..=1_000_000).contains(n))
+                .map(|n| n as u64)
+                .unwrap_or(0);
             if let Some(l) = t.get("learn").and_then(|v| v.as_table()) {
                 let anchor = |k: &str| {
                     l.get(k)
@@ -1200,9 +1219,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("orb-midi-learn-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("settings.toml");
-        let text = "[midi]\nchannel = 16\n[midi.learn]\nanchor_808 = 36\nanchor_909 = 48\ncc = [\"23:tb303_1:2:knob\", \"7:tr808:0:button\", \"bogus\", \"99:unknown:1:knob\"]\n";
+        let text = "[midi]\nchannel = 16\ninput_offset_us = -5000\noutput_delay_us = 2000\n[midi.learn]\nanchor_808 = 36\nanchor_909 = 48\ncc = [\"23:tb303_1:2:knob\", \"7:tr808:0:button\", \"bogus\", \"99:unknown:1:knob\"]\n";
         std::fs::write(&file, text).unwrap();
         let s = Settings::read(&file).unwrap().unwrap();
+        assert_eq!(s.midi.input_offset_us, -5000);
+        assert_eq!(s.midi.output_delay_us, 2000);
         let map = s.midi.learn.to_map();
         assert_eq!(map.anchor(LiveDevice::Tr808), Some(36));
         assert_eq!(map.anchor(LiveDevice::Tr909), Some(48));

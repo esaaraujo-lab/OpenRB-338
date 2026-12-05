@@ -2212,6 +2212,11 @@ impl App {
         if self.focus.is_none() && self.browser.is_none() && !self.asking() && !self.error_open() {
             self.rack_background_input(ui, &view, layout);
         }
+        // While the MIDI Clock is followed, the tempo knob is locked (D8): the clock owns
+        // the tempo, and Link::push drops the panel's tempo messages.
+        if let Some(link) = &mut self.link {
+            link.set_tempo_locked(self.midi.as_ref().is_some_and(|m| m.syncing()));
+        }
         let pressed = self.panel_input(ui, &view, layout);
         let lit = self.note_lights(ui, now);
         if layout.logo.is_some() && self.logo_anim && self.logo_start.is_none() {

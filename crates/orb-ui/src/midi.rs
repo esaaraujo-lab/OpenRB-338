@@ -112,6 +112,10 @@ pub struct MidiRuntime {
     pub error: Option<String>,
     /// Whether the master output is on (Send MIDI Clock).
     send_clock: bool,
+    /// Offset IN (D8), in microseconds: added to an incoming message's time.
+    input_offset_us: i64,
+    /// Delay OUT (D8), in microseconds: the master clock runs on a delayed clock.
+    output_delay_us: u64,
     /// The sampler module's id in the rack, if the session has one: the sampler's live
     /// notes go to it as [`Command::ModuleMidi`]. `None` until the sampler-909 front
     /// gives the sampler a module (its notes are dropped until then).
@@ -133,6 +137,8 @@ impl Default for MidiRuntime {
             led: 0,
             error: None,
             send_clock: false,
+            input_offset_us: 0,
+            output_delay_us: 0,
             sampler_module: None,
         }
     }
@@ -309,11 +315,14 @@ impl MidiRuntime {
         self.router
             .configure(s.sync_to_clock, s.remote_control, s.channel0());
         self.router.set_learned(s.learn.to_map());
+        self.input_offset_us = s.input_offset_us;
+        self.output_delay_us = s.output_delay_us;
     }
 
     /// Drain the input, run the router against `snap`, send the master clock bytes if on, and
     /// return the [`Command`]s the App should send to the engine via the link.
     pub fn tick(&mut self, snap: &Snapshot) -> Vec<Command> {
+        let now = self.start.elapsed().as_micros() as u64;
         // auto-detect (D7): re-scan the ports each tick while input is wanted
         if self.want_input {
             self.rescan_input();
@@ -322,24 +331,29 @@ impl MidiRuntime {
             let mut packets = Vec::new();
             input.drain(&mut packets);
             for p in &packets {
-                self.feed(p.time, &p.bytes);
+                // offset IN (D8): shift the incoming message's time (clamped at 0)
+                self.feed(p.time.saturating_add_signed(self.input_offset_us), &p.bytes);
             }
             self.led = self.led.wrapping_add(packets.len() as u64);
         }
         let mut commands = Vec::new();
-        self.router.tick(snap, &mut commands);
+        self.router.tick(now, snap, &mut commands);
         // the live notes: the fixed devices play by Command::Note, the sampler by its module
         for n in self.router.take_live_notes() {
             if let Some(c) = n.event.command(self.sampler_module) {
                 commands.push(c);
             }
         }
-        // the master side: emit clock pulses and transport at the engine's own tempo
+        // the master side: emit clock pulses and transport at the engine's own tempo, on a
+        // clock delayed by the OUT delay (D8)
         if self.send_clock
             && let Some(out) = &mut self.output
         {
-            let now = self.start.elapsed().as_micros() as u64;
-            let bytes = self.master.tick(now, snap.tempo, snap.playing);
+            let bytes = self.master.tick(
+                now.saturating_sub(self.output_delay_us),
+                snap.tempo,
+                snap.playing,
+            );
             if !bytes.is_empty()
                 && let Err(e) = out.send(&bytes)
                 && self.error.is_none()

@@ -1445,6 +1445,8 @@ const MAX_TICK: u32 = MAX_POSITION;
 const CHASE_TICKS: f64 = 4.0;
 /// How many pulse intervals the tempo is smoothed over (one beat's worth of pulses).
 const SMOOTH: usize = 24;
+/// The slave stops this long after the last clock activity (D8): 500 ms.
+const SLAVE_TIMEOUT_US: u64 = 500_000;
 /// A tempo floor of 34 BPM (the delay's `length` guard, `delay.rs`): below it the engine faults.
 const MIN_TEMPO: u32 = 34_000;
 /// A tempo ceiling of 300 BPM (well past anything musical).
@@ -1476,6 +1478,9 @@ pub struct ClockSync {
     following: bool,
     /// The timestamp of the previous 0xF8 pulse, to measure the interval.
     last_pulse: Option<u64>,
+    /// The timestamp of the last clock activity (a Start, Continue or pulse): the slave
+    /// stops [`SLAVE_TIMEOUT_US`] after it (D8).
+    last_activity: Option<u64>,
     /// The last `SMOOTH` pulse intervals, in `time` units, for a running mean.
     intervals: std::collections::VecDeque<u64>,
     /// The smoothed tempo, BPM*1000.
@@ -1500,6 +1505,7 @@ impl Default for ClockSync {
         Self {
             following: false,
             last_pulse: None,
+            last_activity: None,
             intervals: std::collections::VecDeque::with_capacity(SMOOTH),
             tempo: 120_000,
             sent_tempo: None,
@@ -1564,6 +1570,7 @@ impl ClockSync {
             }
         }
         self.last_pulse = Some(time);
+        self.last_activity = Some(time);
         if self.following {
             self.pulses = self.pulses.saturating_add(1);
             self.clock_tick = self.anchor_tick as f64 + self.pulses as f64 * TICKS_PER_PULSE as f64;
@@ -1579,9 +1586,9 @@ impl ClockSync {
         self.clock_tick = 0.0;
         self.pos_dirty = true;
         self.last_pulse = None;
+        self.last_activity = Some(time);
         self.intervals.clear();
         self.sent_tempo = None;
-        let _ = time;
         self.pending.clear();
         self.pending.push(Command::Stop);
         self.pending.push(Command::Locate(0));
@@ -1589,10 +1596,11 @@ impl ClockSync {
     }
 
     /// 0xFB Continue: resume from where the engine is, without relocating.
-    fn continue_(&mut self, _time: u64) {
+    fn continue_(&mut self, time: u64) {
         self.following = true;
         // the gap since Stop makes the next interval meaningless: start a fresh one
         self.last_pulse = None;
+        self.last_activity = Some(time);
         self.pending.push(Command::Play);
     }
 
@@ -1617,10 +1625,19 @@ impl ClockSync {
 
     /// Before each engine block (or UI idle tick): emit the pending transport Commands, then the
     /// tempo and position that keep the engine locked to the clock. `snap` is the player's
-    /// current [`Snapshot`] (for the chase).
-    pub fn tick(&mut self, snap: &Snapshot, out: &mut Vec<Command>) {
+    /// current [`Snapshot`] (for the chase). `now` is the same monotonic microsecond clock the
+    /// messages carry: the slave stops [`SLAVE_TIMEOUT_US`] after the last clock activity (D8).
+    pub fn tick(&mut self, now: u64, snap: &Snapshot, out: &mut Vec<Command>) {
         out.append(&mut self.pending);
         if !self.following {
+            return;
+        }
+        if let Some(last) = self.last_activity
+            && now.saturating_sub(last) >= SLAVE_TIMEOUT_US
+        {
+            self.following = false;
+            self.last_activity = None;
+            out.push(Command::Stop);
             return;
         }
         if self.sent_tempo != Some(self.tempo) {
@@ -1661,7 +1678,7 @@ mod clock_tests {
             feed(&mut c, &mut p, i * 20_833, &[0xF8]);
         }
         let mut out = Vec::new();
-        c.tick(&Snapshot::default(), &mut out);
+        c.tick(0, &Snapshot::default(), &mut out);
         assert!(!c.following());
         assert!(out.is_empty(), "expected no commands before Start");
     }
@@ -1679,7 +1696,7 @@ mod clock_tests {
         // 120 BPM -> 120_000 (2_500_000_000 / 20_833 = 120_001, the integer rounding)
         assert!((120_000..=121_000).contains(&c.tempo()), "{}", c.tempo());
         let mut out = Vec::new();
-        c.tick(&Snapshot::default(), &mut out);
+        c.tick(0, &Snapshot::default(), &mut out);
         // Start queued Stop, Locate(0), Play; tick emits them then Tempo + Position
         assert!(out.iter().any(|cmd| matches!(cmd, Command::Stop)));
         assert!(out.iter().any(|cmd| matches!(cmd, Command::Locate(0))));
@@ -1704,19 +1721,53 @@ mod clock_tests {
             feed(&mut c, &mut p, i * 20_833, &[0xF8]);
         }
         let mut out = Vec::new();
-        c.tick(&Snapshot::default(), &mut out);
+        c.tick(0, &Snapshot::default(), &mut out);
         out.clear();
         feed(&mut c, &mut p, 99_999_999, &[0xFC]); // Stop
-        c.tick(&Snapshot::default(), &mut out);
+        c.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|cmd| matches!(cmd, Command::Stop)));
         assert!(!c.following());
         out.clear();
         feed(&mut c, &mut p, 100_000_000, &[0xFB]); // Continue
-        c.tick(&Snapshot::default(), &mut out);
+        c.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|cmd| matches!(cmd, Command::Play)));
         assert!(c.following());
         // no Locate on Continue
         assert!(!out.iter().any(|cmd| matches!(cmd, Command::Locate(0))));
+    }
+
+    #[test]
+    fn slave_stops_500_ms_after_the_last_pulse() {
+        let mut c = ClockSync::new();
+        let mut p = Parser::default();
+        feed(&mut c, &mut p, 0, &[0xFA]);
+        for i in 1..=24 {
+            feed(&mut c, &mut p, i * 20_833, &[0xF8]);
+        }
+        let last = 24 * 20_833;
+        let mut out = Vec::new();
+        c.tick(last, &Snapshot::default(), &mut out); // drains the Start's pending
+        assert!(c.following());
+        out.clear();
+        // 499_999 us after the last pulse: still following, no Stop
+        c.tick(last + 499_999, &Snapshot::default(), &mut out);
+        assert!(c.following());
+        assert!(!out.iter().any(|cmd| matches!(cmd, Command::Stop)));
+        // 500_000 us after the last pulse: the slave stops, once
+        c.tick(last + 500_000, &Snapshot::default(), &mut out);
+        assert!(!c.following());
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Stop)));
+        out.clear();
+        c.tick(last + 1_000_000, &Snapshot::default(), &mut out);
+        assert!(out.is_empty());
+        // a Continue re-arms the clock, and the timeout runs from it
+        feed(&mut c, &mut p, last + 2_000_000, &[0xFB]);
+        c.tick(last + 2_000_000, &Snapshot::default(), &mut out);
+        assert!(c.following());
+        out.clear();
+        c.tick(last + 2_000_000 + 500_000, &Snapshot::default(), &mut out);
+        assert!(!c.following());
+        assert!(out.iter().any(|cmd| matches!(cmd, Command::Stop)));
     }
 
     #[test]
@@ -1727,7 +1778,7 @@ mod clock_tests {
         // SPP value 4 -> 4 * 48 = 192 ticks (one beat)
         feed(&mut c, &mut p, 1, &[0xF2, 4, 0]);
         let mut out = Vec::new();
-        c.tick(&Snapshot::default(), &mut out);
+        c.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|cmd| matches!(cmd, Command::Locate(192))));
     }
 
@@ -1745,7 +1796,7 @@ mod clock_tests {
             ..Snapshot::default()
         };
         let mut out = Vec::new();
-        c.tick(&snap, &mut out);
+        c.tick(0, &snap, &mut out);
         // a Locate back to the clock's tick (192) is emitted
         assert!(out.iter().any(|cmd| matches!(cmd, Command::Locate(192))));
     }
@@ -2035,10 +2086,11 @@ impl MidiRouter {
 
     /// Before each engine block (or UI idle tick): emit the clock's and the mapping's [`Command`]s
     /// into `out`. `snap` is the player's current [`Snapshot`] (the clock chases against it).
+    /// `now` is the monotonic microsecond clock the messages carry (the clock's 500 ms stop).
     /// The learned bindings' actions go out even with remote off.
-    pub fn tick(&mut self, snap: &Snapshot, out: &mut Vec<Command>) {
+    pub fn tick(&mut self, now: u64, snap: &Snapshot, out: &mut Vec<Command>) {
         if self.sync {
-            self.clock.tick(snap, out);
+            self.clock.tick(now, snap, out);
         }
         for a in self.learned_actions.drain(..) {
             if let Some(c) = a.event.command() {
@@ -2186,7 +2238,7 @@ mod router_tests {
         // CC 7 value 64 (master level) on channel 1
         r.feed(0, &[0xB0, 7, 64]);
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(out.is_empty(), "remote off -> no commands");
     }
 
@@ -2195,7 +2247,7 @@ mod router_tests {
         let mut r = router(false, true);
         r.feed(0, &[0xB0, 7, 100]);
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(
             out.iter()
                 .any(|c| matches!(c, Command::MixerGlobal { id: 0, value: 100 }))
@@ -2209,7 +2261,7 @@ mod router_tests {
         r.configure(true, true, 15);
         r.feed(0, &[0x9F, 69, 100, 0xFA]);
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         // the clock's Play is there, the mapping's Play (note 69) is not (no double Play)
         let plays = out.iter().filter(|c| matches!(c, Command::Play)).count();
         assert_eq!(plays, 1, "exactly one Play (the clock's)");
@@ -2222,7 +2274,7 @@ mod router_tests {
         r.configure(false, true, 15);
         r.feed(0, &[0x9F, 69, 100]);
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|c| matches!(c, Command::Play)));
     }
 
@@ -2232,7 +2284,7 @@ mod router_tests {
         // the mapping's channel is outside 1..5 (D2): note 65 on channel 16 -> Focus(0)
         r.configure(false, true, 15);
         r.feed(0, &[0x9F, 65, 100]);
-        r.tick(&Snapshot::default(), &mut Vec::new());
+        r.tick(0, &Snapshot::default(), &mut Vec::new());
         let acts = r.take_actions();
         assert!(acts.iter().any(|a| matches!(a.event, Action::Focus(0))));
         assert!(acts.iter().all(|a| a.event.command().is_none()));
@@ -2255,7 +2307,7 @@ mod router_tests {
             }]
         );
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(!out.iter().any(|c| matches!(c, Command::Play)));
         assert!(r.take_actions().is_empty());
     }
@@ -2316,7 +2368,7 @@ mod router_tests {
         r.feed(0, &[0x9F, 69, 100]);
         assert!(r.take_live_notes().is_empty());
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|c| matches!(c, Command::Play)));
     }
 
@@ -2376,7 +2428,7 @@ mod router_tests {
         // CC 7 is the master level in the Standard Mapping; learned, it drives the knob
         r.feed(0, &[0xBF, 7, 90]);
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|c| matches!(
             c,
             Command::DeviceParam {
@@ -2407,7 +2459,7 @@ mod router_tests {
         });
         r.feed(0, &[0xBF, 7, 100]);
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|c| matches!(
             c,
             Command::DeviceParam {
@@ -2451,7 +2503,7 @@ mod router_tests {
         assert!(r.take_learned_changed());
         // the binding CC also drove the knob at once
         let mut out = Vec::new();
-        r.tick(&Snapshot::default(), &mut out);
+        r.tick(0, &Snapshot::default(), &mut out);
         assert!(out.iter().any(|c| matches!(
             c,
             Command::DeviceParam {
