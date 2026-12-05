@@ -1,7 +1,9 @@
 //! The GENERATE menu's settings as the `RGEN` chunk (`rbs::Rgen`) keeps them: each 303's
 //! scale and key note, the buttons chosen in GENERATE, ALTER and SHIFT, which of those rows
 //! are green, whether GENERATE has run, each 303's five knobs' LFOs (RATE, AMOUNT, tempo
-//! sync, wave) and the MIX columns' SOLO. The undo steps stay in the session only.
+//! sync, wave), the MIX columns' SOLO, and the drum machines' FLIP faces (FLIP, each
+//! sound's PAN and effects lamps, each sound's SOLO and MUTE). The undo steps stay in the
+//! session only.
 //!
 //! The chunk's body is text, one `name=value` per line (the ORB-338X fork's `rbsx::encode`
 //! format, restricted to this subset, with the same `baze{n}` key prefix). The chunk is
@@ -35,7 +37,7 @@ impl Default for LfoState {
 }
 
 /// What the GENERATE menu keeps of both synths ([`crate::app::App::gen_state`]).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GenState {
     pub scale_keys: ScaleKeys,
     /// Indexed by row (`Op`), synth, button.
@@ -48,6 +50,36 @@ pub struct GenState {
     pub lfo: [[LfoState; 5]; 2],
     /// The MIX columns' SOLO, one per mixer channel 1..=4.
     pub solo: [bool; 4],
+    /// Whether each drum machine shows its FLIP face (0 the 808, 1 the 909).
+    pub flip: [bool; 2],
+    /// Each drum machine's sounds' SOLO, by machine then sound 0..=11 (0, the
+    /// accent, has no lamp and stays false).
+    pub drum_solo: [[bool; 12]; 2],
+    /// Each drum machine's sounds' MUTE, by machine then sound.
+    pub drum_mute: [[bool; 12]; 2],
+    /// Each drum machine's sounds' PAN (0..=127), by machine then sound; 64 is centered.
+    pub pan: [[u8; 12]; 2],
+    /// Each drum machine's sounds' effects lamps as a bit per slot (0..=15), by
+    /// machine then sound; 15 is every slot on.
+    pub lamps: [[u8; 12]; 2],
+}
+
+impl Default for GenState {
+    fn default() -> Self {
+        Self {
+            scale_keys: Default::default(),
+            sel: Default::default(),
+            done: Default::default(),
+            generated: Default::default(),
+            lfo: Default::default(),
+            solo: Default::default(),
+            flip: Default::default(),
+            drum_solo: Default::default(),
+            drum_mute: Default::default(),
+            pan: [[64; 12]; 2],
+            lamps: [[15; 12]; 2],
+        }
+    }
 }
 
 impl GenState {
@@ -104,6 +136,28 @@ pub fn encode(state: &GenState) -> Vec<u8> {
     }
     for c in 0..4 {
         lines.push(format!("mixer{}.solo={}", c + 1, state.solo[c] as u8));
+    }
+    // the drum machines' FLIP faces, in the ORB-338X fork's line format: FLIP,
+    // 11 pans (0..127) and 11 sounds' effects lamps (bit s the lamp of slot s),
+    // each sound's SOLO and MUTE (0 or 1), BD first
+    for (k, dev) in ["tr808", "tr909"].into_iter().enumerate() {
+        lines.push(format!("{dev}.flip={}", state.flip[k] as u8));
+        let pans: Vec<String> = state.pan[k][1..12].iter().map(|p| p.to_string()).collect();
+        lines.push(format!("{dev}.pan={}", pans.join(",")));
+        let lamps: Vec<String> = state.lamps[k][1..12]
+            .iter()
+            .map(|l| l.to_string())
+            .collect();
+        lines.push(format!("{dev}.lamps={}", lamps.join(",")));
+        let bits = |b: &[bool; 12]| {
+            b[1..12]
+                .iter()
+                .map(|&b| if b { "1" } else { "0" })
+                .collect::<Vec<_>>()
+                .join(",")
+        };
+        lines.push(format!("{dev}.solo={}", bits(&state.drum_solo[k])));
+        lines.push(format!("{dev}.mute={}", bits(&state.drum_mute[k])));
     }
     let mut body = lines.join("\n").into_bytes();
     body.push(b'\n');
@@ -172,6 +226,34 @@ pub fn decode(body: &[u8]) -> GenState {
     }
     for c in 0..4 {
         state.solo[c] = get(&format!("mixer{}.solo", c + 1)) == Some("1");
+    }
+    for (k, dev) in ["tr808", "tr909"].into_iter().enumerate() {
+        state.flip[k] = get(&format!("{dev}.flip")) == Some("1");
+        let nums = |field: &str| {
+            get(&format!("{dev}.{field}")).map_or(Vec::new(), |v| {
+                v.split(',')
+                    .map(str::trim)
+                    .map(|n| n.parse::<u8>().ok().unwrap_or(0))
+                    .collect()
+            })
+        };
+        for (i, v) in nums("pan").into_iter().enumerate().take(11) {
+            state.pan[k][i + 1] = v.min(127);
+        }
+        for (i, v) in nums("lamps").into_iter().enumerate().take(11) {
+            state.lamps[k][i + 1] = v.min(15);
+        }
+        let bits = |field: &str| {
+            get(&format!("{dev}.{field}")).map_or(Vec::new(), |v| {
+                v.split(',').map(str::trim).map(|n| n == "1").collect()
+            })
+        };
+        for (i, v) in bits("solo").into_iter().enumerate().take(11) {
+            state.drum_solo[k][i + 1] = v;
+        }
+        for (i, v) in bits("mute").into_iter().enumerate().take(11) {
+            state.drum_mute[k][i + 1] = v;
+        }
     }
     state
 }
@@ -249,6 +331,12 @@ mod tests {
         };
         state.lfo[1][4].amount = 127;
         state.solo = [false, true, false, false];
+        state.flip = [false, true];
+        state.drum_solo[1][2] = true;
+        state.drum_mute[0][1] = true;
+        state.pan[0][1] = 10;
+        state.pan[1][11] = 127;
+        state.lamps[1][3] = 5;
         let back = decode(&encode(&state));
         assert_eq!(back, state);
         let text = String::from_utf8(encode(&state)).unwrap();
@@ -257,16 +345,28 @@ mod tests {
         assert!(text.contains("baze1.cutoff.sync=1\n"));
         assert!(text.contains("baze1.cutoff.shape=sh\n"));
         assert!(text.contains("mixer2.solo=1\n"));
+        assert!(text.contains("tr909.flip=1\n"));
+        assert!(text.contains("tr808.pan=10,64,64,64,64,64,64,64,64,64,64\n"));
+        assert!(text.contains("tr909.pan=64,64,64,64,64,64,64,64,64,64,127\n"));
+        assert!(text.contains("tr909.lamps=15,15,5,15,15,15,15,15,15,15,15\n"));
+        assert!(text.contains("tr909.solo=0,1,0,0,0,0,0,0,0,0,0\n"));
+        assert!(text.contains("tr808.mute=1,0,0,0,0,0,0,0,0,0,0\n"));
     }
 
     #[test]
     fn a_body_without_lfo_or_solo_lines_decodes_as_the_fresh_panel() {
         // an older chunk (or an ORB file without them): rate 64, amount 0, no
         // sync, sine, no solo — the fresh panel's knobs, so no chunk is written
-        // for a song that never touched them
+        // for a song that never touched them; the FLIP faces likewise: FLIP off,
+        // pans centered, every lamp on, no drum solo or mute
         let back = decode(b"baze1.scale=IONIAN\nbaze1.key=C\n");
         assert_eq!(back.lfo, GenState::default().lfo);
         assert_eq!(back.solo, [false; 4]);
+        assert_eq!(back.flip, [false; 2]);
+        assert_eq!(back.pan, [[64; 12]; 2]);
+        assert_eq!(back.lamps, [[15; 12]; 2]);
+        assert_eq!(back.drum_solo, [[false; 12]; 2]);
+        assert_eq!(back.drum_mute, [[false; 12]; 2]);
         assert!(GenState::default().is_empty());
     }
 }

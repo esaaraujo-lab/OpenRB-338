@@ -426,7 +426,7 @@ impl App {
     }
 
     /// The GENERATE menu's settings of both synths, as the `RGEN` chunk keeps them:
-    /// the menu's choices and the panel's LFOs and mixer SOLO.
+    /// the menu's choices and the panel's LFOs, mixer SOLO and drum machines' FLIP faces.
     pub fn gen_state(&self) -> GenState {
         GenState {
             scale_keys: self.scale_keys,
@@ -452,6 +452,32 @@ impl App {
                 })
             }),
             solo: self.panel.solo,
+            flip: [self.panel.flipped(0), self.panel.flipped(1)],
+            drum_solo: self.panel.drum_solo,
+            drum_mute: self.panel.drum_mute,
+            pan: std::array::from_fn(|k| {
+                std::array::from_fn(|i| {
+                    // the accent (0) has no PAN knob: centered, like the fresh panel
+                    if i == 0 {
+                        64
+                    } else {
+                        let face = crate::model::FLIP_FACES[k];
+                        self.panel.value(&format!("{face}.pan{i}")).unwrap_or(64)
+                    }
+                })
+            }),
+            lamps: std::array::from_fn(|k| {
+                std::array::from_fn(|i| {
+                    // the accent (0) has no lamps: every slot on, like the fresh panel
+                    if i == 0 {
+                        15
+                    } else {
+                        (0..4)
+                            .filter(|&s| self.panel.fx_lamp(k, i, s))
+                            .fold(0, |b, s| b | 1 << s)
+                    }
+                })
+            }),
         }
     }
 
@@ -481,6 +507,25 @@ impl App {
             }
         }
         self.panel.solo = state.solo;
+        // the drum machines' FLIP faces come with the song too: the FLIP toggle,
+        // the sounds' MUTE/SOLO lamps, the PAN knobs (UI state only, like the LFO
+        // knobs) and the effects lamps
+        for k in 0..2 {
+            self.panel.set_flip(k, state.flip[k]);
+            let face = crate::model::FLIP_FACES[k];
+            for i in 1..12 {
+                self.panel.set_knob(
+                    &format!("{face}.pan{i}"),
+                    crate::behavior::knob_from_engine(i32::from(state.pan[k][i])),
+                );
+                for s in 0..4 {
+                    self.panel
+                        .set_fx(k, i, s, state.lamps[k][i] & (1 << s) != 0);
+                }
+            }
+        }
+        self.panel.drum_solo = state.drum_solo;
+        self.panel.drum_mute = state.drum_mute;
         self.generate_list = None;
         self.gen_undo = Default::default();
         self.gen_redo = Default::default();
