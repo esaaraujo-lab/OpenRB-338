@@ -2678,4 +2678,40 @@ mod tests {
         app.panel.press("mix303_1.pcf_label", 0.0);
         assert!(app.dedicated_specs_fixed().is_empty());
     }
+
+    /// The current song's GENERATE settings come with it: the RGEN chunk's SOLO
+    /// and MUTE land on the panel, and an OGEN chunk wins over the RGEN chunk.
+    #[test]
+    fn the_song_gen_state_comes_with_it() {
+        let mut app = App::new(Panel::new(), None);
+        let mut state = crate::rgen::GenState::default();
+        state.solo = [false, true, false, false];
+        state.mute = [true, false, false, false];
+        let mut song = rbs::Song::empty();
+        song.rgen = Some(rbs::Rgen {
+            lines: crate::rgen::encode(&state),
+        });
+        app.doc.source = song;
+        app.apply_song_gen_state();
+        assert_eq!(app.panel.solo, [false, true, false, false]);
+        assert_eq!(app.panel.mute, [true, false, false, false]);
+        // the toggles follow: channel 2 soloed, channel 1 muted
+        assert!(app.panel.toggle_on("mixer2.mute"));
+        assert!(!app.panel.toggle_on("mixer1.mute"));
+        // an OGEN chunk wins over the RGEN chunk, and its kept lines stay
+        let mut ogen_state = crate::rgen::GenState::default();
+        ogen_state.solo = [true, false, false, false];
+        let ogen = crate::rbsx::Ogen {
+            version: 2,
+            extra: vec!["sub=1".to_string()],
+        };
+        crate::rbsx::attach(&mut app.doc.source, &ogen_state, Some(&ogen));
+        app.apply_song_gen_state();
+        assert_eq!(app.panel.solo, [true, false, false, false]);
+        assert_eq!(app.panel.mute, [false; 4]);
+        assert_eq!(
+            app.ogen.as_ref().map(|o| o.extra.clone()),
+            Some(vec!["sub=1".to_string()])
+        );
+    }
 }

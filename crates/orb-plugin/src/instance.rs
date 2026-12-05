@@ -146,6 +146,14 @@ pub struct Doc {
     /// +3.2 dB. True for a song created after the gain was added, false for
     /// every old song and for an old state without the key.
     pub drum_gain: bool,
+    /// The loaded song's GENERATE settings (its OGEN chunk first, else its RGEN
+    /// chunk; a new song's: the fresh menu with the drum gain on). Not a state
+    /// key: the song bytes carry them, and a load derives them again.
+    pub gen_state: orb_ui::rgen::GenState,
+    /// The loaded song's OGEN chunk's kept lines (its version and the lines the
+    /// Reborn does not own yet), for the round-trip back to ORB-338X. Not a
+    /// state key: the song bytes carry them. `None` for a song that had no chunk.
+    pub ogen: Option<orb_ui::rbsx::Ogen>,
 }
 
 impl Default for Doc {
@@ -163,6 +171,8 @@ impl Default for Doc {
             routing: OutputRouting::default(),
             dedicated: Default::default(),
             drum_gain: false,
+            gen_state: Default::default(),
+            ogen: None,
         }
     }
 }
@@ -348,6 +358,10 @@ impl Doc {
             patterns: template_patterns(),
             // a new song plays its drums at the new-song gain
             drum_gain: true,
+            gen_state: orb_ui::rgen::GenState {
+                drum_gain: true,
+                ..orb_ui::rgen::GenState::default()
+            },
             ..Doc::default()
         }
     }
@@ -419,9 +433,31 @@ impl Doc {
             }
         };
         // a section's channel as the remote channel is checked by the restore, which keeps the
+        // the GENERATE settings are not a state key: they come from the song
+        // bytes again, as a load's do; with no song the document is a new
+        // song, and its flag is the saved new-song gain
+        let song: Option<Vec<u8>> = s.song.as_deref().map(bytes).transpose()?;
+        let (gen_state, ogen, drum_gain) = match &song {
+            Some(b) => match gen_state_of_song(b) {
+                Ok((gen_state, ogen)) => {
+                    let gain = gen_state.drum_gain;
+                    (gen_state, ogen, gain)
+                }
+                // an unreadable song keeps the saved gain, as the restore does
+                Err(_) => (Default::default(), None, s.drum_gain),
+            },
+            None => (
+                orb_ui::rgen::GenState {
+                    drum_gain: s.drum_gain,
+                    ..orb_ui::rgen::GenState::default()
+                },
+                None,
+                s.drum_gain,
+            ),
+        };
         // rest of the document (`OrbParams::deserialize_fields`)
         Ok(Doc {
-            song: s.song.as_deref().map(bytes).transpose()?,
+            song,
             patterns,
             vintage: s.vintage,
             kit,
@@ -432,7 +468,9 @@ impl Doc {
             preview: s.preview,
             routing: routing::from_saved(&s.routing),
             dedicated: s.dedicated,
-            drum_gain: s.drum_gain,
+            drum_gain,
+            gen_state,
+            ogen,
         })
     }
 }
@@ -552,6 +590,28 @@ fn dedicated_from_specs(
     dedicated
 }
 
+/// A song file's GENERATE settings: its `.rbsx` OGEN chunk first (its settings
+/// win over the RGEN chunk), else its RGEN chunk; a song with neither starts
+/// with the menu empty. The OGEN chunk's other lines come with it, for the
+/// round-trip back to ORB-338X. A ReBirth 1.x song has neither.
+fn gen_state_of_song(
+    bytes: &[u8],
+) -> Result<(orb_ui::rgen::GenState, Option<orb_ui::rbsx::Ogen>), String> {
+    if rbs::rb1x::is_1x(bytes) {
+        return Ok((orb_ui::rgen::GenState::default(), None));
+    }
+    let mut parsed = rbs::Song::parse(bytes).map_err(|e| format!("not a valid .rbs song: {e}"))?;
+    if let Some((gen_state, ogen)) = orb_ui::rbsx::split(&mut parsed) {
+        return Ok((gen_state, Some(ogen)));
+    }
+    let gen_state = parsed
+        .rgen
+        .as_ref()
+        .map(|r| orb_ui::rgen::decode(&r.lines))
+        .unwrap_or_default();
+    Ok((gen_state, None))
+}
+
 /// A song file's dedicated racks (its RFXD chunk) as the document's four
 /// channels: a song without the chunk has none, and a ReBirth 1.x song has
 /// none (the chunk is the fork's).
@@ -610,8 +670,12 @@ pub fn build(
         Some(bytes) => {
             let song = parse_song(bytes)?;
             // the song's own flag (its `RGEN` chunk) is the gain's source of
-            // truth; a song without the line plays the original's levels
-            doc.drum_gain = song.drum_gain;
+            // truth; a song without the line plays the original's levels —
+            // unless the song carried an OGEN chunk, whose settings win (the
+            // load set the gain from it above)
+            if doc.ogen.is_none() {
+                doc.drum_gain = song.drum_gain;
+            }
             player
                 .build(&song, Some(samples.clone()))
                 .map_err(|r| r.to_string())?
@@ -762,11 +826,27 @@ impl Main {
             routing: self.doc.routing,
             dedicated: Default::default(),
             drum_gain: self.doc.drum_gain,
+            gen_state: Default::default(),
+            ogen: None,
         };
         // a loaded song's dedicated racks (its RFXD chunk) replace the session's,
-        // as the desktop's open seeds the panel from them; a new song has none
+        // as the desktop's open seeds the panel from them, and the song's
+        // GENERATE settings come with it (its OGEN chunk first, else its RGEN
+        // chunk); a new song has neither, and starts with the menu empty but
+        // the new-song drum gain on, as the desktop's new song does
         if let Some(bytes) = &doc.song {
             doc.dedicated = dedicated_of_song(bytes)?;
+            let (gen_state, ogen) = gen_state_of_song(bytes)?;
+            doc.drum_gain = gen_state.drum_gain;
+            doc.gen_state = gen_state;
+            doc.ogen = ogen;
+        } else {
+            doc.gen_state = orb_ui::rgen::GenState {
+                drum_gain: true,
+                ..orb_ui::rgen::GenState::default()
+            };
+            doc.drum_gain = true;
+            doc.ogen = None;
         }
         let samples = self.samples();
         let e = match &self.player {
@@ -1030,6 +1110,18 @@ impl OrbParams {
     /// column's band edits them through [`OrbParams::set_studio_settings`]).
     pub fn dedicated(&self) -> [orb_engine::studio::DedicatedFxSettings; 4] {
         self.main().doc.dedicated
+    }
+
+    /// The loaded song's GENERATE settings (its OGEN chunk first, else its RGEN
+    /// chunk), for the editor's GENERATE menu, LFOs and mixer SOLO/MUTE.
+    pub fn gen_state(&self) -> orb_ui::rgen::GenState {
+        self.main().doc.gen_state.clone()
+    }
+
+    /// The loaded song's OGEN chunk's kept lines, for the round-trip back to
+    /// ORB-338X; `None` for a song that had no chunk.
+    pub fn ogen(&self) -> Option<orb_ui::rbsx::Ogen> {
+        self.main().doc.ogen.clone()
     }
 
     /// The editor's settings box (the MIX column's dedicated band): the dedicated
@@ -1372,6 +1464,15 @@ unsafe impl Params for OrbParams {
         self.shared.set_remote_channel(m.doc.remote_channel);
         self.shared.set_mode(m.doc.mode);
         self.shared.set_routing(&m.doc.routing);
+        // a restored song's GENERATE settings come with it, as a load's do (the
+        // state keeps no copy: the song bytes carry them)
+        if let Some(bytes) = &m.doc.song
+            && let Ok((gen_state, ogen)) = gen_state_of_song(bytes)
+        {
+            m.doc.drum_gain = gen_state.drum_gain;
+            m.doc.gen_state = gen_state;
+            m.doc.ogen = ogen;
+        }
         // the preview is not saved: a restore ends it, the restored state plays as saved
         self.shared.set_previewing(false);
         if let Some(set) = &m.doc.preview {
@@ -1450,6 +1551,8 @@ mod tests {
         // a new song has the gain on; a restored old state without the key off
         let doc = Doc::new_song();
         assert!(doc.drum_gain);
+        assert!(doc.gen_state.drum_gain);
+        assert!(doc.ogen.is_none());
         let back = Doc::from_json(&doc.to_json()).expect("the state parses");
         assert_eq!(back, doc);
         let mut value: serde_json::Value =
@@ -1457,6 +1560,52 @@ mod tests {
         value.as_object_mut().unwrap().remove("drum_gain");
         let back = Doc::from_json(&value.to_string()).expect("an old state parses");
         assert!(!back.drum_gain);
+        // the GENERATE settings are not a state key: a restore derives them
+        // from the song bytes again
+        assert_eq!(back.gen_state, orb_ui::rgen::GenState::default());
+        assert!(back.ogen.is_none());
+    }
+
+    #[test]
+    fn an_rbsx_ogen_wins_over_its_rgen() {
+        // the RGEN chunk: drum gain on, mixer 2 soloed
+        let mut rgen_state = orb_ui::rgen::GenState::default();
+        rgen_state.drum_gain = true;
+        rgen_state.solo = [false, true, false, false];
+        // the OGEN chunk: no drum gain line, mixer 1 soloed, one kept line
+        let mut ogen_state = orb_ui::rgen::GenState::default();
+        ogen_state.solo = [true, false, false, false];
+        let ogen = orb_ui::rbsx::Ogen {
+            version: 2,
+            extra: vec!["sub=1".to_string()],
+        };
+        let mut song = rbs::Song::empty();
+        song.rgen = Some(rbs::Rgen {
+            lines: orb_ui::rgen::encode(&rgen_state),
+        });
+        orb_ui::rbsx::attach(&mut song, &ogen_state, Some(&ogen));
+        let bytes = song.write().expect("the song writes");
+        let (gen_state, kept) = gen_state_of_song(&bytes).expect("the song parses");
+        // the OGEN settings win wholesale: its solo, its (absent) drum gain
+        assert_eq!(gen_state.solo, [true, false, false, false]);
+        assert!(!gen_state.drum_gain);
+        let kept = kept.expect("the OGEN chunk is kept");
+        assert_eq!(kept.version, 2);
+        assert_eq!(kept.extra, ["sub=1"]);
+        // an RGEN-only song reads its RGEN chunk, and keeps no OGEN lines
+        let mut song = rbs::Song::empty();
+        song.rgen = Some(rbs::Rgen {
+            lines: orb_ui::rgen::encode(&rgen_state),
+        });
+        let bytes = song.write().expect("the song writes");
+        let (gen_state, kept) = gen_state_of_song(&bytes).expect("the song parses");
+        assert_eq!(gen_state, rgen_state);
+        assert!(kept.is_none());
+        // a song with neither starts with the menu empty
+        let bytes = rbs::Song::empty().write().expect("the song writes");
+        let (gen_state, kept) = gen_state_of_song(&bytes).expect("the song parses");
+        assert_eq!(gen_state, orb_ui::rgen::GenState::default());
+        assert!(kept.is_none());
     }
 
     #[test]

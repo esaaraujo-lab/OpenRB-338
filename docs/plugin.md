@@ -307,7 +307,7 @@ field, `orb`, a JSON object (version 1):
 | Key | What |
 |---|---|
 | `version` | 1 |
-| `song` | the song file as loaded (`.rbs` or a ReBirth 1.x song), base64; null for a new song. File > Info reads its tempo and text from it |
+| `song` | the song file as loaded (`.rbs`, `.rbsx` or a ReBirth 1.x song), base64; null for a new song. File > Info reads its tempo and text from it. An `.rbsx`'s GENERATE settings come with it (its OGEN chunk first, else its RGEN chunk: the editor's GENERATE menu, LFOs and mixer SOLO/MUTE, and the OGEN chunk's kept lines); they are not a state key — the song bytes carry them, and a load or a restore derives them again. |
 | `patterns` | the four pattern arrays as edited (303-1 and #2: 32 x 98 bytes; 808 and 909: 32 x 194), base64 |
 | `vintage` | the Vintage sound model |
 | `mod` | null for the built-in kit (never embedded); else `{name, sha256, data}`: the mod's INFO name, the SHA-256 of its bytes and the recrypted `.rbm`, base64 (the mods are 2.6 to 9.4 MB, so about 3.5 to 12.5 MB of text) |
@@ -380,7 +380,10 @@ For the editor (task-201), on `OrbParams` (`OrbPlugin::orb_params`):
   outside it the set is forgotten (section 4.2). It returns the song's control values by parameter id; the caller sets them through the
   host (`ParamSetter`), so that the host, its automation and the state follow. Until then the
   parameters keep their old values, and nothing is sent for them: a parameter is sent only when
-  it changes.
+  it changes. A song may be an `.rbsx`: its GENERATE settings come with it (its OGEN chunk
+  first, else its RGEN chunk — the OGEN settings win), and the OGEN chunk's kept lines stay for
+  the round-trip (`gen_state()`, `ogen()`); a new song starts with the menu empty and the
+  new-song drum gain on.
 - `set_mod(Some(rbm) | None)` (the Mods menu): the drum machines take the recrypted mod (song
   msg 19, `Command::Mod`); `None` or the standard mod is the built-in kit.
 - `edit(command)`: a pattern edit (`PatternField`, `PatternHeader`, `Pattern`, `StepField`,

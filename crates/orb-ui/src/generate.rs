@@ -503,6 +503,37 @@ impl App {
         self.gen_redo = Default::default();
     }
 
+    /// The current song's GENERATE settings onto the panel (the GENERATE menu, the
+    /// LFO knobs and modes, the mixer SOLO/MUTE) and the `.rbsx` lines kept: an
+    /// `.rbsx`'s OGEN chunk first (its settings win over the RGEN chunk), else the
+    /// RGEN chunk; a song with neither starts with the menu empty. A plugin's
+    /// editor takes them from the plugin (which decoded them on load); the
+    /// standalone reads them from the document.
+    pub(crate) fn apply_song_gen_state(&mut self) {
+        let (gen_state, ogen) = if self.is_plugin() {
+            let Some(e) = self.embed() else {
+                return;
+            };
+            (e.gen_state(), e.ogen())
+        } else {
+            let ogen = crate::rbsx::split(&mut self.doc.source);
+            let gen_state = ogen
+                .as_ref()
+                .map(|(gen_state, _)| gen_state.clone())
+                .or_else(|| {
+                    self.doc
+                        .source
+                        .rgen
+                        .as_ref()
+                        .map(|r| crate::rgen::decode(&r.lines))
+                })
+                .unwrap_or_default();
+            (gen_state, ogen.map(|(_, ogen)| ogen))
+        };
+        self.ogen = ogen;
+        self.set_gen_state(gen_state);
+    }
+
     /// The panel rectangle (x, y, w, h) of a synth's GENERATE button: the `tb303_N.generate`
     /// control, or, until the panel's redraw lands it, the `edit_step` display's rectangle as
     /// the provisional anchor.

@@ -1322,6 +1322,18 @@ impl Embed for EditorEmbed {
         self.params.set_routing(r);
     }
 
+    /// The loaded song's GENERATE settings (its OGEN chunk first, else its RGEN
+    /// chunk), for the panel's GENERATE menu, LFOs and mixer SOLO/MUTE.
+    fn gen_state(&self) -> orb_ui::rgen::GenState {
+        self.params.gen_state()
+    }
+
+    /// The loaded song's OGEN chunk's kept lines, for the round-trip back to
+    /// ORB-338X; `None` for a song that had no chunk.
+    fn ogen(&self) -> Option<orb_ui::rbsx::Ogen> {
+        self.params.ogen()
+    }
+
     /// The wrapper in use tells: nice-plug's
     /// `GuiContext::plugin_api` is `Vst3` in the VST3 wrapper's editor (wrapper/vst3/context.rs);
     /// no logo in a standalone.

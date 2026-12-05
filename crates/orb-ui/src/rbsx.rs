@@ -45,7 +45,7 @@ pub fn is_rbsx(path: &Path) -> bool {
 
 /// The `.rbsx` settings the Reborn does not own yet: the chunk's version and its lines
 /// other than the GENERATE subset's, in file order, verbatim (sub, limit, the
-/// effects slots, MUTE, FLIP, lanes...). A chunk with only these lines and no
+/// effects slots, FLIP, lanes...). A chunk with only these lines and no
 /// GENERATE choice still round-trips.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ogen {
@@ -54,8 +54,11 @@ pub struct Ogen {
 }
 
 /// Whether `key` is one of the GENERATE subset's lines (`rgen::encode`'s): the
-/// menu's choices and the LFOs and mixer SOLO it owns too.
+/// menu's choices and the LFOs, mixer SOLO/MUTE and drum gain it owns too.
 fn is_gen_key(key: &str) -> bool {
+    if key == "drum_gain" {
+        return true;
+    }
     for n in [1, 2] {
         for tail in [
             "scale",
@@ -81,7 +84,7 @@ fn is_gen_key(key: &str) -> bool {
         }
     }
     for c in 1..=4 {
-        if key == format!("mixer{c}.solo") {
+        if key == format!("mixer{c}.solo") || key == format!("mixer{c}.mute") {
             return true;
         }
     }

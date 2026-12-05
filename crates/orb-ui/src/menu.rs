@@ -820,24 +820,8 @@ impl App {
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
         self.settle(path, opened.source, opened.facts_1x, mod_name, kit);
-        // the GENERATE menu comes with the song: an `.rbsx`'s OGEN chunk first (its
-        // settings win over the RGEN chunk), else the RGEN chunk; a song with neither
-        // starts with the menu empty. The OGEN chunk's other lines stay in `ogen` for
-        // the round-trip back to ORB-338X.
-        let ogen = crate::rbsx::split(&mut self.doc.source);
-        let gen_state = ogen
-            .as_ref()
-            .map(|(gen_state, _)| gen_state.clone())
-            .or_else(|| {
-                self.doc
-                    .source
-                    .rgen
-                    .as_ref()
-                    .map(|r| crate::rgen::decode(&r.lines))
-            })
-            .unwrap_or_default();
-        self.ogen = ogen.map(|(_, ogen)| ogen);
-        self.set_gen_state(gen_state);
+        // the GENERATE menu comes with the song
+        self.apply_song_gen_state();
         self.studio_start();
     }
 

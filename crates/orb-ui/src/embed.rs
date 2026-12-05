@@ -122,6 +122,17 @@ pub trait Embed: Send {
     fn set_routing(&mut self, r: orb_engine::frame::OutputRouting) {
         let _ = r;
     }
+    /// The loaded song's GENERATE settings (its OGEN chunk first, else its RGEN
+    /// chunk), for the panel's GENERATE menu, LFOs and mixer SOLO/MUTE; the
+    /// fresh menu when the plugin has none.
+    fn gen_state(&self) -> crate::rgen::GenState {
+        crate::rgen::GenState::default()
+    }
+    /// The loaded song's OGEN chunk's kept lines, for the round-trip back to
+    /// ORB-338X; `None` for a song that had no chunk.
+    fn ogen(&self) -> Option<crate::rbsx::Ogen> {
+        None
+    }
 }
 
 /// How far (points) a press on a pattern button must move to drag the pattern out
@@ -477,6 +488,10 @@ impl App {
         if let Some(link) = &mut self.link {
             link.reset_view(v.patterns, &v.snapshot, samples, &mut self.panel);
         }
+        // the plugin's song carries its GENERATE settings (its OGEN chunk first,
+        // else its RGEN chunk): the menu, the LFO knobs and the mixer SOLO/MUTE
+        // follow the song, after the panel's toggles are the song's
+        self.apply_song_gen_state();
     }
 
     /// The plugin takes `kit` (nothing in the standalone app).
