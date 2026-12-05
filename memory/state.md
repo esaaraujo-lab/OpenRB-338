@@ -2304,16 +2304,24 @@ réplica fiel da 909 — as duas fileiras de knobs por lane, TUNE/LEVEL + DEC,
 cabem junto com os 16 steps, PATTERN e MIX; nada de cortar os knobs; LOAD por
 botão/lane continua, cada sample no seu lugar).
 
-- **Merge de `origin/sampler-mix-column` @ b4831c5.** Mergeado nesta branch
-  (base main 197b566); 12 arquivos em conflito, resolvidos como união dos dois
-  lados (clone 808/909 + sampler-mix): `row_of_section` (arte + skin) com
-  `mix808`/`mix909`/`tr808f`/`tr909f` e `pattern_s3m`/`mixs3m`; `mix_channel`
-  0..=4 (`mixs3m` = canal 4) com `mix_target` especial para o sampler (só
+- **Merge de `origin/sampler-mix-column` @ b4831c5 + @ 0886ddf.** Mergeado
+  nesta branch (base main 197b566; commits 28273fc e 73cc8d4); 12 arquivos em
+  conflito no primeiro merge, resolvidos como união dos dois lados (clone
+  808/909 + sampler-mix): `row_of_section` (arte + skin) com `mix808`/
+  `mix909`/`tr808f`/`tr909f` e `pattern_s3m`/`mixs3m`; `mix_channel` 0..=4
+  (`mixs3m` = canal 4) com `mix_target` especial para o sampler (só
   PAN/level/DIST/COMP, sem DELAY/PCF); `solo: [bool; 5]` + `drum_mute`/
   `drum_solo`/`flip`/`pan`/`lamps` no `Panel` e no `GenState`; `bg_mixs3m` na
-  face partilhada `mix_column_bg`. Arte regenerada pelo `gen` (nunca editada à
-  mão). Integração final: sampler-mix primeiro, depois esta branch — ou só
-  esta, pois ela já contém o sampler-mix até b4831c5; decisão do supervisor.
+  face partilhada `mix_column_bg`. O segundo merge traz o 0886ddf (rack
+  dedicado do sampler só DIST/COMP — `s3m_pcf`/`s3m_delay` fora da banda e
+  das branches de `press`); resolveu 2 conflitos (o teste de contagem e o
+  doc de `mix_target`, ambos mantidos do lado do clone). Bug achado na
+  resolução do primeiro merge e corrigido no segundo: `layout()` chamava
+  `tr909()` duas vezes e duplicava 69 controles no `layout.tsv`; o teste de
+  contagem foi corrigido para o número verdadeiro, 840. Arte regenerada pelo
+  `gen` (nunca editada à mão). Integração final: sampler-mix primeiro,
+  depois esta branch — ou só esta, pois ela já contém o sampler-mix até
+  0886ddf; decisão do supervisor.
 - **Vazio 1 — a 909 (frente).** `tr909`: conteúdo até x=452 (último step
   450,4; `rc_level`/`rc_tune` até 446), MIX em 538: ~86 px de painel
   perfurado vazio à direita da lane RC. Causa: o clone alargou o painel para
@@ -2327,19 +2335,23 @@ botão/lane continua, cada sample no seu lugar).
   NÃO são o segundo vazio (conteúdo até 517, banda do teclado até 526 abs,
   MIX em 538: 12 px de margem com parafuso, não vão); a 808 está fora por
   ordem (14:51) — sua face FLIP (`tr808f`, até 364,5) não se toca.
-- **Espalhamento canônico (padrão da 808) — A FAZER, após o commit do merge.**
+- **Espalhamento canônico (padrão da 808) — FEITO (commit do espalhamento).**
   No ORB as fileiras de bateria preenchem o painel: as colunas e os step keys
   se espalham por toda a largura até o MIX. O clone manteve as coordenadas do
-  ORB (painel 366) no painel de 518. Correção planejada: escala uniforme
+  ORB (painel 366) no painel de 518. Correção aplicada: escala uniforme
   448/366 = 1,224 em todas as coordenadas x do conteúdo da 909 e do sampler
   (448 = início do MIX em coords relativas; 366 = largura do painel do ORB):
   `KNOBS_909`, `FLIP_X_909`, `chip_909`, `led_909`, chips/nomes/faixas do
-  `bg_909_face`, `STRIP_909`, segmentos `tr909.legend`/`names`,
-  `STEP_X0_909`/`STEP_DX_909` (29→35,5; 21→25,7, último step terminando em
-  527,4 abs), `LEVEL_S3M`/`TUNE_S3M`, pads e LOAD do sampler. Alvos: último
-  knob (RC) terminando em 523,1 abs; último step em 527,4 abs; MIX em 538.
-  Se o espalhamento não bastar em algum ponto, preencher no mesmo padrão
-  (nunca deixar vazio) e registrar aqui onde foi preciso preencher.
+  `bg_909_face`, `STRIP_909` (31,8; 411,2 = 16 × 25,7), segmentos
+  `tr909.legend`/`names`, `STEP_X0_909`/`STEP_DX_909` (29→35,5; 21→25,7),
+  `LEVEL_S3M`/`TUNE_S3M`, pads e LOAD do sampler. Alvos (a confirmar no
+  `layout.tsv` regenerado): último knob (RC) terminando em 523,1 abs; último
+  step em 527,4 abs; MIX em 538. Nenhum preenchimento avulso foi preciso: o
+  espalhamento bastou nas duas fileiras (nenhum painel/controle de
+  preenchimento adicionado). Testes de hit atualizados junto (`behavior.rs`
+  `before::tr909_hit`/`tr909_step` com a mesma matemática float dos
+  segmentos, `instrument_selection`, `interaction.rs`, `wired.rs`) e
+  `docs/ui_spec.md`.
 - **Sampler sem wave (Elton 14:56 — reverte o refinamento de 12:53 e o D1 do
   plano sampler-mix).** Removidos: `crates/orb-ui/src/wave_editor.rs` e
   `crates/orb-ui/tests/wave_editor.rs` (módulo + testes), `pub mod
@@ -2361,27 +2373,25 @@ botão/lane continua, cada sample no seu lugar).
   e o SMPL v2 no motor/`rbs`); esta branch mantém trim + SMPL v2 por ordem
   (Decide) — se a remoção completa dele entrar primeiro, esta branch conflita
   nesse ponto e o supervisor decide.
-- **KNOBS por lane (Elton 15:03) — A FAZER, junto com o espalhamento.** As
+- **KNOBS por lane (Elton 15:03) — FEITO, junto com o espalhamento.** As
   fileiras LEVEL (y 28) e TUNE/DECAY (y 49) do plano sampler-mix NÃO estavam no
   resultado do merge como planejado: o emissor mergeado as tinha em y 64/84
-  (para desviar da wave). Com a wave fora, voltam para y 28/49 (plano) e os
-  steps para y 85,4 (o da 909); nada é cortado: knobs + 16 steps + PATTERN +
+  (para desviar da wave). Com a wave fora, voltaram para y 28/49 (plano) e os
+  steps para y 85,4 (o da 909); nada foi cortado: knobs + 16 steps + PATTERN +
   MIX cabem juntos. LOAD por botão/lane continua (duplo-clique no pad + pill
-  LOAD).
+  LOAD, agora em x 374,6 com o rótulo em 401,5).
 - **Decide — PATTERN à esquerda ou à direita.** O Elton disse "os paterns
   ficam no painel direito" (14:38), ambíguo. A 909 clonada e a ordem dele de
   04/12 põem o PATTERN na coluna ESQUERDA de cada fileira, inclusive o
   sampler — mantido à esquerda (`pattern_s3m` 16..86). Fica como Decide para
   ele confirmar.
-- **Pendente (fora desta frente).** As placas `s3m_pcf`/`s3m_delay` seguem
-  vivas na BANDA de FX dedicado abaixo do rack (`emit_fx_band` as clona para
-  a banda, `rack_layout.rs`): a fileira do sampler aqui é só `pattern_s3m` +
-  `ondamoler` + `mixs3m` e nenhum `s3m_delay`/`s3m_pcf` renderiza no nível da
-  fileira — mas tirar o delay e o PCF também do rack dedicado do sampler é
-  mudança no sistema de rack dedicado e fica para o Elton confirmar (D12 do
-  plano sampler-mix: proposta, não decisão). O trabalho não commitado de
-  limpeza da banda que havia na worktree do sampler-mix foi revertido lá; não
-  há nada a copiar.
+- **Pendente (fora desta frente).** As placas `s3m_pcf`/`s3m_delay` saíram
+  da BANDA de FX dedicado com o merge do 0886ddf (`emit_fx_band` agora clona
+  só `s3m_dist`/`s3m_comp` para a banda do sampler): a fileira do sampler é
+  só `pattern_s3m` + `ondamoler` + `mixs3m` e nenhum `s3m_delay`/`s3m_pcf`
+  renderiza no nível da fileira nem na banda. As seções-template `mixer5`/
+  `s3m_pcf`/`s3m_delay` seguem no `layout.tsv` (a fiação da MIX aponta para
+  elas); o `rack_layout` já as exclui do painel-base do rack.
 - **Não tocado.** 808 (placa de outro agente), 303s (só leitura como
   referência; medidas: sem vão), rack de efeitos superior, motor (só
   layout/arte/fiação de UI).

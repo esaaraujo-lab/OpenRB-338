@@ -629,12 +629,7 @@ mod tests {
         // cloned into the sampler's dedicated band when it has one
         let want = base
             .iter()
-            .filter(|c| {
-                !matches!(
-                    c.section.as_str(),
-                    "mixer5" | "s3m_pcf" | "s3m_delay"
-                )
-            })
+            .filter(|c| !matches!(c.section.as_str(), "mixer5" | "s3m_pcf" | "s3m_delay"))
             .count();
         assert_eq!(l.rows.len(), want);
     }

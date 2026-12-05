@@ -46,7 +46,7 @@ pattern4.focus	pattern4	focus	focus_off	86	510	4	115	row=3 on=focus_on
 pattern4.row	pattern4	row	-	16	510	510	115	row=3
 pattern_s3m.focus	pattern_s3m	focus	focus_off	86	625	4	115	row=4 on=focus_on
 ondamoler.row	ondamoler	row	-	16	625	510	115	row=4
-ondamoler.strip	ondamoler	strip	-	119	723	336	16.8	cells=16
+ondamoler.strip	ondamoler	strip	-	125.5	710.4	411.2	16.8	cells=16
 transport.shuffle	transport	knob	knob_gray	27	13	18	19	span=64
 transport.tempo	transport	display	seg_0..9,seg_blank	60	27	27	16
 transport.tempo_up	transport	repeat	arrow_inc_rest	89	26	11	9
@@ -629,200 +629,131 @@ mix808.pcf_b_label	mix808	label	mixlbl_pcf	569.5	479	20	4
 mix808.pcf_b	mix808	knob	knob_small	572.5	464	14	14	span=64
 mix808.comp_b_label	mix808	label	mixlbl_comp	569.5	501	20	4
 mix808.comp_b	mix808	knob	knob_small	572.5	486	14	14	span=64
-tr909.ac_level	tr909	knob	knob_909	99	538	12	12	span=41
-tr909.bd_tune	tr909	knob	knob_909	120	538	12	12	span=41
-tr909.bd_level	tr909	knob	knob_909	140	538	12	12	span=41
-tr909.sd_tune	tr909	knob	knob_909	162	538	12	12	span=41
-tr909.sd_level	tr909	knob	knob_909	182	538	12	12	span=41
-tr909.lt_tune	tr909	knob	knob_909	204	538	12	12	span=41
-tr909.lt_level	tr909	knob	knob_909	224	538	12	12	span=41
-tr909.mt_tune	tr909	knob	knob_909	246	538	12	12	span=41
-tr909.mt_level	tr909	knob	knob_909	266	538	12	12	span=41
-tr909.ht_tune	tr909	knob	knob_909	288	538	12	12	span=41
-tr909.ht_level	tr909	knob	knob_909	308	538	12	12	span=41
-tr909.rs_level	tr909	knob	knob_909	330	538	12	12	span=41
-tr909.cp_level	tr909	knob	knob_909	350	538	12	12	span=41
-tr909.hh_level	tr909	knob	knob_909	392	538	12	12	span=41
-tr909.cc_level	tr909	knob	knob_909	414	538	12	12	span=41
-tr909.rc_level	tr909	knob	knob_909	434	538	12	12	span=41
-tr909.bd_attack	tr909	knob	knob_909	120	564	12	12	span=41
-tr909.bd_decay	tr909	knob	knob_909	140	564	12	12	span=41
-tr909.sd_tone	tr909	knob	knob_909	162	564	12	12	span=41
-tr909.sd_snappy	tr909	knob	knob_909	182	564	12	12	span=41
-tr909.lt_decay	tr909	knob	knob_909	204	564	12	12	span=41
-tr909.mt_decay	tr909	knob	knob_909	246	564	12	12	span=41
-tr909.ht_decay	tr909	knob	knob_909	288	564	12	12	span=41
-tr909.ch_decay	tr909	knob	knob_909	372	564	12	12	span=41
-tr909.oh_decay	tr909	knob	knob_909	392	564	12	12	span=41
-tr909.cc_tune	tr909	knob	knob_909	414	564	12	12	span=41
-tr909.rc_tune	tr909	knob	knob_909	434	564	12	12	span=41
-tr909.flam	tr909	knob	knob_909	99	586	12	12	span=41
-tr909.flam_button	tr909	toggle	toggle_flam_on	97.6	602.6	14.8	14.8
-tr909.flip	tr909	toggle	flip909_off	97.5	565.5	17	14
-tr909.mute1	tr909	sololed	drum909mute_off	127	524.5	9	9
-tr909.solo1	tr909	sololed	drum909solo_off	136	524.5	9	9
-tr909.mute2	tr909	sololed	drum909mute_off	169	524.5	9	9
-tr909.solo2	tr909	sololed	drum909solo_off	178	524.5	9	9
-tr909.mute3	tr909	sololed	drum909mute_off	211	524.5	9	9
-tr909.solo3	tr909	sololed	drum909solo_off	220	524.5	9	9
-tr909.mute4	tr909	sololed	drum909mute_off	253	524.5	9	9
-tr909.solo4	tr909	sololed	drum909solo_off	262	524.5	9	9
-tr909.mute5	tr909	sololed	drum909mute_off	295	524.5	9	9
-tr909.solo5	tr909	sololed	drum909solo_off	304	524.5	9	9
-tr909.mute6	tr909	sololed	drum909mute_off	327	524.5	9	9
-tr909.solo6	tr909	sololed	drum909solo_off	336	524.5	9	9
-tr909.mute7	tr909	sololed	drum909mute_off	347	524.5	9	9
-tr909.solo7	tr909	sololed	drum909solo_off	356	524.5	9	9
-tr909.mute8	tr909	sololed	drum909mute_off	369	524.5	9	9
-tr909.solo8	tr909	sololed	drum909solo_off	378	524.5	9	9
-tr909.mute9	tr909	sololed	drum909mute_off	389	524.5	9	9
-tr909.solo9	tr909	sololed	drum909solo_off	398	524.5	9	9
-tr909.mute10	tr909	sololed	drum909mute_off	411	524.5	9	9
-tr909.solo10	tr909	sololed	drum909solo_off	420	524.5	9	9
-tr909.mute11	tr909	sololed	drum909mute_off	431	524.5	9	9
-tr909.solo11	tr909	sololed	drum909solo_off	440	524.5	9	9
-tr909.select_bd	tr909	area	sel909_BD	116.8	514.6	39.6	9.2
-tr909.step1	tr909	steps	step909_2	119	595.4	16.4	16.8
-tr909.step2	tr909	steps	step909_0	140	595.4	16.4	16.8
-tr909.step3	tr909	steps	step909_0	161	595.4	16.4	16.8
-tr909.step4	tr909	steps	step909_0	182	595.4	16.4	16.8
-tr909.step5	tr909	steps	step909_2	203	595.4	16.4	16.8
-tr909.step6	tr909	steps	step909_0	224	595.4	16.4	16.8
-tr909.step7	tr909	steps	step909_0	245	595.4	16.4	16.8
-tr909.step8	tr909	steps	step909_0	266	595.4	16.4	16.8
-tr909.step9	tr909	steps	step909_2	287	595.4	16.4	16.8
-tr909.step10	tr909	steps	step909_0	308	595.4	16.4	16.8
-tr909.step11	tr909	steps	step909_3	329	595.4	16.4	16.8
-tr909.step12	tr909	steps	step909_0	350	595.4	16.4	16.8
-tr909.step13	tr909	steps	step909_2	371	595.4	16.4	16.8
-tr909.step14	tr909	steps	step909_0	392	595.4	16.4	16.8
-tr909.step15	tr909	steps	step909_1	413	595.4	16.4	16.8
-tr909.step16	tr909	steps	step909_0	434	595.4	16.4	16.8
-tr909.ac_level	tr909	knob	knob_909	99	538	12	12	span=41
-tr909.bd_tune	tr909	knob	knob_909	120	538	12	12	span=41
-tr909.bd_level	tr909	knob	knob_909	140	538	12	12	span=41
-tr909.sd_tune	tr909	knob	knob_909	162	538	12	12	span=41
-tr909.sd_level	tr909	knob	knob_909	182	538	12	12	span=41
-tr909.lt_tune	tr909	knob	knob_909	204	538	12	12	span=41
-tr909.lt_level	tr909	knob	knob_909	224	538	12	12	span=41
-tr909.mt_tune	tr909	knob	knob_909	246	538	12	12	span=41
-tr909.mt_level	tr909	knob	knob_909	266	538	12	12	span=41
-tr909.ht_tune	tr909	knob	knob_909	288	538	12	12	span=41
-tr909.ht_level	tr909	knob	knob_909	308	538	12	12	span=41
-tr909.rs_level	tr909	knob	knob_909	330	538	12	12	span=41
-tr909.cp_level	tr909	knob	knob_909	350	538	12	12	span=41
-tr909.hh_level	tr909	knob	knob_909	392	538	12	12	span=41
-tr909.cc_level	tr909	knob	knob_909	414	538	12	12	span=41
-tr909.rc_level	tr909	knob	knob_909	434	538	12	12	span=41
-tr909.bd_attack	tr909	knob	knob_909	120	564	12	12	span=41
-tr909.bd_decay	tr909	knob	knob_909	140	564	12	12	span=41
-tr909.sd_tone	tr909	knob	knob_909	162	564	12	12	span=41
-tr909.sd_snappy	tr909	knob	knob_909	182	564	12	12	span=41
-tr909.lt_decay	tr909	knob	knob_909	204	564	12	12	span=41
-tr909.mt_decay	tr909	knob	knob_909	246	564	12	12	span=41
-tr909.ht_decay	tr909	knob	knob_909	288	564	12	12	span=41
-tr909.ch_decay	tr909	knob	knob_909	372	564	12	12	span=41
-tr909.oh_decay	tr909	knob	knob_909	392	564	12	12	span=41
-tr909.cc_tune	tr909	knob	knob_909	414	564	12	12	span=41
-tr909.rc_tune	tr909	knob	knob_909	434	564	12	12	span=41
-tr909.flam	tr909	knob	knob_909	99	586	12	12	span=41
-tr909.flam_button	tr909	toggle	toggle_flam_on	97.6	602.6	14.8	14.8
-tr909.flip	tr909	toggle	flip909_off	97.5	565.5	17	14
-tr909.mute1	tr909	sololed	drum909mute_off	127	524.5	9	9
-tr909.solo1	tr909	sololed	drum909solo_off	136	524.5	9	9
-tr909.mute2	tr909	sololed	drum909mute_off	169	524.5	9	9
-tr909.solo2	tr909	sololed	drum909solo_off	178	524.5	9	9
-tr909.mute3	tr909	sololed	drum909mute_off	211	524.5	9	9
-tr909.solo3	tr909	sololed	drum909solo_off	220	524.5	9	9
-tr909.mute4	tr909	sololed	drum909mute_off	253	524.5	9	9
-tr909.solo4	tr909	sololed	drum909solo_off	262	524.5	9	9
-tr909.mute5	tr909	sololed	drum909mute_off	295	524.5	9	9
-tr909.solo5	tr909	sololed	drum909solo_off	304	524.5	9	9
-tr909.mute6	tr909	sololed	drum909mute_off	327	524.5	9	9
-tr909.solo6	tr909	sololed	drum909solo_off	336	524.5	9	9
-tr909.mute7	tr909	sololed	drum909mute_off	347	524.5	9	9
-tr909.solo7	tr909	sololed	drum909solo_off	356	524.5	9	9
-tr909.mute8	tr909	sololed	drum909mute_off	369	524.5	9	9
-tr909.solo8	tr909	sololed	drum909solo_off	378	524.5	9	9
-tr909.mute9	tr909	sololed	drum909mute_off	389	524.5	9	9
-tr909.solo9	tr909	sololed	drum909solo_off	398	524.5	9	9
-tr909.mute10	tr909	sololed	drum909mute_off	411	524.5	9	9
-tr909.solo10	tr909	sololed	drum909solo_off	420	524.5	9	9
-tr909.mute11	tr909	sololed	drum909mute_off	431	524.5	9	9
-tr909.solo11	tr909	sololed	drum909solo_off	440	524.5	9	9
-tr909.select_bd	tr909	area	sel909_BD	116.8	514.6	39.6	9.2
-tr909.step1	tr909	steps	step909_2	119	595.4	16.4	16.8
-tr909.step2	tr909	steps	step909_0	140	595.4	16.4	16.8
-tr909.step3	tr909	steps	step909_0	161	595.4	16.4	16.8
-tr909.step4	tr909	steps	step909_0	182	595.4	16.4	16.8
-tr909.step5	tr909	steps	step909_2	203	595.4	16.4	16.8
-tr909.step6	tr909	steps	step909_0	224	595.4	16.4	16.8
-tr909.step7	tr909	steps	step909_0	245	595.4	16.4	16.8
-tr909.step8	tr909	steps	step909_0	266	595.4	16.4	16.8
-tr909.step9	tr909	steps	step909_2	287	595.4	16.4	16.8
-tr909.step10	tr909	steps	step909_0	308	595.4	16.4	16.8
-tr909.step11	tr909	steps	step909_3	329	595.4	16.4	16.8
-tr909.step12	tr909	steps	step909_0	350	595.4	16.4	16.8
-tr909.step13	tr909	steps	step909_2	371	595.4	16.4	16.8
-tr909.step14	tr909	steps	step909_0	392	595.4	16.4	16.8
-tr909.step15	tr909	steps	step909_1	413	595.4	16.4	16.8
-tr909.step16	tr909	steps	step909_0	434	595.4	16.4	16.8
-tr909f.kit	tr909f	kit	sel_22x14	94	512	22	14
-tr909f.pan1	tr909f	knob	knob_909	130	538	12	12	span=64
-tr909f.fx1_0	tr909f	toggle	flip909lamp_on	124	551.5	24	7
-tr909f.fx1_1	tr909f	toggle	flip909lamp_on	124	558.5	24	7
-tr909f.fx1_2	tr909f	toggle	flip909lamp_on	124	565.5	24	7
-tr909f.fx1_3	tr909f	toggle	flip909lamp_on	124	572.5	24	7
-tr909f.pan2	tr909f	knob	knob_909	172	538	12	12	span=64
-tr909f.fx2_0	tr909f	toggle	flip909lamp_on	166	551.5	24	7
-tr909f.fx2_1	tr909f	toggle	flip909lamp_on	166	558.5	24	7
-tr909f.fx2_2	tr909f	toggle	flip909lamp_on	166	565.5	24	7
-tr909f.fx2_3	tr909f	toggle	flip909lamp_on	166	572.5	24	7
-tr909f.pan3	tr909f	knob	knob_909	214	538	12	12	span=64
-tr909f.fx3_0	tr909f	toggle	flip909lamp_on	208	551.5	24	7
-tr909f.fx3_1	tr909f	toggle	flip909lamp_on	208	558.5	24	7
-tr909f.fx3_2	tr909f	toggle	flip909lamp_on	208	565.5	24	7
-tr909f.fx3_3	tr909f	toggle	flip909lamp_on	208	572.5	24	7
-tr909f.pan4	tr909f	knob	knob_909	256	538	12	12	span=64
-tr909f.fx4_0	tr909f	toggle	flip909lamp_on	250	551.5	24	7
-tr909f.fx4_1	tr909f	toggle	flip909lamp_on	250	558.5	24	7
-tr909f.fx4_2	tr909f	toggle	flip909lamp_on	250	565.5	24	7
-tr909f.fx4_3	tr909f	toggle	flip909lamp_on	250	572.5	24	7
-tr909f.pan5	tr909f	knob	knob_909	298	538	12	12	span=64
-tr909f.fx5_0	tr909f	toggle	flip909lamp_on	292	551.5	24	7
-tr909f.fx5_1	tr909f	toggle	flip909lamp_on	292	558.5	24	7
-tr909f.fx5_2	tr909f	toggle	flip909lamp_on	292	565.5	24	7
-tr909f.fx5_3	tr909f	toggle	flip909lamp_on	292	572.5	24	7
-tr909f.pan6	tr909f	knob	knob_909	330	538	12	12	span=64
-tr909f.fx6_0	tr909f	toggle	flip909lamp_on	324	551.5	24	7
-tr909f.fx6_1	tr909f	toggle	flip909lamp_on	324	558.5	24	7
-tr909f.fx6_2	tr909f	toggle	flip909lamp_on	324	565.5	24	7
-tr909f.fx6_3	tr909f	toggle	flip909lamp_on	324	572.5	24	7
-tr909f.pan7	tr909f	knob	knob_909	350	538	12	12	span=64
-tr909f.fx7_0	tr909f	toggle	flip909lamp_on	344	551.5	24	7
-tr909f.fx7_1	tr909f	toggle	flip909lamp_on	344	558.5	24	7
-tr909f.fx7_2	tr909f	toggle	flip909lamp_on	344	565.5	24	7
-tr909f.fx7_3	tr909f	toggle	flip909lamp_on	344	572.5	24	7
-tr909f.pan8	tr909f	knob	knob_909	372	538	12	12	span=64
-tr909f.fx8_0	tr909f	toggle	flip909lamp_on	366	551.5	24	7
-tr909f.fx8_1	tr909f	toggle	flip909lamp_on	366	558.5	24	7
-tr909f.fx8_2	tr909f	toggle	flip909lamp_on	366	565.5	24	7
-tr909f.fx8_3	tr909f	toggle	flip909lamp_on	366	572.5	24	7
-tr909f.pan9	tr909f	knob	knob_909	392	538	12	12	span=64
-tr909f.fx9_0	tr909f	toggle	flip909lamp_on	386	551.5	24	7
-tr909f.fx9_1	tr909f	toggle	flip909lamp_on	386	558.5	24	7
-tr909f.fx9_2	tr909f	toggle	flip909lamp_on	386	565.5	24	7
-tr909f.fx9_3	tr909f	toggle	flip909lamp_on	386	572.5	24	7
-tr909f.pan10	tr909f	knob	knob_909	414	538	12	12	span=64
-tr909f.fx10_0	tr909f	toggle	flip909lamp_on	408	551.5	24	7
-tr909f.fx10_1	tr909f	toggle	flip909lamp_on	408	558.5	24	7
-tr909f.fx10_2	tr909f	toggle	flip909lamp_on	408	565.5	24	7
-tr909f.fx10_3	tr909f	toggle	flip909lamp_on	408	572.5	24	7
-tr909f.pan11	tr909f	knob	knob_909	434	538	12	12	span=64
-tr909f.fx11_0	tr909f	toggle	flip909lamp_on	428	551.5	24	7
-tr909f.fx11_1	tr909f	toggle	flip909lamp_on	428	558.5	24	7
-tr909f.fx11_2	tr909f	toggle	flip909lamp_on	428	565.5	24	7
-tr909f.fx11_3	tr909f	toggle	flip909lamp_on	428	572.5	24	7
+tr909.ac_level	tr909	knob	knob_909	101	538	12	12	span=41
+tr909.bd_tune	tr909	knob	knob_909	126.7	538	12	12	span=41
+tr909.bd_level	tr909	knob	knob_909	151.2	538	12	12	span=41
+tr909.sd_tune	tr909	knob	knob_909	178.1	538	12	12	span=41
+tr909.sd_level	tr909	knob	knob_909	202.6	538	12	12	span=41
+tr909.lt_tune	tr909	knob	knob_909	229.5	538	12	12	span=41
+tr909.lt_level	tr909	knob	knob_909	254	538	12	12	span=41
+tr909.mt_tune	tr909	knob	knob_909	281	538	12	12	span=41
+tr909.mt_level	tr909	knob	knob_909	305.4	538	12	12	span=41
+tr909.ht_tune	tr909	knob	knob_909	332.4	538	12	12	span=41
+tr909.ht_level	tr909	knob	knob_909	356.8	538	12	12	span=41
+tr909.rs_level	tr909	knob	knob_909	383.8	538	12	12	span=41
+tr909.cp_level	tr909	knob	knob_909	408.3	538	12	12	span=41
+tr909.hh_level	tr909	knob	knob_909	459.7	538	12	12	span=41
+tr909.cc_level	tr909	knob	knob_909	486.6	538	12	12	span=41
+tr909.rc_level	tr909	knob	knob_909	511.1	538	12	12	span=41
+tr909.bd_attack	tr909	knob	knob_909	126.7	564	12	12	span=41
+tr909.bd_decay	tr909	knob	knob_909	151.2	564	12	12	span=41
+tr909.sd_tone	tr909	knob	knob_909	178.1	564	12	12	span=41
+tr909.sd_snappy	tr909	knob	knob_909	202.6	564	12	12	span=41
+tr909.lt_decay	tr909	knob	knob_909	229.5	564	12	12	span=41
+tr909.mt_decay	tr909	knob	knob_909	281	564	12	12	span=41
+tr909.ht_decay	tr909	knob	knob_909	332.4	564	12	12	span=41
+tr909.ch_decay	tr909	knob	knob_909	435.2	564	12	12	span=41
+tr909.oh_decay	tr909	knob	knob_909	459.7	564	12	12	span=41
+tr909.cc_tune	tr909	knob	knob_909	486.6	564	12	12	span=41
+tr909.rc_tune	tr909	knob	knob_909	511.1	564	12	12	span=41
+tr909.flam	tr909	knob	knob_909	101	586	12	12	span=41
+tr909.flam_button	tr909	toggle	toggle_flam_on	99.3	602.6	14.8	14.8
+tr909.flip	tr909	toggle	flip909_off	99.2	565.5	17	14
+tr909.mute1	tr909	sololed	drum909mute_off	137.3	524.5	9	9
+tr909.solo1	tr909	sololed	drum909solo_off	146.3	524.5	9	9
+tr909.mute2	tr909	sololed	drum909mute_off	188.7	524.5	9	9
+tr909.solo2	tr909	sololed	drum909solo_off	197.7	524.5	9	9
+tr909.mute3	tr909	sololed	drum909mute_off	240.1	524.5	9	9
+tr909.solo3	tr909	sololed	drum909solo_off	249.1	524.5	9	9
+tr909.mute4	tr909	sololed	drum909mute_off	291.5	524.5	9	9
+tr909.solo4	tr909	sololed	drum909solo_off	300.5	524.5	9	9
+tr909.mute5	tr909	sololed	drum909mute_off	342.9	524.5	9	9
+tr909.solo5	tr909	sololed	drum909solo_off	351.9	524.5	9	9
+tr909.mute6	tr909	sololed	drum909mute_off	382.1	524.5	9	9
+tr909.solo6	tr909	sololed	drum909solo_off	391.1	524.5	9	9
+tr909.mute7	tr909	sololed	drum909mute_off	406.6	524.5	9	9
+tr909.solo7	tr909	sololed	drum909solo_off	415.6	524.5	9	9
+tr909.mute8	tr909	sololed	drum909mute_off	433.5	524.5	9	9
+tr909.solo8	tr909	sololed	drum909solo_off	442.5	524.5	9	9
+tr909.mute9	tr909	sololed	drum909mute_off	458	524.5	9	9
+tr909.solo9	tr909	sololed	drum909solo_off	467	524.5	9	9
+tr909.mute10	tr909	sololed	drum909mute_off	484.9	524.5	9	9
+tr909.solo10	tr909	sololed	drum909solo_off	493.9	524.5	9	9
+tr909.mute11	tr909	sololed	drum909mute_off	509.4	524.5	9	9
+tr909.solo11	tr909	sololed	drum909solo_off	518.4	524.5	9	9
+tr909.select_bd	tr909	area	sel909_BD	122.8	514.6	48.5	9.2
+tr909.step1	tr909	steps	step909_2	125.5	595.4	16.4	16.8
+tr909.step2	tr909	steps	step909_0	151.2	595.4	16.4	16.8
+tr909.step3	tr909	steps	step909_0	176.9	595.4	16.4	16.8
+tr909.step4	tr909	steps	step909_0	202.6	595.4	16.4	16.8
+tr909.step5	tr909	steps	step909_2	228.3	595.4	16.4	16.8
+tr909.step6	tr909	steps	step909_0	254	595.4	16.4	16.8
+tr909.step7	tr909	steps	step909_0	279.7	595.4	16.4	16.8
+tr909.step8	tr909	steps	step909_0	305.4	595.4	16.4	16.8
+tr909.step9	tr909	steps	step909_2	331.1	595.4	16.4	16.8
+tr909.step10	tr909	steps	step909_0	356.8	595.4	16.4	16.8
+tr909.step11	tr909	steps	step909_3	382.5	595.4	16.4	16.8
+tr909.step12	tr909	steps	step909_0	408.2	595.4	16.4	16.8
+tr909.step13	tr909	steps	step909_2	433.9	595.4	16.4	16.8
+tr909.step14	tr909	steps	step909_0	459.6	595.4	16.4	16.8
+tr909.step15	tr909	steps	step909_1	485.3	595.4	16.4	16.8
+tr909.step16	tr909	steps	step909_0	511	595.4	16.4	16.8
+tr909f.kit	tr909f	kit	sel_22x14	94.9	512	22	14
+tr909f.pan1	tr909f	knob	knob_909	140.3	538	12	12	span=64
+tr909f.fx1_0	tr909f	toggle	flip909lamp_on	134.3	551.5	24	7
+tr909f.fx1_1	tr909f	toggle	flip909lamp_on	134.3	558.5	24	7
+tr909f.fx1_2	tr909f	toggle	flip909lamp_on	134.3	565.5	24	7
+tr909f.fx1_3	tr909f	toggle	flip909lamp_on	134.3	572.5	24	7
+tr909f.pan2	tr909f	knob	knob_909	191.7	538	12	12	span=64
+tr909f.fx2_0	tr909f	toggle	flip909lamp_on	185.7	551.5	24	7
+tr909f.fx2_1	tr909f	toggle	flip909lamp_on	185.7	558.5	24	7
+tr909f.fx2_2	tr909f	toggle	flip909lamp_on	185.7	565.5	24	7
+tr909f.fx2_3	tr909f	toggle	flip909lamp_on	185.7	572.5	24	7
+tr909f.pan3	tr909f	knob	knob_909	243.1	538	12	12	span=64
+tr909f.fx3_0	tr909f	toggle	flip909lamp_on	237.1	551.5	24	7
+tr909f.fx3_1	tr909f	toggle	flip909lamp_on	237.1	558.5	24	7
+tr909f.fx3_2	tr909f	toggle	flip909lamp_on	237.1	565.5	24	7
+tr909f.fx3_3	tr909f	toggle	flip909lamp_on	237.1	572.5	24	7
+tr909f.pan4	tr909f	knob	knob_909	294.5	538	12	12	span=64
+tr909f.fx4_0	tr909f	toggle	flip909lamp_on	288.5	551.5	24	7
+tr909f.fx4_1	tr909f	toggle	flip909lamp_on	288.5	558.5	24	7
+tr909f.fx4_2	tr909f	toggle	flip909lamp_on	288.5	565.5	24	7
+tr909f.fx4_3	tr909f	toggle	flip909lamp_on	288.5	572.5	24	7
+tr909f.pan5	tr909f	knob	knob_909	345.9	538	12	12	span=64
+tr909f.fx5_0	tr909f	toggle	flip909lamp_on	339.9	551.5	24	7
+tr909f.fx5_1	tr909f	toggle	flip909lamp_on	339.9	558.5	24	7
+tr909f.fx5_2	tr909f	toggle	flip909lamp_on	339.9	565.5	24	7
+tr909f.fx5_3	tr909f	toggle	flip909lamp_on	339.9	572.5	24	7
+tr909f.pan6	tr909f	knob	knob_909	385.1	538	12	12	span=64
+tr909f.fx6_0	tr909f	toggle	flip909lamp_on	379.1	551.5	24	7
+tr909f.fx6_1	tr909f	toggle	flip909lamp_on	379.1	558.5	24	7
+tr909f.fx6_2	tr909f	toggle	flip909lamp_on	379.1	565.5	24	7
+tr909f.fx6_3	tr909f	toggle	flip909lamp_on	379.1	572.5	24	7
+tr909f.pan7	tr909f	knob	knob_909	409.6	538	12	12	span=64
+tr909f.fx7_0	tr909f	toggle	flip909lamp_on	403.6	551.5	24	7
+tr909f.fx7_1	tr909f	toggle	flip909lamp_on	403.6	558.5	24	7
+tr909f.fx7_2	tr909f	toggle	flip909lamp_on	403.6	565.5	24	7
+tr909f.fx7_3	tr909f	toggle	flip909lamp_on	403.6	572.5	24	7
+tr909f.pan8	tr909f	knob	knob_909	436.5	538	12	12	span=64
+tr909f.fx8_0	tr909f	toggle	flip909lamp_on	430.5	551.5	24	7
+tr909f.fx8_1	tr909f	toggle	flip909lamp_on	430.5	558.5	24	7
+tr909f.fx8_2	tr909f	toggle	flip909lamp_on	430.5	565.5	24	7
+tr909f.fx8_3	tr909f	toggle	flip909lamp_on	430.5	572.5	24	7
+tr909f.pan9	tr909f	knob	knob_909	461	538	12	12	span=64
+tr909f.fx9_0	tr909f	toggle	flip909lamp_on	455	551.5	24	7
+tr909f.fx9_1	tr909f	toggle	flip909lamp_on	455	558.5	24	7
+tr909f.fx9_2	tr909f	toggle	flip909lamp_on	455	565.5	24	7
+tr909f.fx9_3	tr909f	toggle	flip909lamp_on	455	572.5	24	7
+tr909f.pan10	tr909f	knob	knob_909	487.9	538	12	12	span=64
+tr909f.fx10_0	tr909f	toggle	flip909lamp_on	481.9	551.5	24	7
+tr909f.fx10_1	tr909f	toggle	flip909lamp_on	481.9	558.5	24	7
+tr909f.fx10_2	tr909f	toggle	flip909lamp_on	481.9	565.5	24	7
+tr909f.fx10_3	tr909f	toggle	flip909lamp_on	481.9	572.5	24	7
+tr909f.pan11	tr909f	knob	knob_909	512.4	538	12	12	span=64
+tr909f.fx11_0	tr909f	toggle	flip909lamp_on	506.4	551.5	24	7
+tr909f.fx11_1	tr909f	toggle	flip909lamp_on	506.4	558.5	24	7
+tr909f.fx11_2	tr909f	toggle	flip909lamp_on	506.4	565.5	24	7
+tr909f.fx11_3	tr909f	toggle	flip909lamp_on	506.4	572.5	24	7
 mix909.activity	mix909	chanled	power_14x14_off	542	513	14	14
 mix909.solo	mix909	toggle	solo_14x14_off	553	513	14	14
 mix909.meter	mix909	meter	meter_8x12_3	596	514	8	12
@@ -881,60 +812,60 @@ pattern_s3m.shuffle	pattern_s3m	toggle	toggle_shuffle_off	20.5	719.7	15	15
 pattern_s3m.steps	pattern_s3m	display	seg_0..9,seg_blank	52	720	19	16
 pattern_s3m.steps_up	pattern_s3m	repeat	arrow_inc_rest	72	719	11	9
 pattern_s3m.steps_down	pattern_s3m	repeat	arrow_dec_rest	72	728	11	9
-ondamoler.lane1	ondamoler	toggle	step909_0	156	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane2	ondamoler	toggle	step909_0	175	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane3	ondamoler	toggle	step909_0	194	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane4	ondamoler	toggle	step909_0	213	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane5	ondamoler	toggle	step909_0	232	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane6	ondamoler	toggle	step909_0	251	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane7	ondamoler	toggle	step909_0	270	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane8	ondamoler	toggle	step909_0	289	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane9	ondamoler	toggle	step909_0	308	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane10	ondamoler	toggle	step909_0	327	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane11	ondamoler	toggle	step909_0	346	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.lane12	ondamoler	toggle	step909_0	365	626	16.4	16.8	on=step909_1 off=step909_0
-ondamoler.load	ondamoler	trigger	btn_pill_17x10_rest	396	628	17	10
-ondamoler.accent	ondamoler	knob	knob_909	99	689	12	12	span=41
-ondamoler.bd_level	ondamoler	knob	knob_909	140	689	12	12	span=41
-ondamoler.sd_level	ondamoler	knob	knob_909	182	689	12	12	span=41
-ondamoler.lt_level	ondamoler	knob	knob_909	224	689	12	12	span=41
-ondamoler.mt_level	ondamoler	knob	knob_909	266	689	12	12	span=41
-ondamoler.ht_level	ondamoler	knob	knob_909	308	689	12	12	span=41
-ondamoler.rs_level	ondamoler	knob	knob_909	330	689	12	12	span=41
-ondamoler.cp_level	ondamoler	knob	knob_909	350	689	12	12	span=41
-ondamoler.hh_level	ondamoler	knob	knob_909	392	689	12	12	span=41
-ondamoler.cc_level	ondamoler	knob	knob_909	414	689	12	12	span=41
-ondamoler.rc_level	ondamoler	knob	knob_909	434	689	12	12	span=41
-ondamoler.flam	ondamoler	knob	knob_909	99	709	12	12	span=41
-ondamoler.bd_tune	ondamoler	knob	knob_909	120	709	12	12	span=41
-ondamoler.bd_decay	ondamoler	knob	knob_909	140	709	12	12	span=41
-ondamoler.sd_tune	ondamoler	knob	knob_909	162	709	12	12	span=41
-ondamoler.lt_tune	ondamoler	knob	knob_909	204	709	12	12	span=41
-ondamoler.lt_decay	ondamoler	knob	knob_909	224	709	12	12	span=41
-ondamoler.mt_tune	ondamoler	knob	knob_909	246	709	12	12	span=41
-ondamoler.mt_decay	ondamoler	knob	knob_909	266	709	12	12	span=41
-ondamoler.ht_tune	ondamoler	knob	knob_909	288	709	12	12	span=41
-ondamoler.ht_decay	ondamoler	knob	knob_909	308	709	12	12	span=41
-ondamoler.ch_decay	ondamoler	knob	knob_909	372	709	12	12	span=41
-ondamoler.oh_decay	ondamoler	knob	knob_909	392	709	12	12	span=41
-ondamoler.cc_tune	ondamoler	knob	knob_909	414	709	12	12	span=41
-ondamoler.rc_tune	ondamoler	knob	knob_909	434	709	12	12	span=41
-ondamoler.step1	ondamoler	steps	step909_0	119	723	16.4	16.8
-ondamoler.step2	ondamoler	steps	step909_0	140	723	16.4	16.8
-ondamoler.step3	ondamoler	steps	step909_0	161	723	16.4	16.8
-ondamoler.step4	ondamoler	steps	step909_0	182	723	16.4	16.8
-ondamoler.step5	ondamoler	steps	step909_0	203	723	16.4	16.8
-ondamoler.step6	ondamoler	steps	step909_0	224	723	16.4	16.8
-ondamoler.step7	ondamoler	steps	step909_0	245	723	16.4	16.8
-ondamoler.step8	ondamoler	steps	step909_0	266	723	16.4	16.8
-ondamoler.step9	ondamoler	steps	step909_0	287	723	16.4	16.8
-ondamoler.step10	ondamoler	steps	step909_0	308	723	16.4	16.8
-ondamoler.step11	ondamoler	steps	step909_0	329	723	16.4	16.8
-ondamoler.step12	ondamoler	steps	step909_0	350	723	16.4	16.8
-ondamoler.step13	ondamoler	steps	step909_0	371	723	16.4	16.8
-ondamoler.step14	ondamoler	steps	step909_0	392	723	16.4	16.8
-ondamoler.step15	ondamoler	steps	step909_0	413	723	16.4	16.8
-ondamoler.step16	ondamoler	steps	step909_0	434	723	16.4	16.8
+ondamoler.lane1	ondamoler	toggle	step909_0	170.8	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane2	ondamoler	toggle	step909_0	194.1	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane3	ondamoler	toggle	step909_0	217.4	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane4	ondamoler	toggle	step909_0	240.7	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane5	ondamoler	toggle	step909_0	264	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane6	ondamoler	toggle	step909_0	287.3	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane7	ondamoler	toggle	step909_0	310.6	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane8	ondamoler	toggle	step909_0	333.9	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane9	ondamoler	toggle	step909_0	357.2	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane10	ondamoler	toggle	step909_0	380.5	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane11	ondamoler	toggle	step909_0	403.8	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.lane12	ondamoler	toggle	step909_0	427.1	626	16.4	16.8	on=step909_1 off=step909_0
+ondamoler.load	ondamoler	trigger	btn_pill_17x10_rest	464.6	628	17	10
+ondamoler.accent	ondamoler	knob	knob_909	101	653	12	12	span=41
+ondamoler.bd_level	ondamoler	knob	knob_909	151.2	653	12	12	span=41
+ondamoler.sd_level	ondamoler	knob	knob_909	202.6	653	12	12	span=41
+ondamoler.lt_level	ondamoler	knob	knob_909	254	653	12	12	span=41
+ondamoler.mt_level	ondamoler	knob	knob_909	305.4	653	12	12	span=41
+ondamoler.ht_level	ondamoler	knob	knob_909	356.8	653	12	12	span=41
+ondamoler.rs_level	ondamoler	knob	knob_909	383.8	653	12	12	span=41
+ondamoler.cp_level	ondamoler	knob	knob_909	408.3	653	12	12	span=41
+ondamoler.hh_level	ondamoler	knob	knob_909	459.7	653	12	12	span=41
+ondamoler.cc_level	ondamoler	knob	knob_909	486.6	653	12	12	span=41
+ondamoler.rc_level	ondamoler	knob	knob_909	511.1	653	12	12	span=41
+ondamoler.flam	ondamoler	knob	knob_909	101	674	12	12	span=41
+ondamoler.bd_tune	ondamoler	knob	knob_909	126.7	674	12	12	span=41
+ondamoler.bd_decay	ondamoler	knob	knob_909	151.2	674	12	12	span=41
+ondamoler.sd_tune	ondamoler	knob	knob_909	178.1	674	12	12	span=41
+ondamoler.lt_tune	ondamoler	knob	knob_909	229.5	674	12	12	span=41
+ondamoler.lt_decay	ondamoler	knob	knob_909	254	674	12	12	span=41
+ondamoler.mt_tune	ondamoler	knob	knob_909	281	674	12	12	span=41
+ondamoler.mt_decay	ondamoler	knob	knob_909	305.4	674	12	12	span=41
+ondamoler.ht_tune	ondamoler	knob	knob_909	332.4	674	12	12	span=41
+ondamoler.ht_decay	ondamoler	knob	knob_909	356.8	674	12	12	span=41
+ondamoler.ch_decay	ondamoler	knob	knob_909	435.2	674	12	12	span=41
+ondamoler.oh_decay	ondamoler	knob	knob_909	459.7	674	12	12	span=41
+ondamoler.cc_tune	ondamoler	knob	knob_909	486.6	674	12	12	span=41
+ondamoler.rc_tune	ondamoler	knob	knob_909	511.1	674	12	12	span=41
+ondamoler.step1	ondamoler	steps	step909_0	125.5	710.4	16.4	16.8
+ondamoler.step2	ondamoler	steps	step909_0	151.2	710.4	16.4	16.8
+ondamoler.step3	ondamoler	steps	step909_0	176.9	710.4	16.4	16.8
+ondamoler.step4	ondamoler	steps	step909_0	202.6	710.4	16.4	16.8
+ondamoler.step5	ondamoler	steps	step909_0	228.3	710.4	16.4	16.8
+ondamoler.step6	ondamoler	steps	step909_0	254	710.4	16.4	16.8
+ondamoler.step7	ondamoler	steps	step909_0	279.7	710.4	16.4	16.8
+ondamoler.step8	ondamoler	steps	step909_0	305.4	710.4	16.4	16.8
+ondamoler.step9	ondamoler	steps	step909_0	331.1	710.4	16.4	16.8
+ondamoler.step10	ondamoler	steps	step909_0	356.8	710.4	16.4	16.8
+ondamoler.step11	ondamoler	steps	step909_0	382.5	710.4	16.4	16.8
+ondamoler.step12	ondamoler	steps	step909_0	408.2	710.4	16.4	16.8
+ondamoler.step13	ondamoler	steps	step909_0	433.9	710.4	16.4	16.8
+ondamoler.step14	ondamoler	steps	step909_0	459.6	710.4	16.4	16.8
+ondamoler.step15	ondamoler	steps	step909_0	485.3	710.4	16.4	16.8
+ondamoler.step16	ondamoler	steps	step909_0	511	710.4	16.4	16.8
 mixs3m.activity	mixs3m	chanled	power_14x14_off	542	628	14	14
 mixs3m.solo	mixs3m	toggle	solo_14x14_off	553	628	14	14
 mixs3m.meter	mixs3m	meter	meter_8x12_2	596	629	8	12
@@ -960,11 +891,11 @@ pcf.fg	pcf	fg	fg_pcf	270	153	76	7
 pcf.fg	pcf	fg	fg_pcf	530	728	76	7
 tr808.fg	tr808	fg	fg_tr808	168	439	107	10
 tr808.strip	tr808	strip	-	104	485	256	20	cells=16
-tr909.strip	tr909	strip	-	116	595	336	18	cells=16
+tr909.strip	tr909	strip	-	121.8	595	411.2	18	cells=16
 tr808.legend	tr808	select	-	100	466	264	14	cells=100:22:0 count=12
 tr808.upper	tr808	select	-	168	438	106	12	cells=168:22:3 count=12
-tr909.legend	tr909	select	-	94	514	358	14	cells=94:22:0,116:42:1,326:21:6 count=12 open=1
-tr909.names	tr909	select	-	116	584	336	10	cells=94:22:0,116:42:1,326:21:6 count=12 open=1
+tr909.legend	tr909	select	-	94.9	514	438.2	14	cells=94.9:26.9:0,121.8:51.4:1,378.9:25.7:6 count=12 open=1
+tr909.names	tr909	select	-	121.8	584	411.3	10	cells=94.9:26.9:0,121.8:51.4:1,378.9:25.7:6 count=12 open=1
 tr808.mark_AC	tr808	mark	sel808_AC	101.6	467.6	17.8	9.2	slot=0 lit=lit808_AC litsel=litsel808_AC
 tr808.mark_BD	tr808	mark	sel808_BD	123.6	467.6	17.8	9.2	slot=1 lit=lit808_BD litsel=litsel808_BD
 tr808.mark_SD	tr808	mark	sel808_SD	145.6	467.6	17.8	9.2	slot=2 lit=lit808_SD litsel=litsel808_SD
@@ -982,27 +913,27 @@ tr808.mark_MC	tr808	mark	sel808_MC	190.6	439.4	17.8	8.8	slot=1 upper=1 lit=lit80
 tr808.mark_HC	tr808	mark	sel808_HC	212.6	439.4	17.8	8.8	slot=2 upper=1 lit=lit808_HC litsel=litsel808_HC
 tr808.mark_CL	tr808	mark	sel808_CL	234.6	439.4	17.8	8.8	slot=3 upper=1 lit=lit808_CL litsel=litsel808_CL
 tr808.mark_MA	tr808	mark	sel808_MA	256.6	439.4	17.8	8.8	slot=4 upper=1 lit=lit808_MA litsel=litsel808_MA
-tr909.mark_AC	tr909	mark	sel909_AC	96.4	514.6	18.4	9.2	slot=0 lit=- litsel=sel909_AC
-tr909.mark_BD	tr909	mark	sel909_BD	116.8	514.6	39.6	9.2	slot=1 lit=- litsel=sel909_BD
-tr909.mark_SD	tr909	mark	sel909_SD	158.8	514.6	39.6	9.2	slot=2 lit=- litsel=sel909_SD
-tr909.mark_LT	tr909	mark	sel909_LT	200.8	514.6	39.6	9.2	slot=3 lit=- litsel=sel909_LT
-tr909.mark_MT	tr909	mark	sel909_MT	242.8	514.6	39.6	9.2	slot=4 lit=- litsel=sel909_MT
-tr909.mark_HT	tr909	mark	sel909_HT	284.8	514.6	39.6	9.2	slot=5 lit=- litsel=sel909_HT
-tr909.mark_RS	tr909	mark	sel909_RS	326.8	514.6	19.8	9.2	slot=6 lit=- litsel=sel909_RS
-tr909.mark_CP	tr909	mark	sel909_CP	346.6	514.6	19.8	9.2	slot=7 lit=- litsel=sel909_CP
-tr909.mark_CH	tr909	mark	sel909_CH	368.8	514.6	19.8	9.2	slot=8 lit=- litsel=sel909_CH
-tr909.mark_OH	tr909	mark	sel909_OH	388.6	514.6	19.8	9.2	slot=9 lit=- litsel=sel909_OH
-tr909.mark_CC	tr909	mark	sel909_CC	410.8	514.6	19.8	9.2	slot=10 lit=- litsel=sel909_CC
-tr909.mark_RC	tr909	mark	sel909_RC	430.6	514.6	19.8	9.2	slot=11 lit=- litsel=sel909_RC
-tr909.led_AC	tr909	mark	led909ac_on	97.5	526.7	5	5	slot=0 lit=led909ac_lit litsel=led909ac_lit
-tr909.led_BD	tr909	mark	led909_on	119.5	585.8	5	5	slot=1 lit=led909_lit litsel=led909_lit
-tr909.led_SD	tr909	mark	led909_on	161.5	585.8	5	5	slot=2 lit=led909_lit litsel=led909_lit
-tr909.led_LT	tr909	mark	led909_on	203.5	585.8	5	5	slot=3 lit=led909_lit litsel=led909_lit
-tr909.led_MT	tr909	mark	led909_on	245.5	585.8	5	5	slot=4 lit=led909_lit litsel=led909_lit
-tr909.led_HT	tr909	mark	led909_on	287.5	585.8	5	5	slot=5 lit=led909_lit litsel=led909_lit
-tr909.led_RS	tr909	mark	led909_on	329.5	585.8	5	5	slot=6 lit=led909_lit litsel=led909_lit
-tr909.led_CP	tr909	mark	led909_on	358.7	585.8	5	5	slot=7 lit=led909_lit litsel=led909_lit
-tr909.led_CH	tr909	mark	led909_on	371.5	585.8	5	5	slot=8 lit=led909_lit litsel=led909_lit
-tr909.led_OH	tr909	mark	led909_on	400.7	585.8	5	5	slot=9 lit=led909_lit litsel=led909_lit
-tr909.led_CC	tr909	mark	led909_on	413.5	585.8	5	5	slot=10 lit=led909_lit litsel=led909_lit
-tr909.led_RC	tr909	mark	led909_on	442.7	585.8	5	5	slot=11 lit=led909_lit litsel=led909_lit
+tr909.mark_AC	tr909	mark	sel909_AC	97.8	514.6	22.5	9.2	slot=0 lit=- litsel=sel909_AC
+tr909.mark_BD	tr909	mark	sel909_BD	122.8	514.6	48.5	9.2	slot=1 lit=- litsel=sel909_BD
+tr909.mark_SD	tr909	mark	sel909_SD	174.2	514.6	48.5	9.2	slot=2 lit=- litsel=sel909_SD
+tr909.mark_LT	tr909	mark	sel909_LT	225.6	514.6	48.5	9.2	slot=3 lit=- litsel=sel909_LT
+tr909.mark_MT	tr909	mark	sel909_MT	277	514.6	48.5	9.2	slot=4 lit=- litsel=sel909_MT
+tr909.mark_HT	tr909	mark	sel909_HT	328.4	514.6	48.5	9.2	slot=5 lit=- litsel=sel909_HT
+tr909.mark_RS	tr909	mark	sel909_RS	379.9	514.6	24.2	9.2	slot=6 lit=- litsel=sel909_RS
+tr909.mark_CP	tr909	mark	sel909_CP	404.1	514.6	24.2	9.2	slot=7 lit=- litsel=sel909_CP
+tr909.mark_CH	tr909	mark	sel909_CH	431.3	514.6	24.2	9.2	slot=8 lit=- litsel=sel909_CH
+tr909.mark_OH	tr909	mark	sel909_OH	455.5	514.6	24.2	9.2	slot=9 lit=- litsel=sel909_OH
+tr909.mark_CC	tr909	mark	sel909_CC	482.7	514.6	24.2	9.2	slot=10 lit=- litsel=sel909_CC
+tr909.mark_RC	tr909	mark	sel909_RC	506.9	514.6	24.2	9.2	slot=11 lit=- litsel=sel909_RC
+tr909.led_AC	tr909	mark	led909ac_on	99.7	526.7	5	5	slot=0 lit=led909ac_lit litsel=led909ac_lit
+tr909.led_BD	tr909	mark	led909_on	126.7	585.8	5	5	slot=1 lit=led909_lit litsel=led909_lit
+tr909.led_SD	tr909	mark	led909_on	178.1	585.8	5	5	slot=2 lit=led909_lit litsel=led909_lit
+tr909.led_LT	tr909	mark	led909_on	229.5	585.8	5	5	slot=3 lit=led909_lit litsel=led909_lit
+tr909.led_MT	tr909	mark	led909_on	280.9	585.8	5	5	slot=4 lit=led909_lit litsel=led909_lit
+tr909.led_HT	tr909	mark	led909_on	332.3	585.8	5	5	slot=5 lit=led909_lit litsel=led909_lit
+tr909.led_RS	tr909	mark	led909_on	383.7	585.8	5	5	slot=6 lit=led909_lit litsel=led909_lit
+tr909.led_CP	tr909	mark	led909_on	419.4	585.8	5	5	slot=7 lit=led909_lit litsel=led909_lit
+tr909.led_CH	tr909	mark	led909_on	435.1	585.8	5	5	slot=8 lit=led909_lit litsel=led909_lit
+tr909.led_OH	tr909	mark	led909_on	470.8	585.8	5	5	slot=9 lit=led909_lit litsel=led909_lit
+tr909.led_CC	tr909	mark	led909_on	486.5	585.8	5	5	slot=10 lit=led909_lit litsel=led909_lit
+tr909.led_RC	tr909	mark	led909_on	522.2	585.8	5	5	slot=11 lit=led909_lit litsel=led909_lit

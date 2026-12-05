@@ -452,7 +452,7 @@ fn tr808_steps_paint_across_a_drag_and_erase_from_a_lit_step() {
 #[test]
 fn tr909_step_click_cycles_and_modifiers_pick_the_value() {
     let mut h = Harness::new();
-    let step = |i: usize| Pos2::new(119.0 + 21.0 * i as f32 + 10.0, 595.4 + 8.0);
+    let step = |i: usize| Pos2::new(125.5 + 25.7 * i as f32 + 10.0, 595.4 + 8.0);
     h.move_to(step(0));
     h.down(Modifiers::NONE);
     h.up();
@@ -499,7 +499,7 @@ fn instrument_legends_select_and_drag_keeps_selecting() {
     assert_eq!(h.app.panel.inst808, 11);
     h.up();
     // The 909 legend, AC included; the area under AC's level knob no longer selects.
-    h.move_to(Pos2::new(90.0 + 10.0, 510.0 + 50.0));
+    h.move_to(Pos2::new(90.0 + 15.0, 510.0 + 50.0));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.inst909, 1);
@@ -507,7 +507,7 @@ fn instrument_legends_select_and_drag_keeps_selecting() {
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.inst909, 0);
-    h.move_to(Pos2::new(90.0 + 26.0 + 42.0 * 2.0 + 5.0, 510.0 + 10.0));
+    h.move_to(Pos2::new(90.0 + 31.8 + 51.4 * 2.0 + 5.0, 510.0 + 10.0));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.inst909, 3);

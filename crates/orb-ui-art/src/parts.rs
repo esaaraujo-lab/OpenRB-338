@@ -2788,17 +2788,17 @@ const INK_909_DARK: &str = "#3a3a37";
 /// h 9.2; RS..RC share a chip two by two.
 pub fn chip_909(i: usize) -> (f32, f32, f32) {
     match i {
-        0 => (6.4, 18.4, 15.6),
+        0 => (7.8, 22.5, 19.1),
         1..=5 => {
-            let x = 26.8 + 42.0 * (i - 1) as f32;
-            (x, 39.6, x + 19.8)
+            let x = 32.8 + 51.4 * (i - 1) as f32;
+            (x, 48.5, x + 24.2)
         }
         _ => {
-            let x = 236.8 + 42.0 * ((i - 6) / 2) as f32;
+            let x = 289.9 + 51.4 * ((i - 6) / 2) as f32;
             if i.is_multiple_of(2) {
-                (x, 19.8, x + 10.6)
+                (x, 24.2, x + 13.0)
             } else {
-                (x + 19.8, 19.8, x + 29.4)
+                (x + 24.2, 24.2, x + 36.0)
             }
         }
     }
@@ -2808,15 +2808,15 @@ pub fn chip_909(i: usize) -> (f32, f32, f32) {
 /// (r 1.05), their centers.
 pub fn led_909(i: usize) -> (f32, f32) {
     match i {
-        0 => (10.0, 19.2),
-        1..=5 => (28.4 + 42.0 * (i - 1) as f32 + 3.6, 78.3),
+        0 => (12.2, 19.2),
+        1..=5 => (34.8 + 51.4 * (i - 1) as f32 + 4.4, 78.3),
         _ => {
-            let x = 238.4 + 42.0 * ((i - 6) / 2) as f32;
+            let x = 291.8 + 51.4 * ((i - 6) / 2) as f32;
             (
                 if i.is_multiple_of(2) {
-                    x + 3.6
+                    x + 4.4
                 } else {
-                    x + 32.8
+                    x + 40.1
                 },
                 78.3,
             )
@@ -2826,34 +2826,34 @@ pub fn led_909(i: usize) -> (f32, f32) {
 
 /// The 909's knobs: (x, y of the left top, id, label). Labels are centered over them.
 pub const KNOBS_909: [(f32, f32, &str, &str); 28] = [
-    (9.0, 28.0, "ac_level", ""),
-    (30.0, 28.0, "bd_tune", "TUNE"),
-    (50.0, 28.0, "bd_level", "LEVEL"),
-    (72.0, 28.0, "sd_tune", "TUNE"),
-    (92.0, 28.0, "sd_level", "LEVEL"),
-    (114.0, 28.0, "lt_tune", "TUNE"),
-    (134.0, 28.0, "lt_level", "LEVEL"),
-    (156.0, 28.0, "mt_tune", "TUNE"),
-    (176.0, 28.0, "mt_level", "LEVEL"),
-    (198.0, 28.0, "ht_tune", "TUNE"),
-    (218.0, 28.0, "ht_level", "LEVEL"),
-    (240.0, 28.0, "rs_level", "LEVEL"),
-    (260.0, 28.0, "cp_level", "LEVEL"),
-    (302.0, 28.0, "hh_level", "LEVEL"),
-    (324.0, 28.0, "cc_level", "LEVEL"),
-    (344.0, 28.0, "rc_level", "LEVEL"),
-    (30.0, 54.0, "bd_attack", "ATT"),
-    (50.0, 54.0, "bd_decay", "DEC"),
-    (72.0, 54.0, "sd_tone", "TONE"),
-    (92.0, 54.0, "sd_snappy", "SNAP"),
-    (114.0, 54.0, "lt_decay", "DEC"),
-    (156.0, 54.0, "mt_decay", "DEC"),
-    (198.0, 54.0, "ht_decay", "DEC"),
-    (282.0, 54.0, "ch_decay", "DEC"),
-    (302.0, 54.0, "oh_decay", "DEC"),
-    (324.0, 54.0, "cc_tune", "TUNE"),
-    (344.0, 54.0, "rc_tune", "TUNE"),
-    (9.0, 76.0, "flam", ""),
+    (11.0, 28.0, "ac_level", ""),
+    (36.7, 28.0, "bd_tune", "TUNE"),
+    (61.2, 28.0, "bd_level", "LEVEL"),
+    (88.1, 28.0, "sd_tune", "TUNE"),
+    (112.6, 28.0, "sd_level", "LEVEL"),
+    (139.5, 28.0, "lt_tune", "TUNE"),
+    (164.0, 28.0, "lt_level", "LEVEL"),
+    (191.0, 28.0, "mt_tune", "TUNE"),
+    (215.4, 28.0, "mt_level", "LEVEL"),
+    (242.4, 28.0, "ht_tune", "TUNE"),
+    (266.8, 28.0, "ht_level", "LEVEL"),
+    (293.8, 28.0, "rs_level", "LEVEL"),
+    (318.3, 28.0, "cp_level", "LEVEL"),
+    (369.7, 28.0, "hh_level", "LEVEL"),
+    (396.6, 28.0, "cc_level", "LEVEL"),
+    (421.1, 28.0, "rc_level", "LEVEL"),
+    (36.7, 54.0, "bd_attack", "ATT"),
+    (61.2, 54.0, "bd_decay", "DEC"),
+    (88.1, 54.0, "sd_tone", "TONE"),
+    (112.6, 54.0, "sd_snappy", "SNAP"),
+    (139.5, 54.0, "lt_decay", "DEC"),
+    (191.0, 54.0, "mt_decay", "DEC"),
+    (242.4, 54.0, "ht_decay", "DEC"),
+    (345.2, 54.0, "ch_decay", "DEC"),
+    (369.7, 54.0, "oh_decay", "DEC"),
+    (396.6, 54.0, "cc_tune", "TUNE"),
+    (421.1, 54.0, "rc_tune", "TUNE"),
+    (11.0, 76.0, "flam", ""),
 ];
 
 fn tr909_bg(out: &mut Vec<Part>) {
@@ -2914,31 +2914,31 @@ fn bg_909_face(s: &mut Svg, flip: bool) {
                 text(s, lx, 12.3, lab, 8.2, St::plain("#f0732a").ls(0.5), "");
             }
         };
-        chip(s, 6.4, 18.4, &[(15.6, if flip { "KIT" } else { "AC" })]);
+        chip(s, 7.8, 22.5, &[(19.1, if flip { "KIT" } else { "AC" })]);
         for k in 0..5 {
             chip(
                 s,
-                26.8 + 42.0 * k as f32,
-                39.6,
-                &[(46.6 + 42.0 * k as f32, NAMES_909[k + 1])],
+                32.8 + 51.4 * k as f32,
+                48.5,
+                &[(57.0 + 51.4 * k as f32, NAMES_909[k + 1])],
             );
         }
         for k in 0..3 {
-            let x = 236.8 + 42.0 * k as f32;
+            let x = 289.9 + 51.4 * k as f32;
             chip(
                 s,
                 x,
-                39.6,
+                48.5,
                 &[
-                    (x + 10.6, NAMES_909[6 + 2 * k]),
-                    (x + 29.4, NAMES_909[7 + 2 * k]),
+                    (x + 13.0, NAMES_909[6 + 2 * k]),
+                    (x + 36.0, NAMES_909[7 + 2 * k]),
                 ],
             );
         }
-        let mut xs = vec![4.6, 25.8];
-        xs.extend((0..8).map(|k| 67.8 + 42.0 * k as f32));
+        let mut xs = vec![5.6, 31.6];
+        xs.extend((0..8).map(|k| 83.0 + 51.4 * k as f32));
         for x in xs {
-            let y1 = if x > 26.0 { 67.0 } else { 61.0 };
+            let y1 = if x > 31.8 { 67.0 } else { 61.0 };
             line(s, x, 15.5, x, y1, "#777772", 0.5, "");
             line(
                 s,
@@ -2971,55 +2971,55 @@ fn bg_909_face(s: &mut Svg, flip: bool) {
             }
         }
         // FLIP's label, over its button (the ORB's place, under the lower knobs)
-        text(s, 15.0, 53.2, "FLIP", 3.8, lab, "");
+        text(s, 18.4, 53.2, "FLIP", 3.8, lab, "");
         // the AC box, its selection LED unlit: between the AC chip and the AC
         // knob now, so FLIP fits at the ORB's place below the knobs
         rect(
             s,
-            6.2,
+            7.6,
             15.0,
-            17.6,
+            21.5,
             8.4,
             1.0,
             "none",
             r##"stroke="#55554f" stroke-width="0.5""##,
         );
-        led_round(s, 10.0, 19.2, 1.1, "R", false);
-        text(s, 17.0, 21.2, "AC", 5.0, lab, "");
+        led_round(s, 12.2, 19.2, 1.1, "R", false);
+        text(s, 20.8, 21.2, "AC", 5.0, lab, "");
         // the flam box, below FLIP now
         rect(
             s,
-            4.6,
+            5.6,
             70.0,
-            20.6,
+            25.2,
             42.8,
             1.0,
             "none",
             r##"stroke="#77776f" stroke-width="0.5""##,
         );
-        text(s, 15.0, 74.5, "FLAM", 3.8, lab, "");
+        text(s, 18.4, 74.5, "FLAM", 3.8, lab, "");
         // the name labels, their selection LEDs unlit
         let names = ["BASS DRUM", "SNARE DRUM", "LOW TOM", "MID TOM", "HI TOM"];
         let cell = r##"stroke="#4c4c47" stroke-width="0.5""##;
         for (k, full) in names.into_iter().enumerate() {
-            let x = 28.4 + 42.0 * k as f32;
-            rect(s, x, 74.4, 36.4, 7.8, 1.2, "#f6f5f1", cell);
-            led_round(s, x + 3.6, 78.3, 1.05, "R", false);
-            text(s, x + 20.6, 79.8, full, 3.9, St::plain(INK_909_DARK), "");
+            let x = 34.8 + 51.4 * k as f32;
+            rect(s, x, 74.4, 44.6, 7.8, 1.2, "#f6f5f1", cell);
+            led_round(s, x + 4.4, 78.3, 1.05, "R", false);
+            text(s, x + 25.2, 79.8, full, 3.9, St::plain(INK_909_DARK), "");
         }
         for k in 0..3 {
-            let x = 238.4 + 42.0 * k as f32;
-            rect(s, x, 74.4, 36.4, 7.8, 1.2, "#f6f5f1", cell);
-            led_round(s, x + 3.6, 78.3, 1.05, "R", false);
-            led_round(s, x + 32.8, 78.3, 1.05, "R", false);
+            let x = 291.8 + 51.4 * k as f32;
+            rect(s, x, 74.4, 44.6, 7.8, 1.2, "#f6f5f1", cell);
+            led_round(s, x + 4.4, 78.3, 1.05, "R", false);
+            led_round(s, x + 40.1, 78.3, 1.05, "R", false);
             let dark = St::plain(INK_909_DARK);
-            text(s, x + 11.6, 80.0, NAMES_909[6 + 2 * k], 4.6, dark, "");
-            text(s, x + 24.8, 80.0, NAMES_909[7 + 2 * k], 4.6, dark, "");
+            text(s, x + 14.2, 80.0, NAMES_909[6 + 2 * k], 4.6, dark, "");
+            text(s, x + 30.4, 80.0, NAMES_909[7 + 2 * k], 4.6, dark, "");
         }
         // the dark strip under the step keys with their numbers
-        rect(s, 26.6, 103.6, 337.0, 7.6, 0.6, "url(#g909hdr)", "");
+        rect(s, 32.6, 103.6, 412.5, 7.6, 0.6, "url(#g909hdr)", "");
         for i in 0..16 {
-            let x = 29.0 + 21.0 * i as f32;
+            let x = 35.5 + 25.7 * i as f32;
             let st = St::plain("#f1f1ee");
             text(s, x + 8.2, 109.25, &(i + 1).to_string(), 5.2, st, "");
         }
@@ -3030,7 +3030,7 @@ fn bg_909_face(s: &mut Svg, flip: bool) {
 /// PAN knobs and FX lamps sit on them, and the MUTE/SOLO pairs too (the layout's
 /// `MUTE_X_909` is this list).
 pub const FLIP_X_909: [f32; 11] = [
-    46.0, 88.0, 130.0, 172.0, 214.0, 246.0, 266.0, 288.0, 308.0, 330.0, 350.0,
+    56.3, 107.7, 159.1, 210.5, 261.9, 301.1, 325.6, 352.5, 377.0, 403.9, 428.4,
 ];
 
 fn tr909_controls(out: &mut Vec<Part>) {
@@ -3267,17 +3267,17 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         rect(s, 2.4, 2.4, 513.2, 110.2, 1.0, "none", &frame);
         // the name plate, the 909's chip language in the sampler's green
         header_tinted(
-            s, 6.4, 2.6, 56.0, 9.2, "g909hdr", "3-M4T1C", 33.0, 6.4, 0.5, "#49e03c",
+            s, 7.8, 2.6, 68.5, 9.2, "g909hdr", "3-M4T1C", 40.4, 6.4, 0.5, "#49e03c",
         );
         // the lane pads' names, in the 909's key ink, over the silver keys
         for (i, name) in NAMES_909.into_iter().enumerate() {
-            let x = 66.0 + 19.0 * i as f32;
+            let x = 80.8 + 23.3 * i as f32;
             text(s, x + 4.7, 12.9, name, 5.2, St::plain("#3a3a38"), "");
         }
         // the load pill's label, at its right
         text(
             s,
-            328.0,
+            401.5,
             11.4,
             "LOAD",
             4.6,
@@ -3285,42 +3285,43 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             "",
         );
         // the knob rows' divider and the instruments' names over the level row,
-        // on the 909's knob columns
-        rect(s, 6.0, 59.5, 512.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
+        // on the 909's knob columns (the knob rows moved up into the wave's old
+        // band, so the divider sits between the knobs and the step keys now)
+        rect(s, 6.0, 72.0, 512.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
         for (x, name) in [
-            (9.0, "AC"),
-            (50.0, "BD"),
-            (92.0, "SD"),
-            (134.0, "LT"),
-            (176.0, "MT"),
-            (218.0, "HT"),
-            (240.0, "RS"),
-            (260.0, "CP"),
-            (302.0, "HH"),
-            (324.0, "CC"),
-            (344.0, "RC"),
+            (11.0, "AC"),
+            (61.2, "BD"),
+            (112.6, "SD"),
+            (164.0, "LT"),
+            (215.4, "MT"),
+            (266.8, "HT"),
+            (293.8, "RS"),
+            (318.3, "CP"),
+            (369.7, "HH"),
+            (396.6, "CC"),
+            (421.1, "RC"),
         ] {
-            text(s, x, 62.5, name, 4.2, St::plain("#9aa7b8"), "");
+            text(s, x, 26.5, name, 4.2, St::plain("#9aa7b8"), "");
         }
         // the tune/decay row's titles, over each knob that has one
         let titles: [(f32, &str); 14] = [
-            (9.0, "FLAM"),
-            (30.0, "TUNE"),
-            (50.0, "DEC"),
-            (72.0, "TUNE"),
-            (114.0, "TUNE"),
-            (134.0, "DEC"),
-            (156.0, "TUNE"),
-            (176.0, "DEC"),
-            (198.0, "TUNE"),
-            (218.0, "DEC"),
-            (282.0, "DEC"),
-            (302.0, "DEC"),
-            (324.0, "TUNE"),
-            (344.0, "TUNE"),
+            (11.0, "FLAM"),
+            (36.7, "TUNE"),
+            (61.2, "DEC"),
+            (88.1, "TUNE"),
+            (139.5, "TUNE"),
+            (164.0, "DEC"),
+            (191.0, "TUNE"),
+            (215.4, "DEC"),
+            (242.4, "TUNE"),
+            (266.8, "DEC"),
+            (345.2, "DEC"),
+            (369.7, "DEC"),
+            (396.6, "TUNE"),
+            (421.1, "TUNE"),
         ];
         for (x, name) in titles {
-            text(s, x, 82.5, name, 4.2, St::plain("#9aa7b8"), "");
+            text(s, x, 47.5, name, 4.2, St::plain("#9aa7b8"), "");
         }
     }));
 }

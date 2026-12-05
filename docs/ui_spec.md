@@ -1991,8 +1991,10 @@ Propellerhead mark).
   (x + 1.5, 82) of their key, the black keys' at (key center - 3, 56)), the Note and Rest LEDs at
   (247, 60) and (285, 60); the compressor's nine LEDs 7 x 7 at (8 + 7 i, 26.5); the transport's
   loop toggle 15 x 18 at (317, 3) (the bat toggle and its LED).
-- The 909's step keys are 16.4 x 16.8 at (29 + 21 i, 85.4) and the 808's 12.6 x 19 at
-  (16 + 16 i, 90.2); the step strips' cells (16 px from x 14, 21 px from x 26) are unchanged,
+- The 909's step keys are 16.4 x 16.8 at (35.5 + 25.7 i, 85.4) — the ORB's
+  (29 + 21 i) spread by 448/366, so the keys run to the MIX column — and the
+  808's 12.6 x 19 at (16 + 16 i, 90.2); the step strips' cells (16 px from
+  x 14 for the 808, 25.7 px from x 31.8 for the 909) are unchanged in shape,
   their rows are y 90..110 (808) and 85..103 (909), and the 909's name row selects in
   y 74..84 (the step keys start below it).
 - The 303 has the original's Rest LED again (control `tb303_N.rest_led`, lit when the edit step

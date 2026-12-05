@@ -498,13 +498,16 @@ mod tests {
             if !((4.0..18.0).contains(&y) || (74.0..84.0).contains(&y)) {
                 return None;
             }
-            let dx = x as i32;
-            let i = if dx < 26 {
+            // the legend's segments, spread by 448/366: AC 26.9 from 4.9, BD..HT
+            // 51.4 from 31.8, RS..RC 25.7 from 288.9; the row is open to the left
+            // (x < 31.8 is AC). The same float maths as `select_hit` over the
+            // skin's segments, so the two agree on every quarter pixel.
+            let i = if x < 31.8 {
                 0
-            } else if dx < 236 {
-                (dx - 26) / 42 + 1
+            } else if x < 288.9 {
+                1 + ((x - 31.8) / 51.4).floor() as i32
             } else {
-                (dx - 236) / 21 + 6
+                6 + ((x - 288.9) / 25.7).floor() as i32
             };
             (0..=11).contains(&i).then_some(i as usize)
         }
@@ -515,7 +518,7 @@ mod tests {
         }
 
         pub fn tr909_step(x: f32) -> Option<usize> {
-            let i = ((x - 26.0) / 21.0).floor();
+            let i = ((x - 31.8) / 25.7).floor();
             (0.0..16.0).contains(&i).then_some(i as usize)
         }
     }
@@ -530,7 +533,7 @@ mod tests {
         // every quarter pixel of the sections and 100 px around them (a drag leaves the area)
         for yi in -400..(115 + 100) * 4 {
             let y = yi as f32 / 4.0;
-            for xi in -400..(366 + 100) * 4 {
+            for xi in -400..(518 + 100) * 4 {
                 let x = xi as f32 / 4.0;
                 assert_eq!(
                     select_hit(&a8, o8.0 + x, o8.1 + y),
@@ -544,7 +547,7 @@ mod tests {
                 );
             }
         }
-        for xi in -400..(366 + 100) * 4 {
+        for xi in -400..(518 + 100) * 4 {
             let x = xi as f32 / 4.0;
             assert_eq!(
                 strip_step(s8.1, s8.2, s8.0 + x),
@@ -568,21 +571,21 @@ mod tests {
         assert_eq!(tr808_hit(183.0, 50.0), Some(7));
         assert_eq!(tr808_hit(50.0, 100.0), None);
         assert_eq!(tr909_hit(10.0, 10.0), Some(0));
-        assert_eq!(tr909_hit(26.0, 10.0), Some(1));
-        assert_eq!(tr909_hit(235.0, 10.0), Some(5));
-        assert_eq!(tr909_hit(236.0, 75.0), Some(6));
-        assert_eq!(tr909_hit(361.0, 83.0), Some(11));
+        assert_eq!(tr909_hit(31.8, 10.0), Some(1));
+        assert_eq!(tr909_hit(288.0, 10.0), Some(5));
+        assert_eq!(tr909_hit(288.9, 75.0), Some(6));
+        assert_eq!(tr909_hit(442.0, 83.0), Some(11));
         assert_eq!(tr909_hit(361.0, 86.0), None);
-        assert_eq!(tr909_hit(362.0, 10.0), None);
+        assert_eq!(tr909_hit(444.0, 10.0), None);
         assert_eq!(tr909_hit(10.0, 50.0), None);
         assert_eq!(tr909_hit(100.0, 50.0), None);
         assert_eq!(tr808_step(13.0), None);
         assert_eq!(tr808_step(14.0), Some(0));
         assert_eq!(tr808_step(269.0), Some(15));
         assert_eq!(tr808_step(270.0), None);
-        assert_eq!(tr909_step(26.0), Some(0));
-        assert_eq!(tr909_step(361.0), Some(15));
-        assert_eq!(tr909_step(362.0), None);
+        assert_eq!(tr909_step(31.8), Some(0));
+        assert_eq!(tr909_step(442.0), Some(15));
+        assert_eq!(tr909_step(444.0), None);
     }
 
     #[test]

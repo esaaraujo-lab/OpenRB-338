@@ -210,7 +210,7 @@ pub const MOD_NAME_INK: &str = "e8e2c2";
 /// h): 16 cells of 16 px from x 14 (808) and of 21 px from x 26 (909), the original's
 /// (docs/ui_spec.md sections 6 and 7).
 pub const STRIP_808: (f32, f32, f32, f32) = (14.0, 90.0, 256.0, 20.0);
-pub const STRIP_909: (f32, f32, f32, f32) = (26.0, 85.0, 336.0, 18.0);
+pub const STRIP_909: (f32, f32, f32, f32) = (31.8, 85.0, 411.2, 18.0);
 
 /// The rows' focus click areas: x 16..526, y 165 + 115 r, 115 high (`sub_42ADBB`).
 pub const ROW_AREA: (f32, f32, f32, f32) = (16.0, 165.0, 510.0, 115.0);
@@ -794,11 +794,13 @@ fn tr808_flip(b: &mut Builder) {
     }
 }
 
-/// The 909's step keys: their left edges are 29 + 21 i, their tops 85.4.
-pub const STEP_X0_909: f32 = 29.0;
+/// The 909's step keys: their left edges are 35.5 + 25.7 i, their tops 85.4 —
+/// the ORB's 29 + 21 i spread by 448/366, so the keys run to the MIX column.
+pub const STEP_X0_909: f32 = 35.5;
+pub const STEP_DX_909: f32 = 25.7;
 pub const STEP_Y_909: f32 = 85.4;
 /// The 909's flam button.
-pub const FLAM_909: (f32, f32) = (7.6, 92.6);
+pub const FLAM_909: (f32, f32) = (9.3, 92.6);
 /// The 909's mute/solo pairs sit over each instrument's knobs: the centers of
 /// the eleven instruments' knob columns (the pairs of `KNOBS_909`, then the
 /// singles), the pair 9 + 9 wide around each center — the FLIP face's PAN knobs
@@ -826,7 +828,7 @@ fn tr909(b: &mut Builder) {
         FLAM_909.1,
     );
     // FLIP under the lower knobs (the ORB's place)
-    b.part("flip", "toggle", "flip909_off", 7.5, 55.5);
+    b.part("flip", "toggle", "flip909_off", 9.2, 55.5);
     // each sound's MUTE left of its SOLO, over its LEVEL label (the ORB's place)
     for (k, x) in FLIP_X_909.into_iter().enumerate() {
         b.part(
@@ -861,7 +863,7 @@ fn tr909(b: &mut Builder) {
             &format!("step{}", i + 1),
             "steps",
             &format!("step909_{value}"),
-            STEP_X0_909 + 21.0 * i as f32,
+            STEP_X0_909 + STEP_DX_909 * i as f32,
             STEP_Y_909,
         );
     }
@@ -871,7 +873,7 @@ fn tr909(b: &mut Builder) {
 /// a PAN knob and four effects lamps in the middle of every sound's group.
 fn tr909_flip(b: &mut Builder) {
     b.section("tr909f", "bg_tr909_flip", 90.0, 510.0);
-    b.part("kit", "kit", "sel_22x14", 4.0, 2.0);
+    b.part("kit", "kit", "sel_22x14", 4.9, 2.0);
     for g in 1..12 {
         let x = FLIP_X_909[g - 1];
         b.knob(&format!("pan{g}"), KNOB_909, x - 6.0, 28.0, 0.5);
@@ -883,17 +885,17 @@ fn tr909_flip(b: &mut Builder) {
     }
 }
 
-/// The 3-M4T1C's step keys: their left edges are 29 + 21 i, their tops 98 — the
-/// row's sixteen keys span the plate under the two knob rows, the 909's keys at
-/// the machines' 29, in the sampler's own plate.
-pub const STEP_X0_S3M: f32 = 29.0;
-/// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21).
-pub const STEP_DX_S3M: f32 = 21.0;
-pub const STEP_Y_S3M: f32 = 98.0;
+/// The 3-M4T1C's step keys: their left edges are 35.5 + 25.7 i, their tops
+/// 85.4 — the 909's keys, spread like the 909's so the row runs to the MIX
+/// column (no wave screen anymore: the knobs took the wave's band).
+pub const STEP_X0_S3M: f32 = 35.5;
+/// The 3-M4T1C's step keys' spacing (the 909's keys, spread: 21 * 448/366).
+pub const STEP_DX_S3M: f32 = 25.7;
+pub const STEP_Y_S3M: f32 = 85.4;
 
-/// The 3-M4T1C's lane pads: AC and the 11 instruments, 19 apart from x 66.
-pub const PAD_X0_S3M: f32 = 66.0;
-pub const PAD_DX_S3M: f32 = 19.0;
+/// The 3-M4T1C's lane pads: AC and the 11 instruments, 23.3 apart from x 80.8.
+pub const PAD_X0_S3M: f32 = 80.8;
+pub const PAD_DX_S3M: f32 = 23.3;
 pub const PAD_Y_S3M: f32 = 1.0;
 
 /// The 3-M4T1C's LEVEL row: (id, x, demo value) — one knob per lane, except the
@@ -901,17 +903,17 @@ pub const PAD_Y_S3M: f32 = 1.0;
 /// The x are the 909's LEVEL columns, so the row reads as its sibling. The values
 /// are the 909's parameter defaults (LEVEL 100, ACCENT 32) on 0..1.
 pub const LEVEL_S3M: [(&str, f32, f32); 11] = [
-    ("accent", 9.0, 0.25),
-    ("bd_level", 50.0, 0.79),
-    ("sd_level", 92.0, 0.79),
-    ("lt_level", 134.0, 0.79),
-    ("mt_level", 176.0, 0.79),
-    ("ht_level", 218.0, 0.79),
-    ("rs_level", 240.0, 0.79),
-    ("cp_level", 260.0, 0.79),
-    ("hh_level", 302.0, 0.79),
-    ("cc_level", 324.0, 0.79),
-    ("rc_level", 344.0, 0.79),
+    ("accent", 11.0, 0.25),
+    ("bd_level", 61.2, 0.79),
+    ("sd_level", 112.6, 0.79),
+    ("lt_level", 164.0, 0.79),
+    ("mt_level", 215.4, 0.79),
+    ("ht_level", 266.8, 0.79),
+    ("rs_level", 293.8, 0.79),
+    ("cp_level", 318.3, 0.79),
+    ("hh_level", 369.7, 0.79),
+    ("cc_level", 396.6, 0.79),
+    ("rc_level", 421.1, 0.79),
 ];
 
 /// The 3-M4T1C's second knob row: (id, x, demo value) — TUNE and DECAY where the
@@ -920,20 +922,20 @@ pub const LEVEL_S3M: [(&str, f32, f32); 11] = [
 /// second-row columns. The values are the 909's parameter defaults (TUNE 64,
 /// DECAY 127, CH's decay 32, FLAM 64) on 0..1.
 pub const TUNE_S3M: [(&str, f32, f32); 14] = [
-    ("flam", 9.0, 0.5),
-    ("bd_tune", 30.0, 0.5),
-    ("bd_decay", 50.0, 1.0),
-    ("sd_tune", 72.0, 0.5),
-    ("lt_tune", 114.0, 0.5),
-    ("lt_decay", 134.0, 1.0),
-    ("mt_tune", 156.0, 0.5),
-    ("mt_decay", 176.0, 1.0),
-    ("ht_tune", 198.0, 0.5),
-    ("ht_decay", 218.0, 1.0),
-    ("ch_decay", 282.0, 0.25),
-    ("oh_decay", 302.0, 1.0),
-    ("cc_tune", 324.0, 0.5),
-    ("rc_tune", 344.0, 0.5),
+    ("flam", 11.0, 0.5),
+    ("bd_tune", 36.7, 0.5),
+    ("bd_decay", 61.2, 1.0),
+    ("sd_tune", 88.1, 0.5),
+    ("lt_tune", 139.5, 0.5),
+    ("lt_decay", 164.0, 1.0),
+    ("mt_tune", 191.0, 0.5),
+    ("mt_decay", 215.4, 1.0),
+    ("ht_tune", 242.4, 0.5),
+    ("ht_decay", 266.8, 1.0),
+    ("ch_decay", 345.2, 0.25),
+    ("oh_decay", 369.7, 1.0),
+    ("cc_tune", 396.6, 0.5),
+    ("rc_tune", 421.1, 0.5),
 ];
 
 fn ondamoler(b: &mut Builder) {
@@ -953,16 +955,15 @@ fn ondamoler(b: &mut Builder) {
         );
         b.params("on=step909_1 off=step909_0".to_string());
     }
-    b.part("load", "trigger", "btn_pill_17x10_rest", 306.0, 3.0);
-    // the wave screen's band is a row of its own in the table (see `tsv`): the app
-    // paints the selected lane's envelope into it. The pattern block lives in the
-    // row's own pattern column now (`pattern5`), like the 909's.
+    b.part("load", "trigger", "btn_pill_17x10_rest", 374.6, 3.0);
+    // the pattern block lives in the row's own pattern column now (`pattern5`),
+    // like the 909's; the knob rows sit where the wave screen used to be.
     // the knob rows: LEVEL for every lane (AC's is the accent), then TUNE and DECAY
     for (id, x, v) in LEVEL_S3M {
-        b.knob(id, KNOB_909, x, 64.0, v);
+        b.knob(id, KNOB_909, x, 28.0, v);
     }
     for (id, x, v) in TUNE_S3M {
-        b.knob(id, KNOB_909, x, 84.0, v);
+        b.knob(id, KNOB_909, x, 49.0, v);
     }
     // the sixteen step keys of the selected lane, on the 909's strip geometry
     for i in 0..16 {
@@ -1312,14 +1313,19 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         (ax, ay + ah * 4.0, aw, ah),
         "row=4",
     );
-    // the 3-M4T1C's step strip, the hit area of its step keys' row: 16 cells of 21 px
-    // from x 29, the 909's strip geometry in the sampler's plate
+    // the 3-M4T1C's step strip, the hit area of its step keys' row: 16 cells of
+    // 25.7 px from x 35.5, the 909's strip geometry spread, in the sampler's plate
     row(
         "ondamoler.strip",
         "ondamoler",
         "strip",
         "-",
-        (90.0 + STEP_X0_S3M, 625.0 + STEP_Y_S3M, 336.0, 16.8),
+        (
+            90.0 + STEP_X0_S3M,
+            625.0 + STEP_Y_S3M,
+            16.0 * STEP_DX_S3M,
+            16.8,
+        ),
         "cells=16",
     );
     for c in &l.ctls {
@@ -1386,14 +1392,14 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     );
     let segs909 = format!(
         "{} open=1",
-        cells(o9, &[(4.0, 22.0, 0), (26.0, 42.0, 1), (236.0, 21.0, 6)])
+        cells(o9, &[(4.9, 26.9, 0), (31.8, 51.4, 1), (288.9, 25.7, 6)])
     );
     row(
         "tr909.legend",
         "tr909",
         "select",
         "-",
-        at(o9, (4.0, 4.0, 358.0, 14.0)),
+        at(o9, (4.9, 4.0, 438.2, 14.0)),
         &segs909,
     );
     row(
@@ -1401,7 +1407,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "tr909",
         "select",
         "-",
-        at(o9, (26.0, 74.0, 336.0, 10.0)),
+        at(o9, (31.8, 74.0, 411.3, 10.0)),
         &segs909,
     );
     let (lx, ly, lw, lh) = LEGEND_808;
