@@ -1341,37 +1341,11 @@ impl App {
                 pcf: p.toggle_on("mixer5.pcf"),
                 comp: p.toggle_on("mixer5.comp"),
                 delay: p.knob("mixer5.delay") as f64 / 1000.0,
-                // the row's own FX plates drive the row: the S·PCF's faders and mode
-                // switch, the S·DLY's steps, triplet, pan and feedback — faithful
-                // copies of the original plates' functions
-                own_pcf: orb_engine::studio::OwnPcfSettings {
-                    enabled: p.toggle_on("s3m_pcf.on"),
-                    // the plate's mode switch is the master's semantics (1 = low-pass);
-                    // the engine's mode is inverted (0 = low-pass, 1 = band-pass)
-                    mode: u8::from(p.switch_position("s3m_pcf.mode") == 0),
-                    freq: p.fader("s3m_pcf.freq") as f64 / 999.0,
-                    q: p.fader("s3m_pcf.q") as f64 / 999.0,
-                    amt: p.fader("s3m_pcf.amt") as f64 / 999.0,
-                    dec: p.fader("s3m_pcf.dec") as f64 / 999.0,
-                    pattern: p.s3m_pcf_pattern,
-                },
-                own_delay: orb_engine::studio::OwnDelaySettings {
-                    enabled: p.toggle_on("s3m_delay.on"),
-                    steps: p.s3m_delay_steps,
-                    triplet: p.switch_position("s3m_delay.triplet") != 0,
-                    pan: p.knob("s3m_delay.pan") as f64 / 500.0 - 1.0,
-                    feedback: p.knob("s3m_delay.feedback") as f64 / 1000.0,
-                    // the level and damp knobs are gone from the plate: the engine
-                    // keeps the fields at the values the knobs used to default to
-                    // (0.7 wet, 0.3 damp), so the sound does not change
-                    level: 0.7,
-                    damp: 0.3,
-                },
                 // the row's own DIST/COMP (its dedicated rack, Module 5, Passo 5):
-                // after its own delay, before the shared routing — the same order
-                // as the dedicated racks' PCF → Delay → Dist → Comp. Always in the
-                // path, gated by `enabled`, like its own PCF and delay; without a
-                // dedicated rack the plates do not exist and the knobs read 0
+                // the sampler has no own PCF or delay (Elton 05/12 13:39), so its
+                // own inserts are DIST then COMP, before the shared routing. Always
+                // in the path, gated by `enabled`; without a dedicated rack the
+                // plates do not exist and the knobs read 0
                 own_dist: orb_engine::studio::OwnDistSettings {
                     enabled: p.toggle_on("s3m_dist.on"),
                     amount: p.knob("s3m_dist.amount") as f64 / 1000.0,

@@ -463,8 +463,8 @@ fn clone_plate(
 /// four plates, at `y` (one row, 115). `section` is the owner's machine section
 /// (`tb303_1`, `tr808`, `tb303_3`, `ondamoler` for the sampler); the plates'
 /// sections are `fx_<section>_pcf|delay|dist|comp` — except the sampler's, whose
-/// own plates keep their `s3m_*` ids and only move down, gaining `s3m_dist` and
-/// `s3m_comp`.
+/// rack is DIST and COMP only (no delay, no PCF: the sampler has neither, Elton
+/// 05/12 13:39), cloned from the top strip as `s3m_dist` and `s3m_comp`.
 fn emit_fx_band(
     base: &[Ctl],
     out: &mut Vec<Ctl>,
@@ -513,24 +513,10 @@ fn emit_fx_band(
         ));
     }
     if kind == ModuleKind::Sampler {
-        // the sampler's own plates move down, ids unchanged, and gain DIST/COMP
-        let shift = clone_plate(base, "s3m_pcf", "s3m_pcf", 280.0, y, false, out);
-        // the s3m_pcf plate's foreground lives under the top strip's section in
-        // the base table (a table quirk): it moves with the plate, retargeted
-        for c in base
-            .iter()
-            .filter(|c| c.section == "pcf" && c.kind == "fg" && c.y >= crate::skin::ROW_TOP)
-        {
-            let mut c = c.clone();
-            c.section = "s3m_pcf".into();
-            c.id = "s3m_pcf.fg".into();
-            c.x += shift.0;
-            c.y += shift.1;
-            out.push(c);
-        }
-        clone_plate(base, "s3m_delay", "s3m_delay", 362.0, y, false, out);
-        clone_plate(base, "dist", "s3m_dist", 444.0, y, true, out);
-        clone_plate(base, "comp", "s3m_comp", 526.0, y, true, out);
+        // the sampler's dedicated rack is DIST and COMP only: no delay and no PCF
+        // (the sampler has neither, Elton 05/12 13:39), cloned from the top strip
+        clone_plate(base, "dist", "s3m_dist", 280.0, y, true, out);
+        clone_plate(base, "comp", "s3m_comp", 362.0, y, true, out);
     } else {
         clone_plate(
             base,
@@ -638,7 +624,19 @@ mod tests {
         let l = build(&base, &[], &HashSet::new(), &HashSet::new());
         assert_eq!(l.height, PANEL_H);
         assert!(l.bands.is_empty());
-        assert_eq!(l.rows.len(), base.len());
+        // the base panel is the base table minus the sampler's template sections
+        // (`mixer5`, `s3m_pcf`, `s3m_delay`): they are not drawn in the rack, only
+        // cloned into the sampler's dedicated band when it has one
+        let want = base
+            .iter()
+            .filter(|c| {
+                !matches!(
+                    c.section.as_str(),
+                    "mixer5" | "s3m_pcf" | "s3m_delay"
+                )
+            })
+            .count();
+        assert_eq!(l.rows.len(), want);
     }
 
     #[test]
@@ -767,38 +765,31 @@ mod tests {
     }
 
     #[test]
-    fn the_samplers_dedicated_rack_moves_its_plates_to_the_band() {
+    fn the_samplers_dedicated_rack_is_dist_and_comp_only() {
         let base = layout::rows();
         let dedicated: HashSet<Owner> = [Owner::Fixed(4)].into_iter().collect();
         let l = build(&base, &[], &HashSet::new(), &dedicated);
         assert_eq!(l.height, PANEL_H + BAND_H);
         assert_eq!(l.fx_bands.len(), 1);
         assert_eq!((l.fx_bands[0].y, l.fx_bands[0].height), (740.0, BAND_H));
-        // the sampler's own plates moved down, ids unchanged
-        let freq = l
+        // DIST and COMP, cloned from the top strip (the sampler has no delay or PCF)
+        let amount = l
             .rows
             .iter()
-            .find(|c| c.id == "s3m_pcf.freq")
-            .expect("the sampler's pcf freq fader");
-        assert_eq!((freq.x, freq.y), (284.0, 790.0));
-        // the foreground filed under the top strip's section moved with its plate
-        let fg = l
+            .find(|c| c.id == "s3m_dist.amount")
+            .expect("the sampler's dist amount knob");
+        assert_eq!((amount.x, amount.y), (292.0, 788.0));
+        let ratio = l
             .rows
             .iter()
-            .find(|c| c.id == "s3m_pcf.fg")
-            .expect("the sampler's pcf foreground");
-        assert_eq!((fg.x, fg.y), (284.0, 843.0));
-        assert!(!l.rows.iter().any(|c| c.id == "pcf.fg" && c.y >= 165.0));
-        // and it gains DIST and COMP, cloned from the top strip
-        assert!(l.rows.iter().any(|c| c.id == "s3m_dist.amount"));
-        assert!(l.rows.iter().any(|c| c.id == "s3m_comp.ratio"));
-        // nothing of the sampler's plates stays in the row
+            .find(|c| c.id == "s3m_comp.ratio")
+            .expect("the sampler's comp ratio knob");
+        assert_eq!((ratio.x, ratio.y), (374.0, 797.0));
+        // no PCF or delay anywhere in the built rack
         assert!(
             !l.rows
                 .iter()
-                .any(|c| (c.section == "s3m_pcf" || c.section == "s3m_delay")
-                    && c.y >= 625.0
-                    && c.y < 740.0)
+                .any(|c| c.section == "s3m_pcf" || c.section == "s3m_delay")
         );
     }
 
