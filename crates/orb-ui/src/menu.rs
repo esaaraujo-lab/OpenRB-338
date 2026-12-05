@@ -101,6 +101,9 @@ pub enum Cmd {
     KeyHelp,
     /// Options > Audio Output... (the standalone app only, task-191).
     AudioOutput,
+    /// Options > Master... (best-of-three P0-7/P0-8): the Master Rack's window
+    /// — the bitcrusher and the peak meters.
+    Master,
     /// Options > Sync to MIDI Clock (the standalone app only, task-184): the engine follows an
     /// external MIDI Clock; the tempo knob locks and the Sync LED lights while on.
     ToggleMidiSync,
@@ -791,6 +794,9 @@ impl App {
                 }
             }
         }
+        // the Master Rack's bitcrusher comes with the song too (its BCSH chunk):
+        // a song without one loads it off with its defaults
+        self.bitcrush = document::bitcrush_of(opened.source.bcsh.as_ref());
         // the 3-M4T1C comes with the song too (its SMPL chunk): its patterns,
         // parameters and samples land on the panel, each sample decoded into the
         // player; a song without one loads the sampler empty. A lane over the
@@ -1068,6 +1074,7 @@ impl App {
             &dedicated,
             document::rgen_of(&gen_state),
             document::smpl_of(&self.panel),
+            document::bcsh_of(&self.bitcrush),
         );
         // the `.rbsx`'s OGEN chunk: only an `.rbsx` carries it (its GENERATE settings
         // and the lines the Reborn does not own yet); an `.rbs`/`.rbse` keeps the
@@ -1618,6 +1625,7 @@ impl App {
             }
             Cmd::Info => self.show_info(),
             Cmd::KeyHelp => self.show_key_help(),
+            Cmd::Master => self.show_master(),
             #[cfg(not(target_arch = "wasm32"))]
             Cmd::AudioOutput => self.show_audio(),
             #[cfg(target_arch = "wasm32")]
@@ -2797,8 +2805,12 @@ impl App {
             // the keyboard modes: none in a plugin's editor (task-201); the plugin's mode is the
             // panel's selector only (task-231), not a menu item. Nor is Audio Output: a
             // plugin's audio is the host's (task-191). The plugin has its Output Routing
-            // instead (task-300)
+            // instead (task-300) — and the Master window too: its master is the plugin's
+            // output (best-of-three P0-7/P0-8)
             if plugin {
+                if item(ui, "Master...", None) {
+                    *cmd = Some(Cmd::Master);
+                }
                 if has_routing {
                     ui.separator();
                     let text = format!("{}...", crate::routing_window::TITLE);
@@ -2811,6 +2823,12 @@ impl App {
             // the web page plays through the browser's default output: nothing to choose
             if !cfg!(target_arch = "wasm32") && item(ui, "Audio Output...", None) {
                 *cmd = Some(Cmd::AudioOutput);
+            }
+            // the Master Rack's window: the bitcrusher and the peak meters (best-of-three
+            // P0-7/P0-8). Every app has it, the plugin's editor too: its master is the
+            // plugin's output.
+            if item(ui, "Master...", None) {
+                *cmd = Some(Cmd::Master);
             }
             // MIDI (the standalone app only, task-188/184): three live toggles. The port and
             // channel are set in the settings file's [midi] table (or aconnect for virtual ports).

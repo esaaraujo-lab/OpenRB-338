@@ -283,6 +283,44 @@ pub fn smpl_of(panel: &Panel) -> Option<rbs::Smpl> {
     })
 }
 
+/// The `BCSH` chunk of the Master Rack's bitcrusher settings: `None` when the
+/// unit is off with its defaults, so a song without a bitcrusher writes no new
+/// chunk and stays byte-identical.
+pub fn bcsh_of(settings: &orb_engine::bitcrush::BitcrushSettings) -> Option<rbs::Bcsh> {
+    if *settings == orb_engine::bitcrush::BitcrushSettings::default() {
+        return None;
+    }
+    Some(rbs::Bcsh {
+        enabled: settings.enabled,
+        mode: settings.mode as u8,
+        rate: settings.rate,
+        bits: settings.bits,
+        mix: settings.mix,
+        level_db: settings.level_db,
+    })
+}
+
+/// The Master Rack's bitcrusher settings of a song's `BCSH` chunk: the
+/// defaults when the song has none.
+pub fn bitcrush_of(chunk: Option<&rbs::Bcsh>) -> orb_engine::bitcrush::BitcrushSettings {
+    use orb_engine::bitcrush::{BitcrushSettings, CrushMode};
+    let Some(c) = chunk else {
+        return BitcrushSettings::default();
+    };
+    BitcrushSettings {
+        enabled: c.enabled,
+        mode: match c.mode {
+            1 => CrushMode::HighCrush,
+            2 => CrushMode::SineCrush,
+            _ => CrushMode::Bitcrush,
+        },
+        rate: c.rate,
+        bits: c.bits,
+        mix: c.mix,
+        level_db: c.level_db,
+    }
+}
+
 /// A composed song as a standard `.rbs`: every fork chunk stripped (RKIT, RACK,
 /// RFXD, RGEN, SMPL and the `.rbsx`'s OGEN), so the four devices are
 /// byte-identical to the song as saved and a plain ReBirth opens it. Unknown
@@ -294,6 +332,7 @@ pub fn standard_rbs(song: &rbs::Song) -> rbs::Song {
     song.rfxd = None;
     song.rgen = None;
     song.smpl = None;
+    song.bcsh = None;
     song.unknown.retain(|u| u.tag != crate::rbsx::TAG);
     song
 }
@@ -303,7 +342,9 @@ pub fn standard_rbs(song: &rbs::Song) -> rbs::Song {
 /// dedicated racks (the `RACK` chunk for modules, the `RFXD` chunk for the fixed
 /// rack); `mod_name` is the song's mod; `rgen` is the GENERATE menu's settings (the
 /// `RGEN` chunk, `None` when nothing is set); `smpl` is the sampler's state (the
-/// `SMPL` chunk, `None` when the sampler is empty).
+/// `SMPL` chunk, `None` when the sampler is empty); `bcsh` is the Master Rack's
+/// bitcrusher settings (the `BCSH` chunk, `None` when the unit is off with its
+/// defaults).
 #[allow(clippy::too_many_arguments)]
 pub fn compose(
     base: &rbs::Song,
@@ -314,6 +355,7 @@ pub fn compose(
     dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)],
     rgen: Option<rbs::Rgen>,
     smpl: Option<rbs::Smpl>,
+    bcsh: Option<rbs::Bcsh>,
 ) -> rbs::Song {
     let mut s = base.clone();
     // What the load made of the file's bytes, for a file of the current version: a controller
@@ -486,6 +528,9 @@ pub fn compose(
     s.rgen = rgen;
     // The sampler's state rides in the `SMPL` chunk; an empty sampler writes no chunk.
     s.smpl = smpl;
+    // The Master Rack's bitcrusher settings ride in the `BCSH` chunk; a unit off
+    // with its defaults writes no chunk.
+    s.bcsh = bcsh;
     s.rkit = if mod_name == base.glob.mod_name {
         base.rkit.clone()
     } else {

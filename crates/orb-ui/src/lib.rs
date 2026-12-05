@@ -32,6 +32,7 @@ pub mod keys;
 pub mod layout;
 pub mod link;
 pub mod logo_anim;
+pub mod master_window;
 pub mod menu;
 /// The standalone app's MIDI runtime (input/output ports + router), native only (task-188/184).
 #[cfg(not(target_arch = "wasm32"))]

@@ -2056,4 +2056,43 @@ mod routing {
         assert_eq!(l1, l2);
         assert_eq!(r1, r2);
     }
+
+    /// Best-of-three P0-7: a disabled bitcrusher renders byte-identically to an
+    /// engine without one, and an enabled one changes the sound — a constant
+    /// 0.5 through a 1-bit crush at full mix is the staircase's top step.
+    #[test]
+    fn a_disabled_bitcrusher_renders_byte_identically_and_an_enabled_one_changes_the_sound() {
+        use crate::bitcrush::BitcrushSettings;
+        let render = |settings: Option<BitcrushSettings>| {
+            let mut d = Devices::placeholders();
+            d.channels[0] = Box::new(Const(0.5));
+            let mut s = quiet_state();
+            s.mixer.channels[0].target_l = 1.0;
+            s.mixer.channels[0].target_r = 1.0;
+            s.mixer.channels[0].gain_l = 1.0;
+            s.mixer.channels[0].gain_r = 1.0;
+            let mut e = engine_with(d, s);
+            if let Some(s) = settings {
+                e.frame.set_bitcrush(s);
+            }
+            let blocks = block_once(&mut e);
+            (blocks, e.frame.crush_peak())
+        };
+        let (plain, _) = render(None);
+        let (off, _) = render(Some(BitcrushSettings::default()));
+        assert_eq!(plain, off);
+        let (crushed, peak) = render(Some(BitcrushSettings {
+            enabled: true,
+            rate: 0.0,
+            bits: 1.0,
+            mix: 1.0,
+            ..Default::default()
+        }));
+        assert_ne!(plain, crushed);
+        // rate 0.0 holds at 44.1 kHz, so every sample takes the staircase: the
+        // constant 0.5 rounds to the 1-bit step 1.0 from the first sample on
+        assert!(crushed.0.iter().all(|&x| x == 1.0));
+        assert!(crushed.1.iter().all(|&x| x == 1.0));
+        assert_eq!(peak, 1.0);
+    }
 }

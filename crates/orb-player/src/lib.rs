@@ -481,6 +481,9 @@ pub struct Snapshot {
     pub channel_meters: [u8; 4],
     /// The master meter bytes, left and right.
     pub master_meters: [u8; 2],
+    /// The bitcrusher's crushed-signal peak of the last block (linear), for its
+    /// LED display (0.0 when the unit is off or has not run).
+    pub crush_peak: f32,
     /// The sampler's playing bar (0..32) and sixteenth (0..16), 0, 0 when stopped.
     pub sampler_bar: u8,
     pub sampler_step: u8,
@@ -1081,6 +1084,15 @@ impl Audio {
                         .map(|studio| studio.settings.dedicated.clone())
                         .unwrap_or_default();
                     engine.frame.set_dedicated(&dedicated);
+                    // Best-of-three P0-7: the Master Rack's bitcrusher rides the same
+                    // box; off by default, so every old session stays silent.
+                    let bitcrush = engine
+                        .frame
+                        .studio
+                        .as_ref()
+                        .map(|studio| studio.settings.bitcrush)
+                        .unwrap_or_default();
+                    engine.frame.set_bitcrush(bitcrush);
                     old
                 };
                 self.throw(Garbage::Settings(old));
@@ -1218,6 +1230,7 @@ impl Audio {
             *m = ch.meter;
         }
         s.master_meters = f.state.master_meter;
+        s.crush_peak = f.crush_peak();
         s.sampler_bar = f.state.sampler_bar;
         s.sampler_step = f.state.sampler_step;
         for (p, d) in s.patterns.iter_mut().zip(&f.devices.channels) {

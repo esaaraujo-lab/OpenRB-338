@@ -18,6 +18,7 @@
 //!   platform; task-048); every entry is bit-identical to dumps of the original's tables
 //!   (task-019), so none is embedded.
 
+pub mod bitcrush;
 pub mod comp;
 pub mod compare;
 pub mod delay;

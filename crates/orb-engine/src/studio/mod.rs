@@ -89,6 +89,11 @@ pub struct Settings {
     /// The last field, after `modules`.
     #[serde(default)]
     pub dedicated: Vec<DedicatedFxSpec>,
+    /// The Master Rack's bitcrusher (best-of-three P0-7): the runtime carrier of
+    /// the `BCSH` chunk. Off by default (old JSON loads with no bitcrusher, and
+    /// the unit stays silent). The last field, after `dedicated`.
+    #[serde(default)]
+    pub bitcrush: crate::bitcrush::BitcrushSettings,
 }
 
 impl Default for Settings {
@@ -110,6 +115,7 @@ impl Default for Settings {
             width: 1.0,
             modules: Vec::new(),
             dedicated: Vec::new(),
+            bitcrush: crate::bitcrush::BitcrushSettings::default(),
         }
     }
 }
@@ -122,6 +128,7 @@ impl Settings {
         for spec in &mut self.dedicated {
             spec.settings.sanitize();
         }
+        self.bitcrush.sanitize();
         fn finite(v: f64, lo: f64, hi: f64) -> f64 {
             if v.is_finite() { v.clamp(lo, hi) } else { lo }
         }

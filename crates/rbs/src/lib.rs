@@ -1371,6 +1371,68 @@ impl Rgen {
     }
 }
 
+/// The Master Rack's bitcrusher settings in the fork's `BCSH` chunk
+/// (best-of-three P0-7): the unit's settings as plain values. Body: `u16`
+/// version = 1, `u8` enabled (0/1), `u8` mode (0 Bitcrush, 1 High Crush,
+/// 2 Sine Crush), then `f32` rate, bits, mix and level_db, little-endian.
+/// Absent, the unit is off with its defaults, as a song without one loads.
+/// A parse failure (a bad version, an unknown mode, trailing bytes) does not
+/// fail the song: `Song::parse` keeps the chunk as an [`Unknown`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct Bcsh {
+    pub enabled: bool,
+    pub mode: u8,
+    pub rate: f32,
+    pub bits: f32,
+    pub mix: f32,
+    pub level_db: f32,
+}
+
+impl Bcsh {
+    /// The only version written and read so far.
+    pub const VERSION: u16 = 1;
+    /// The body length of version 1.
+    pub const SIZE: usize = 20;
+
+    fn parse(c: &RawChunk) -> Result<Self, Error> {
+        let body = c.body;
+        if body.len() != Self::SIZE {
+            return err(
+                "BCSH",
+                c.start - 8,
+                format!("chunk is {} bytes, want {}", body.len(), Self::SIZE),
+            );
+        }
+        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+            return err("BCSH", c.start - 8, "unsupported version");
+        }
+        let mode = body[3];
+        if mode > 2 {
+            return err("BCSH", c.start - 8, format!("unknown crush mode {mode}"));
+        }
+        let f = |off: usize| f32::from_le_bytes(body[off..off + 4].try_into().unwrap());
+        Ok(Bcsh {
+            enabled: body[2] != 0,
+            mode,
+            rate: f(4),
+            bits: f(8),
+            mix: f(12),
+            level_db: f(16),
+        })
+    }
+
+    fn build(&self) -> Result<Vec<u8>, Error> {
+        let mut out = Vec::with_capacity(Self::SIZE);
+        out.extend_from_slice(&Self::VERSION.to_le_bytes());
+        out.push(u8::from(self.enabled));
+        out.push(self.mode);
+        for v in [self.rate, self.bits, self.mix, self.level_db] {
+            out.extend_from_slice(&v.to_le_bytes());
+        }
+        Ok(out)
+    }
+}
+
 /// The 3-M4T1C's patterns in the `SMPL` chunk: 32 patterns of 194 bytes.
 pub const SMPL_PATTERNS_LEN: usize = 32 * 194;
 /// The 3-M4T1C's parameters in the `SMPL` chunk: the 909's 33 parameter bytes.
@@ -1542,6 +1604,9 @@ pub struct Song {
     /// The fork's `SMPL` chunk when present: the 3-M4T1C's patterns, parameters
     /// and samples.
     pub smpl: Option<Smpl>,
+    /// The fork's `BCSH` chunk when present: the Master Rack's bitcrusher
+    /// settings.
+    pub bcsh: Option<Bcsh>,
     pub unknown: Vec<Unknown>,
 }
 
@@ -1643,6 +1708,7 @@ impl Song {
             rfxd: None,
             rgen: None,
             smpl: None,
+            bcsh: None,
             unknown: Vec::new(),
         }
     }
@@ -1656,6 +1722,7 @@ impl Song {
         let items = read_chunks(data, start + 4, start + size, "RB40")?;
         let (mut head, mut glob, mut usri, mut devl, mut trkl) = (None, None, None, None, None);
         let (mut rkit, mut rack, mut rfxd, mut rgen, mut smpl) = (None, None, None, None, None);
+        let mut bcsh = None;
         let mut unknown = Vec::new();
         for (index, c) in items.iter().enumerate() {
             let dup = || err(&tag_str(&c.tag), c.start - 8, "duplicate chunk");
@@ -1680,6 +1747,7 @@ impl Song {
                 b"RFXD" if rfxd.is_some() => dup()?,
                 b"RGEN" if rgen.is_some() => dup()?,
                 b"SMPL" if smpl.is_some() => dup()?,
+                b"BCSH" if bcsh.is_some() => dup()?,
                 b"RKIT" => match Rkit::parse(c) {
                     Ok(r) => rkit = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
@@ -1698,6 +1766,10 @@ impl Song {
                 },
                 b"SMPL" => match Smpl::parse(c) {
                     Ok(r) => smpl = Some(r),
+                    Err(_) => keep_unknown(&mut unknown),
+                },
+                b"BCSH" => match Bcsh::parse(c) {
+                    Ok(r) => bcsh = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
                 },
                 _ if is_cat(c, b"DEVL") && devl.is_some() => dup()?,
@@ -1766,6 +1838,7 @@ impl Song {
             rfxd,
             rgen,
             smpl,
+            bcsh,
             unknown,
         })
     }
@@ -1819,6 +1892,9 @@ impl Song {
         }
         if let Some(smpl) = &self.smpl {
             items.push(chunk(b"SMPL", &smpl.build()?));
+        }
+        if let Some(bcsh) = &self.bcsh {
+            items.push(chunk(b"BCSH", &bcsh.build()?));
         }
         Ok(cat(b"RB40", &items))
     }
@@ -2273,6 +2349,36 @@ mod tests {
         it.push(chunk(b"SMPL", &smpl.build().unwrap()));
         it.push(chunk(b"SMPL", &smpl.build().unwrap()));
         assert!(Song::parse(&assemble(&it)).is_err());
+    }
+
+    #[test]
+    fn bcsh_round_trips_and_an_unknown_mode_is_kept_as_unknown() {
+        let mut song = Song::empty();
+        song.bcsh = Some(Bcsh {
+            enabled: true,
+            mode: 2,
+            rate: 0.9,
+            bits: 4.5,
+            mix: 0.75,
+            level_db: -6.0,
+        });
+        let bytes = song.write().unwrap();
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.bcsh, song.bcsh);
+        assert_eq!(back.write().unwrap(), bytes);
+        // a bad mode: the loader keeps the chunk as unknown, and the save writes
+        // it back unchanged
+        let mut bad = bytes.clone();
+        let at = bad
+            .windows(4)
+            .position(|w| w == b"BCSH")
+            .expect("a BCSH chunk")
+            + 8
+            + 3;
+        bad[at] = 9;
+        let back = Song::parse(&bad).unwrap();
+        assert_eq!(back.bcsh, None);
+        assert_eq!(back.write().unwrap(), bad);
     }
 
     #[test]
