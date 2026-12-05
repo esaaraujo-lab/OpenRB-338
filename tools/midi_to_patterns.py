@@ -23,8 +23,8 @@ Conversion rules (also in memory/state.md):
   * 303 accent at velocity >= 100 (ACCENT_VELOCITY in tb303.rs); slide on
     the last step of a note when it overlaps the next note's onset (legato).
   * drum accent: 909/sampler 'X' (loud) at velocity >= 100, 'x' below;
-    flam ('f'/'F') when a lane has a second onset a 32nd after the first
-    inside the same 16th step. 808 has no flam: 'x' for any hit, and the
+    flam ('f'/'F') when a lane has a second onset inside the same 16th
+    step (the 909's double hit). 808 has no flam: 'x' for any hit, and the
     AC lane marks steps where any hit is >= 100 (909 AC 'X' likewise).
   * polyphony on a 303 step (a chord) keeps the loudest note (counted);
     the 303 is monophonic.
@@ -217,16 +217,21 @@ def steps_303_bar(notes, bar_start: int, sixteenth: int, shift: int, stats: Coun
         elif semis > PATTERN_MAX:
             stats["notes_clamped_high"] += 1
             semis = PATTERN_MAX
-        # the note occupies steps until its end (clipped to the bar);
-        # slide on its last step when it overlaps the next note's onset
+        # the note occupies steps until its end (clipped to the bar and to
+        # the next note's onset, which cuts it off); slide on its last step
+        # when it overlaps the next note's onset (legato)
         next_onset = ordered[idx + 1][1].start if idx + 1 < len(ordered) else None
+        next_step = ordered[idx + 1][0] if idx + 1 < len(ordered) else None
         slide = next_onset is not None and n.end > next_onset
         last = min(15, math.ceil((min(n.end, bar_end) - bar_start) / sixteenth) - 1)
+        if next_step is not None:
+            last = min(last, next_step - 1)
         last = max(last, step)
         accent = n.vel >= ACCENT_VELOCITY
         steps[step] = semis_to_step(semis, accent, slide and last == step)
         for s in range(step + 1, last + 1):
-            steps[s] = "." + semis_to_step(semis, False, slide and s == last)
+            if steps[s] == ".":
+                steps[s] = "." + semis_to_step(semis, False, slide and s == last)
     return steps
 
 
@@ -236,8 +241,9 @@ def lanes_drum_bar(notes, bar_start: int, sixteenth: int, gm_map, lanes, stats: 
     in_bar = [n for n in notes if bar_start <= n.start < bar_end]
     if not in_bar:
         return None
-    # (lane, step) -> (velocity, flam); a 32nd double-hit inside one step
-    # becomes a flam; other collisions keep the loudest hit
+    # (lane, step) -> (velocity, flam); a second onset in the same 16th
+    # step is a flam (the 909's double hit); other collisions keep the
+    # loudest hit
     hits = {}
     for n in in_bar:
         lane = gm_map.get(n.pitch)
@@ -247,19 +253,16 @@ def lanes_drum_bar(notes, bar_start: int, sixteenth: int, gm_map, lanes, stats: 
         step = round((n.start - bar_start) / sixteenth)
         step = min(max(step, 0), 15)
         key = (lane, step)
-        within_32nd = (n.start - bar_start) % sixteenth >= sixteenth // 2
         if key in hits:
             old_vel, old_flam = hits[key]
-            if within_32nd and not old_flam:
+            if not old_flam:
                 hits[key] = (max(old_vel, n.vel), True)
                 stats["flams"] += 1
             elif n.vel > old_vel:
                 hits[key] = (n.vel, old_flam)
             stats["drum_hits_merged"] += 1
         else:
-            hits[key] = (n.vel, within_32nd and n.start > bar_start + step * sixteenth)
-            if hits[key][1]:
-                stats["flams"] += 1
+            hits[key] = (n.vel, False)
     is_909 = "cc" in lanes
     out = {lane: ["." for _ in range(16)] for lane in lanes}
     for (lane, step), (vel, flam) in hits.items():
@@ -390,7 +393,7 @@ def curate(entries, stats: Counter):
     by_device["909"] = [e for e in entries if e["device"] == "909"]
 
     def pack_of(e):
-        return e["source"]["file"].split("/")[1] if "/" in e["source"]["file"] else "?"
+        return e["source"]["file"].split("/")[0]
 
     curated = {}
     for device, pool in by_device.items():
@@ -429,15 +432,12 @@ def demo_song_json(curated):
             slots = sorted(curated.get(device, {}))
             if bar < len(slots):
                 song[device][pos] = {"pattern": slots[bar]}
-    info_lines = ["Demo: patterns from Elton's Hard Techno MIDI library.",
-                  "One pattern per bar, in slot order (A1..D8)."]
-    for device, slots in curated.items():
-        info_lines.append(f"{device}: " + ", ".join(
-            f"{slot}={e['name']}" for slot, e in sorted(slots.items())))
+    info_text = ("Demo: patterns from Elton's Hard Techno MIDI library. "
+                 "One pattern per bar, in slot order (A1..D8). "
+                 "The full slot -> source list is factory-bank.json.")
     return {
         "$schema": "https://pingw33n.github.io/OpenRB-338/schema/song-v1.json",
-        "info": {"title": "Hard Techno MIDI Demo",
-                 "text": "\n".join(info_lines)[:400]},
+        "info": {"title": "Hard Techno MIDI Demo", "text": info_text},
         "global": {"mode": "song", "tempo": 160, "shuffle": 64,
                    "loop": {"on": True, "start": "1.1",
                             "end": f"{n_bars + 1}.1"}},

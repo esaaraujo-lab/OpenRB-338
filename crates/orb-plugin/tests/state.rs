@@ -227,23 +227,35 @@ fn pattern_of(patterns: &[Vec<u8>; 4], r: usize, p: usize) -> &[u8] {
     &patterns[r][p * len..(p + 1) * len]
 }
 
-/// task-288: a new instance, and File > New, hold the template in A1 of each row; every other
-/// pattern is the same empty one.
+/// task-288 (extended by midi-to-303-patterns): a new instance, and File >
+/// New, hold the factory bank in every slot the bank fills, and the empty
+/// pattern elsewhere.
 #[test]
 fn a_new_instance_and_file_new_hold_the_template() {
-    let template = orb_ui::template::a1();
+    let bank = orb_ui::template::entries();
     let check = |p: &OrbParams, what: &str| {
         let (_, patterns) = p.view(&p.values());
-        for (r, want) in template.iter().enumerate() {
-            assert_eq!(pattern_of(&patterns, r, 0), want, "{what}: A1 of row {r}");
-            for q in 2..32 {
+        for e in &bank {
+            assert_eq!(
+                pattern_of(&patterns, e.row, e.slot),
+                e.bytes,
+                "{what}: slot {} of row {}",
+                e.slot,
+                e.row
+            );
+        }
+        for r in 0..4 {
+            let len = if r < 2 { 98 } else { 194 };
+            for q in 0..32 {
+                if bank.iter().any(|e| e.row == r && e.slot == q) {
+                    continue;
+                }
                 assert_eq!(
                     pattern_of(&patterns, r, q),
-                    pattern_of(&patterns, r, 1),
-                    "{what}: pattern {q} of row {r}"
+                    vec![0u8; len],
+                    "{what}: empty slot {q} of row {r}"
                 );
             }
-            assert_ne!(pattern_of(&patterns, r, 1), want, "{what}: row {r}");
         }
     };
     check(&OrbParams::new(), "new instance");
@@ -270,7 +282,12 @@ fn a_saved_state_does_not_get_the_template() {
     assert!(p.main().last_error.is_none(), "{:?}", p.main().last_error);
     assert!(p.main().doc.patterns.iter().all(|a| a.is_empty()));
     let (_, patterns) = p.view(&p.values());
-    assert_ne!(pattern_of(&patterns, 0, 0), orb_ui::template::a1()[0]);
+    if let Some(entry) = orb_ui::template::entries()
+        .iter()
+        .find(|e| e.row == 0 && e.slot == 0)
+    {
+        assert_ne!(pattern_of(&patterns, 0, 0), entry.bytes);
+    }
 }
 
 #[test]

@@ -2212,23 +2212,40 @@ fn the_startup_sound_checkbox_flips_the_preference_and_saves_it() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// task-288: the app's start and File > New hold the template in A1 of each row and the empty
+/// task-288 (extended by midi-to-303-patterns): the app's start and File >
+/// New hold the factory bank in every slot the bank fills and the empty
 /// song's patterns elsewhere; a song opened from a file is its own.
 #[test]
 fn start_and_file_new_hold_the_template() {
     let empty = Harness::new();
     let empty = empty.app.link.as_ref().unwrap().patterns().clone();
-    let template = orb_ui::template::a1();
+    let bank = orb_ui::template::entries();
     let check = |h: &Harness, what: &str| {
         let got = h.app.link.as_ref().unwrap().patterns();
-        for (r, want) in template.iter().enumerate() {
-            let len = want.len();
-            assert_eq!(&got[r][..len], &want[..], "{what}: A1 of row {r}");
+        for e in &bank {
+            let len = e.bytes.len();
+            let at = e.slot * len;
             assert_eq!(
-                &got[r][len..],
-                &empty[r][len..],
-                "{what}: the rest of row {r}"
+                &got[e.row][at..at + len],
+                &e.bytes[..],
+                "{what}: slot {} of row {}",
+                e.slot,
+                e.row
             );
+        }
+        for r in 0..4 {
+            let len = if r < 2 { 98 } else { 194 };
+            for slot in 0..32 {
+                if bank.iter().any(|e| e.row == r && e.slot == slot) {
+                    continue;
+                }
+                let at = slot * len;
+                assert_eq!(
+                    &got[r][at..at + len],
+                    &empty[r][at..at + len],
+                    "{what}: empty slot {slot} of row {r}"
+                );
+            }
         }
     };
     let mut h = Harness::new();

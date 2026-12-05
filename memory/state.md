@@ -16,8 +16,12 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
 - **Inventário:** busca por mimeType 'midi' no Drive retorna ZERO (o Drive não
   marca o mime); busca por nome é frouxa (casa "Midnight"/"Middle") — coleta
   por extensão .mid/.midi percorrendo a árvore (travessia paralela a partir
-  da pasta Hard Techno, supportsAllDrives=true). Em andamento (05/12 ~15:55):
-  1576+ pastas, 667+ MIDIs achados.
+  da pasta Hard Techno, supportsAllDrives=true). CONCLUÍDO (05/12 ~16:00):
+  **1950 pastas, 1501 arquivos .mid/.midi** na árvore Hard Techno (a busca
+  solta no drive "Sound Factory" inteiro achava 1509 por extensão — quase
+  todos são da Hard Techno; os de fora ficam fora do banco). Download em
+  andamento para `~/workspace/samples/hard-techno-midi/` (estrutura de
+  pastas preservada).
 - **Conversão** (`tools/midi_to_patterns.py`, mido num venv): por faixa, não
   por arquivo. Classificação: canal 10 primeiro; depois palavras do caminho
   (synth/melodia/lead/bass/chord vencem; drum/beat/kick/... vencem); um só
@@ -31,8 +35,9 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   (ACCENT_VELOCITY); slide no último step da nota quando ela sobrepõe o
   próximo onset (legato). Bateria: mapa GM por máquina (808: CB/CY; 909/
   sampler: CC/RC; resto no state da ferramenta); 909/sampler 'X' vel>=100,
-  'x' abaixo, flam ('f'/'F') num segundo onset a 32avos dentro do mesmo
-  step; 808 sem flam ('x') e AC marca steps com hit >=100 (909 AC 'X').
+  'x' abaixo, flam ('f'/'F') num segundo onset dentro do mesmo step (o
+  double hit da 909); 808 sem flam ('x') e AC marca steps com hit >=100
+  (909 AC 'X').
 - **Mecanismo de embutir (decidido):** o banco de fábrica é o template de
   música nova (`crates/orb-ui/src/template.rs`, que já embute
   `assets/patterns/*.json` e aplica em A1): passa a ler
@@ -59,6 +64,24 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   nesta frente os patterns do sampler vão só na demo .rbse + no banco JSON.
   (2) Onde a demo .rbse mora no site (assets/ no repo; a colocação no site
   para o Elton ouvir fica com o parent).
+- **Amostras e DMCA (15:57, decisão do Elton pendente):** os 7 WAVs do kit
+  são de packs comerciais pagos (Riemann, Black Octopus) — o parent criou
+  o repo público `esaaraujo-lab/reborn-338-samples` só com manifesto, sem
+  os WAVs, e aguarda o Elton decidir (subir os WAVs ou só links do Drive).
+  POR ISSO a demo .rbse desta frente é construída em DUAS variantes: a
+  comprometida no repo leva o chunk SMPL com os patterns do sampler mas
+  SEM os bytes dos samples (o sampler fica silencioso até o usuário dar
+  LOAD ou o kit padrão existir); a variante completa (com os 7 WAVs
+  embutidos) é gerada e verificada localmente, mas NÃO é commitada no repo
+  público até o Elton decidir. Nenhum WAV entra neste branch.
+  Atualização 16:08: o parent criou o repo público
+  `esaaraujo-lab/reborn-338-samples` (samples por estilo/tipo, index.json
+  gerado por scripts/build_index.py, fetch em runtime) e o commit e006bed
+  já traz os 7 WAVs do kit + os 13 loops Purgatory (wet+dry) + os 13 MIDIs
+  — ou seja, os WAVs do kit já são públicos lá. A variante completa da demo
+  continua fora do repo Reborn (decisão de onde ela mora fica com o parent
+  na revisão); o inventário/conversão desta frente usa o Drive como fonte,
+  não o repo de samples.
 - **Próximo:** terminar o inventário, baixar todos os MIDIs, rodar a
   conversão completa, curadoria (32/dispositivo, round-robin por pack),
   estender o template.rs, gerar a demo .rbse, verificar (to-json + render),

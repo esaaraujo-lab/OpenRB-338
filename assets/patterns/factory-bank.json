@@ -1,0 +1,1125 @@
+{
+ "generated_by": "tools/midi_to_patterns.py",
+ "entries": [
+  {
+   "slot": "303-1/A1",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_10_Fminor bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_10_Fminor.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_10_Fminor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "F!",
+     "F!",
+     "G#^!",
+     "F!",
+     "F!",
+     "F!",
+     "A^!",
+     "F!",
+     "F!",
+     "F!",
+     "F#^!",
+     "F!",
+     "F^!",
+     "F!",
+     "F!",
+     "F!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A2",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_11_160BPM_E bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_11_160BPM_E.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_11_160BPM_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "E!",
+     ".",
+     ".",
+     ".",
+     "E!",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A3",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "B",
+     ".B",
+     "D#",
+     "F#^",
+     ".F#^",
+     "D#^!",
+     "C'^",
+     ".C'^",
+     "D#v!",
+     ".D#v",
+     ".",
+     ".",
+     "D#v!",
+     ".D#v",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A4",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_13_160BPM_D#minor.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "D#",
+     "D#",
+     "D#",
+     ".",
+     ".",
+     ".",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     ".",
+     "D#",
+     ".D#"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A5",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_1_FPhrygian bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_1_FPhrygian.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_1_FPhrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "F!",
+     ".F",
+     "F!",
+     ".F",
+     "F!",
+     ".F",
+     "F!",
+     ".F",
+     "F!",
+     ".F"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A6",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_2_D# bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_2_D#.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_2_D#\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A7",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_3_D#Phrygian bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_3_D#Phrygian.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_3_D#Phrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "D#!",
+     ".D#",
+     ".D#",
+     ".D#",
+     ".",
+     "D#!",
+     ".",
+     ".",
+     "E!",
+     ".E",
+     ".",
+     ".",
+     "E!",
+     ".E"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/A8",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_4_F#minor bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_4_F#minor.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_4_F#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "F#v!",
+     ".F#v",
+     "G!",
+     ".G",
+     ".",
+     "F#v!",
+     ".",
+     ".",
+     "F#v!",
+     ".F#v",
+     "F#!",
+     ".",
+     "F#v!",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B1",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_5_E bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_5_E.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_5_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     "E!",
+     "E!",
+     "E!",
+     ".",
+     "E!",
+     "E!",
+     "E!",
+     ".",
+     "E!",
+     "E!",
+     "E!",
+     ".",
+     "E!",
+     "E!",
+     "E!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B2",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_6_AMajor bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_6_AMajor.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_6_AMajor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "G#v!",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     ".G#v",
+     "Av!",
+     ".Av",
+     ".Av",
+     ".Av"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B3",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_7_Aminor bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_7_Aminor.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_7_Aminor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "C'^!",
+     ".",
+     "E!",
+     "B!",
+     ".",
+     ".",
+     "C'^!",
+     ".",
+     "E!",
+     "B!",
+     "C'^!",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B4",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_8_A#minor bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_8_A#minor.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_8_A#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "F!",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F",
+     ".F"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B5",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_9_E bar 1",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_9_E.mid",
+    "bar": 1,
+    "track": "VS_Purgatory_Synth_MIDI_9_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     "E!",
+     ".",
+     "E!",
+     ".E",
+     ".",
+     "E!",
+     "E!",
+     ".E",
+     "E!",
+     "E!",
+     "E!",
+     ".E",
+     "E!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B6",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_10_Fminor bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_10_Fminor.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_10_Fminor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "F!",
+     "F!",
+     "G#!",
+     "F!",
+     "F!",
+     "F!",
+     "A^!",
+     "F!",
+     "F!",
+     "F!",
+     "F#^!",
+     "F!",
+     "F^!",
+     "F!",
+     "F!",
+     "F!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B7",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_11_160BPM_E bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_11_160BPM_E.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_11_160BPM_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "E!",
+     ".",
+     ".",
+     ".",
+     "E!",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/B8",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "B",
+     ".B",
+     "D#",
+     "F#^",
+     ".F#^",
+     "D#^!",
+     "C'^",
+     ".C'^",
+     "D#v!",
+     ".D#v",
+     "D#v!",
+     ".D#v",
+     "D#v!",
+     ".D#v",
+     "D#v!",
+     ".D#v"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C1",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_13_160BPM_D#minor.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     ".",
+     "D#",
+     "G#",
+     "D#",
+     "D#",
+     ".",
+     "D#",
+     "D#",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C2",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_1_FPhrygian bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_1_FPhrygian.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_1_FPhrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "F!",
+     ".F",
+     ".",
+     ".",
+     "F!",
+     ".F",
+     ".",
+     "F!",
+     ".",
+     ".",
+     "F#!",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C3",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_2_D# bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_2_D#.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_2_D#\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C4",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_3_D#Phrygian bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_3_D#Phrygian.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_3_D#Phrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "D#!",
+     ".D#",
+     ".D#",
+     ".D#",
+     ".",
+     "D#!",
+     ".",
+     ".",
+     "E!",
+     ".E",
+     ".E",
+     ".E",
+     ".E",
+     ".E"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C5",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_4_F#minor bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_4_F#minor.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_4_F#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "F#v!",
+     ".F#v",
+     "G^!",
+     ".G^",
+     ".",
+     "F#!",
+     ".",
+     ".",
+     "F#v!",
+     ".F#v",
+     "F#^!",
+     ".",
+     "F#!",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C6",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_5_E bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_5_E.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_5_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     "E!",
+     "E!",
+     "E!",
+     ".",
+     "E!",
+     "E!",
+     "E!",
+     ".",
+     "E!",
+     "E!",
+     "E!",
+     ".",
+     "E!",
+     "E!",
+     "E!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C7",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_6_AMajor bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_6_AMajor.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_6_AMajor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "G#^!",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     ".G#^",
+     "A!",
+     ".A",
+     ".A",
+     ".A"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/C8",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_7_Aminor bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_7_Aminor.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_7_Aminor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "C'^!",
+     ".",
+     "E!",
+     "B!",
+     ".",
+     ".",
+     "C'^!",
+     ".",
+     "E!",
+     "B!",
+     "C'^!",
+     ".",
+     ".",
+     ".",
+     ".",
+     "."
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D1",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_8_A#minor bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_8_A#minor.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_8_A#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "C#^!",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^",
+     ".C#^"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D2",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_9_E bar 2",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_9_E.mid",
+    "bar": 2,
+    "track": "VS_Purgatory_Synth_MIDI_9_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "E!",
+     "E!",
+     ".E",
+     "E!",
+     "E!",
+     "E!",
+     ".E",
+     "E!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D3",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_10_Fminor bar 3",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_10_Fminor.mid",
+    "bar": 3,
+    "track": "VS_Purgatory_Synth_MIDI_10_Fminor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "F!",
+     "F!",
+     "G#^!",
+     "F!",
+     "F!",
+     "F!",
+     "A^!",
+     "F!",
+     "F!",
+     "F!",
+     "F#^!",
+     "F!",
+     "F^!",
+     "F!",
+     "F!",
+     "F!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D4",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_11_160BPM_E bar 3",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_11_160BPM_E.mid",
+    "bar": 3,
+    "track": "VS_Purgatory_Synth_MIDI_11_160BPM_E\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     "E!",
+     ".",
+     ".",
+     ".",
+     "E!",
+     ".E",
+     ".",
+     ".",
+     "E!",
+     ".",
+     ".",
+     ".",
+     "E!",
+     "E!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D5",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian bar 3",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian.mid",
+    "bar": 3,
+    "track": "VS_Purgatory_Synth_MIDI_12_160BPM_D#Phrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "B",
+     ".B",
+     "D#",
+     "F#^",
+     ".F#^",
+     "D#^!",
+     "C'^",
+     ".C'^",
+     "D#v!",
+     "D#v!",
+     "D#v!",
+     "D#v!",
+     "D#v!",
+     "D#v!",
+     "D#v!",
+     "D#v!"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D6",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor bar 3",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_13_160BPM_D#minor.mid",
+    "bar": 3,
+    "track": "VS_Purgatory_Synth_MIDI_13_160BPM_D#minor\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     "D#",
+     "D#",
+     "D#",
+     ".",
+     ".",
+     ".",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     "D#",
+     ".",
+     "D#",
+     ".D#"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D7",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_1_FPhrygian bar 3",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_1_FPhrygian.mid",
+    "bar": 3,
+    "track": "VS_Purgatory_Synth_MIDI_1_FPhrygian\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     ".",
+     "F!",
+     ".F",
+     "F!",
+     ".F",
+     "F!",
+     ".F",
+     "F!",
+     ".F",
+     "F!",
+     ".F"
+    ]
+   }
+  },
+  {
+   "slot": "303-1/D8",
+   "device": "303-1",
+   "name": "VS_Purgatory_Synth_MIDI_2_D# bar 3",
+   "source": {
+    "file": "purgatory-midi-named/VS_Purgatory_Synth_MIDI_2_D#.mid",
+    "bar": 3,
+    "track": "VS_Purgatory_Synth_MIDI_2_D#\u0000",
+    "bpm": 120.0,
+    "key": null
+   },
+   "pattern": {
+    "device": "303",
+    "length": 16,
+    "shuffle": false,
+    "steps": [
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!",
+     ".",
+     "D#!",
+     "D#!",
+     "D#!"
+    ]
+   }
+  }
+ ]
+}
