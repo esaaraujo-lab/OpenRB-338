@@ -3,6 +3,128 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Editor de pattern MIDI — PLANO; branch midi-pattern-editor)
+
+- **Ordem do Elton (15:42 + refinamentos 15:45 e 15:46).** Um editor de pattern
+  MIDI para todos os instrumentos (303-1/303-2, 808, 909, sampler 3-M4T1C):
+  importar `.mid` no app, editar o pattern na UI que já existe, exportar o
+  pattern como `.mid`. O coração é a **importação inteligente**: um clique
+  lê o arquivo, classifica cada parte por tipo, detecta tom/modo, distribui
+  tudo nos dispositivos certos e cria os patterns — sem passo manual. O
+  usuário só confirma ou ajusta depois.
+- **Não é a frente midi-to-303-patterns.** Aquela frente (branch separada)
+  converte os MIDIs da "Hard Techno" em patterns prontos embutidos (banco de
+  fábrica). Esta frente NÃO toca no banco de fábrica nem duplica a conversão
+  dela: o código de conversão vive num módulo partilhado (`rbs::midi`, ver
+  abaixo) para as duas frentes usarem; o editor é só a UI + import/export.
+  O `state.md` dela (worktree `Reborn-338-midi-303/memory/state.md`) ainda não
+  tem entrada própria da conversão — as regras de mapeamento desta frente
+  seguem `docs/midi.md` §5.3–§5.6, a mesma fonte, para as duas concordarem.
+- **Arquitetura.** (1) `rbs::midi` (módulo novo, std-only — `rbs` só depende
+  de serde e não pode depender de `orb-engine`): parse/escrita de SMF,
+  classificação de partes, detecção de tom/modo, conversão
+  notas↔patterns. (2) UI em `orb-ui`: botões Import/Export nos editores de
+  pattern existentes (`pattern_editor.rs` 303, `drum_editor.rs` bateria),
+  file pick nativo (`rfd`, como o LOAD do sampler) e web (novo
+  `Picked::Midi`, seguindo `Picked::Sample`), janela de resumo da importação,
+  Undo em lote. (3) Docs: seção nova em `docs/midi.md` com as regras.
+  `crates/orb-plugin/src/clip.rs` já tem exportação pattern→SMF (`notes()` +
+  `smf()`, task-203) — esta frente NÃO o toca; a exportação do editor
+  reimplementa as mesmas regras em `rbs::midi` (mesma fonte, `docs/midi.md`
+  §5.6); unificar os dois é follow-up, não deste trabalho.
+- **Leitura do arquivo.** SMF tipo 0 e 1 (tipo 2 recusado com mensagem);
+  trilhas fundidas por tick absoluto; PPQ do header; meta tempo (0x51,
+  default 120 BPM, só para exibição e para o resumo), compasso (0x58,
+  default 4/4), key signature (0x59), nomes de trilha/marcadores (0x03/0x06).
+  Sem key signature não falha — o tom/modo é inferido depois.
+- **Classificação por parte (por trilha, com split por nota).** Bateria:
+  canal 10; ou nome da trilha casa drum/beat/perc/kick/snare/hat; ou todas as
+  notas no mapa GM de bateria; trilha mista é partida por nota (notas do mapa
+  GM → parte de bateria, resto → parte melódica). Melódico: resto. Sem
+  classificação segura → melódico na 303-1 + sinalizado como incerto na UI
+  (nunca inventar bateria onde não há).
+- **Classes melódicas (refinamento 15:46).** Sinais: nome da trilha, faixa de
+  pitch (mediana/mín/max), densidade (notas por compasso, duração média,
+  vazios) e caráter (nº de pitch-bends, repetição, notas curtas). Regras v1:
+  linha grave (mediana < 48) e repetitiva → baixo/synth de baixo; linha aguda
+  (mediana ≥ 60) com fraseado (pitches variados, frases com pausas) →
+  melodia/lead; pitch-bend intenso (≥ 10 bends no total e ≥ 1 por nota) →
+  scratch/efeito; notas longas e poucas, baixa densidade → pad; 16avos regulares
+  e rápidos, faixa estreita → arp. Acordes (notas simultâneas): redução monofônica, o
+  pitch mais alto vence por step (convenção de lead); registado. Classe
+  incerta (sinais conflituantes ou fracos) → marcada como tal no resumo, com
+  a classe chutada e o motivo — nunca chutar em silêncio.
+- **Detecção de tom/modo (refinamento 15:45).** Primeiro o meta key signature
+  (0x59: nº de sustenidos/bemóis + maior/menor). Sem ele: histograma de pitch
+  classes das notas melódicas, comparado com os 7 modos × 12 tônicas
+  (maior, menor natural, dórico, frígio, lídio, mixolídio, lócrio); vence o
+  maior nº de notas dentro da escala, desempate pela proeminência da tônica.
+  Referência de teste: os arquivos do Purgatory trazem o modo no nome
+  (ex. F Phrygian). A importação PRESERVA o modo: só transpõe oitavas para
+  caber no alcance da 303, nunca muda notas de modo. Tom/modo detectado por
+  arquivo é registado neste state.md e mostrado na UI na importação.
+- **Distribuição (refinamento 15:46).** Só há DUAS 303. Prioridade: melodia/lead
+  → 303-1; baixo/synth → 303-2; sem lead, baixo → 303-1 e a próxima →
+  303-2. As demais partes melódicas viram patterns adicionais no banco da
+  303 (slots/banks, 32 por música), preenchendo os slots seguintes da 303-1
+  e depois da 303-2, em ordem de prioridade, para o usuário trocar/combinar.
+  Bateria: um mesmo MIDI alimenta 808, 909 E sampler, cada um com o seu mapa
+  GM (o mapa de cada máquina, `docs/midi.md` §5.4). Compassos viram patterns
+  consecutivos a partir do pattern atual; teto 32 por dispositivo; o que
+  passar é registado no resumo, nunca descartado em silêncio.
+- **Quantize.** Step = tick arredondado para o 16avo mais próximo
+  (`ticks_por_step = PPQ/4`); respeita o compasso (compasso do meta, ou 4/4):
+  o pattern leva os steps de um compasso (comprimento 1..16, ex. 3/4 → 12).
+  Nada é empurrado para o step errado: nota fora do compasso vai para o
+  pattern do compasso seguinte.
+- **Conversão 303** (`docs/midi.md` §5.3, inverso do §5.6). Nota MIDI m →
+  semitons `s = m − 36`; cabe se `s` em −12..24 (nota 0..12 + up/down);
+  transpõe oitavas (só oitavas) até caber, preferindo centrar em 0..12.
+  Accent = velocity ≥ 100. Nota que começa antes da anterior terminar →
+  slide no step anterior (legato); mesmo pitch sobreposto → tie (slide, mesmo
+  pitch). Primeira nota do step vence; step sem nota → rest=1 com a nota do
+  step anterior (ou 0). O shift de oitava é o menor que deixa menos notas fora
+  do alcance (uma parte que cabe nunca é transposta); nota fora mesmo assim é
+  cortada para o limite e contada no resumo.
+- **Conversão bateria** (`docs/midi.md` §5.4–§5.5). Mapa GM: 36 BD, 37 RS,
+  38 SD, 39 CP, 42 CH, 46 OH, 43/47/50 LT/MT/HT, 64/63/62 LC/MC/HC (só 808),
+  75 CL, 70 MA, 56 CB, 49 CY (808) / CC (909), 51 RC (909). 808: velocity ≥
+  100 → byte AC do step = 1, hit = 1. 909/sampler: a tabela de
+  `tr909::velocity_band` (1..7 → 3, 8..47 → 1, 48..55 → 4, 56..95 → 2,
+  96..99 → 3+AC, 100..111 → 1+AC, 112..115 → 4+AC, resto → 2+AC) — copiada
+  como dados em `rbs::midi` (o `rbs` não depende do engine) e conferida por
+  teste no engine contra `velocity_band` para as 128 velocities. Slots
+  partilhados da 808 (LT/LC, MT/MC, HT/HC, RS/CL, CP/MA): a nota escolhe a
+  voz daquele hit; o switch do slot não muda.
+- **Exportação.** Pattern → notas pelas regras de `docs/midi.md` §5.6
+  (303: gate 24 ticks salvo slide, legato, ties, velocidades 80/127; bateria:
+  velocidades da tabela — 808 80/127, 909 40/80/104/127/4/52/98/114; shuffle
+  embutido) e SMF tipo 0, 192 PPQ, canal do dispositivo (1..4; sampler 5),
+  como `clip::smf`.
+- **UI.** Botões "Import MIDI..." / "Export MIDI..." no cabeçalho dos editores
+  de pattern (303 e bateria); o sampler ganha editor flutuante estendendo
+  `drum_editor::Machine` com variante Sampler (mesma grade da 909, rótulos
+  BD..RC), lendo/escrevendo `Panel::sampler_patterns` (write de pattern
+  inteiro + evento Studio Edit + `doc.modified`, o caminho de
+  `put_step_sampler`). A importação inteligente aplica de uma vez e mostra a
+  janela de resumo (nº de partes, tipo de cada uma, destino, tom/modo,
+  partes incertas marcadas); o usuário ajusta depois nos editores. Undo em
+  lote: estender o Undo de `menu.rs` para restaurar vários patterns de uma
+  vez, para uma importação desfazer num só passo.
+- **Fixtures de teste.** Os 13 MIDIs do Purgatory (Drive compartilhado,
+  "8. Synth Loops" → "2. MIDI") baixados para `~/workspace/samples/
+  purgatory-midi/` como referência; 1–2 pequenos embutidos como fixtures em
+  `crates/rbs/tests/fixtures/` (têm 147–592 bytes). Sintéticos gerados pelo
+  próprio writer nos testes unitários.
+- **Gates.** fmt `nightly-2026-10-18`, `cargo check -p orb-ui`, testes
+  mirados (`rbs` novos + `orb-ui` editor/menu/interaction/rbsx/
+  corpus_golden), skill qc-reborn-338 antes de reportar. Commits cedo + push
+  do branch no origin; NUNCA push no main; NUNCA deploy de Pages.
+- **Decides (não decidir sozinho).** (1) Unificar `clip.rs` com `rbs::midi`
+  (o plugin passar a usar o módulo partilhado) — fora deste trabalho.
+  (2) Importação multi-compasso além de 32 patterns por dispositivo (bancos
+  extra vs cortar com aviso) — a regra v1 é cortar com registo no resumo.
+
 ## 2026-12-05 (Merge do clone ORB-808/909 no main)
 
 - Merge `--no-ff` de `origin/orb-808-909-clone` (`a890dfc`, 12 commits) no main
