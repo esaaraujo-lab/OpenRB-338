@@ -24,8 +24,10 @@ tb303_2.bg	tb303_2	bg	bg_tb303	90	280	518	115
 mix303_2.bg	mix303_2	bg	bg_mix303	538	280	70	115
 pattern3.bg	pattern3	bg	bg_pattern_3	16	395	70	115
 tr808.bg	tr808	bg	bg_tr808	90	395	518	115
+mix808.bg	mix808	bg	bg_mix808	538	395	70	115
 pattern4.bg	pattern4	bg	bg_pattern_4	16	510	70	115
 tr909.bg	tr909	bg	bg_tr909	90	510	518	115
+mix909.bg	mix909	bg	bg_mix909	538	510	70	115
 ondamoler.bg	ondamoler	bg	bg_ondamoler	98	625	358	115
 mixer5.bg	mixer5	bg	bg_mixer_5	456	625	70	115
 s3m_pcf.bg	s3m_pcf	bg	bg_s3m_pcf	526	625	82	111

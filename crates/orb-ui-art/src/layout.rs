@@ -1115,8 +1115,14 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
                     v.push(format!("tb303_{}", r + 1));
                     v.push(format!("mix303_{}", r + 1));
                 }
-                2 => v.push("tr808".into()),
-                _ => v.push("tr909".into()),
+                2 => {
+                    v.push("tr808".into());
+                    v.push("mix808".into());
+                }
+                _ => {
+                    v.push("tr909".into());
+                    v.push("mix909".into());
+                }
             }
             v
         })

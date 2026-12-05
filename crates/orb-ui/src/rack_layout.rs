@@ -891,6 +891,6 @@ mod tests {
             .iter()
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
+        assert_eq!((add.x, add.y), (481.0, PANEL_H + 41.0));
     }
 }
