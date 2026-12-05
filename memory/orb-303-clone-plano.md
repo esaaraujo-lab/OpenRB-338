@@ -92,6 +92,13 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
     arranjo é vertical. Na prática: fileiras em y 165/280, largura 518, coluna MIX
     dentro de cada fileira; não replicar o arranjo de desktop do ORB com
     mixer/master ao lado das máquinas.
+12. **Painel metálico com redes metálicas (Elton, 04/12 21:55):** o painel da 303
+    clonada é metálico com textura de grade/malha metálica (metal escovado + áreas
+    de grade perfurada/malha, tipo grelha de alto-falante, discreta e sóbria);
+    layout e controles ficam como no ORB. Implementar na arte SVG do painel
+    (`bg_tb303`): gradientes metálicos + padrão de malha/furos, mantendo rótulos e
+    controles legíveis (a malha não pode competir com o texto nem com os
+    controles). Nome continua Reborn 338.
 11. **Arranjo TODO NA VERTICAL (Elton, 21:42).** A única mudança no clone: as fileiras
     303 clonadas do ORB empilham na vertical como no nosso rack (uma acima da outra,
     tela de celular, fit-to-width), não no grid largo de desktop do ORB. O painel da
@@ -102,6 +109,18 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
     alto-falante, discreta e sóbria). Implementar na arte SVG do painel (gradientes
     metálicos + padrão de malha/furos no `bg_tb303`), mantendo rótulos e controles
     legíveis; conferir o preview.
+13. **Fundo do painel APROVADO (Elton, 22:05).** Usar
+    `~/workspace/your_files/fundo-painel-303.svg` (366×115, como o `bg_tb303` do ORB)
+    como o fundo da 303 clonada, no lugar do `bg_tb303.svg` do ORB. Metal escovado +
+    micro-malha na face + painel de grade perfurada no meio + rótulos em Inter
+    (33 `<text>`); script reprodutível em
+    `~/workspace/tools/reborn-rack-pillow/fundo_painel_303.py`, preview em
+    `fundo-painel-303.jpg`. Adaptar para a placa de 518 via o script (não esticar).
+    Rótulos `<text>` → caminhos se o build exigir (o ORB faz assim). Bloco PATTERN
+    (`bg_pattern` 70×115) e coluna MIX (`bg_mixer`) continuam SVGs separados.
+    Knobs, botões, LEDs e teclas continuam peças separadas por cima. DEFEITO visto
+    no preview: o rótulo "EDIT STEP" colide com o 4º grupo "RATE SYN WF AMT" —
+    corrigir a posição na portagem.
 
 ## Divisão do trabalho
 

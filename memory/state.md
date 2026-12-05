@@ -1549,3 +1549,11 @@ implementing:
   alto-falante, discreta e sóbria) na arte SVG do `bg_tb303`; layout e controles
   como no ORB, rótulos legíveis, preview a conferir. Decisão 12 no plano;
   Worker 1 avisado.
+- **Fundo do painel aprovado (Elton, 22:05).** Usar
+  `~/workspace/your_files/fundo-painel-303.svg` (366×115) como o fundo da 303
+  clonada, no lugar do `bg_tb303.svg` do ORB; script reprodutível em
+  `~/workspace/tools/reborn-rack-pillow/fundo_painel_303.py`, preview
+  `fundo-painel-303.jpg`. Adaptar para 518 via o script; `<text>` → caminhos se
+  o build exigir. PATTERN (`bg_pattern`) e MIX (`bg_mixer`) são SVGs separados.
+  DEFEITO visto no preview: "EDIT STEP" colide com o 4º "RATE SYN WF AMT" —
+  corrigir na portagem. Decisão 13 no plano; Worker 1 avisado.
