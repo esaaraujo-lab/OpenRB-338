@@ -1544,3 +1544,8 @@ implementing:
   fileiras 303 empilhadas como no nosso rack (tela de celular, fit-to-width), não
   no grid largo de desktop do ORB. Painel da 303 fica como no ORB. Decisão 11 no
   plano; Worker 1 avisado.
+- **Adendo metálico com redes (Elton, 21:55).** Painel da 303 clonada metálico com
+  redes metálicas — metal escovado + textura de grade/malha (tipo grelha de
+  alto-falante, discreta e sóbria) na arte SVG do `bg_tb303`; layout e controles
+  como no ORB, rótulos legíveis, preview a conferir. Decisão 12 no plano;
+  Worker 1 avisado.
