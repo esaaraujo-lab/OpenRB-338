@@ -3,6 +3,69 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Clone ORB-808/909 — arte + layout; branch orb-808-909-clone)
+
+- **O que é:** port da ARTE + LAYOUT das TR-808 e TR-909 do ORB-338X para o
+  Reborn (mesmo método do clone da 303), mais os fundos industriais aprovados
+  pelo Elton (03/12). Só as fileiras 808/909; as 303 não foram tocadas. Plano
+  em `memory/orb-808-909-clone-plano.md`. Interpretação do brief: "formato
+  366×115 por painel" é o formato-fonte do ORB; as placas ficam em 518 como
+  no clone da 303 (precedente), nunca esticadas.
+- **Fundos industriais** (`bg_tr808`/`bg_tr909`, 518×115, re-derivados no Rust
+  a partir dos parâmetros dos scripts, nunca esticados; os SVGs aprovados em
+  `~/workspace/your_files/` NÃO foram reescritos): gunmetal (`m808`
+  #33363a→#17181a→#232527→#101112, `m909` #2e3134→#141518→#1f2124) + malha
+  escura 7×7 + grade perfurada + rebites (cantos + meio) + "STEP SEQUENCER"
+  laranja na 808. Rótulos como outlines Inter (zero `<text>`). Desvios
+  corrigidos no port: 909 LEVEL/TUNE trocados em y 46 e DECAY/TONE
+  aproximados em y 73 no script; 808 PARAM2[10]=DECAY errado, PARAM3[9]/[10]
+  vazios — os nossos rótulos (de `KNOBS_808`/`KNOBS_909`) estavam certos e
+  foram mantidos.
+- **Peças novas** (`parts.rs`): `flip_off/on` (tecla creme, LED redondo
+  cinza/vermelho), `flip909_off/on` (tecla clara, pill escuro/laranja),
+  `drum808mute/solo_off/on` (7×7, `led_round` verde/âmbar),
+  `drum909mute/solo_off/on` (9×9), `bg_mix808`/`bg_mix909` (mesma face do
+  `bg_mix303`, `mix_column_bg` partilhado).
+- **Layout** (`layout.rs`): `tr808`/`tr909` ganham `flip` + `mute1..11`/
+  `solo1..11` (kind `sololed`, arte off por enquanto); 808: flip (12, 30.5),
+  mute sobre solo à direita de cada LEVEL (centro+8, y 8/15); 909: flip
+  (7.5, 55.5), mute à esquerda do solo sobre cada instrumento (centros em
+  `MUTE_X_909`, y 14.5). `mix808`/`mix909` em (538, 395)/(538, 510), 41
+  entradas cada (meters 8 e 3, como mixer3/4 do ORB); `mix303` virou
+  `mix_column` partilhado. 909: rótulos dos knobs no tamanho do ORB (3.8,
+  baselines 26.2/53.2) para os LEDs limparem; caixa AC para (6.2, 15.0) —
+  `led_909(0)` → (10.0, 19.2), `layout.tsv` só moveu `tr909.led_AC`
+  (97.5, 561.3 → 526.7) — e caixa FLAM para (4.6, 70.0, 20.6, 42.8).
+- **`rack.add` mudou de casa** (`fbd4446`): a margem direita da 909 agora é
+  a coluna mix909, então o `+` foi para a margem livre da 808 (481, 436);
+  `rack_layout::build` usa `row_tops[2]`; teste
+  `the_add_button_follows_the_last_band` atualizado (x 551→481, y sem
+  módulos 551→436).
+- **Commits** (branch `orb-808-909-clone`, push após cada um, nunca main):
+  `fbd4446` ui: move the rack + button home to the 808 row's margin;
+  `fc38af7` ui: clone the ORB-338X TR-808 and TR-909 art; `580da88` ui: lay
+  out the ORB-338X TR-808 and TR-909 rows with MIX.
+- **Evidência:** `cargo run -p orb-ui-art -- check`: **399 parts × 3 escalas,
+  0 problemas** (era 385, +14 peças); `cargo check -p orb-ui` limpo. Preview
+  conferido por olho (`panel_1x.png` + crops 808/909): fileiras industriais
+  gunmetal alinhadas com as 303, MIX à direita, teclas FLIP, pares mute/solo,
+  caixa AC no topo e FLAM abaixo do FLIP na 909, STEP SEQUENCER laranja na
+  808. (O `+` não aparece no preview — a seção `rack` não é pintada nele; o
+  `layout.tsv` o tem em 481,436.)
+- **Gaps registados (não desta frente):** FLIP é só botão — as faces
+  `tr808f`/`tr909f` (KIT + PAN + 4 lamps de FX por som, 88 entradas cada) e
+  a troca de face são follow-up; fiação — kind novo `sololed`, `mix808`/
+  `mix909` → canais 3/4 (alias), `flip`/`mute`/`solo` no modelo,
+  `row_of_section` para `mix808`/`mix909` (o controller tem catch-all
+  `_ => {}`, então nada quebra antes da fiação); bandas extras via
+  `clone_section` não ganham MIX (mesmo gap das 303 extras); `mix303`
+  continua fora de `fixed_row` (gap latente pré-existente); o `+` em x=481
+  fica à esquerda do centro nas bandas de módulo (margem 456..538 herdada
+  da 808).
+- **Para o próximo (fiação):** ver o plano, § "Fiação (fora do escopo)" — os
+  ids são `tr808.flip`, `tr808.mute1..11`, `tr808.solo1..11`, `tr909.flip`,
+  `tr909.mute1..11`, `tr909.solo1..11`, `mix808.*`, `mix909.*`.
+
 ## 2026-12-04 (Clone ORB-303 — Worker 2, fiação da UI; branch orb-303-clone)
 
 - **O que é:** a fiação dos controles da TB-303 clonada do ORB-338X (Worker 1
