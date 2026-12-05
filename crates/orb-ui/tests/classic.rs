@@ -159,12 +159,19 @@ fn the_classic_panel_is_624_by_625_with_no_sampler_row() {
     assert!(l.rows.iter().all(|r| r.row() != Some(4)));
 }
 
-/// The classic skin never stretches to fill a taller window (it keeps the fit of before);
-/// the modern one does.
+/// Neither skin stretches to fill a taller window: both keep their base layout
+/// and the uniform fit (one scale on both axes, the desk filling the rest).
 #[test]
-fn the_classic_skin_does_not_stretch() {
-    assert!(orb_ui::skin::svg::classic().stretched(1315.0).is_none());
-    assert!(orb_ui::skin::svg::modern().stretched(1315.0).is_some());
+fn the_skins_keep_their_fit_in_a_tall_window() {
+    let area = Rect::from_min_size(Pos2::ZERO, Vec2::new(624.0, 1315.0));
+    for skin in [orb_ui::skin::svg::classic(), orb_ui::skin::svg::modern()] {
+        let size = skin.layout().size;
+        let view = View::fit_size(area, 1.0, size);
+        assert_eq!(view.scale, 1.0);
+        assert_eq!(view.origin.x, 0.0);
+        // centered: (1315 - size.y) / 2, snapped to whole pixels
+        assert!((view.origin.y - (1315.0 - size.y) / 2.0).abs() <= 0.5);
+    }
 }
 
 /// The 808's step strip, `(x - 14) / 16` of the step view (14, 90, 256, 20) of the section;

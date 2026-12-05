@@ -297,9 +297,8 @@ fn the_classic_skin_has_no_collapse() {
     assert!(h.app.skin_control_rect("tb303_1.cutoff").is_some());
 }
 
-/// A tall phone window: the panel of a collapsed rack keeps its letterbox
-/// instead of stretching — the 909's step toggles at its collapsed place, not
-/// at the place the stretched skin would put it.
+/// A tall phone window: the panel of a collapsed rack keeps its letterbox —
+/// the 909's step toggles at its collapsed place, not at another row's step.
 #[test]
 fn a_tall_window_does_not_stretch_a_collapsed_rack() {
     /// A tall phone window: the panel is 624 wide, the window 1315 high.
@@ -329,7 +328,7 @@ fn a_tall_window_does_not_stretch_a_collapsed_rack() {
 
         /// The screen point of `p`, a point of the panel's pixels: the panel
         /// keeps its letterbox when the rack is collapsed, so the mapping
-        /// follows the current skin's size, never a stretched one.
+        /// follows the current skin's size.
         fn at(&self, p: Pos2) -> Pos2 {
             let size = self.app.skin().layout().size;
             let view = View::fit_size(Rect::from_min_size(Pos2::ZERO, TALL), 1.0, size);
@@ -427,12 +426,11 @@ fn a_tall_window_does_not_stretch_a_collapsed_rack() {
     assert_eq!(h.app.skin_size().y, 649.0);
 
     let base = center(h.app.skin().as_ref(), "tr909.step1");
-    let stretched = h.app.skin().stretched(TALL.y).expect("the skin stretches");
-    let grown = center(&*stretched, "tr909.step1");
-    assert_ne!(base, grown);
+    // another row's step, at its collapsed place: no 909 step toggles there
+    let other = center(h.app.skin().as_ref(), "tr808.step1");
+    assert_ne!(base, other);
     assert_eq!(step909(&h), 0);
-    // the stretched place is inside the stretched 808 row: no 909 step toggles there
-    h.click_at(grown);
+    h.click_at(other);
     assert_eq!(step909(&h), 0);
     // the collapsed place cycles the step (a plain click goes 0 -> 1 -> 2 -> 0)
     h.click_at(base);

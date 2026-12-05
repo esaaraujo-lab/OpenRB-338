@@ -2048,9 +2048,10 @@ the shadows are meshes with colored vertices and the tile is rasterized once, at
 point, so a resize rasterizes nothing of the desk. Under the panel the app paints the panel's
 seam color `#14181b`.
 
-On the web page a stretching skin's rows grow to fill a taller window instead of the desk (the mobile
-fit, `docs/web.md` section 7): the scale is the width's fit and each row stretches vertically, so no desk shows above or below the panel and no gap opens between the machines. The classic skin does not
-stretch, and in landscape the panel already fills the height, so the desk stays on the sides.
+On the web page the panel keeps its proportions in a taller window (the mobile
+fit, `docs/web.md` section 7): one scale on both axes, the panel centered, the
+desk above and below it. The classic skin is fitted the same way, and in
+landscape the panel already fills the height, so the desk stays on the sides.
 
 A double-click on a module's plate, off its controls, opens the focus mode: only that module, big, fitted to the window
 (`Skin::focused`, `docs/web.md` section 7) — its pattern bars, plate and controls, rebased to their
@@ -2370,8 +2371,8 @@ All its input goes through the one controller (section 22); the skin has no inpu
 - **What differs from the modern skin:** only the sampler row — every other control is the
   modern skin's, at the same place (`tests/classic.rs`). The sampler still plays: the engine
   does not depend on the skin, only the row is hidden, so a song with sampler lanes sounds
-  the same in both skins. The classic skin never stretches to fill a taller window
-  (`Skin::stretched` is none; section 19).
+  the same in both skins. Neither skin stretches to fill a taller window
+  (section 19).
 - **What differs from the original's panel:** the top strip (the modern skin's, sections 16
   and 19) shifts the four rows down 115 px, so the rows sit at y 165 + 115r and the panel is
   625 high; the 808's instrument selector knob is gone (the modern skin has none either;

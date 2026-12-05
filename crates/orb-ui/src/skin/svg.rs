@@ -74,27 +74,6 @@ impl SvgSkin {
         &self.parts
     }
 
-    /// The skin stretched to a panel `height` units high (None: no taller than this
-    /// one): the layout and every layer move with it, so the painting follows the
-    /// controller's shifted rectangles.
-    pub fn stretched_skin(&self, height: f32) -> Option<Arc<SvgSkin>> {
-        let layout = self.layout.stretched(height)?;
-        let row_h = (height - super::ROW_TOP) / super::ROW_COUNT as f32;
-        let mut skin = Self {
-            layout,
-            parts: self.parts.clone(),
-            under: self.under.clone(),
-            focus: self.focus.clone(),
-            over: self.over.clone(),
-            marks: self.marks.clone(),
-        };
-        super::grow_rows(&mut skin.under, row_h, height, self.layout.size.y);
-        super::grow_rows(&mut skin.focus, row_h, height, self.layout.size.y);
-        super::grow_rows(&mut skin.over, row_h, height, self.layout.size.y);
-        super::grow_rows(&mut skin.marks, row_h, height, self.layout.size.y);
-        Some(Arc::new(skin))
-    }
-
     /// The skin of only the row `row` (None: no such row): the focus mode's one module
     /// alone — the row's sections of the layout and of every layer, rebased to their
     /// bounding box (the pattern bars and the row's focus area widen rows 0..=3 to
@@ -432,13 +411,6 @@ impl Skin for SvgSkin {
         &self.layout
     }
 
-    fn stretched(&self, height: f32) -> Option<Arc<dyn Skin>> {
-        self.stretched_skin(height).map(|s| {
-            let s: Arc<dyn Skin> = s;
-            s
-        })
-    }
-
     fn focused(&self, row: usize) -> Option<Arc<dyn Skin>> {
         self.focused_skin(row).map(|s| {
             let s: Arc<dyn Skin> = s;
@@ -583,78 +555,6 @@ mod tests {
     #[test]
     fn the_classic_table_names_only_parts_of_its_set() {
         table_names_only_parts_of_its_set(&classic(), CLASSIC_TSV);
-    }
-
-    /// The tall panel: the rows grow to fill a taller height, the header stays put,
-    /// the wood cheeks grow to the full height, and the controller's areas move with
-    /// the painting. At 1315 the rows are 230 high, twice their 115: every control
-    /// keeps its x and width and doubles its height.
-    #[test]
-    fn the_tall_panel_grows_its_rows() {
-        let skin = modern();
-        assert!(skin.stretched_skin(740.0).is_none());
-        assert!(skin.stretched_skin(100.0).is_none());
-        let tall = skin
-            .stretched_skin(1315.0)
-            .expect("a taller panel stretches");
-        assert_eq!(tall.layout().size, egui::vec2(624.0, 1315.0));
-        let at = |id: &str| {
-            tall.layout()
-                .control(id)
-                .map(|c| (c.x, c.y, c.w, c.h))
-                .unwrap()
-        };
-        assert_eq!(at("transport.play"), (112.0, 21.0, 32.0, 25.0));
-        assert_eq!(at("tb303_1.tune"), (198.5, 165.0 + 9.0 * 2.0, 27.0, 54.0));
-        assert_eq!(
-            at("tb303_2.tune"),
-            (198.5, 165.0 + 230.0 + 9.0 * 2.0, 27.0, 54.0)
-        );
-        assert_eq!(
-            at("tr808.bd_level"),
-            (126.0, 165.0 + 230.0 * 2.0 + 9.0 * 2.0, 13.0, 26.0)
-        );
-        assert_eq!(
-            at("tr909.step1"),
-            (
-                119.0,
-                165.0 + 230.0 * 3.0 + (595.4 - 510.0) * 2.0,
-                16.4,
-                16.8 * 2.0
-            )
-        );
-        assert_eq!(
-            at("ondamoler.load"),
-            (396.0, 165.0 + 230.0 * 4.0 + 3.0 * 2.0, 17.0, 20.0)
-        );
-        // the backgrounds grow with their rows, and the wood cheeks grow
-        let bg = |part: &str| {
-            tall.under
-                .iter()
-                .find(|r| r.part == part)
-                .map(|r| (r.x, r.y, r.w, r.h))
-                .unwrap()
-        };
-        assert_eq!(bg("bg_tb303"), (90.0, 165.0, 518.0, 230.0));
-        assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 518.0, 230.0));
-        // the wood cheeks grow split across their two 370 tiles each
-        let tile = 370.0 * (1315.0 / 740.0);
-        assert_eq!(bg("wood_left_1"), (0.0, 0.0, 16.0, tile));
-        assert_eq!(bg("wood_left_2"), (0.0, tile, 16.0, tile));
-        assert_eq!(bg("wood_right_1"), (608.0, 0.0, 16.0, tile));
-        assert_eq!(bg("wood_right_2"), (608.0, tile, 16.0, tile));
-        assert_eq!(bg("bg_transport"), (16.0, 0.0, 592.0, 50.0));
-        // the rows' focus areas grow with them, and the header holds no row
-        let l = tall.layout();
-        let at = |x: f32, y: f32| l.row_at(egui::pos2(x, y));
-        assert_eq!(at(100.0, 160.0), None);
-        assert_eq!(at(100.0, 200.0), Some(0));
-        assert_eq!(at(100.0, 400.0), Some(1));
-        assert_eq!(at(100.0, 1314.9), Some(4));
-        assert_eq!(at(100.0, 1315.0), None);
-        // the trait path stretches the same skin
-        assert!(skin.stretched(1315.0).is_some());
-        assert!(skin.stretched(740.0).is_none());
     }
 
     /// The focus mode's one row alone: only its sections, rebased to their bounding box

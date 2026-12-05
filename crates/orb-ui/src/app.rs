@@ -6,8 +6,9 @@
 //! egui_extras' SVG loader does it (usvg + resvg) at the displayed size in physical pixels; a
 //! scale change gives a new, crisp raster. The panel keeps its aspect ratio (624 x 740: the
 //! original's 624 x 510 plus the fork's 3-M4T1C row and the top effects strip); the
-//! space around it is the desk of `backdrop` (task-179). On a taller window a skin that
-//! stretches grows its rows to fill the height instead of letterboxing (the mobile fit).
+//! space around it is the desk of `backdrop` (task-179), on a taller window above
+//! and below the panel: the panel is never stretched to fill the height, so the
+//! instruments keep their proportions at any window shape (the mobile fit).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -51,8 +52,8 @@ impl View {
     }
 
     /// [`View::fit`] for a skin of `size` units: the scale is points per skin unit.
-    /// The size is the panel's, or the stretched skin's when the area is taller than
-    /// the panel's aspect.
+    /// The size is the panel's: the scale is the same on both axes, so the panel
+    /// never deforms, and the leftover space is the desk around it.
     pub fn fit_size(avail: Rect, ppp: f32, size: Vec2) -> Self {
         let scale = (avail.width() / size.x)
             .min(avail.height() / size.y)
@@ -75,17 +76,6 @@ impl View {
     pub fn to_panel(&self, p: Pos2) -> Pos2 {
         ((p - self.origin) / self.scale).to_pos2()
     }
-}
-
-/// The panel height that fills `area` at the width's scale: the panel keeps its width
-/// (Front A scales the page to it) and grows tall instead of letterboxing, so the
-/// rows grow to fill the whole height. `size.y` when the area is no taller than the
-/// panel's aspect (the width is not the binding side then), and never below it.
-pub fn tall_height(area: Vec2, size: Vec2) -> f32 {
-    if area.x <= 0.0 || area.y <= 0.0 || size.x <= 0.0 {
-        return size.y;
-    }
-    (area.y * size.x / area.x).max(size.y)
 }
 
 /// The top-left corner that centers a block of `size` (a text galley, wrapped lines included)
@@ -114,11 +104,6 @@ impl Shot {
         }
     }
 }
-
-/// The stretched skin of a frame: the base skin it was stretched from, the height,
-/// and the stretched skin. Stretching clones the whole layout, so it runs only when
-/// the skin or the height changes.
-type TallCached = (Arc<dyn Skin>, f32, Arc<dyn Skin>);
 
 /// The focused skin's cache: its base skin, the row, the focused skin.
 type FocusCached = (Arc<dyn Skin>, usize, Arc<dyn Skin>);
@@ -354,8 +339,6 @@ pub struct App {
     pub(crate) holds: Vec<crate::controller::Hold>,
     /// The look of the main window's panel (task-266): the modern skin unless set.
     skin: Arc<dyn Skin>,
-    /// The stretched skin of the last frame.
-    tall_cached: Option<TallCached>,
     /// The row open alone in the focus mode (None: the whole rack): set by a double-click
     /// on a row, cleared by a double-click again or the back button. Session-only: the
     /// rack, the song and the row focus are untouched.
@@ -543,7 +526,6 @@ impl App {
             title: String::new(),
             holds: Vec::new(),
             skin: crate::skin::svg::modern(),
-            tall_cached: None,
             focus: None,
             focus_cached: None,
             focus_back: None,
@@ -889,20 +871,6 @@ impl App {
                 self.focus = Some(to);
             }
         }
-    }
-
-    /// The skin stretched to a panel `height` units high, from the cache when the skin
-    /// and the height are the last ones asked for (None: the skin does not stretch).
-    fn tall_skin(&mut self, skin: &Arc<dyn Skin>, height: f32) -> Option<Arc<dyn Skin>> {
-        if let Some((base, h, s)) = &self.tall_cached
-            && Arc::ptr_eq(base, skin)
-            && *h == height
-        {
-            return Some(s.clone());
-        }
-        let s = skin.stretched(height);
-        self.tall_cached = s.clone().map(|s| (skin.clone(), height, s));
-        s
     }
 
     /// The skin of only the row `row`, from the cache when the skin and the row are the
@@ -1449,30 +1417,6 @@ mod frame_stats_tests {
             lines[0],
             "frame stats: 30.5 frames/s, 2.00 ms CPU per frame"
         );
-    }
-}
-
-#[cfg(test)]
-mod tall_tests {
-    use super::tall_height;
-    use egui::vec2;
-
-    /// The tall panel's height: the area's aspect at the panel's width, never below
-    /// the panel's own height.
-    #[test]
-    fn the_tall_height_fills_the_area() {
-        let panel = vec2(624.0, 740.0);
-        // a portrait phone (390 x 844): 844 * 624 / 390 = 1350.4
-        assert!((tall_height(vec2(390.0, 844.0), panel) - 1350.4).abs() < 0.1);
-        // a landscape phone (844 x 390): the width binds, so the panel stays 740
-        assert_eq!(tall_height(vec2(844.0, 390.0), panel), 740.0);
-        // exactly the panel's aspect: no stretch
-        assert_eq!(tall_height(vec2(624.0, 740.0), panel), 740.0);
-        // a desktop window wider than the panel: no stretch
-        assert_eq!(tall_height(vec2(2000.0, 1000.0), panel), 740.0);
-        // a degenerate area never stretches below the panel
-        assert_eq!(tall_height(vec2(0.0, 844.0), panel), 740.0);
-        assert_eq!(tall_height(vec2(390.0, 0.0), panel), 740.0);
     }
 }
 
@@ -2047,42 +1991,19 @@ impl App {
         } else {
             avail
         };
-        // The tall panel: when the area is taller than the panel's aspect the rows
-        // grow to fill it (a portrait phone, a tall standalone window): each row
-        // stretches vertically to fill the height, no gap between the machines, the
-        // width's scale still rules, so no control is cut. A skin that does not
-        // stretch (the classic's bitmaps) keeps its letterbox, and the crossfade
-        // stretches both skins alike so they stay aligned.
-        let tall = tall_height(area.size(), skin.layout().size);
-        // The tall fit stretches the base five rows only: with modules the bands would
-        // not follow, so the rack keeps its letterbox (Module 5, Passo 1; without the
-        // flag there are no bands to follow). A collapsed row's bar would not follow
-        // either, so the fit is off while anything is collapsed (Module 5, Passo 3).
-        // A dedicated band would not follow either, so the fit is off while any
-        // instrument has one (Module 5, Passo 5).
-        #[cfg(feature = "rack-modular")]
-        let stretchable =
-            self.modules.is_empty() && self.collapsed.is_empty() && self.dedicated_fx.is_empty();
-        #[cfg(not(feature = "rack-modular"))]
-        let stretchable = true;
-        let skin = if tall > skin.layout().size.y && stretchable {
-            self.tall_skin(&skin, tall).unwrap_or(skin)
-        } else {
-            skin
-        };
-        // The crossfade's modern skin (task-268), stretched like the main view when a
-        // switch is in progress, so the two skins stay aligned; the main skin already
-        // is it when the target is modern. None when no switch is in progress.
+        // The fit is uniform at any window shape: the panel keeps its aspect ratio
+        // and centers in the area, the desk filling the rest above and below (a
+        // portrait phone) or on the sides (landscape). The rows never stretch to
+        // fill the height, so the instruments keep their proportions.
+        // The crossfade's modern skin (task-268), the same size as the main view when
+        // a switch is in progress, so the two skins stay aligned; the main skin
+        // already is it when the target is modern. None when no switch is in
+        // progress.
         let fade_modern = self.fade.is_some().then(|| {
             if self.theme() == crate::settings::Theme::Modern {
                 skin.clone()
             } else {
-                let modern: Arc<dyn Skin> = crate::skin::svg::modern();
-                if tall > modern.layout().size.y {
-                    self.tall_skin(&modern, tall).unwrap_or(modern)
-                } else {
-                    modern
-                }
+                crate::skin::svg::modern()
             }
         });
         let layout = skin.layout();
@@ -2235,8 +2156,8 @@ impl App {
             {
                 // The crossfade (task-268): the modern skin, then the classic image over it.
                 // Both are live; the desk and the shadows above are the target skin's. The
-                // modern skin is the stretched one when the window is tall, so it stays
-                // aligned with the main view.
+                // modern skin is the same size as the main view, so it stays
+                // aligned with it.
                 let modern = fade_modern.as_ref().expect("a switch is in progress");
                 let mview = View::fit_size(area, ppp, modern.layout().size);
                 modern.paint(ui, &mview, &frame);

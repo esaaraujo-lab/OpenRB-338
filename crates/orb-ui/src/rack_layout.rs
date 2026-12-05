@@ -315,8 +315,8 @@ pub fn build(
             cursor += BAND_H;
         }
     }
-    // the panel row grows to the live height; the wood cheeks grow with it, like the
-    // stretched skin's (their grain stretches, as there)
+    // the panel row grows to the live height; the wood cheeks grow with it
+    // (their grain stretches, as the rows do)
     let scale = cursor / PANEL_H;
     for r in &mut rows {
         if r.kind == "panel" {

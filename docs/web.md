@@ -488,16 +488,16 @@ from the desktop app is in `docs/ui_spec.md` section 26.
   screen again with "Drawing the panel... N%" until none waits. Fresh parts done within one
   slice show nothing, as the frame that asked for them is drawn whole. The classic skin's
   bitmaps are not rasterized and need no screen.
-- **Mobile fit.** On a phone the panel fills the screen: the modern skin's rows grow to
-  fill a taller window (`Skin::stretched`, `crates/orb-ui/src/skin/mod.rs`) — the scale is the
-  width's fit, and each row stretches vertically to `(height - 165) / 5`, so the rows tile the
-  height with no gap between the machines and no control is cut; the header stays put. The classic
-  skin is one bitmap and does not stretch: it is fitted as before, with the desk around it.
-  In landscape the panel already fills the height, so there is no stretch and the desk stays
-  on the sides. The standalone app grows the same way when its window is taller than the panel,
-  and so does the web page in a desktop browser. The layout table guards the cuts
-  (`layout::tests::the_rows_leave_clean_cuts_for_the_grow`): no row but the panel's own
-  and the wood rails may straddle one.
+- **Mobile fit.** On a phone the panel keeps its proportions: the fit is uniform
+  (`View::fit_size`, `crates/orb-ui/src/app.rs`) — one scale on both axes, the
+  panel centered, the desk filling the rest above and below, so the instruments
+  never deform at any window shape. The classic skin is one bitmap and is fitted
+  the same way, with the desk around it. In landscape the panel already fills
+  the height, so the desk stays on the sides. The standalone app fits the same
+  way when its window is taller than the panel, and so does the web page in a
+  desktop browser. The layout table guards the cuts
+  (`layout::tests::the_rows_leave_clean_cuts_between_rows`): no row but the
+  panel's own and the wood rails may straddle one.
 - **Focus mode.** On a phone (or anywhere), a double-click on a module's plate, off its
   controls (a 303, the 808, the 909, the 3-M4T1C), opens only that module, big, fitted to the window (`Skin::focused`,
   `crates/orb-ui/src/skin/mod.rs`): its pattern bars, plate and controls, rebased to their

@@ -222,10 +222,9 @@ pub const ROW_TOP: f32 = 165.0;
 pub const ROW_H: f32 = 115.0;
 pub const ROW_COUNT: usize = 5;
 
-/// The row a section belongs to, for the tall layout (orb-ui's stretched panel): the
-/// header's sections (the transport, the top strip, the wood cheeks) stay put, and
-/// each machine row grows to fill the taller panel. None for a section that is not
-/// a row's.
+/// The row a section belongs to, for the focus mode and the rack layout: the
+/// header's sections (the transport, the top strip, the wood cheeks) belong to
+/// no row. None for a section that is not a row's.
 pub fn row_of_section(section: &str) -> Option<usize> {
     match section {
         "pattern1" | "focus1" | "tb303_1" | "mix303_1" => Some(0),

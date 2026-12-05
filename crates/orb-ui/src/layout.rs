@@ -78,11 +78,11 @@ mod tests {
         assert_eq!(play.name(), "play");
     }
 
-    /// The tall panel grows the rows after each row's top: no row but the panel's own
-    /// and the wood rails may straddle a cut, or the part would grow with two rows at
-    /// once. A part that ends exactly at a cut does not straddle it.
+    /// The rows meet after each row's top: no row but the panel's own and the
+    /// wood rails may straddle a cut, or the focus mode would split the part
+    /// across two rows. A part that ends exactly at a cut does not straddle it.
     #[test]
-    fn the_rows_leave_clean_cuts_for_the_grow() {
+    fn the_rows_leave_clean_cuts_between_rows() {
         let rows = rows();
         let cuts: Vec<f32> = rows
             .iter()
