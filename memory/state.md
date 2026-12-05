@@ -1523,3 +1523,20 @@ implementing:
 - **Testes mortos pela VM, não por falha.** Suíte cheia `cargo test -p orb-ui --no-fail-fast` morta com SIGTERM duas vezes (drain do runtime, como a da 808); a corrida `--lib` também foi morta com SIGTERM após ~67 min, ainda compilando. As 9 falhas pré-existentes conhecidas (1 part_textures + 2 skin + 6 wired) não foram re-verificadas por uma corrida completa neste branch. Deploy da 303 autorizado pelo Elton em 04/12 13:08 com esta evidência.
 - **QC `qc-reborn-338`: PARCIAL.** Verdes com evidência: gen/check/fmt, moderna só, sem SVG esticado, rótulos certos, cores amostradas, um commit, sem push ao main, sem deploy. Pendente por morte da VM: suíte completa de testes e `corpus_golden` (engine intocado).
 - **Scratch.** `.qc-logs/` não commitado (a corrida `--lib` escreve lá) — apagar quando a corrida terminar.
+
+## Clonar a 303 do ORB-338X (orb-303-clone, 04/12/2026)
+
+- **Ordem do Elton (21:24).** O desenho Pillow da 303 "ficou horrível" — clonar a 303
+  REAL do ORB-338X (arte + layout + fiação de UI) e colocar no nosso projeto. Não
+  desenhar nada. Este branch substitui o painel da 303 do `web-303-mockup-fix`
+  (pausado; não tocar no worktree dele).
+- **Mapeamento.** Plano completo em `memory/orb-303-clone-plano.md`: fonte
+  `~/workspace/src/ORB-338X` (só leitura, HEAD `a48b117`); 79 entradas por 303 no
+  `layout.tsv` dele + coluna MIX (`mixer1`); nosso painel 624×740 com fileiras da
+  303 em y 165/280 e placa 518 de largura. Decisões: placa continua 518 (arte do
+  ORB redesenhada a 518, nunca esticada); fileiras em y 165/280; coluna PATTERN
+  não muda; sem marca ORB-338X; sem display por fileira; persistência via chunk
+  `RGEN` (frente de funções); lógica GENERATE/LFO fora deste branch.
+- **Estado.** Worktree `~/workspace/src/Reborn-338-orb-303-clone`, branch
+  `orb-303-clone`, base `ad31989`. Mapeamento commitado; Worker 1 (arte + layout)
+  a lançar.

@@ -1,0 +1,110 @@
+# Clonar a 303 do ORB-338X — plano (branch `orb-303-clone`, 04/12/2026)
+
+Elton rejeitou o desenho Pillow da 303 ("ficou horrível") e mandou CLONAR a 303
+real do ORB-338X e colocar no nosso projeto. Não desenhar nada: portar arte +
+layout + fiação de UI do painel REAL do ORB. Este branch substitui o trabalho do
+painel da 303 do branch `web-303-mockup-fix` (pausado, não tocar no worktree dele).
+
+## Fonte (SÓ LEITURA)
+
+`~/workspace/src/ORB-338X` (clone de `lovkov-ops/ORB-338X`, HEAD `a48b117`).
+Nunca editar, committar ou criar tarefas lá — o `AGENTS.md` dele rege aquele repo.
+
+## Mapeamento — o que define a 303 no ORB
+
+Painel 624×510 (`crates/orb-ui-art/src/layout.rs:19`, `crates/orb-ui/src/layout.rs:4`).
+`INSTR_X = 90.0`; fileiras em `oy = 50 + 115*r` — tb303_1 em y 50, tb303_2 em y 165,
+tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
+
+- **Arte** (`crates/orb-ui-art/src/parts.rs`, `layout.rs:313-315` `tb303()`):
+  `bg_tb303` 366×115 (`parts.rs:1418`, `face()` + rótulos embutidos: WAVEFORM, TUNE,
+  CUTOFF, RESO, ENV MOD, DECAY, ACCENT, RATE/SYN/WF/AMT por knob, banda de teclas
+  com nomes das notas); `knob_303` (body+pointer), `knob_lfo` (body+pointer, 12×12),
+  `lfo_mode_00..11` (4 estados, 23×11), `stepled_off/on/play/sel` (8×8),
+  `switch_wave_0/1`, `key_white/black_rest/pressed/scale`,
+  `btn_rndm_rest`, `btn_clear_rest`, `btn_pitch_rest`, `btn_flag_rest`,
+  `bank_btn_A-D_off/on`. Arquivos SVG em `assets/ui/` (376 arquivos, `layout.tsv` 924 linhas).
+- **Layout** (`assets/ui/layout.tsv`): 79 entradas por 303, 158 no total.
+  Por 303: `wave` (hswitch), `sub` (knob_lfo), `tune/cutoff/reso/envmod/decay/accent`
+  (knob_303 27×27), por parâmetro (cutoff/reso/envmod/decay/accent) `_lfo` + `_amt`
+  (lfoknob knob_lfo) + `_lfo_mode` (lfomode), `stepled1..16`, `generate` (trigger
+  btn_rndm_rest), `pitch_led/pitch_button/clear`, `key0..key12` + `keyN_led`,
+  `down/up/accent/slide` + `_led`, `note_pause` + `note_led`.
+  Coluna MIX (`mixer1`, x 460–522): `activity` (chanled), `solo` (toggle),
+  `meter`, `pan` (knob_22), `level` (fader), `delay/dist/pcf/comp` (knob_small) +
+  labels, `eq_hi/mid/lo` (knob_small), variantes `rvrb/cho/fla/pha` e `*_b`, `c`
+  (ccompkey). Total 164 entradas `mixer*`.
+- **UI** (`crates/orb-ui/src/`): `app.rs`, `art.rs`, `arranger.rs`, `lfo.rs` (621 linhas),
+  `model.rs` (3141), `generate.rs` (862), `rbsx.rs`, `undo.rs`, `behavior.rs` (440),
+  `layout.rs` (203), `fonts.rs` (Inter). A lógica GENERATE/LFO mora em `generate.rs` /
+  `lfo.rs` — é da outra frente, NÃO é deste branch.
+
+## Mapeamento — o nosso lado hoje (main `ad31989`)
+
+- Painel 624×740 (`crates/orb-ui-art/src/layout.rs:16-17`). Fileiras: transport 0–50,
+  faixa de efeitos 50–165, tb303_1 em y 165, tb303_2 em y 280, tr808/tr909/sampler até 740.
+- 303 hoje: 106 entradas (`assets/ui/layout.tsv`), `bg_tb303` 518×115 em (90,165) e
+  (90,280); 6 knobs `knob_303` 30×30 em y 177 (x 197–477, passo 56); display
+  `edit_step` em (568,190); `back/step`, `pitch_led/button`, `clear`, piano
+  `key0..key12` + LEDs, `down/up/accent/slide/note`. Coluna PATTERN própria
+  (`pattern2`, `pat_btn_*`, x 20–82).
+- `crates/orb-ui/src/controller.rs` conhece os kinds `knob/fader/switch/toggle/radio/
+  trigger/grid/hswitch/vswitch` e os não-interativos `area/steps/display/led/meter/
+  modview`. NÃO existem `lfoknob`, `lfomode`, `stepled`.
+- `crates/orb-ui-art/src/parts.rs` tem `knob_303` (ponteiro `#ff7a1c`) e
+  `switch_wave_0/1`, mas NÃO tem `knob_lfo`, `lfo_mode_*`, `stepled_*`,
+  `btn_rndm_rest`, `btn_clear_rest`, `btn_pitch_rest`.
+
+## Decisões de adaptação (registradas; Elton > plano)
+
+1. **A placa continua 518 de largura** (nosso rack; `bg_tb303` 518×115 em x 90–608).
+   A arte do `bg_tb303` do ORB (366×115) é REDESENHADA a 518 no estilo dele —
+   nunca esticada. Coordenadas re-derivadas (nosso passo de knobs é 56), tamanhos
+   dos controles mantidos, ordem/estrutura do ORB mantida.
+2. **Fileiras continuam em y 165 / 280** — a faixa de efeitos no topo continua.
+3. **Coluna PATTERN não muda** (nossa `pat_btn_*`); o clone é o painel da 303, não a coluna.
+4. **Sem marca ORB-338X em lugar nenhum.** Nome do instrumento `TB-303` continua
+   (é o instrumento, como TR-808/TR-909); nome do app continua Reborn 338.
+5. **Sem display por fileira na 303** — o ORB não tem; a coluna MIX ocupa a ponta
+   direita. Tempo continua no transport.
+6. **Persistência do estado LFO/GENERATE = chunk `RGEN` v1 no `.rbse`**, conforme o
+   Decide da frente de funções (branch `orb-338x-features`, `memory/state.md` e
+   `memory/orb-338x-features-plano.md` §1.5/§2.5). NÃO criar outro chunk, NUNCA `.rbsx`.
+   Ler esse plano antes de definir qualquer estado persistido.
+7. **Lógica GENERATE/LFO é da outra frente** (`orb-338x-features`). Aqui é o painel:
+   os controles existem e guardam estado de UI; o botão RNDM abre o menu GENERATE
+   (gancho; se o menu ainda não existe neste branch, deixar o gancho + registrar
+   em `state.md`). Não implementar o algoritmo GENERATE nem a modulação LFO aqui.
+8. **Coluna MIX**: `pan/level/solo` ligam aos canais do mixer (`model.rs` já tem
+   `fader("mixer1.level")` etc.); `delay/dist/pcf/comp` ligam aos parâmetros do
+   rack de efeitos dedicado (Passo 5); `eq_hi/mid/lo` ao EQ do canal. Se um
+   parâmetro de motor ainda não existir, guardar só o estado de UI e registrar o
+   gap em `state.md` — não inventar comportamento de motor.
+9. **Kinds novos em `controller.rs`**: `lfoknob` (mini-knob), `lfomode` (botão de
+   4 estados), `stepled` (LED de 4 estados off/on/play/sel) — ou mapear para kinds
+   existentes; quem implementar decide e registra.
+10. **Fonte Inter** conforme a direção da skin; coordenar com a frente da skin e NÃO
+    duplicar o carregamento da fonte.
+
+## Divisão do trabalho
+
+- **Worker 1 — arte + layout:** portar as partes (`knob_lfo`, `lfo_mode_*`,
+  `stepled_*`, `btn_rndm/clear/pitch/flag`, `key_*_pressed/scale`, redesenhar
+  `bg_tb303` a 518 no estilo ORB, comparar e alinhar `knob_303`/`switch_wave_*`);
+  reescrever `tb303()` em `crates/orb-ui-art/src/layout.rs` com as 79 entradas
+  por 303 + coluna MIX; rodar `cargo run -p orb-ui-art -- gen` + `check`;
+  commit + push do branch.
+- **Worker 2 — fiação de UI:** kinds novos em `controller.rs`/`behavior.rs`; ligar
+  controles ao `model.rs` (LFO, EDIT STEP, RNDM, piano, MIX); persistência via
+  `RGEN` (alinhada com a frente de funções); gates direcionados + QC.
+- **Gates:** `orb-ui-art gen` + `check`; `cargo check -p orb-ui-art -p orb-ui`;
+  `cargo test -p orb-ui --lib` (direcionado); `cargo +nightly-2026-10-18 fmt --all --check`;
+  clippy wasm. Linha de base: 9 falhas pré-existentes (1 `part_textures` + 2 `skin` +
+  6 `wired`) — não pode crescer. VM: `CARGO_BUILD_JOBS=1`, `CARGO_INCREMENTAL=0`,
+  sem builds em paralelo. Skill de QC (`~/workspace/custom-skills/qc-reborn-338/SKILL.md`)
+  antes de reportar.
+
+## Estado
+
+- 04/12 21:25 — worktree `~/workspace/src/Reborn-338-orb-303-clone`, branch
+  `orb-303-clone`, base `ad31989`. Mapeamento feito (este arquivo). Worker 1 a lançar.
