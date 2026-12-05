@@ -765,6 +765,54 @@ fn adopting_a_song_with_smpl_loads_its_patterns_and_samples() {
     drop(audio);
 }
 
+/// A new song opens with the default kit on the sampler's lanes (BD SD CP CH
+/// OH CC RC), and LT/MT/HT/RS stay empty — no one-shot for them in the library.
+#[test]
+fn a_new_song_opens_with_the_default_kit() {
+    let mut h = Harness::new();
+    h.app.new_now();
+    let kit = [
+        (0, "BD.wav"),
+        (1, "SD.wav"),
+        (6, "CP.wav"),
+        (7, "CH.wav"),
+        (8, "OH.wav"),
+        (9, "CC.wav"),
+        (10, "RC.wav"),
+    ];
+    for (lane, name) in kit {
+        let sample = h.app.panel.sampler_samples[lane]
+            .as_ref()
+            .unwrap_or_else(|| panic!("lane {lane} has no sample"));
+        assert_eq!(sample.name, name, "lane {lane}");
+        assert_eq!(sample.format, "wav", "lane {lane}");
+        assert!(!sample.bytes.is_empty(), "lane {lane}");
+    }
+    for lane in [2, 3, 4, 5] {
+        assert!(
+            h.app.panel.sampler_samples[lane].is_none(),
+            "lane {lane} (LT/MT/HT/RS) must stay empty"
+        );
+    }
+    assert!(
+        orb_ui::document::smpl_of(&h.app.panel).is_some(),
+        "a new song saves the kit in its SMPL chunk"
+    );
+}
+
+/// An old song without an SMPL chunk opens with an empty sampler: the default
+/// kit is a new song's only, and old songs stay byte-identical.
+#[test]
+fn an_old_song_without_smpl_opens_with_an_empty_sampler() {
+    let mut h = Harness::new();
+    let path = root().join("tests/songs/shipped/Silent Default Song.rbs");
+    h.open(&path);
+    assert!(
+        h.app.panel.sampler_samples.iter().all(|s| s.is_none()),
+        "the kit must not leak into a song opened without SMPL"
+    );
+}
+
 /// What differs between two songs, for the message of a failing test.
 fn first_difference(a: &rbs::Song, b: &rbs::Song) -> String {
     macro_rules! chk {

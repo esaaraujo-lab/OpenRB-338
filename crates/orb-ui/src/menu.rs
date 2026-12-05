@@ -963,7 +963,8 @@ impl App {
     /// the preference is on and the kit changed ([`App::mod_opened`], task-099). The settings
     /// stay. [`App::start`] and File > New
     /// ([`App::new_now`]) both come here. Without a player there is nothing to load: the
-    /// panel and the document are made new.
+    /// panel and the document are made new. The sampler opens with the default kit on its
+    /// lanes ([`App::load_default_kit`]).
     fn fresh(&mut self) {
         self.modules = Vec::new();
         // a new song starts with the GENERATE menu empty (its UNDO steps were the old
@@ -983,19 +984,14 @@ impl App {
         }
         if self.link.is_none() {
             self.panel = crate::model::Panel::new();
-            self.settle(
-                None,
-                rbs::Song::empty(),
-                None,
-                STANDARD.into(),
-                Kit::Standard,
-            );
-            return;
+        } else {
+            let samples = self.samples.clone();
+            if let Some(link) = &mut self.link {
+                link.load_new(samples, &mut self.panel);
+            }
         }
-        let samples = self.samples.clone();
-        if let Some(link) = &mut self.link {
-            link.load_new(samples, &mut self.panel);
-        }
+        // a new song opens with the default kit on the sampler's lanes
+        self.load_default_kit();
         self.settle(
             None,
             rbs::Song::empty(),

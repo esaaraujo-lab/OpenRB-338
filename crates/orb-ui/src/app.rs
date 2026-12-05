@@ -1288,6 +1288,31 @@ impl App {
         }
     }
 
+    /// The default kit onto a fresh panel: the embedded one-shots on their lanes,
+    /// decoded into the player, like a song's SMPL chunk on open. Only a new song
+    /// gets it (see [`App::fresh`](crate::menu::App::fresh)); a pending import of
+    /// the discarded song is cancelled first, so its decode cannot overwrite a kit
+    /// lane afterwards. A lane whose embedded WAV fails to decode stays empty,
+    /// with a warning — the embedded files decode, so this is defensive only.
+    pub(crate) fn load_default_kit(&mut self) {
+        self.sampler_import = None;
+        self.sampler_decode = None;
+        for (lane, sample) in crate::default_kit::samples() {
+            self.panel.sampler_samples[lane] = Some(sample);
+        }
+        for (lane, name, bytes) in crate::default_kit::KIT {
+            match orb_engine::studio::audio_file::Wave::decode(bytes) {
+                Ok(wave) => self.studio_wave_done(lane, wave),
+                Err(e) => {
+                    self.panel.sampler_samples[lane] = None;
+                    self.status = Some(format!(
+                        "the default kit's {name} could not be decoded ({e}); its lane stays empty"
+                    ));
+                }
+            }
+        }
+    }
+
     /// The whole settings box the row's state builds: the pattern bank, the per-instrument
     /// parameters and the selected pattern come from the panel (the document's source of
     /// truth); the bus and the rack come from the panel as before.

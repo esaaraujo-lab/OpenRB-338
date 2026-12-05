@@ -3,6 +3,29 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Kit padrão do sampler 3-M4T1C — branch sampler-default-kit)
+
+- **O que é:** o kit inicial (7 one-shots WAV da biblioteca "Hard Techno" do
+  Elton, ~/workspace/samples/kit-inicial-hard-techno/ + KIT.md) embutido no
+  sampler COMO PADRÃO: música nova abre com o kit já carregado, sem LOAD
+  (ordem do Elton 05/12 15:28). Lanes: BD kick, SD snare, CP clap, CH closed
+  hat, OH open hat, CC crash, RC ride (estéreo 24-bit 44,1 kHz, ~1,8 MB).
+- **GAP CONHECIDO — 4 lanes vazias:** LT, MT, HT, RS não têm one-shot na
+  biblioteca (verificado pelo agente do kit em ~20 packs + buscas globais);
+  ficam sem sample (silêncio, como lane sem sample hoje) até o Elton mandar
+  os toms/rimshot do PC dele. NADA foi inventado para elas.
+- **Onde entra:** `App::fresh()` (menu.rs — o caminho único de música nova:
+  `App::start` sem song + File > New) carrega o kit depois do reset do
+  painel (`Link::load_new` / `Panel::new()`); as ondas vão ao player por
+  `studio_wave_done`, como na abertura de um SMPL. NÃO entra em
+  `Panel::new()` (quebraria os testes de sampler vazio e o `corpus_golden`:
+  música aberta sem SMPL continua carregando o sampler vazio via
+  `clear_sampler()` — músicas antigas byte-idênticas).
+- **Gap (fora do escopo):** o plugin (VST) cria música nova por
+  `Embed::load_song(None)` (orb-plugin editor.rs), que não passa por
+  `App::fresh()` — a música nova do plugin começa com o sampler vazio até a
+  frente do VST ligar o kit lá.
+
 ## 2026-12-05 (Merge do clone ORB-808/909 no main)
 
 - Merge `--no-ff` de `origin/orb-808-909-clone` (`a890dfc`, 12 commits) no main
