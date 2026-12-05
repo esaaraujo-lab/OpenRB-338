@@ -2,6 +2,9 @@
 
 **Ordem:** Elton, 05/12/2026 13:18 — unir o melhor dos três (Acid-Recall +
 F38 + Reborn) com skin mista + integrar as funções de cada.
+**Aprovado 13:31** (Decide 1) com a spec por máquina (§1, Elton 13:30) +
+adendo MIDI (§1b, Elton 13:31) + refinamento do sampler sem delay/PCF
+(Elton 13:39). Revisão da skin 13:31–13:39.
 **Base:** main `2c919a1` · **Branch:** `best-of-three` ·
 **Fase 1:** este plano (estudo + paleta + preview) ·
 **Fase 2:** implementação, SÓ depois que o main tiver o merge do clone
@@ -30,12 +33,29 @@ skin mista (4 frentes, 05/12/2026).
   `.rbr` do F38 vira especificação — no Reborn vai dentro do `.rbse`,
   nunca como arquivo ao lado.
 
-## 1. Skin mista — paleta + preview (para aprovar ANTES de construir)
+## 1. Skin por máquina — spec aprovada (Elton 13:30/13:31)
 
-**Preview:** `~/workspace/your_files/skin-mista-preview.jpg` (2126×700,
-fileira TB-303 + faixa MIX + legenda da paleta no rodapé) ·
+**Status: Decide 1 APROVADO em 05/12/2026 13:31** ("Aprovo a paleta e o
+plano"), com a ressalva desta spec por máquina — ela SUBSTITUI a skin
+mista do preview anterior (303 gunmetal). O preview anterior fica como
+registro (a 303 gunmetal foi descartada).
+
+**Preview:** `~/workspace/your_files/skin-mista-preview.jpg` (2126×1592,
+rack completo: FX no topo + 4 fileiras + legenda da spec) ·
 **Script:** `~/workspace/tools/reborn-rack-pillow/skin_mista_preview.py`
 (re-rodável). Nome sempre **Reborn 338**, nunca F38/OpenRB.
+
+| Máquina | Skin | Detalhe |
+|---|---|---|
+| TB-303 (×2) | Moderna do PROJETO ORIGINAL (upstream) + melhorias dos forks | Painel claro (creme/prata), knobs prata de ponteiro laranja, zona de steps/piano creme, LFO + GENERATE + LEDs de step (ORB) |
+| TR-808 | BLACK | Painel preto metálico, LEDs vermelhos, steps vermelho→amarelo. SEM a tela/placa dos Mods — a placa "Pitch Black Edition" do Acid-Recall NÃO entra |
+| TR-909 | ORIGINAL padrão Roland | Creme `#dcd9d0` + laranja `#f08a24`, texto escuro, layout Roland original |
+| 3-M4T1C (sampler) | Layout padrão 909 com as NOSSAS cores | Dark + onda verde (o padrão que já usamos); janela de wave; pattern igual ao da 909; LOAD MANUAL por lane/botão (samples carregados à mão). **Sem delay, sem PCF na fileira do sampler** (refinamento Elton 13:39) — a coluna MIX da fileira perde DELAY e PCF (fica DIST/COMP) |
+| Rack de efeitos (topo) | NOSSO padrão | Faixa horizontal no topo (PCF / Delay / Dist / Comp + Master), como no nosso mockup |
+| Coluna PATTERN + Mixer lateral direito | Padrão da skin moderna do projeto original | Geometria e visual do upstream moderno; FUNÇÕES do ORB (MIX teal, PAN/fader, DIST/PCF/COMP, SOLO/MUTE) |
+
+Paleta (a mesma da mistura anterior — as cores não mudam, só a
+atribuição por máquina):
 
 | Cor | HEX | Origem | Onde usa |
 |---|---|---|---|
@@ -52,12 +72,14 @@ fileira TB-303 + faixa MIX + legenda da paleta no rodapé) ·
 | Texto claro | `#D7D9DC` | Nossa base | Rótulos sobre gunmetal/navy |
 | Vermelho clip | `#E5484D` | Acid (medidor 0 dBFS) | Medidor de pico (semântica Acid) |
 
-**O que a mistura muda vs a skin atual:** (1) topo navy + coluna MIX
-teal — uma "moldura" azulada que separa transporte, corpo e mix num
-relance; (2) zona de steps/piano da 303 em creme — os 16 steps e o
-teclado saltam do painel; (3) madeira só nas bochechas + medidor com
-semântica Acid (laranja −6 dBFS, vermelho 0 dBFS). Geometria e controles
-não mudam.
+**O que a spec por máquina muda vs a skin atual:** (1) a 303 deixa o
+gunmetal e volta ao painel claro do upstream moderno (a mistura anterior
+foi descartada); (2) a 808 vira BLACK sem nenhuma placa de mod; (3) a
+909 volta ao creme+laranja Roland original; (4) o sampler é a 909 com
+nossas cores e sem delay/PCF na fileira; (5) o rack de efeitos fica no
+topo no nosso padrão; (6) PATTERN + MIX seguem o upstream moderno com
+as funções do ORB. Geometria e controles não mudam (o layout clonado do
+ORB fica).
 
 **Notas:** o Acid não traz cor nova (mesmo art set do F38 moderno —
 verificado em `~/workspace/your_files/acid-recall/acid-screenshot.png`:
@@ -68,11 +90,27 @@ verificável. WebBuild = mesma do upstream. A chave TEXTURE do F38
 (SKIN 1/2/3 + 5 madeiras com gradientes) encaixa no esquema de 2 skins
 do Reborn — avaliar na construção (baixo-médio). O header MIX
 dourado-oliva da skin clássica do F38 (`#9E9643`) foi descartado — o
-teal moderno ganhou. O painel 303 todo creme foi descartado — o creme
-ficou restrito à zona de steps.
+teal moderno ganhou. O painel 303 gunmetal da mistura anterior foi
+descartado — a 303 volta ao painel claro do upstream moderno.
 
-**Decide (Elton):** aprovar esta paleta + preview antes de construir os
-painéis. Sem aprovação, a Fase 2 não começa a skin.
+## 1b. Escopo aprovado — funções MIDI (adendo Elton 13:31)
+
+A aprovação do plano (13:31) inclui as funções MIDI que o Elton pediu
+nesta madrugada (05/12):
+
+(a) **Standalone — PRONTO no branch `midi-standalone`** (HEAD `2d54b5e`,
+QC APROVADO): sync master/slave, leitura nativa de teclados
+(auto-detect, re-scan), MIDI Learn + mapa adaptativo por máquina (303 =
+funções de tecla, 808/909 = triggers de bateria, sampler como 909).
+**O merge NÃO está decidido aqui** — continua pendente de aprovação
+separada do Elton; só o escopo está registrado.
+
+(b) **No VST:** notas de teclado/pads via host, gravação no pattern,
+MIDI Learn, mapa adaptativo — parte da construção final do VST3
+(Fase 6/7 do ROADMAP).
+
+(c) **P0-12 (MIDI clock por áudio) é endurecimento do sync** que o
+Reborn já tem — não é coisa nova.
 
 ## 2. Funções a portar — ordem P0 (Fase 2, item por item, deploy por item)
 
@@ -285,8 +323,9 @@ independente antes de oferecer o merge, deploy por item (ver §5).
 
 ## 6. Decides em aberto (Elton)
 
-1. **Paleta da skin mista** — aprovar o preview (§1) antes de construir
-   os painéis.
+1. **Paleta da skin mista** — APROVADO 05/12/2026 13:31 ("Aprovo a
+   paleta e o plano"), com a ressalva da spec por máquina (§1) e o
+   adendo MIDI (§1b).
 2. **Abertura da sequência** — bitcrusher + medidores primeiro (recomendado)
    ou ordem P0 estrita (tracker primeiro)?
 3. **Vinyl no Master Rack** — depois (recomendado; caráter não medido).

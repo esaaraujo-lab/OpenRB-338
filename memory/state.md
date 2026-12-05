@@ -3,6 +3,44 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (best-of-three — revisão da skin por máquina + adendo MIDI)
+
+- **Decide 1 APROVADO 13:31** ("Aprovo a paleta e o plano"), com a
+  ressalva da spec por máquina (Elton 13:30) — plano §1 reescrito:
+  303 moderna = skin moderna do PROJETO ORIGINAL + melhorias dos forks;
+  808 BLACK sem a tela/placa dos Mods (a placa "Pitch Black Edition" do
+  Acid NÃO entra); 909 = ORIGINAL padrão Roland (creme + laranja);
+  sampler = layout padrão 909 com as NOSSAS cores (dark + onda verde);
+  rack de efeitos superior no NOSSO padrão; coluna PATTERN + Mixer
+  lateral direito no padrão da skin moderna do projeto original, com as
+  FUNÇÕES do ORB. A skin mista anterior (303 gunmetal) foi descartada —
+  o preview antigo fica como registro. Paleta mantida (só a atribuição
+  por máquina mudou).
+- **Refinamento do sampler (Elton 13:39):** a nova sampler 909 NÃO tem
+  delay nem PCF — segue o padrão da 909 com as nossas alterações
+  (janela de wave, pattern igual ao da 909, LOAD MANUAL por lane/botão,
+  samples carregados à mão). A coluna MIX da fileira do sampler perde
+  DELAY e PCF (fica DIST/COMP). Registrado na spec do sampler (§1) e no
+  preview (MIX do sampler só com DIST/COMP).
+- **Adendo MIDI (Elton 13:31, §1b do plano):** a aprovação inclui as
+  funções MIDI da madrugada — (a) standalone PRONTO no branch
+  `midi-standalone` (HEAD `2d54b5e`, QC APROVADO): sync master/slave,
+  leitura nativa de teclados, MIDI Learn + mapa adaptativo por máquina;
+  o MERGE não está decidido aqui, continua pendente de aprovação
+  separada do Elton; (b) no VST (teclado/pads, gravar no pattern, MIDI
+  Learn) é parte da construção final do VST3; (c) P0-12 (MIDI clock por
+  áudio) é endurecimento do sync, não coisa nova.
+- **Preview regenerado:** `~/workspace/your_files/skin-mista-preview.jpg`
+  (2126×1592, rack completo: FX no topo + 4 fileiras + legenda da spec),
+  script `~/workspace/tools/reborn-rack-pillow/skin_mista_preview.py`
+  (re-rodável), conferido visualmente: 303 clara moderna, 808 black sem
+  placa, 909 creme+laranja Roland, sampler dark+onda verde com MIX só
+  DIST/COMP, FX no topo no nosso padrão. Correção no caminho: o título
+  MASTER da faixa de FX sobrepunha o fader (fader movido para a
+  direita, rótulo VOL removido).
+- **Fase 2 continua bloqueada** até o main ter o clone 808/909 + a
+  correção MIX do sampler.
+
 ## 2026-12-05 (best-of-three — unir Acid-Recall + F38 + Reborn; branch best-of-three)
 
 - **Fase 1 — estudo + plano CONCLUÍDA** (`memory/best-of-three-plano.md`):
