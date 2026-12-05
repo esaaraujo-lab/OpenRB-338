@@ -764,14 +764,14 @@ fn tr909(b: &mut Builder) {
     }
 }
 
-/// The rack's `+` button (Module 5, Passo 2): at the free right margin of the 909's
-/// row, the last fixed row with a free margin (the sampler row's right is its own
-/// PCF plate). The button is 32 x 32, centered in the margin (526..608 x 510..625);
-/// the runtime builder moves it to the last module band when the rack grows
-/// (`orb-ui::rack_layout::build`).
+/// The rack's `+` button (Module 5, Passo 2): at the free right margin of the 808's
+/// row — the 909's margin is the MIX column's since the ORB-338X 808/909 clone
+/// (mix909), so the button's home moved up one row. The button is 32 x 32, centered
+/// in the margin (456..538 x 395..510); the runtime builder moves it to the last
+/// module band when the rack grows (`orb-ui::rack_layout::build`).
 fn rack_add(b: &mut Builder) {
     b.section_plain("rack");
-    b.part("add", "rackadd", "plus", 551.0, 551.0);
+    b.part("add", "rackadd", "plus", 481.0, 436.0);
 }
 
 /// The 3-M4T1C's step keys: their left edges are 6 + 27.5 i, their tops 95.5 — the row's

@@ -317,8 +317,9 @@ pub fn build(
         }
     }
     // the rack's `+` button follows the end of the rack (Module 5, Passo 2): with
-    // no modules it stays in the 909 row's free right margin; with modules it moves
-    // to the last band's. It is centered in its band (41 into a 115 band, as the
+    // no modules it stays in the 808 row's free right margin (the 909's is the MIX
+    // column's since the ORB-338X 808/909 clone); with modules it moves to the last
+    // band's. It is centered in its band (41 into a 115 band, as the
     // base table puts it; a collapsed band's 24 holds it centered, 4 overhanging
     // the band on each side into the margins' empty space). A dedicated band never
     // moves it (D4): it stays in the last instrument band, not below its rack.
@@ -329,10 +330,10 @@ pub fn build(
             } else {
                 (last.height - 32.0) / 2.0
             }
-    } else if collapsed.contains(&Owner::Fixed(3)) {
-        row_tops[3] - 4.0
+    } else if collapsed.contains(&Owner::Fixed(2)) {
+        row_tops[2] - 4.0
     } else {
-        row_tops[3] + 41.0
+        row_tops[2] + 41.0
     };
     for r in &mut rows {
         if r.id == "rack.add" {
@@ -693,15 +694,16 @@ mod tests {
     #[test]
     fn the_add_button_follows_the_last_band() {
         let base = layout::rows();
-        // no modules: where the base table puts it, the 909 row's free right margin
+        // no modules: where the base table puts it, the 808 row's free right margin
+        // (the 909's is the MIX column's since the ORB-338X 808/909 clone)
         let l = build(&base, &[], &HashSet::new(), &HashSet::new());
         let add = l
             .rows
             .iter()
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, 551.0));
-        // one module: after the last band, centered in its free right margin
+        assert_eq!((add.x, add.y), (481.0, 436.0));
+        // one module: after the last band, in its free right margin
         let l = build(
             &base,
             &specs(&[ModuleKind::Tb303]),
@@ -713,7 +715,7 @@ mod tests {
             .iter()
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
+        assert_eq!((add.x, add.y), (481.0, PANEL_H + 41.0));
         // two modules: after the second band, not the first
         let l = build(
             &base,
@@ -726,7 +728,7 @@ mod tests {
             .iter()
             .find(|c| c.id == "rack.add")
             .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H + BAND_H + 41.0));
+        assert_eq!((add.x, add.y), (481.0, PANEL_H + BAND_H + 41.0));
     }
 
     #[test]
