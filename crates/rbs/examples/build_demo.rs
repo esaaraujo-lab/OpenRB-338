@@ -15,7 +15,7 @@ use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
-use rbs::{Smpl, SmplLane, Song, SMPL_LANES, SMPL_PARAMS_LEN, SMPL_PATTERNS_LEN};
+use rbs::{SMPL_LANES, SMPL_PARAMS_LEN, SMPL_PATTERNS_LEN, Smpl, SmplLane, Song};
 
 /// The sampler's 11 lanes, in the SMPL chunk's order (the 909's columns
 /// without the accent column).

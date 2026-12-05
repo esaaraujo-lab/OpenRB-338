@@ -38,8 +38,7 @@ pub struct Entry {
 
 /// The bank's entries, in slot order.
 pub fn entries() -> Vec<Entry> {
-    let bank: serde_json::Value =
-        serde_json::from_str(BANK).expect("the factory bank parses");
+    let bank: serde_json::Value = serde_json::from_str(BANK).expect("the factory bank parses");
     let list = bank["entries"]
         .as_array()
         .expect("the factory bank holds entries");
@@ -114,16 +113,14 @@ mod tests {
     /// pin, and git shows any change to it.)
     #[test]
     fn a1_is_the_bank_first_pattern() {
-        let bank: serde_json::Value =
-            serde_json::from_str(BANK).expect("the factory bank parses");
+        let bank: serde_json::Value = serde_json::from_str(BANK).expect("the factory bank parses");
         let list = bank["entries"].as_array().unwrap();
         let all = entries();
         for (r, prefix) in ["303-1/A1", "303-2/A1", "808/A1", "909/A1"]
             .iter()
             .enumerate()
         {
-            let Some(entry) = list.iter().find(|e| e["slot"].as_str().unwrap() == *prefix)
-            else {
+            let Some(entry) = list.iter().find(|e| e["slot"].as_str().unwrap() == *prefix) else {
                 continue;
             };
             let text = serde_json::to_string(&entry["pattern"]).unwrap();

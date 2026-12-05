@@ -1,3 +1,51 @@
+## 2026-12-05 — Conversão COMPLETA: 1501 MIDIs -> banco de fábrica + demo (commits a772303, db52903)
+
+- **Download concluído:** 1501/1501, 0 falhas, 5,9 MB em
+  `~/workspace/samples/hard-techno-midi/` (estrutura de pastas preservada).
+- **Conversão** (`tools/midi_to_patterns.py` no dir inteiro): 1418 arquivos
+  convertidos, **7 com erro de parse** (todos do pack Industrial Strength
+  Hard Techno 4.0 — "list index out of range" no mido; provavelmente
+  malformados no pack; retry com parser tolerante fica para depois), **76
+  pulados por compasso 4/2** (o conversor é só 4/4 — 4/2 daria 2 compassos
+  4/4 cada; frente futura). **1403 faixas melódicas -> 7354 patterns 303;
+  18 faixas de bateria -> 43 patterns de bateria por máquina.**
+  Estatísticas: notas com clamp alto 1257 / baixo 1116 (arquivos com
+  alcance > 36 semitons; o shift por arquivo minimiza, o resto é clamp —
+  regra documentada), notas de acorde descartadas 24, notas de bateria sem
+  mapa 18, flams 4, hits de bateria mesclados 4.
+- **Banco curado** (`assets/patterns/factory-bank.json`, 107 entradas):
+  303-1 32, **303-2 só 11** (só 11 patterns com papel de baixo existem na
+  biblioteca inteira — regra de papel por mediana de pitch; o resto dos
+  slots 303-2 fica vazio), 808 32, 909 32. Round-robin por pack: 19 packs
+  representados (topo: Raveyard Diablo Vol.2 22, Teknovault Sound-Design
+  Suite 21, DOHT Schranz 18). **Banco completo**
+  (`assets/patterns/factory-bank-full.json`, 7440 entradas, 5,3 MB):
+  todas as patterns com device/role/name/source (arquivo/compasso/faixa),
+  inclusive as 7311 que ficaram fora da 303-1 e as 11 de cada bateria.
+  Stats em `assets/conversion-stats.json`.
+- **Demo** (`assets/demo-hard-techno.rbse`, 23.078 bytes, sem samples —
+  variante comprometida): 160 BPM, modo song, 32 compassos, 303-1 32/32,
+  303-2 11/32, 808 32/32, 909 32/32, sampler 0/11 lanes. Verificada com
+  `orb info` (160 BPM, song, 32 bars, Standard ReBirth), `orb to-json`
+  (patterns e tracks batem) e **`orb render` 0:4: peak 0,698, RMS 0,0762,
+  59/59 janelas sonoras — a demo TOCA.** Variante completa local
+  `/tmp/demo-hard-techno-full.rbse` (1.940.436 bytes, sampler 7/11 lanes)
+  — NÃO commitada (WAVs de packs comerciais; os 7 WAVs do kit já são
+  públicos no repo `esaaraujo-lab/reborn-338-samples`, commit e006bed —
+  onde a variante completa mora é decisão do parent na revisão).
+- **Template:** `assets/patterns/factory-bank.json` (curado) substitui o
+  placeholder do Purgatory; `template.rs` lê o mesmo formato (lista de
+  entradas com slot/device/name/source/pattern) — nada mudou no código
+  entre o placeholder e o banco final.
+- **Notas:** papel melódico é por mediana de pitch, não pelo nome do
+  arquivo — um "Syn_Bass" pode cair na 303-1 se as notas forem agudas
+  (ex.: 303-1/A1 é o YHM_150_A_Tech_Syn_Bass_1). Patterns de bateria
+  podem ser esparsos (ex.: 808/A1 e 909/A1 têm só AC+LT nos steps 6 e 8 —
+  é o que o MIDI tem naquele compasso). O demo .rbse no site fica a
+  critério do parent (Decide aberto).
+- **Gates:** fmt (nightly-2026-10-18) + `cargo check -p orb-ui` + testes
+  de template em andamento (VM carregada, 8 frentes em paralelo).
+
 # state — the running log (newest first)
 
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
