@@ -301,8 +301,7 @@ pub fn build(
             height: BAND_H,
         });
         cursor += BAND_H;
-        // the module's dedicated rack (Passo 5): its band below the band, never
-        // moving the `+` button (D4: the button stays in the last instrument band)
+        // the module's dedicated rack (Passo 5): its band below the band
         if dedicated.contains(&Owner::Module(m.id)) {
             emit_fx_band(
                 base,
@@ -314,29 +313,6 @@ pub fn build(
                 cursor,
             );
             cursor += BAND_H;
-        }
-    }
-    // the rack's `+` button follows the end of the rack (Module 5, Passo 2): with
-    // no modules it stays in the 909 row's free right margin; with modules it moves
-    // to the last band's. It is centered in its band (41 into a 115 band, as the
-    // base table puts it; a collapsed band's 24 holds it centered, 4 overhanging
-    // the band on each side into the margins' empty space). A dedicated band never
-    // moves it (D4): it stays in the last instrument band, not below its rack.
-    let add_y = if let Some(last) = bands.last() {
-        last.y
-            + if last.height >= BAND_H {
-                41.0
-            } else {
-                (last.height - 32.0) / 2.0
-            }
-    } else if collapsed.contains(&Owner::Fixed(3)) {
-        row_tops[3] - 4.0
-    } else {
-        row_tops[3] + 41.0
-    };
-    for r in &mut rows {
-        if r.id == "rack.add" {
-            r.y = add_y;
         }
     }
     // the panel row grows to the live height; the wood cheeks grow with it, like the
@@ -691,45 +667,6 @@ mod tests {
     }
 
     #[test]
-    fn the_add_button_follows_the_last_band() {
-        let base = layout::rows();
-        // no modules: where the base table puts it, the 909 row's free right margin
-        let l = build(&base, &[], &HashSet::new(), &HashSet::new());
-        let add = l
-            .rows
-            .iter()
-            .find(|c| c.id == "rack.add")
-            .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, 551.0));
-        // one module: after the last band, centered in its free right margin
-        let l = build(
-            &base,
-            &specs(&[ModuleKind::Tb303]),
-            &HashSet::new(),
-            &HashSet::new(),
-        );
-        let add = l
-            .rows
-            .iter()
-            .find(|c| c.id == "rack.add")
-            .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
-        // two modules: after the second band, not the first
-        let l = build(
-            &base,
-            &specs(&[ModuleKind::Tb303, ModuleKind::Tr808]),
-            &HashSet::new(),
-            &HashSet::new(),
-        );
-        let add = l
-            .rows
-            .iter()
-            .find(|c| c.id == "rack.add")
-            .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H + BAND_H + 41.0));
-    }
-
-    #[test]
     fn a_collapsed_row_is_only_its_bar() {
         let base = layout::rows();
         let collapsed: HashSet<Owner> = [Owner::Fixed(0)].into_iter().collect();
@@ -883,12 +820,5 @@ mod tests {
             .find(|c| c.id == "fx_tb303_3_pcf.freq")
             .expect("the module rack's pcf freq fader");
         assert_eq!((freq.x, freq.y), (284.0, 905.0));
-        // the `+` button stays in the last instrument band, not below the rack
-        let add = l
-            .rows
-            .iter()
-            .find(|c| c.id == "rack.add")
-            .expect("rack.add");
-        assert_eq!((add.x, add.y), (551.0, PANEL_H + 41.0));
     }
 }

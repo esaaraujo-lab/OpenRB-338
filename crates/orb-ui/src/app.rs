@@ -159,9 +159,10 @@ pub struct App {
     #[cfg(feature = "rack-modular")]
     next_module_id: u32,
     /// The target of the rack menu open now (Module 5, Passo 2): which fixed row
-    /// the background was right-clicked on, or the rack itself.
+    /// or module the background was right-clicked on; None on empty rack space,
+    /// which opens no menu (the rack is fixed: no Add instrument menu).
     #[cfg(feature = "rack-modular")]
-    pub(crate) rack_menu_target: crate::rack_menu::MenuTarget,
+    pub(crate) rack_menu_target: Option<crate::rack_menu::MenuTarget>,
     /// The module a browser opened for Load mod/kit is choosing for (Module 5,
     /// Passo 2): None is the song's own kit (`use_kit`). Cleared when the browser
     /// answers or is cancelled.
@@ -441,7 +442,7 @@ impl App {
             #[cfg(feature = "rack-modular")]
             next_module_id: 1,
             #[cfg(feature = "rack-modular")]
-            rack_menu_target: crate::rack_menu::MenuTarget::Rack,
+            rack_menu_target: None,
             #[cfg(feature = "rack-modular")]
             kit_target: None,
             #[cfg(feature = "rack-modular")]
@@ -610,35 +611,6 @@ impl App {
             Some(k)
         };
         self.generate_list = None;
-    }
-
-    /// Adds a module of `kind` to the rack (Module 5): the next free id, the standard
-    /// kit for a drum machine; the skin is rebuilt on the next frame. Returns the id.
-    #[cfg(feature = "rack-modular")]
-    pub fn add_module(&mut self, kind: orb_engine::rack::ModuleKind) -> u32 {
-        // the next free id, never reused in the session (Module 5, Passo 2): a
-        // removed module's id stays taken, so no satellite state can leak into a
-        // re-added module with the same id
-        #[cfg(feature = "rack-modular")]
-        let id = {
-            let id = self.next_module_id;
-            self.next_module_id += 1;
-            id
-        };
-        #[cfg(not(feature = "rack-modular"))]
-        let id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
-        self.modules.push(orb_engine::rack::ModuleSpec {
-            kind,
-            id,
-            kit: Default::default(),
-            plugin: None,
-        });
-        #[cfg(feature = "rack-modular")]
-        {
-            self.doc.modified = true;
-            self.studio_start();
-        }
-        id
     }
 
     /// Duplicates the module `id` (Module 5): a copy with the next free id, right after
@@ -859,9 +831,10 @@ impl App {
     }
 
     /// The next module id after the rack changed (Module 5, Passo 2): one past the
-    /// highest id in the rack.
+    /// highest id in the rack. A song load calls it after the rack is set; a test
+    /// does the same after pushing the modules a song already holds.
     #[cfg(feature = "rack-modular")]
-    pub(crate) fn reset_next_module_id(&mut self) {
+    pub fn reset_next_module_id(&mut self) {
         self.next_module_id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
         // a reloaded rack starts expanded: the collapse is session-only
         self.collapsed.clear();

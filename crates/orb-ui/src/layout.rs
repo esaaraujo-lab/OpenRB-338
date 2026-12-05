@@ -61,13 +61,13 @@ mod tests {
         // and its 2 arrows, 11 level knobs, 14 tune/decay knobs, 16 step keys), its
         // mixer strip's 8 and its exclusive FX plates' 18 controls (S·PCF: on, meter,
         // display, arrows, 4 knobs; S·DLY the same — the plates' two bg rows are not
-        // controls), copies of the originals, which stay; and the rack's `+` button
-        // (Module 5, Passo 2), one more. The ORB-338X clone's 303 rows add 140: 79 per
-        // 303 (the 6 knobs, the LFO knobs and mode buttons, the 16 step LEDs, the
-        // RNDM/pitch/clear buttons, the 13 keys and their LEDs, the flags) minus the
-        // 4 removed per 303 (edit_step, back, step, rest_led), and the two MIX
-        // columns' 41 each.
-        assert_eq!(c.len(), 588);
+        // controls), copies of the originals, which stay. The ORB-338X clone's 303
+        // rows add 140: 79 per 303 (the 6 knobs, the LFO knobs and mode buttons,
+        // the 16 step LEDs, the RNDM/pitch/clear buttons, the 13 keys and their
+        // LEDs, the flags) minus the 4 removed per 303 (edit_step, back, step,
+        // rest_led), and the two MIX columns' 41 each. The rack is fixed: no `+`
+        // button.
+        assert_eq!(c.len(), 587);
         assert!(c.iter().all(|c| c.w > 0.0 && c.h > 0.0));
         let play = c.iter().find(|c| c.id == "transport.play").unwrap();
         assert_eq!((play.x, play.y, play.w, play.h), (112.0, 21.0, 32.0, 25.0));

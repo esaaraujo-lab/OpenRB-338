@@ -76,14 +76,6 @@ impl Builder<'_> {
         self.layout.sections.push(name.to_string());
     }
 
-    /// A section with no background of its own: its controls sit on the panel, so
-    /// nothing is drawn into `panel.svg` for it and no `bg` row is written.
-    fn section_plain(&mut self, name: &str) {
-        self.section = name.to_string();
-        self.ox = 0.0;
-        self.oy = 0.0;
-    }
-
     /// Sets the parameters of the control pushed last.
     fn params(&mut self, params: String) {
         self.layout.ctls.last_mut().expect("a control").params = params;
@@ -286,7 +278,6 @@ pub fn layout(parts: &[Part]) -> Layout {
     mix303(&mut b, 1);
     tr808(&mut b);
     tr909(&mut b);
-    rack_add(&mut b);
     ondamoler(&mut b);
     // the sampler's channel stays in its row, between its plate and its own PCF
     mixer(&mut b, 4);
@@ -762,16 +753,6 @@ fn tr909(b: &mut Builder) {
             STEP_Y_909,
         );
     }
-}
-
-/// The rack's `+` button (Module 5, Passo 2): at the free right margin of the 909's
-/// row, the last fixed row with a free margin (the sampler row's right is its own
-/// PCF plate). The button is 32 x 32, centered in the margin (526..608 x 510..625);
-/// the runtime builder moves it to the last module band when the rack grows
-/// (`orb-ui::rack_layout::build`).
-fn rack_add(b: &mut Builder) {
-    b.section_plain("rack");
-    b.part("add", "rackadd", "plus", 551.0, 551.0);
 }
 
 /// The 3-M4T1C's step keys: their left edges are 6 + 21 i, their tops 98 — the row's
@@ -1376,9 +1357,8 @@ pub fn compose(parts: &[Part], l: &Layout) -> String {
     for c in &l.ctls {
         match &c.extra {
             Extra::Plain => {
-                // `area` is the click area, not a part; `rackadd` is painted live by
-                // the skin, so the flag-off build shows no `+` (Module 5, Passo 2)
-                if c.kind != "area" && c.kind != "rackadd" {
+                // `area` is the click area, not a part
+                if c.kind != "area" {
                     s.g_at(c.x, c.y).raw(&get(&c.part).body).end_g();
                 }
             }

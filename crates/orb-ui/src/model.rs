@@ -2872,7 +2872,7 @@ mod tests {
 
     #[test]
     fn every_control_has_a_part_for_its_state() {
-        // No panic and a non-empty part name for all 588 controls in two states.
+        // No panic and a non-empty part name for all 587 controls in two states.
         let mut p = Panel::demo();
         for pressed in [false, true] {
             for c in crate::layout::controls() {

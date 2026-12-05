@@ -208,16 +208,20 @@ fn collapse_a_fixed_row_hides_its_controls_and_expands_back() {
     assert!(h.app.skin_control_rect("tb303_1.cutoff").is_some());
 }
 
-/// Collapsing a module band shrinks it to its bar and moves the `+` button to
-/// the end of the rack; the band's bar carries its index, not a level (a module
-/// has no mixer channel yet).
+/// Collapsing a module band shrinks it to its bar; the band's bar carries its index,
+/// not a level (a module has no mixer channel yet).
 #[test]
-fn collapse_a_module_band_moves_the_plus_button() {
+fn collapse_a_module_band_shrinks_it_to_its_bar() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    h.app.modules.push(orb_engine::rack::ModuleSpec {
+        kind: ModuleKind::Tb303,
+        id: 1,
+        kit: Default::default(),
+        plugin: None,
+    });
+    h.app.reset_next_module_id();
     h.frame(vec![]);
     assert_eq!(h.height(), 855.0);
-    assert_eq!(h.skin_center("rack.add"), Pos2::new(567.0, 797.0));
 
     h.open_band_menu(797.0);
     h.click_menu_item("Collapse");
@@ -227,13 +231,11 @@ fn collapse_a_module_band_moves_the_plus_button() {
     assert!(h.app.skin_control_rect("tb303_3.index").is_some());
     assert_eq!(h.app.panel.display("tb303_3.index"), Some(3));
     assert!(h.app.skin_control_rect("tb303_3.level").is_none());
-    assert_eq!(h.skin_center("rack.add"), Pos2::new(567.0, 752.0));
 
     h.click_at(h.skin_center("tb303_3.collapse"));
     h.frame(vec![]);
     assert_eq!(h.height(), 855.0);
     assert!(h.app.skin_control_rect("tb303_3.cutoff").is_some());
-    assert_eq!(h.skin_center("rack.add"), Pos2::new(567.0, 797.0));
 }
 
 /// The keyboard focus moves off a collapsed row: to the nearest visible row

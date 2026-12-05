@@ -249,18 +249,6 @@ impl App {
                 self.fader(ui, view, p);
                 false
             }
-            // The rack's `+` button (Module 5, Passo 2): a primary click opens the
-            // Add instrument menu, anchored to the button; the menu is the same
-            // code as the rack background's (`add_menu_contents`). Without the
-            // flag the button is hidden (`App::hidden`), so this never runs.
-            "rackadd" => {
-                #[cfg(feature = "rack-modular")]
-                {
-                    let r = hit(ui, p, view);
-                    egui::Popup::menu(&r).show(|ui| self.add_menu_contents(ui));
-                }
-                false
-            }
             // A collapsed bar's button (Module 5, Passo 3): a primary click expands
             // the row or module again (the menu's Collapse toggles the same way).
             // Never `Panel::press`: the button is not a machine control, and the
