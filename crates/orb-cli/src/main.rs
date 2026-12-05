@@ -42,6 +42,8 @@ struct Cli {
 enum Cmd {
     /// Render a song's loop as the original's "Export Loop as Audio File" does (44.1 kHz, 16-bit
     /// stereo), encoded by the output extension: .wav, .flac (lossless) or .ogg (Vorbis).
+    /// The app's one set of settings for pattern and song mode does not apply here: the render
+    /// keeps the original's two sets, so a song plays its own start values, not the panel's.
     Render {
         /// The song, an .rbs file.
         input: PathBuf,

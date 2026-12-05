@@ -568,6 +568,9 @@ pub fn build(
     samples: &Arc<SampleSet>,
     values: Option<&[i32; COUNT]>,
 ) -> Result<Box<Engine>, String> {
+    // one set of settings for pattern and song mode (as the standalone and web):
+    // every plugin engine passes through here, before any engine is made
+    orb_engine::frame::set_fork_shared_modes(true);
     let mut e = match &doc.song {
         Some(bytes) => {
             let song = parse_song(bytes)?;

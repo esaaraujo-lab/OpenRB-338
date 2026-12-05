@@ -3,6 +3,58 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (VST 4 canais, item 6 — settings unificados pattern/song)
+
+- **O que:** porte do `FORK_SHARED_MODES` do ORB-338X: `Frame.shared_modes` (lido do
+  static no `Frame::new`, off por default) + `set_fork_shared_modes`; `Engine::set_song_mode`
+  ganha os dois ramos do ORB — entrar em song mode escreve os valores vivos do painel como
+  eventos de tick 0 (exceto `ctrl < 2` numa song arranjada e controladores automatizados),
+  sair restaura o que a song moveu ao seu valor inicial e as cópias de pattern tomam os
+  valores vivos primeiro. Ligado no standalone (`main.rs`), na web (`web.rs`) e no plugin
+  (`instance::build`, por onde todo engine do plugin passa); NÃO no CLI (`orb render`
+  mantém a semântica original — divergência app × export documentada no help do `render`).
+- **Adaptações ao Reborn (o Reborn não tem arranger nem automação):** `Sequencer::arranged(i)`
+  = device de canal (1..=4) com algum evento `ctrl < 2` em `tick > 0` nas tracks 1..=4 (sem
+  o contador `arranges` do ORB — só os eventos decidem); `Sequencer::automated` sempre false
+  (guarda mantida para o futuro); `automates(d, ctrl)` = `ctrl <= 127` exceto `ctrl < 2` nas
+  máquinas 303/808/909; `Sequencer::set` = `device_mut(d).set_param`; `live_value` sem
+  TEMPO/SHUFFLE/fork (mixer: comp_id 1, pcf_id 2, canais 5..=28; 909 via `internal_index`);
+  ramo de saída com arrays de 128 (não 256 — sem controladores fork acima de 127).
+- **Guarda §10.5.1 — DIVERGÊNCIA do ORB, adotada:** só inserir o evento de tick 0 quando o
+  valor difere do tick 0 existente, e só incrementar `revision` quando algo foi inserido. O
+  ORB insere sempre. Com isso, entrar em song mode numa song antiga com o painel intocado
+  não suja a song em memória (regressão coberta pelo teste: `revision` não muda).
+- **Aceite:** testes portados `shared_modes_keep_the_settings_across_the_switch` (integral,
+  off e on) e `the_modes_leave_an_arranged_song_its_bars` (adaptado — arranjo simulado com
+  evento `ctrl 1` em tick 768 inserido à mão, sem `arrange`/`cells`; inclui o guarda: entrar
+  sem mexer no painel não muda `revision`, mexer num knob só muda `revision` em 1). Testes
+  de automação do ORB NÃO portados (`automate`/`modulate`/controles fork não existem).
+  `cargo test -p orb-engine --lib`: 333 passed; `corpus_golden` 4 ok (off por default, o
+  original bit a bit); plugin suite: lib 28 ok, resto ok exceto as 3 falhas pré-existentes
+  da base; clippy `-D warnings` verde; fmt nightly verde.
+- **Fixtures:** `the_fixtures_are_current` ficou stale — não pelo estado, e sim pelo valor
+  de um parâmetro host: `d4c16` (909 ctrl 16) 127 → 100 em todos os 14 `.RPP`. É o ramo de
+  saída agindo no `build()` do plugin (que força pattern mode após carregar uma song em
+  song mode): o que a song move volta ao seu valor inicial. Regenerados com
+  `cargo run -p orb-plugin --example reaper_fixtures` (14 `.RPP`, 1 linha cada) e o teste
+  passa. As outras 3 falhas do plugin são as pré-existentes da base (2 de geometria do
+  editor, 1 de identidade da factory).
+- **Decisões do Elton (05/12, para o plano — a construção final do VST3 ESPERA o clone da
+  808/909 e o rework do sampler caírem no main; o plano será revisado antes de finalizar;
+  o escopo dos itens 1, 3, 6 não muda):** suíte VST3 com 5 plugins — 4 separados (só
+  TB-303, só TR-808, só TR-909, só o NOVO sampler 3-M4T1C com motor da 909) + 1 rack
+  completo; os separados TAMBÉM trazem o rack de efeitos dedicado daquela máquina; TODOS têm
+  botão de jogar a faixa para MIDI com as automações + as automações do rack de efeitos
+  (mecanismo T11: arrastar clip MIDI + `.rbse` da máquina + botão Importar; botão de MIDI
+  completo gera `.mid` tipo 1; VST3 não cria faixas sozinho); `.rbs`/`.rbse`/`.rbsx` num
+  separado carrega SÓ aquela máquina (resto ignorado e preservado byte a byte ao salvar,
+  teste S-4); o rack completo carrega a música inteira. MIDI no standalone (frente R1):
+  sync master/slave, teclados lidos nativamente, mapeamento adaptativo (completa as demais
+  teclas sozinho; por máquina: 303 notas/pitch, 808/909 batidas); o mesmo mapeamento vale
+  dentro dos plugins. SEQUÊNCIA (revisada 04:14): clone 808/909 + rework do sampler E MIDI
+  rodam em paralelo → VST3 → versão DJ (Traktor e outros, SÓ após terminar o VST3). Modelo
+  de deploy do repo original em `~/workspace/src/OpenRB-338-upstream` (só leitura).
+
 ## 2026-12-05 (VST 4 canais, item 3 — volumes das baterias em músicas novas)
 
 - **O que:** flag por song `drum_gain=1` persistida no `RGEN` v2 (`GenState.drum_gain`,

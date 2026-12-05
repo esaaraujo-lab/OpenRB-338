@@ -23,6 +23,7 @@ pub mod export;
 mod tests;
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::process::ProcessState;
 use crate::samples::{Retired, SampleSet};
@@ -1056,6 +1057,9 @@ pub struct Frame {
     /// Optional Studio instruments (the 3-M4T1C sampler); `None` keeps the original
     /// rendering exactly. Prepared outside the audio callback and swapped in whole.
     pub studio: Option<Box<crate::studio::Studio>>,
+    /// One set of settings for pattern and song mode ([`set_fork_shared_modes`]
+    /// at the frame's making; off: the original's two sets).
+    pub shared_modes: bool,
     /// The modular rack's modules (Fase 1 / T9.1 + Passo 4): each holds its device,
     /// its MIDI queue and its mix state; the block loop renders them after the four
     /// fixed channels, before the sampler. An empty list (the default, and what every
@@ -1155,6 +1159,54 @@ fn meter_byte(x: f64, full: bool) -> u8 {
         0x7F
     } else {
         (x * METER_SCALE as f64) as i64 as u8
+    }
+}
+
+static FORK_SHARED_MODES: AtomicBool = AtomicBool::new(false);
+
+/// Turns one set of settings for pattern and song mode on or off for the engines
+/// made from now on (off by default: the original's behavior, the reference tests).
+/// The original keeps two sets: entering song mode saves the panel's settings aside
+/// and plays the song's (its tracks' values at tick 0, the start values, unless
+/// recorded later), and leaving it puts the saved ones back. With this on, entering
+/// song mode makes the panel's settings the song's start values (recorded changes
+/// after the start still play), and leaving it keeps what song mode had.
+pub fn set_fork_shared_modes(on: bool) {
+    FORK_SHARED_MODES.store(on, Ordering::Relaxed);
+}
+
+/// The live value of device `d`'s controller `ctrl` (the controller number its track
+/// uses), if the device has one. The mixer: its comp id (1), PCF id (2) and, for
+/// `5..=28`, each channel's level, pan, send and dist; the 909 reads its controller
+/// through its internal index; every other device reads its live block. (The ORB
+/// fork's version also covers TEMPO, SHUFFLE and its fork mixer; the Reborn has
+/// neither as a track controller.)
+fn live_value(devices: &mut Devices, d: song::Device, ctrl: u8) -> Option<u8> {
+    match d {
+        song::Device::Mixer => {
+            let m = &devices.mixer.live;
+            match ctrl {
+                1 => Some(m.comp_id),
+                2 => Some(m.pcf_id),
+                5..=28 => {
+                    let p = &m.channels[((ctrl - 5) / 6) as usize];
+                    match (ctrl - 5) % 6 {
+                        1 => Some(p.level),
+                        2 => Some(p.pan),
+                        3 => Some(p.send),
+                        4 => Some(p.dist),
+                        _ => None,
+                    }
+                }
+                _ => None,
+            }
+        }
+        song::Device::Tr909 => devices
+            .device_mut(d)
+            .live()
+            .get(crate::tr909::internal_index(ctrl as usize))
+            .copied(),
+        _ => devices.device_mut(d).live().get(ctrl as usize).copied(),
     }
 }
 
@@ -1326,6 +1378,7 @@ impl Frame {
             state: MixerState::default(),
             vintage: false,
             studio: None,
+            shared_modes: FORK_SHARED_MODES.load(Ordering::Relaxed),
             modules: Vec::new(),
             dedicated: Vec::new(),
             dedicated_state: std::collections::HashMap::new(),
@@ -2273,8 +2326,91 @@ impl Engine {
     }
 
     /// Song msg 35 `{0,m}` (`sub_1001FBE0`): song mode (1) or pattern mode (0).
+    /// With [`set_fork_shared_modes`] on, the two modes share one set of settings:
+    /// entering song mode makes the panel's settings the song's start values, and
+    /// leaving it keeps what song mode had (the ORB-338X fork's behavior; off, the
+    /// original's save-aside/restore).
     pub fn set_song_mode(&mut self, mode: u8) {
         let f = &mut self.frame;
+        if f.shared_modes && f.seq.globals.song_mode != mode {
+            if mode != 0 {
+                // the panel's settings become the song's start values (its tracks'
+                // events at tick 0), which song mode chases from
+                let mut changed = false;
+                for d in song::Device::ALL {
+                    let i = d.id() as usize;
+                    let starts: Vec<u8> = f
+                        .seq
+                        .events(i)
+                        .iter()
+                        .filter(|e| e.tick == 0)
+                        .map(|e| e.ctrl)
+                        .collect();
+                    let arranged = f.seq.arranged(i);
+                    for ctrl in starts {
+                        // an arranged song's first bar is the song's, not the panel's
+                        // (nor is an automation's start)
+                        if (arranged && ctrl < 2) || f.seq.automated(i, ctrl) {
+                            continue;
+                        }
+                        if let Some(v) = live_value(&mut f.devices, d, ctrl) {
+                            // a divergence from the ORB fork (which inserts always):
+                            // only write the tick-0 event when the panel's value
+                            // differs from the one already there, so entering song
+                            // mode on an old song does not dirty it for nothing
+                            let at_start = f
+                                .seq
+                                .events(i)
+                                .iter()
+                                .find(|e| e.tick == 0 && e.ctrl == ctrl)
+                                .map(|e| e.value);
+                            if at_start != Some(v) && f.seq.track_mut(i).insert(0, ctrl, v) {
+                                changed = true;
+                            }
+                        }
+                    }
+                }
+                // the tracks changed: the player hands the app the new copies (its save and
+                // export take them)
+                if changed {
+                    f.seq.revision += 1;
+                }
+            } else {
+                // leaving song mode keeps its settings: the pattern-mode copies take
+                // the live values first, so the restore puts back what plays now (an arranged
+                // song's bars are no setting: the pattern and the on switch stay pattern mode's)
+                for d in song::Device::ALL {
+                    if f.seq.arranged(d.id() as usize) {
+                        let dev = f.devices.device_mut(d);
+                        for ctrl in 0..2 {
+                            if let Some(&v) = dev.pattern_params().get(ctrl) {
+                                dev.set_param(ctrl as u8, v);
+                            }
+                        }
+                    }
+                    // what the song moves goes back to its start, not to where the song is
+                    let i = d.id() as usize;
+                    let mut start = [0xFF; 128];
+                    let mut moved = [false; 128];
+                    for e in f.seq.events(i) {
+                        if (e.ctrl as usize) >= 128 {
+                            continue;
+                        }
+                        if e.tick <= 0 {
+                            start[e.ctrl as usize] = e.value;
+                        } else if crate::seq::automates(d, e.ctrl) {
+                            moved[e.ctrl as usize] = true;
+                        }
+                    }
+                    for (c, &v) in start.iter().enumerate() {
+                        if moved[c] && v != 0xFF {
+                            f.seq.set(d, c as u8, v, &mut f.devices);
+                        }
+                    }
+                }
+                f.devices.for_each(|d| d.set_song_mode(true));
+            }
+        }
         f.seq.set_song_mode(mode, &mut f.devices);
     }
 

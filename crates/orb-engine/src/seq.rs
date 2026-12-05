@@ -239,6 +239,13 @@ pub fn shuffled(tick: i32, shuffle: u8) -> i32 {
     SHUFFLE_PERIOD * (tick / SHUFFLE_PERIOD) + r
 }
 
+/// Whether a song's automation can have controller `ctrl` of device `d`: a track's
+/// (0..=127), not a machine's ENABLED or PATTERN, which the arrangement has.
+pub fn automates(d: Device, ctrl: u8) -> bool {
+    let machine = (Device::Tb303_1.id()..=Device::Tr909.id()).contains(&d.id());
+    ctrl <= 127 && !(machine && ctrl < 2)
+}
+
 /// One node of a track's list: `+0` next, `+4` tick, `+8` controller, `+9` value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Event {
@@ -881,6 +888,31 @@ impl Sequencer {
             track: &mut self.tracks[i],
             pool: &mut self.pool,
         }
+    }
+
+    /// Controller `ctrl` of device `d` as an event of its track sets it (the chase's
+    /// slot 11, without the record hook).
+    pub fn set(&mut self, d: Device, ctrl: u8, value: u8, devices: &mut Devices) {
+        devices.device_mut(d).set_param(ctrl, value);
+    }
+
+    /// Whether controller `ctrl` of track `i` has an automation. The Reborn has no
+    /// automation lanes yet, so this is always false — the guard is kept for the day
+    /// there are lanes.
+    pub fn automated(&self, _i: usize, _ctrl: u8) -> bool {
+        false
+    }
+
+    /// Whether track `i`'s bars are arranged: it is a channel device's, and one of
+    /// the channel tracks has an ENABLED or PATTERN change after the start. The start
+    /// values of these two then stay the song's when the mode changes. (The ORB fork
+    /// also counts its arranger having been opened, which the Reborn has no counter
+    /// for — a divergence: only the events decide here.)
+    pub fn arranged(&self, i: usize) -> bool {
+        (1..=4).contains(&i)
+            && (1..=4)
+                .flat_map(|t| self.events(t))
+                .any(|e| e.ctrl < 2 && e.tick > 0)
     }
 
     /// Chases every track to `p` and applies each controller that has a value, ascending, to

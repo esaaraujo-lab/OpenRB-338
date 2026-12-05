@@ -768,6 +768,114 @@ fn a_dedicated_rack_changes_only_its_own_channel() {
     assert_ne!(a, b, "the mix carries the racked channel");
 }
 
+/// With one set of settings for both modes (`set_fork_shared_modes`), what the panel
+/// set in pattern mode plays on in song mode, and what song mode had stays on in pattern
+/// mode; without it (the original), song mode plays the song's start values and pattern
+/// mode gets its own back. (The ORB-338X fork's test, ported.)
+#[test]
+fn shared_modes_keep_the_settings_across_the_switch() {
+    use song::Device as D;
+    for shared in [false, true] {
+        let mut e = Engine::new(tables(), Devices::implemented(None));
+        e.frame.shared_modes = shared;
+        let level = |e: &Engine| e.frame.devices.mixer.live.channels[2].level;
+        let dist = |e: &Engine| e.frame.devices.mixer.live.channels[3].dist;
+        let tune = |e: &mut Engine| e.frame.devices.device_mut(D::Tb303_1).live()[3];
+        let (level0, tune0) = (level(&e), tune(&mut e));
+        // pattern mode: the 808's level down, the 909's distortion on, a 303 knob turned
+        e.mixer_channel(2, 1, 40);
+        e.mixer_channel(3, 4, 1);
+        e.device_param(D::Tb303_1, 3, 99);
+        e.set_song_mode(1);
+        if shared {
+            assert_eq!(
+                (level(&e), dist(&e), tune(&mut e)),
+                (40, 1, 99),
+                "song mode keeps them"
+            );
+        } else {
+            assert_eq!(
+                (level(&e), tune(&mut e)),
+                (level0, tune0),
+                "the song's start values"
+            );
+        }
+        // song mode: the 808's level changed again
+        e.mixer_channel(2, 1, 70);
+        e.set_song_mode(0);
+        if shared {
+            assert_eq!(
+                (level(&e), dist(&e), tune(&mut e)),
+                (70, 1, 99),
+                "pattern mode keeps them"
+            );
+            // and song mode again starts from them
+            e.set_song_mode(1);
+            e.locate(0);
+            assert_eq!((level(&e), dist(&e), tune(&mut e)), (70, 1, 99));
+        } else {
+            assert_eq!(
+                (level(&e), dist(&e), tune(&mut e)),
+                (40, 1, 99),
+                "pattern mode's own"
+            );
+        }
+    }
+}
+
+/// The modes' switch does not write the panel's pattern and on switch into an
+/// arranged song's first bar, nor the bar's into pattern mode. (The ORB-338X fork's
+/// test, adapted: the Reborn has no arranger, so the arrangement is a pattern change
+/// after tick 0, inserted by hand, and the bars are the track's events themselves.)
+#[test]
+fn the_modes_leave_an_arranged_song_its_bars() {
+    use song::Device as D;
+    let mut e = Engine::new(tables(), Devices::implemented(None));
+    e.frame.shared_modes = true;
+    // an arranged 303-1: pattern 5 from bar 1 on (a ctrl-1 event after tick 0)
+    e.frame.seq.track_mut(1).insert(768, 1, 5);
+    assert!(e.frame.seq.arranged(1));
+    let live = |e: &mut Engine| e.frame.devices.device_mut(D::Tb303_1).live()[..2].to_vec();
+    let tick0 = |e: &Engine| {
+        e.frame
+            .seq
+            .events(1)
+            .iter()
+            .find(|x| x.tick == 0 && x.ctrl == 1)
+            .map(|x| x.value)
+    };
+    e.device_param(D::Tb303_1, 1, 9);
+    e.device_param(D::Tb303_1, 4, 99);
+    let revision = e.frame.seq.revision;
+    e.set_song_mode(1);
+    // the panel's pattern did not become the song's start; the bar's did not move
+    assert_eq!(tick0(&e), Some(0));
+    assert_eq!(live(&mut e), [1, 0], "the song's start, not the panel's");
+    // the other knob did become the start — and only it: the guard writes a tick-0
+    // event only where the panel's value differs from the one already there
+    assert_eq!(e.frame.devices.device_mut(D::Tb303_1).live()[4], 99);
+    assert_eq!(e.frame.seq.revision, revision + 1);
+    e.locate(768);
+    assert_eq!(live(&mut e), [1, 5]);
+    e.locate(0);
+    e.set_song_mode(0);
+    assert_eq!(live(&mut e), [1, 9], "pattern mode's own");
+    assert_eq!(e.frame.devices.device_mut(D::Tb303_1).live()[4], 99);
+    // a song that was never arranged starts with the panel's, as before
+    let mut e = Engine::new(tables(), Devices::implemented(None));
+    e.frame.shared_modes = true;
+    // entering song mode with the panel untouched writes nothing at all
+    let revision = e.frame.seq.revision;
+    e.set_song_mode(1);
+    assert_eq!(e.frame.seq.revision, revision, "nothing to write");
+    e.set_song_mode(0);
+    e.device_param(D::Tb303_1, 1, 9);
+    let revision = e.frame.seq.revision;
+    e.set_song_mode(1);
+    assert_eq!(tick0(&e), Some(9));
+    assert_eq!(e.frame.seq.revision, revision + 1);
+}
+
 /// An insert that faults on every call from its `from`-th on (counted from 0), as the PCF with
 /// a zero pattern length does on every call.
 struct Faulty {

@@ -1192,6 +1192,8 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement, worklet_url: &str) -> Res
     let player =
         orb_player::remote::Player::new(tables.clone(), samples.clone(), Box::new(out.transport()));
     OUTPUT.with_borrow_mut(|o| *o = Some(out));
+    // one set of settings for pattern and song mode (as natively): before any engine is made
+    orb_engine::frame::set_fork_shared_modes(true);
     let link = crate::link::Link::with_port(Box::new(WebPort(player)), tables, samples.clone());
     let options = eframe::WebOptions::default();
     runner

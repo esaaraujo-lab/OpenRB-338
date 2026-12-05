@@ -216,6 +216,10 @@ fn main() -> eframe::Result {
     attach_parent_console();
     // before anything that can panic: a panic writes a crash log and shows a box (task-157)
     orb_ui::crash::install(orb_ui::about::VERSION);
+    // one set of settings for pattern and song mode (the ORB-338X fork's shared modes):
+    // entering song mode makes the panel's settings the song's start values, and
+    // leaving it keeps what song mode had — before any engine is made
+    orb_engine::frame::set_fork_shared_modes(true);
     let Args {
         demo,
         about,
