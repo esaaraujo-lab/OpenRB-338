@@ -14,8 +14,10 @@ const TICKS_PER_FRAME: f64 = 120.0 * 192.0 / (60.0 * 44100.0);
 const TEMPO: i32 = 120_000;
 
 fn settings_with(steps: &[[u8; 12]], params: tr909::Params) -> super::super::Settings {
-    let mut settings = super::super::Settings::default();
-    settings.sampler_params = params;
+    let mut settings = super::super::Settings {
+        sampler_params: params,
+        ..Default::default()
+    };
     let at = 0;
     for (s, row) in steps.iter().enumerate() {
         settings.sampler_patterns[at + 2 + 12 * s..at + 2 + 12 * s + 12].copy_from_slice(row);
@@ -275,9 +277,11 @@ fn level_tune_and_decay_shape_the_voice() {
 
 #[test]
 fn pattern_length_and_the_current_pattern_select_the_steps() {
-    let mut settings = super::super::Settings::default();
+    let mut settings = super::super::Settings {
+        sampler_pattern: 1,
+        ..Default::default()
+    };
     // Pattern 1, length 4: only steps 0..3 fire, step 5 never does.
-    settings.sampler_pattern = 1;
     let at = PATTERN_LEN;
     settings.sampler_patterns[at] = 0;
     settings.sampler_patterns[at + 1] = 4;

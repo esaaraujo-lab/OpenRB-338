@@ -45,7 +45,7 @@ pub mod serde_bank {
     use super::Patterns;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-    pub fn serialize<S: Serializer>(bank: &Box<Patterns>, s: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(bank: &Patterns, s: S) -> Result<S::Ok, S::Error> {
         bank.as_slice().serialize(s)
     }
 
