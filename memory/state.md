@@ -105,7 +105,7 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   persistir `Panel::lfo_mode` + os valores `tb303_N.*_lfo/_amt` + `solo` —
   verificar se a frente `.rbsx` já tem o seu próprio estado de LFO (possível
   duplicação a resolver no merge). Não dei `pull`/merge — decisão do pai.
-- **Commit:** `ui: wire the ORB-338X TB-303 clone controls` (`077dd14`, 17
+- **Commit:** `ui: wire the ORB-338X TB-303 clone controls` (`56b00b1`, 17
   arquivos, push do branch `orb-303-clone`, nunca main).
 - **Para o próximo:** nada pendente nesta frente além do merge acima; a
   persistência (`.rbsx`/OGEN) e o menu GENERATE são das outras frentes.
