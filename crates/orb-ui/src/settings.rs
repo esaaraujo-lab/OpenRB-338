@@ -63,6 +63,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde::Serialize;
 
+use orb_engine::song::Device;
+use orb_player::midi::{LearnedMap, LearnedTarget};
+
 use crate::portable::FILE_NAME;
 
 /// How many recent folders are kept.
@@ -205,6 +208,122 @@ mod skin_query_tests {
 }
 
 /// The standalone app's MIDI settings (Options > MIDI, task-188 and task-184), stored as the
+/// The `[midi.learn]` table: the persisted form of [`orb_player::midi::LearnedMap`] (D5/D6).
+/// The anchors are the devices' learned notes; the CC bindings are `"cc:device:ctrl:kind"`
+/// strings, e.g. `"23:tb303_1:2:knob"`. Malformed entries are skipped on read.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(default)]
+pub struct LearnedSettings {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor_303_1: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor_303_2: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor_808: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor_909: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub anchor_sampler: Option<u8>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub cc: Vec<String>,
+}
+
+/// The name a device has in a learned CC binding.
+pub fn device_name(device: Device) -> &'static str {
+    match device {
+        Device::Mixer => "mixer",
+        Device::Tb303_1 => "tb303_1",
+        Device::Tb303_2 => "tb303_2",
+        Device::Tr808 => "tr808",
+        Device::Tr909 => "tr909",
+        Device::Delay => "delay",
+        Device::Distortion => "distortion",
+        Device::Pcf => "pcf",
+        Device::Compressor => "compressor",
+    }
+}
+
+/// The device a learned CC binding names, if the name is one.
+pub fn device_named(name: &str) -> Option<Device> {
+    Some(match name {
+        "mixer" => Device::Mixer,
+        "tb303_1" => Device::Tb303_1,
+        "tb303_2" => Device::Tb303_2,
+        "tr808" => Device::Tr808,
+        "tr909" => Device::Tr909,
+        "delay" => Device::Delay,
+        "distortion" => Device::Distortion,
+        "pcf" => Device::Pcf,
+        "compressor" => Device::Compressor,
+        _ => return None,
+    })
+}
+
+impl LearnedSettings {
+    /// Whether nothing was learned yet (for the settings file's skip).
+    pub fn is_empty(&self) -> bool {
+        self.anchor_303_1.is_none()
+            && self.anchor_303_2.is_none()
+            && self.anchor_808.is_none()
+            && self.anchor_909.is_none()
+            && self.anchor_sampler.is_none()
+            && self.cc.is_empty()
+    }
+
+    /// The player's map of these settings (malformed CC entries are skipped).
+    pub fn to_map(&self) -> LearnedMap {
+        let mut map = LearnedMap::default();
+        map.anchors = [
+            self.anchor_303_1,
+            self.anchor_303_2,
+            self.anchor_808,
+            self.anchor_909,
+            self.anchor_sampler,
+        ];
+        for entry in &self.cc {
+            let mut parts = entry.split(':');
+            let (Some(cc), Some(device), Some(ctrl), Some(kind)) = (
+                parts.next().and_then(|s| s.parse::<u8>().ok()),
+                parts.next().and_then(device_named),
+                parts.next().and_then(|s| s.parse::<u8>().ok()),
+                parts.next(),
+            ) else {
+                continue;
+            };
+            if parts.next().is_some() {
+                continue;
+            }
+            let target = match kind {
+                "knob" => LearnedTarget::Knob { device, ctrl },
+                "button" => LearnedTarget::Button { device, ctrl },
+                _ => continue,
+            };
+            map.bind_cc(cc, target);
+        }
+        map
+    }
+
+    /// These settings for a player's map.
+    pub fn from_map(map: &LearnedMap) -> Self {
+        let mut s = Self {
+            anchor_303_1: map.anchors[0],
+            anchor_303_2: map.anchors[1],
+            anchor_808: map.anchors[2],
+            anchor_909: map.anchors[3],
+            anchor_sampler: map.anchors[4],
+            cc: Vec::new(),
+        };
+        for (cc, target) in &map.cc {
+            let (device, ctrl, kind) = match *target {
+                LearnedTarget::Knob { device, ctrl } => (device, ctrl, "knob"),
+                LearnedTarget::Button { device, ctrl } => (device, ctrl, "button"),
+            };
+            s.cc.push(format!("{cc}:{}:{ctrl}:{kind}", device_name(device)));
+        }
+        s
+    }
+}
+
 /// `[midi]` table of the settings file. All off by default, as the original's Remote MIDI Control
 /// and Sync to MIDI Clock are off by default (`docs/midi.md` §2).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -228,6 +347,9 @@ pub struct MidiSettings {
     /// Out").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_port: Option<String>,
+    /// The learned map (D5/D6): the `[midi.learn]` table. Empty by default.
+    #[serde(default, skip_serializing_if = "LearnedSettings::is_empty")]
+    pub learn: LearnedSettings,
 }
 
 impl Default for MidiSettings {
@@ -239,6 +361,7 @@ impl Default for MidiSettings {
             channel: 16,
             send_clock: false,
             output_port: None,
+            learn: LearnedSettings::default(),
         }
     }
 }
@@ -690,6 +813,26 @@ impl Settings {
                 .filter(|n| (1..=16).contains(n))
                 .map(|n| n as u8)
                 .unwrap_or(16);
+            if let Some(l) = t.get("learn").and_then(|v| v.as_table()) {
+                let anchor = |k: &str| {
+                    l.get(k)
+                        .and_then(|v| v.as_integer())
+                        .filter(|n| (0..=127).contains(n))
+                        .map(|n| n as u8)
+                };
+                s.midi.learn.anchor_303_1 = anchor("anchor_303_1");
+                s.midi.learn.anchor_303_2 = anchor("anchor_303_2");
+                s.midi.learn.anchor_808 = anchor("anchor_808");
+                s.midi.learn.anchor_909 = anchor("anchor_909");
+                s.midi.learn.anchor_sampler = anchor("anchor_sampler");
+                if let Some(cc) = l.get("cc").and_then(|v| v.as_array()) {
+                    s.midi.learn.cc = cc
+                        .iter()
+                        .filter_map(|v| v.as_str())
+                        .map(str::to_string)
+                        .collect();
+                }
+            }
         }
         Ok(Some(s))
     }
@@ -1044,4 +1187,53 @@ fn write_atomic(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
         .inspect_err(|_| {
             let _ = std::fs::remove_file(&tmp);
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orb_player::midi::{LearnedTarget, LiveDevice};
+
+    #[test]
+    fn learn_settings_round_trip() {
+        // the persisted form survives a manual read; malformed entries are skipped
+        let dir = std::env::temp_dir().join(format!("orb-midi-learn-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("settings.toml");
+        let text = "[midi]\nchannel = 16\n[midi.learn]\nanchor_808 = 36\nanchor_909 = 48\ncc = [\"23:tb303_1:2:knob\", \"7:tr808:0:button\", \"bogus\", \"99:unknown:1:knob\"]\n";
+        std::fs::write(&file, text).unwrap();
+        let s = Settings::read(&file).unwrap().unwrap();
+        let map = s.midi.learn.to_map();
+        assert_eq!(map.anchor(LiveDevice::Tr808), Some(36));
+        assert_eq!(map.anchor(LiveDevice::Tr909), Some(48));
+        assert_eq!(
+            map.cc_target(23),
+            Some(LearnedTarget::Knob {
+                device: Device::Tb303_1,
+                ctrl: 2,
+            })
+        );
+        assert_eq!(
+            map.cc_target(7),
+            Some(LearnedTarget::Button {
+                device: Device::Tr808,
+                ctrl: 0,
+            })
+        );
+        assert_eq!(map.cc.len(), 2);
+        // and back to settings: the same entries, the malformed ones dropped
+        assert_eq!(
+            LearnedSettings::from_map(&map),
+            LearnedSettings {
+                anchor_808: Some(36),
+                anchor_909: Some(48),
+                cc: vec![
+                    "23:tb303_1:2:knob".to_string(),
+                    "7:tr808:0:button".to_string(),
+                ],
+                ..LearnedSettings::default()
+            }
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

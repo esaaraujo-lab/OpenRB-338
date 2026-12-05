@@ -19,7 +19,7 @@
 
 use std::time::Instant;
 
-use orb_player::midi::{ClockMaster, MidiRouter};
+use orb_player::midi::{ClockMaster, LearnTarget, LearnedBinding, LearnedMap, MidiRouter};
 use orb_player::midi_io::{MidiInputPort, MidiOutputPort};
 use orb_player::{Command, Snapshot};
 
@@ -95,6 +95,37 @@ impl MidiRuntime {
         self.sampler_module = id;
     }
 
+    /// The learned map (the adaptive anchors and the CC bindings).
+    pub fn learned_map(&self) -> &LearnedMap {
+        self.router.learned()
+    }
+
+    /// Whether the map changed since the App last asked (a Learn bind or a Clear):
+    /// the App persists it then. Asking clears the flag.
+    pub fn take_learned_changed(&mut self) -> bool {
+        self.router.take_learned_changed()
+    }
+
+    /// Arm Learn for a target (`None`: disarm).
+    pub fn arm_learn(&mut self, target: Option<LearnTarget>) {
+        self.router.arm_learn(target);
+    }
+
+    /// What Learn is armed to bind, if the UI armed it.
+    pub fn learn_armed(&self) -> Option<LearnTarget> {
+        self.router.learn_armed()
+    }
+
+    /// The binding Learn just made, for the UI's "last learned" field.
+    pub fn last_learned(&self) -> Option<LearnedBinding> {
+        self.router.last_learned()
+    }
+
+    /// Forget the whole learned map (the UI's Clear).
+    pub fn clear_learned(&mut self) {
+        self.router.clear_learned();
+    }
+
     /// Feed raw MIDI bytes to the router (the input port's drain calls this; tests feed
     /// bytes directly).
     pub fn feed(&mut self, time: u64, bytes: &[u8]) {
@@ -139,6 +170,7 @@ impl MidiRuntime {
         }
         self.router
             .configure(s.sync_to_clock, s.remote_control, s.channel0());
+        self.router.set_learned(s.learn.to_map());
     }
 
     /// Drain the input, run the router against `snap`, send the master clock bytes if on, and
