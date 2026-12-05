@@ -305,11 +305,14 @@ impl App {
                     // its dedicated compressor (the ORB-338X fork's).
                     "chanled" | "ccompkey" => {
                         if first_press(ui, p, &r) {
-                            // The RNDM button opens the GENERATE menu, not a panel control:
-                            // `Panel::press` has nothing for it. Works as soon as the button
-                            // exists in the layout (post-merge); until then the menu anchors
-                            // to the `edit_step` display.
-                            if let Some(k) = crate::generate::synth_of(&c.id) {
+                            // Shift+click on a MIX column's SOLO or activity LED
+                            // clears the solos or the mutes, not the one channel.
+                            // The RNDM button opens the GENERATE menu, not a panel
+                            // control: `Panel::press` has nothing for it.
+                            let shift_cleared =
+                                ui.input(|i| i.modifiers.shift) && self.panel.shift_press(&c.id);
+                            if shift_cleared {
+                            } else if let Some(k) = crate::generate::synth_of(&c.id) {
                                 self.toggle_generate(Some(k));
                             } else {
                                 self.panel.press(&c.id, now);
@@ -346,9 +349,14 @@ impl App {
                     }
                     "switch" | "toggle" | "radio" | "trigger" | "grid" => {
                         if first_press(ui, p, &r) {
+                            // Shift+click on a channel's SOLO or mute clears the
+                            // solos or the mutes, not the one channel.
+                            let shift_cleared =
+                                ui.input(|i| i.modifiers.shift) && self.panel.shift_press(&c.id);
                             // RNDM opens the GENERATE menu of its 303 (the hook; the
                             // menu is the other front's — here the state only flips).
-                            if c.name() == "generate" {
+                            if shift_cleared {
+                            } else if c.name() == "generate" {
                                 self.toggle_generate(crate::model::index_of(&c.section, "tb303_"));
                             } else {
                                 self.panel.press(&c.id, now);

@@ -352,6 +352,10 @@ pub struct Panel {
     /// The MIX columns' SOLO (one per mixer channel 1..=4; the engine has no solo,
     /// so this is UI state only — the activity LED follows it).
     pub solo: [bool; 4],
+    /// The MIX columns' MUTE intent (one per mixer channel 1..=4): the channel the
+    /// user muted, remembered across a SOLO that silences it meanwhile. The engine
+    /// hears the resolved enables in the `mixerN.mute` toggles ([`Self::apply_channels`]).
+    pub mute: [bool; 4],
     /// The 303 key pressed this frame, to hear once ([`crate::audition`]): the synth, the
     /// pattern, the step, and whether to hear it at any time (out of pitch mode) or only
     /// while the song is stopped (in pitch mode). Taken by [`crate::app::App::audition_step`].
@@ -650,6 +654,7 @@ impl Panel {
             synth: Default::default(),
             lfo_mode: Default::default(),
             solo: [false; 4],
+            mute: [false; 4],
             audition: None,
             inst808: 1,
             inst909: 1,
@@ -1446,15 +1451,20 @@ impl Panel {
                 self.press_303(k, name, now);
             }
             // The MIX column (the mixer's channel at the row's right end): SOLO is
-            // UI state only (the engine has no solo); the C key flips the channel's
-            // dedicated compressor (there is no COMP face to open); the activity
-            // LED mutes the channel, like the ORB-338X fork's.
+            // UI state only (the engine has no solo) — `apply_channels` resolves it
+            // with the remembered MUTE into the `mixerN.mute` toggles the engine
+            // hears; the C key flips the channel's dedicated compressor (there is no
+            // COMP face to open); the activity LED mutes the channel, like the
+            // ORB-338X fork's.
             s if s.starts_with("mix303_") => {
                 let Some(r) = mix303_channel(s) else {
                     return;
                 };
                 match name {
-                    "solo" => self.solo[r] = !self.solo[r],
+                    "solo" => {
+                        self.solo[r] = !self.solo[r];
+                        self.apply_channels();
+                    }
                     "c" => {
                         let id = format!("fx_tb303_{}_comp.on", r + 1);
                         let v = !self.toggles.get(&id).copied().unwrap_or(false);
@@ -1462,8 +1472,8 @@ impl Panel {
                         self.emit(Event::Studio(StudioUiEvent::Edit));
                     }
                     "activity" => {
-                        let id = format!("mixer{}.mute", r + 1);
-                        self.flip(&id);
+                        self.mute[r] = !self.mute[r];
+                        self.apply_channels();
                     }
                     _ => {}
                 }
@@ -1588,7 +1598,9 @@ impl Panel {
                 _ => {}
             },
             s if s.starts_with("mixer") => {
-                let c = index_of(s, "mixer").unwrap_or(0).min(3);
+                // 0-based, unclamped: the sampler bus (`mixer5`) is not a channel
+                let m = index_of(s, "mixer").unwrap_or(0);
+                let c = m.min(3);
                 match name {
                     "pcf" => {
                         self.pcf_id = if self.pcf_id as usize == c + 1 {
@@ -1605,6 +1617,12 @@ impl Panel {
                             c as u8 + 2
                         };
                         self.set_event("mixer.comp_id", self.comp_id as i32);
+                    }
+                    // the top strip's mute is the same remembered mute as the MIX
+                    // column's activity LED (the ORB fork's `apply_channels`)
+                    "mute" if m < 4 => {
+                        self.mute[c] = !self.mute[c];
+                        self.apply_channels();
                     }
                     _ => self.flip(id),
                 }
@@ -1827,6 +1845,58 @@ impl Panel {
     pub fn channel_active(&self, c: usize) -> bool {
         self.toggle_on(&format!("mixer{}.mute", c + 1))
             && (self.solo.iter().all(|s| !s) || self.solo[c])
+    }
+
+    /// The channel enables the engine hears: a channel sounds when it is soloed, or
+    /// when no SOLO is held anywhere and it is not muted. The `mixerN.mute` toggles
+    /// hold the resolved enables, so the engine (which has no solo) hears them
+    /// through the usual `Event::Set`; only a change sends.
+    pub fn apply_channels(&mut self) {
+        let any_solo = self.solo.iter().any(|s| *s);
+        for c in 0..4 {
+            let want = self.solo[c] || (!any_solo && !self.mute[c]);
+            let id = format!("mixer{}.mute", c + 1);
+            if self.toggle_on(&id) != want {
+                self.toggles.insert(id.clone(), want);
+                self.set_event(&id, want as i32);
+            }
+        }
+    }
+
+    /// A song load's lamps: the mute intent is the song's channel enables (a channel
+    /// the song has off loads as muted), no SOLO held; the resolved enables follow.
+    pub fn lamps_loaded(&mut self) {
+        for c in 0..4 {
+            self.mute[c] = !self.toggle_on(&format!("mixer{}.mute", c + 1));
+        }
+        self.solo = [false; 4];
+        self.apply_channels();
+    }
+
+    /// Shift+click on a channel control (`id`): clears that kind for every channel —
+    /// the solos from a MIX column's SOLO, the mutes from its activity LED or the top
+    /// strip's mute — instead of flipping the one channel. True when it handled the
+    /// click (the sampler bus's `mixer5.mute` is not a channel: untouched).
+    pub fn shift_press(&mut self, id: &str) -> bool {
+        let Some((sec, name)) = id.split_once('.') else {
+            return false;
+        };
+        if sec.starts_with("mix303_") {
+            match name {
+                "solo" => self.solo = [false; 4],
+                "activity" => self.mute = [false; 4],
+                _ => return false,
+            }
+        } else if index_of(sec, "mixer").is_some_and(|n| n < 4) {
+            match name {
+                "mute" => self.mute = [false; 4],
+                _ => return false,
+            }
+        } else {
+            return false;
+        }
+        self.apply_channels();
+        true
     }
 
     /// A click on a 303's LFO mode button (`tb303_N.<param>_lfo_mode`): the button's
@@ -2932,5 +3002,108 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// The `Event::Set`s the panel emitted since the last drain (id, value).
+    fn sets(p: &mut Panel) -> Vec<(String, i32)> {
+        p.events
+            .drain(..)
+            .filter_map(|e| match e {
+                Event::Set { id, value } => Some((id, value)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// SOLO/MUTE: soloing a channel silences the others through the `mixerN.mute`
+    /// toggles the engine hears, and a mute survives a solo that silenced its
+    /// channel meanwhile (only the changed enables send).
+    #[test]
+    fn solo_silences_the_others_and_mute_is_remembered() {
+        let mut p = Panel::new();
+        for c in 1..=4 {
+            assert!(
+                p.toggle_on(&format!("mixer{c}.mute")),
+                "channel {c} starts on"
+            );
+        }
+        // muting channel 2 turns its enable off and sends only that one
+        p.press("mix303_2.activity", 0.0);
+        assert!(p.mute[1]);
+        assert!(!p.toggle_on("mixer2.mute"));
+        assert_eq!(sets(&mut p), [("mixer2.mute".to_string(), 0)]);
+        // soloing channel 1 silences 3 and 4 as well
+        p.press("mix303_1.solo", 0.0);
+        assert!(p.solo[0]);
+        assert!(p.toggle_on("mixer1.mute"));
+        assert!(!p.toggle_on("mixer3.mute"));
+        assert!(!p.toggle_on("mixer4.mute"));
+        assert_eq!(
+            sets(&mut p),
+            [
+                ("mixer3.mute".to_string(), 0),
+                ("mixer4.mute".to_string(), 0),
+            ]
+        );
+        // clearing the solo brings 3 and 4 back, but the muted 2 stays muted
+        p.press("mix303_1.solo", 0.0);
+        assert!(!p.solo[0]);
+        assert!(p.toggle_on("mixer1.mute"));
+        assert!(!p.toggle_on("mixer2.mute"));
+        assert!(p.toggle_on("mixer3.mute"));
+        assert!(p.toggle_on("mixer4.mute"));
+        assert_eq!(
+            sets(&mut p),
+            [
+                ("mixer3.mute".to_string(), 1),
+                ("mixer4.mute".to_string(), 1),
+            ]
+        );
+    }
+
+    /// The top strip's mute is the same remembered mute as the MIX column's
+    /// activity LED, and the sampler bus's `mixer5.mute` is not a channel.
+    #[test]
+    fn the_top_strip_mute_is_the_same_remembered_mute() {
+        let mut p = Panel::new();
+        p.press("mixer2.mute", 0.0);
+        assert!(p.mute[1]);
+        assert!(!p.toggle_on("mixer2.mute"));
+        assert_eq!(sets(&mut p), [("mixer2.mute".to_string(), 0)]);
+        p.press("mix303_2.activity", 0.0);
+        assert!(!p.mute[1]);
+        assert!(p.toggle_on("mixer2.mute"));
+        p.press("mixer5.mute", 0.0);
+        assert_eq!(p.mute, [false; 4], "the sampler bus is not a channel");
+        assert!(!p.shift_press("mixer5.mute"));
+    }
+
+    /// Shift+click clears a kind for every channel; a song load's lamps are the
+    /// mute intent (a channel the song has off loads as muted).
+    #[test]
+    fn shift_press_clears_a_kind_and_lamps_loaded_reads_the_song() {
+        let mut p = Panel::new();
+        p.press("mix303_1.solo", 0.0);
+        p.press("mix303_2.solo", 0.0);
+        assert!(p.shift_press("mix303_1.solo"));
+        assert_eq!(p.solo, [false; 4]);
+        for c in 1..=4 {
+            assert!(
+                p.toggle_on(&format!("mixer{c}.mute")),
+                "channel {c} back on"
+            );
+        }
+        assert!(!p.shift_press("mix303_1.c"), "the C key is not a clear");
+        assert!(
+            !p.shift_press("mixer5.mute"),
+            "the sampler bus is not a channel"
+        );
+        let _ = sets(&mut p);
+        // a song with channel 3 off loads as muted, the others on
+        p.toggles.insert("mixer3.mute".into(), false);
+        p.lamps_loaded();
+        assert_eq!(p.mute, [false, false, true, false]);
+        assert!(!p.toggle_on("mixer3.mute"));
+        assert!(sets(&mut p).is_empty(), "the lamps already showed it");
     }
 }

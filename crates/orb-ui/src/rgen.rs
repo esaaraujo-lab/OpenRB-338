@@ -1,7 +1,7 @@
 //! The GENERATE menu's settings as the `RGEN` chunk (`rbs::Rgen`) keeps them: each 303's
 //! scale and key note, the buttons chosen in GENERATE, ALTER and SHIFT, which of those rows
 //! are green, whether GENERATE has run, each 303's five knobs' LFOs (RATE, AMOUNT, tempo
-//! sync, wave), the MIX columns' SOLO, and the new-song drum gain (`drum_gain=1`,
+//! sync, wave), the MIX columns' SOLO and MUTE, and the new-song drum gain (`drum_gain=1`,
 //! written only when on). The undo steps stay in the session only.
 //!
 //! The chunk's body is text, one `name=value` per line (the ORB-338X fork's `rbsx::encode`
@@ -54,6 +54,9 @@ pub struct GenState {
     pub lfo: [[LfoState; 5]; 2],
     /// The MIX columns' SOLO, one per mixer channel 1..=4.
     pub solo: [bool; 4],
+    /// The MIX columns' MUTE intent, one per mixer channel 1..=4 (the channel the
+    /// user muted, remembered across a SOLO that silences it meanwhile).
+    pub mute: [bool; 4],
 }
 
 impl GenState {
@@ -110,6 +113,9 @@ pub fn encode(state: &GenState) -> Vec<u8> {
     }
     for c in 0..4 {
         lines.push(format!("mixer{}.solo={}", c + 1, state.solo[c] as u8));
+    }
+    for c in 0..4 {
+        lines.push(format!("mixer{}.mute={}", c + 1, state.mute[c] as u8));
     }
     // only when on: an old song's chunk keeps its bytes, and a song without
     // the line loads with the gain off
@@ -183,6 +189,7 @@ pub fn decode(body: &[u8]) -> GenState {
     }
     for c in 0..4 {
         state.solo[c] = get(&format!("mixer{}.solo", c + 1)) == Some("1");
+        state.mute[c] = get(&format!("mixer{}.mute", c + 1)) == Some("1");
     }
     state.drum_gain = get("drum_gain") == Some("1");
     state
@@ -278,6 +285,7 @@ mod tests {
         };
         state.lfo[1][4].amount = 127;
         state.solo = [false, true, false, false];
+        state.mute = [true, false, false, true];
         let back = decode(&encode(&state));
         assert_eq!(back, state);
         let text = String::from_utf8(encode(&state)).unwrap();
@@ -286,16 +294,19 @@ mod tests {
         assert!(text.contains("baze1.cutoff.sync=1\n"));
         assert!(text.contains("baze1.cutoff.shape=sh\n"));
         assert!(text.contains("mixer2.solo=1\n"));
+        assert!(text.contains("mixer1.mute=1\n"));
+        assert!(text.contains("mixer4.mute=1\n"));
     }
 
     #[test]
     fn a_body_without_lfo_or_solo_lines_decodes_as_the_fresh_panel() {
         // an older chunk (or an ORB file without them): rate 64, amount 0, no
-        // sync, sine, no solo — the fresh panel's knobs, so no chunk is written
+        // sync, sine, no solo, no mute — the fresh panel's knobs, so no chunk is written
         // for a song that never touched them
         let back = decode(b"baze1.scale=IONIAN\nbaze1.key=C\n");
         assert_eq!(back.lfo, GenState::default().lfo);
         assert_eq!(back.solo, [false; 4]);
+        assert_eq!(back.mute, [false; 4]);
         assert!(GenState::default().is_empty());
     }
 }

@@ -453,6 +453,7 @@ impl App {
                 })
             }),
             solo: self.panel.solo,
+            mute: self.panel.mute,
         }
     }
 
@@ -464,10 +465,11 @@ impl App {
         self.op_done = state.done;
         self.generated = state.generated;
         self.drum_gain = state.drum_gain;
-        // the LFOs and the mixer SOLO come with the song too: the panel holds them as
-        // UI state, so the song's values go back onto its knobs and mode buttons and
-        // its solo array (an LFO knob stores UI state only and sends nothing). The
-        // runners stop first, so no stale base survives a song change.
+        // the LFOs and the mixer SOLO and MUTE come with the song too: the panel
+        // holds them as UI state, so the song's values go back onto its knobs and
+        // mode buttons and its solo and mute arrays (an LFO knob stores UI state
+        // only and sends nothing). The runners stop first, so no stale base
+        // survives a song change.
         self.lfo_reset_knobs();
         for k in 0..2 {
             for p in 0..5 {
@@ -484,7 +486,18 @@ impl App {
                 self.panel.lfo_mode[k][p] = l.mode;
             }
         }
-        self.panel.solo = state.solo;
+        // the MUTE intent comes with the song too — except for a song that never
+        // muted or soloed anything (an old song, or one without the lines): there
+        // the lamps are the truth, a channel the song has off loads as muted, and
+        // a mute the song saved as a resolved enable would otherwise be lost
+        // (a channel silenced by a SOLO is not a muted channel).
+        if state.solo.iter().all(|s| !s) && state.mute.iter().all(|s| !s) {
+            self.panel.lamps_loaded();
+        } else {
+            self.panel.mute = state.mute;
+            self.panel.solo = state.solo;
+            self.panel.apply_channels();
+        }
         self.generate_list = None;
         self.gen_undo = Default::default();
         self.gen_redo = Default::default();
