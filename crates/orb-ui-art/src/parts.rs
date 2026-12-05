@@ -2340,9 +2340,6 @@ pub const UPPER_808: [&str; 5] = ["LC", "MC", "HC", "CL", "MA"];
 /// (78.6 + 22 k, 44.4), 17.8 x 8.8.
 pub const LEGEND_808: (f32, f32, f32, f32) = (11.6, 72.6, 17.8, 9.2);
 pub const UPPER_CHIP_808: (f32, f32, f32, f32) = (78.6, 44.4, 17.8, 8.8);
-/// The mod's window: the well (x, y, w, h) in the 808 and the picture's square in it.
-pub const MOD_VIEW_808: (f32, f32, f32, f32) = (277.2, 4.2, 84.4, 106.0);
-pub const MOD_PICTURE: (f32, f32, f32) = (4.2, 3.7, 76.0);
 
 /// An 808 chip of w x h at (x, y) with its label; selected, lighter with an orange ring.
 fn chip808(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, label_: &str, sel: bool, shadow: bool) {
@@ -2749,30 +2746,6 @@ fn tr808_controls(out: &mut Vec<Part>) {
             ));
         }
     }
-    // the mod's window: a dark well for the kit's splash and its name (the app paints both),
-    // and the glass laid over the picture
-    let (_, _, w, h) = MOD_VIEW_808;
-    out.push(Part::with_bleed("mod_view", w, h, 1.0, |s| {
-        rect(s, 0.4, 0.4, w, h, 2.2, "#000", r#"opacity="0.55""#);
-        rect(
-            s,
-            0.0,
-            0.0,
-            w,
-            h,
-            2.2,
-            "#16150f",
-            r##"stroke="#000" stroke-width="0.5""##,
-        );
-        let hi = r#"stroke-opacity="0.14""#;
-        stroke_path(s, "M0.8 105.4 H83.8 V0.8", "#fff", 0.5, hi);
-        rect(s, 3.7, 3.2, 77.0, 77.0, 0.8, "#000", "");
-        line(s, 4.8, 85.2, 79.8, 85.2, "#fff", 0.4, r#"opacity="0.12""#);
-    }));
-    let (_, _, side) = MOD_PICTURE;
-    out.push(Part::new("mod_view_glass", side, side, |s| {
-        rect(s, 0.0, 0.0, side, side, 0.0, "url(#gScreen)", "");
-    }));
 }
 
 // ---------------------------------------------------------------- the 909

@@ -10,9 +10,9 @@ use crate::parts::{
     BANK_Y, BLACK_303, CLEAR_Y_303, FG_PCF, FG_TR808, FLAGS_303, FLIP_X_909, GR_COLORS,
     KEY_ROWS_303, KEY_X, KEY_X_303, KEY_Y, KEYCAP, KNOB_SWEEP, KNOB_X_303, KNOBS, KNOBS_909,
     LEFT_X_303, LEGEND_808, LFO_DX_303, LFO_KNOB_CY_303, LFO_MODE_W, LFO_MODE_Y_303, LOGO_X,
-    LOGO_Y, MOD_PICTURE, MOD_VIEW_808, NAMES_808, NAMES_909, PILL_W_303, PITCH_LED_Y_303,
-    PITCH_Y_303, RNDM_X_303, SEAM, STEP_LED_Y_303, UPPER_808, UPPER_CHIP_808, WAVE_X_303,
-    WAVE_Y_303, WHITE_303, chip_909, led_909, step_led_303,
+    LOGO_Y, NAMES_808, NAMES_909, PILL_W_303, PITCH_LED_Y_303, PITCH_Y_303, RNDM_X_303, SEAM,
+    STEP_LED_Y_303, UPPER_808, UPPER_CHIP_808, WAVE_X_303, WAVE_Y_303, WHITE_303, chip_909,
+    led_909, step_led_303,
 };
 use crate::svg::{Part, Svg, defs_for, n};
 
@@ -200,11 +200,6 @@ pub fn knob_span(section: &str) -> f32 {
 /// the master's 10-segment meters light their amber and red segments (task-179; docs/ui_spec.md
 /// section 19). Written to `layout.tsv` as the header meters' `map`.
 pub const HEADER_METER_MAP: [u8; 11] = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4];
-
-/// The mod window's name text, in the window: (x, top, w, h), its font size and color.
-pub const MOD_NAME: (f32, f32, f32, f32) = (2.0, 86.0, 80.4, 19.0);
-pub const MOD_NAME_FONT: f32 = 6.6;
-pub const MOD_NAME_INK: &str = "e8e2c2";
 
 /// The drum machines' step strips, the hit areas of the step keys' row (section pixels, x y w
 /// h): 16 cells of 16 px from x 14 (808) and of 21 px from x 26 (909), the original's
@@ -687,23 +682,6 @@ fn tr808(b: &mut Builder) {
     b.layout
         .foregrounds
         .push(("fg_tr808".into(), b.ox + fx, b.oy + fy));
-    let (x, y, _, _) = MOD_VIEW_808;
-    b.part("mod_view", "modview", "mod_view", x, y);
-    let (px, py, side) = MOD_PICTURE;
-    let (nx, ny, nw, nh) = MOD_NAME;
-    b.params(format!(
-        "glass=mod_view_glass picture={},{},{},{} name={},{},{},{} font={} ink={MOD_NAME_INK}",
-        n(px),
-        n(py),
-        n(side),
-        n(side),
-        n(nx),
-        n(ny),
-        n(nw),
-        n(nh),
-        n(MOD_NAME_FONT)
-    ));
-    b.overlay("mod_view_glass", x + px, y + py);
     // BD selected: its legend chip's mark
     let (lx, ly, _, _) = LEGEND_808;
     b.part("select_bd", "area", "sel808_BD", lx + 22.0, ly);

@@ -3,6 +3,42 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Fix: tirar a placa da 808; branch fix-808-placa)
+
+- **A placa era a janela de mod da 808 (`tr808.mod_view`).** Um controle só,
+  seção `tr808`, kind `modview`, parte `mod_view` + `mod_view_glass`
+  (`assets/ui/layout.tsv:516`, retângulo 367.2,399.2 84.4×106, à direita do
+  painel). `paint_mod_view` (`crates/orb-ui/src/skin/svg.rs:373`) pinta a
+  splash do kit (`f.splash`, do `Standard.rbm` embutido — a splash original
+  com "ReBirth RB-338 2.0 Original Edition" + logo propellerhead) e o nome do
+  kit ("Standard ReBirth"). Resto do layout pré-clone: o `layout.tsv` do
+  ORB-338X não tem nenhuma entrada `modview`. Aparecia nas DUAS faces porque
+  `Panel::hidden` (`crates/orb-ui/src/model.rs`) só esconde `knob`/`vswitch`
+  da seção `tr808` com FLIP ligado — `modview` nunca era escondido.
+- **Removido (só a placa, nada mais da 808):** o `b.part("mod_view", ...)` +
+  params + overlay do builder em `crates/orb-ui-art/src/layout.rs` (e as
+  consts `MOD_NAME`/`MOD_NAME_FONT`/`MOD_NAME_INK`); as partes `mod_view` +
+  `mod_view_glass` e as consts `MOD_VIEW_808`/`MOD_PICTURE` em
+  `crates/orb-ui-art/src/parts.rs`. `orb-ui-art gen` reescreveu `layout.tsv`
+  (saiu só a linha do `mod_view`), `panel.svg` + previews, e apagou os 2
+  SVGs; `check`: **403 parts × 3 escalas, 0 problemas** (eram 405).
+  Testes atualizados: asserção do `modview` em `crates/orb-ui/src/layout.rs`,
+  `"tr808.mod_view"` fora do `OTHER` e o teste do flam renomeado em
+  `tests/wired.rs`, teste `the_mod_window_is_no_link_in_the_plugin` removido
+  de `crates/orb-plugin/tests/editor.rs`.
+- **Ficou de propósito:** o painter `modview` + a maquinaria de splash
+  (`App::splash`, `session::splash_image`) — servem também o Mods > Info; o
+  `classic.tsv` NÃO foi tocado (clássica congelada no `15b3197`, mantém a
+  janela); 909, sampler e 303s intactos.
+- **Consequência:** sem a janela, a direita da fileira 808 (x 367..538) fica
+  fundo industrial puro — espaço vazio da mesma classe que o da 909; o
+  layout disso é da frente layout-review (ordem do Elton 14:38), não desta.
+- **Gates:** fmt nightly pinado ok; `cargo check -p orb-ui` ok (17m57s);
+  suíte mirada (`cargo test -p orb-ui --lib --test menu --test interaction
+  --test rbsx --test wired`) rodando no commit — resultado a registrar
+  depois. Commit + push por ordem do Elton 16:12 (não perder progresso se a
+  VM resetar).
+
 ## 2026-12-05 (Merge do clone ORB-808/909 no main)
 
 - Merge `--no-ff` de `origin/orb-808-909-clone` (`a890dfc`, 12 commits) no main

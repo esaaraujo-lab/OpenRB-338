@@ -345,7 +345,6 @@ fn param_controls() -> Vec<(String, Device, u8)> {
 /// The controls with no message: UI state, a display, a meter, or sent by other paths (listed in
 /// the test that checks them).
 const OTHER: &[&str] = &[
-    "tr808.mod_view",
     "tr909.flam_button",
     "tr909.flam",
     // the sub-oscillator's level: no engine controller for it (the original has no
@@ -439,14 +438,13 @@ fn every_knob_fader_and_switch_sends_its_device_message_and_the_engine_takes_it(
 }
 
 #[test]
-fn the_flam_knob_the_mod_view_and_the_flam_button() {
+fn the_flam_knob_and_the_flam_button() {
     let mut h = Harness::new();
     // The 909 flam knob is controller 29 of the 909.
     h.drag("tr909.flam", 10.0);
     let v = orb_ui::behavior::knob_send(h.app.panel.knob("tr909.flam"));
     assert_eq!(h.take_log(), vec![dev(Device::Tr909, 74, &[29, v as u8])]);
-    // The mod's window and the Flam button are UI state: nothing is sent.
-    h.click("tr808.mod_view");
+    // The Flam button is UI state: nothing is sent.
     h.click("tr909.flam_button");
     assert_eq!(h.take_log(), vec![]);
 }

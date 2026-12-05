@@ -265,10 +265,7 @@ mod tests {
                 "led {i}"
             );
         }
-        // the mod window's picture and the gain-reduction LEDs' colors
-        let mv = rows.iter().find(|r| r.kind == "modview").unwrap();
-        let (px, py, side) = art::MOD_PICTURE;
-        assert_eq!(mv.params.nums("picture"), Some(vec![px, py, side, side]));
+        // the gain-reduction LEDs' colors
         for (i, color) in art::GR_COLORS.into_iter().enumerate() {
             let c = rows
                 .iter()

@@ -633,16 +633,6 @@ fn the_edit_menu_opens_the_909_pattern_editor_and_undoes_its_changes() {
     assert_eq!(h.app.link.as_ref().unwrap().pattern(3, p), &before[..]);
 }
 
-/// task-267: the 808's mod window is no link (the Theme Viewer is gone): no hand cursor.
-#[test]
-fn the_mod_window_is_no_link_in_the_plugin() {
-    let mut h = Harness::new(with("303_accent0"));
-    let p = Harness::center("tr808.mod_view");
-    h.move_to(p);
-    h.frame(vec![]);
-    assert_ne!(h.cursor, egui::CursorIcon::PointingHand);
-}
-
 /// task-221: the plugin's Help menu has Plugin Usage (and About, no Keyboard Shortcuts); the
 /// item opens the guide, a scrollable window that shows the trademark terms, and its close
 /// button closes it. The standalone's Help menu has no Plugin Usage (orb-ui's tests).
