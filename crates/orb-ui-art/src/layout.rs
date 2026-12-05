@@ -529,40 +529,21 @@ fn tb303(b: &mut Builder, r: usize) {
 /// decision 11: vertical, inside each row): the channel's activity/solo LEDs and
 /// meter, PAN and the level fader, a small knob per effects slot under its label,
 /// then the EQ's HI, MID and LO knobs.
-fn mix_column(
-    b: &mut Builder,
-    section: &str,
-    bg: &str,
-    oy: f32,
-    meter: u8,
-    delay: f32,
-    pcf: f32,
-) {
+fn mix_column(b: &mut Builder, section: &str, bg: &str, oy: f32, meter: u8, delay: f32, pcf: f32) {
     b.section(section, bg, 538.0, oy);
     // The header: the green LED (green while the channel sounds; a click mutes the
     // channel), the amber SOLO LED, MIX and the meter.
     b.part("activity", "chanled", "power_14x14_off", 4.0, 3.0);
     b.part("solo", "toggle", "solo_14x14_off", 15.0, 3.0);
-    b.part(
-        "meter",
-        "meter",
-        &format!("meter_8x12_{meter}"),
-        58.0,
-        4.0,
-    );
+    b.part("meter", "meter", &format!("meter_8x12_{meter}"), 58.0, 4.0);
     // PAN and the fader on the left; on the right a small knob per effects slot under
     // its label, then the EQ's HI, MID and LO knobs. The slots hold DELAY, DIST, PCF
     // and COMP: DELAY's knob is the send, DIST's, PCF's and COMP's are on above 0.
     b.knob("pan", KNOB_22, 8.0, 26.0, 0.5);
     b.fader("level", 11.5, 58.0, 0.7);
-    for (k, (id, v)) in [
-        ("delay", delay),
-        ("dist", 0.0),
-        ("pcf", pcf),
-        ("comp", 0.0),
-    ]
-    .into_iter()
-    .enumerate()
+    for (k, (id, v)) in [("delay", delay), ("dist", 0.0), ("pcf", pcf), ("comp", 0.0)]
+        .into_iter()
+        .enumerate()
     {
         b.part(
             &format!("{id}_label"),
@@ -706,20 +687,8 @@ fn tr808(b: &mut Builder) {
     // the knob center + 8, at y 8 and 15)
     for k in 1..12 {
         let x = 20.5 + 22.0 * k as f32 + 8.0;
-        b.part(
-            &format!("mute{k}"),
-            "sololed",
-            "drum808mute_off",
-            x,
-            8.0,
-        );
-        b.part(
-            &format!("solo{k}"),
-            "sololed",
-            "drum808solo_off",
-            x,
-            15.0,
-        );
+        b.part(&format!("mute{k}"), "sololed", "drum808mute_off", x, 8.0);
+        b.part(&format!("solo{k}"), "sololed", "drum808solo_off", x, 15.0);
     }
     let (fx, fy, _, _) = FG_TR808;
     b.layout
