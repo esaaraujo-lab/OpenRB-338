@@ -48,8 +48,8 @@ pub struct GenState {
     pub generated: [bool; 2],
     /// Each 303's five knobs' LFOs, indexed by synth then [`LFO_PARAMS`].
     pub lfo: [[LfoState; 5]; 2],
-    /// The MIX columns' SOLO, one per mixer channel 1..=4.
-    pub solo: [bool; 4],
+    /// The MIX columns' SOLO, one per mixer channel 1..=5.
+    pub solo: [bool; 5],
     /// Whether each drum machine shows its FLIP face (0 the 808, 1 the 909).
     pub flip: [bool; 2],
     /// Each drum machine's sounds' SOLO, by machine then sound 0..=11 (0, the
@@ -134,7 +134,7 @@ pub fn encode(state: &GenState) -> Vec<u8> {
             lines.push(format!("baze{n}.{name}.shape={shape}"));
         }
     }
-    for c in 0..4 {
+    for c in 0..5 {
         lines.push(format!("mixer{}.solo={}", c + 1, state.solo[c] as u8));
     }
     // the drum machines' FLIP faces, in the ORB-338X fork's line format: FLIP,
@@ -224,7 +224,7 @@ pub fn decode(body: &[u8]) -> GenState {
             };
         }
     }
-    for c in 0..4 {
+    for c in 0..5 {
         state.solo[c] = get(&format!("mixer{}.solo", c + 1)) == Some("1");
     }
     for (k, dev) in ["tr808", "tr909"].into_iter().enumerate() {
@@ -330,7 +330,7 @@ mod tests {
             },
         };
         state.lfo[1][4].amount = 127;
-        state.solo = [false, true, false, false];
+        state.solo = [false, true, false, false, false];
         state.flip = [false, true];
         state.drum_solo[1][2] = true;
         state.drum_mute[0][1] = true;
@@ -361,7 +361,7 @@ mod tests {
         // pans centered, every lamp on, no drum solo or mute
         let back = decode(b"baze1.scale=IONIAN\nbaze1.key=C\n");
         assert_eq!(back.lfo, GenState::default().lfo);
-        assert_eq!(back.solo, [false; 4]);
+        assert_eq!(back.solo, [false; 5]);
         assert_eq!(back.flip, [false; 2]);
         assert_eq!(back.pan, [[64; 12]; 2]);
         assert_eq!(back.lamps, [[15; 12]; 2]);

@@ -141,7 +141,8 @@ pub(crate) fn row_of_section(section: &str) -> Option<usize> {
         "pattern2" | "focus2" | "tb303_2" | "mix303_2" => Some(1),
         "pattern3" | "focus3" | "tr808" | "mix808" | "tr808f" => Some(2),
         "pattern4" | "focus4" | "tr909" | "mix909" | "tr909f" => Some(3),
-        "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
+        "pattern_s3m" | "focus_s3m" | "ondamoler" | "mixs3m" | "mixer5" | "s3m_pcf"
+        | "s3m_delay" => Some(4),
         _ => None,
     }
 }
@@ -189,13 +190,6 @@ pub struct Frame<'a> {
     pub logo_t: Option<f32>,
     /// The kit's name and splash picture (the 808's mod window).
     pub mod_name: &'a str,
-    /// The 3-M4T1C row's selected lane's peak envelope (256 buckets, 0..=1), for the
-    /// wave screen; None without a sample.
-    pub wave: Option<&'a [f32]>,
-    /// The wave screen's chop: the selected lane's slice count (0: none) and the region
-    /// the lane plays, as (start, end) fractions of the sample.
-    pub wave_slices: u8,
-    pub wave_region: (f32, f32),
     pub splash: Option<&'a egui::TextureHandle>,
 }
 

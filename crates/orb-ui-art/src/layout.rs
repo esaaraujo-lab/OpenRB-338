@@ -232,7 +232,8 @@ pub fn row_of_section(section: &str) -> Option<usize> {
         "pattern2" | "focus2" | "tb303_2" | "mix303_2" => Some(1),
         "pattern3" | "focus3" | "tr808" | "mix808" | "tr808f" => Some(2),
         "pattern4" | "focus4" | "tr909" | "mix909" | "tr909f" => Some(3),
-        "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
+        "pattern_s3m" | "focus_s3m" | "ondamoler" | "mixs3m" | "mixer5" | "s3m_pcf"
+        | "s3m_delay" => Some(4),
         _ => None,
     }
 }
@@ -280,10 +281,16 @@ pub fn layout(parts: &[Part]) -> Layout {
     tr808_flip(&mut b);
     mix808(&mut b);
     tr909(&mut b);
+    tr909(&mut b);
     tr909_flip(&mut b);
     mix909(&mut b);
+    // the sampler's row: its own pattern column (like the 909's), its machine,
+    // and its MIX column at the row's right end
+    pattern_named(&mut b, 4, "pattern_s3m");
     ondamoler(&mut b);
-    // the sampler's channel stays in its row, between its plate and its own PCF
+    mixs3m(&mut b);
+    // the sampler's old mixer strip stays in the table (its canonical ids are the
+    // MIX column's targets), but the row does not draw it anymore
     mixer(&mut b, 4);
     b.layout
 }
@@ -314,13 +321,16 @@ fn transport(b: &mut Builder) {
 }
 
 fn pattern(b: &mut Builder, r: usize) {
+    pattern_named(b, r, &format!("pattern{}", r + 1));
+}
+
+/// A pattern column, named `section` (the fixed rows' `patternN`, the sampler's
+/// `pattern_s3m` — never `pattern5`, which the module bands already use for
+/// their first extra pattern bar, and which `Panel::press` rejects for that
+/// reason).
+fn pattern_named(b: &mut Builder, r: usize, section: &str) {
     let oy = 165.0 + 115.0 * r as f32;
-    b.section(
-        &format!("pattern{}", r + 1),
-        &format!("bg_pattern_{}", r + 1),
-        16.0,
-        oy,
-    );
+    b.section(section, &format!("bg_pattern_{}", r + 1), 16.0, oy);
     let on = if r == 1 { "off" } else { "on" };
     b.part("on", "toggle", &format!("power_pat_{on}"), 5.0, 4.0);
     let lit = if r == 3 { 1 } else { 0 };
@@ -356,7 +366,7 @@ fn pattern(b: &mut Builder, r: usize) {
     b.display("steps", 36.0, 95.0, 19.0, 2, "16");
     b.arrows("steps", "repeat", 56.0, 94.0);
     b.section(
-        &format!("focus{}", r + 1),
+        &section.replacen("pattern", "focus", 1),
         if r == 0 { "focus_on" } else { "focus_off" },
         86.0,
         oy,
@@ -620,6 +630,48 @@ fn mix909(b: &mut Builder) {
     mix_column(b, "mix909", "bg_mix909", 510.0, 3, 0.0, 0.0);
 }
 
+fn mixs3m(b: &mut Builder) {
+    // the 3-M4T1C's MIX column, at the row's right end: the 303s' MIX face and
+    // controls, wired to the sampler's mixer channel (see `model::mix_target`)
+    // and its dedicated FX rack. Only the primary set: the sampler has no FLIP
+    // faces, so the second effects' knobs and their alternates stay out — and
+    // no DELAY or PCF at all (the sampler has neither: the 909's pattern,
+    // Elton 05/12 13:39).
+    b.section("mixs3m", "bg_mixs3m", 538.0, 625.0);
+    // The header: the green LED (green while the channel sounds; a click mutes the
+    // channel), the amber SOLO LED, MIX and the meter.
+    b.part("activity", "chanled", "power_14x14_off", 4.0, 3.0);
+    b.part("solo", "toggle", "solo_14x14_off", 15.0, 3.0);
+    b.part("meter", "meter", "meter_8x12_2", 58.0, 4.0);
+    // PAN and the fader on the left; on the right a small knob per effects slot under
+    // its label, then the EQ's HI, MID and LO knobs. The slots hold DIST and COMP
+    // only: DIST's and COMP's knobs are on above 0.
+    b.knob("pan", KNOB_22, 8.0, 26.0, 0.5);
+    b.fader("level", 11.5, 58.0, 0.7);
+    for (k, (id, v)) in [("dist", 0.0), ("comp", 0.0)].into_iter().enumerate() {
+        b.part(
+            &format!("{id}_label"),
+            "label",
+            &format!("mixlbl_{id}"),
+            31.5,
+            40.0 + 22.0 * k as f32,
+        );
+        b.knob(id, KNOB_SMALL, 34.5, 25.0 + 22.0 * k as f32, v);
+    }
+    // the EQ's HI, MID and LO knobs, 0 dB in the middle
+    for (k, band) in ["hi", "mid", "lo"].into_iter().enumerate() {
+        b.knob(
+            &format!("eq_{band}"),
+            KNOB_SMALL,
+            52.5,
+            35.42 + 22.0 * k as f32,
+            0.5,
+        );
+    }
+    // the C key under LO: opens the channel's COMP face, lit while its compressor is on
+    b.part("c", "ccompkey", "mixc_off", 54.5, 100.0);
+}
+
 /// (x, y, design, id) of the 808's knobs.
 const KNOBS_808: [(f32, f32, usize, &str); 22] = [
     (14.0, 9.0, KNOB_808_RED, "ac_level"),
@@ -832,11 +884,10 @@ fn tr909_flip(b: &mut Builder) {
     }
 }
 
-/// The 3-M4T1C's step keys: their left edges are 6 + 21 i, their tops 98 — the row's
-/// sixteen keys span the plate under the two knob rows, the 909's keys at the
-/// machines' 21, in the sampler's own plate.
-
-pub const STEP_X0_S3M: f32 = 6.0;
+/// The 3-M4T1C's step keys: their left edges are 29 + 21 i, their tops 98 — the
+/// row's sixteen keys span the plate under the two knob rows, the 909's keys at
+/// the machines' 29, in the sampler's own plate.
+pub const STEP_X0_S3M: f32 = 29.0;
 /// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21).
 pub const STEP_DX_S3M: f32 = 21.0;
 pub const STEP_Y_S3M: f32 = 98.0;
@@ -848,47 +899,49 @@ pub const PAD_Y_S3M: f32 = 1.0;
 
 /// The 3-M4T1C's LEVEL row: (id, x, demo value) — one knob per lane, except the
 /// hi-hats, which share the 909's single `hh_level` between the CH and OH places.
-/// The values are the 909's parameter defaults (LEVEL 100, ACCENT 32) on 0..1.
+/// The x are the 909's LEVEL columns, so the row reads as its sibling. The values
+/// are the 909's parameter defaults (LEVEL 100, ACCENT 32) on 0..1.
 pub const LEVEL_S3M: [(&str, f32, f32); 11] = [
-    ("accent", 12.0, 0.25),
-    ("bd_level", 40.0, 0.79),
-    ("sd_level", 68.0, 0.79),
-    ("lt_level", 96.0, 0.79),
-    ("mt_level", 124.0, 0.79),
-    ("ht_level", 152.0, 0.79),
-    ("rs_level", 180.0, 0.79),
-    ("cp_level", 208.0, 0.79),
-    ("hh_level", 250.0, 0.79),
-    ("cc_level", 292.0, 0.79),
-    ("rc_level", 320.0, 0.79),
+    ("accent", 9.0, 0.25),
+    ("bd_level", 50.0, 0.79),
+    ("sd_level", 92.0, 0.79),
+    ("lt_level", 134.0, 0.79),
+    ("mt_level", 176.0, 0.79),
+    ("ht_level", 218.0, 0.79),
+    ("rs_level", 240.0, 0.79),
+    ("cp_level", 260.0, 0.79),
+    ("hh_level", 302.0, 0.79),
+    ("cc_level", 324.0, 0.79),
+    ("rc_level", 344.0, 0.79),
 ];
 
 /// The 3-M4T1C's second knob row: (id, x, demo value) — TUNE and DECAY where the
 /// 909 gives the instrument one (a lane with both has its tune left and its decay
-/// right of its level knob's x), the flam at AC's place. The values are the 909's
-/// parameter defaults (TUNE 64, DECAY 127, CH's decay 32, FLAM 64) on 0..1.
+/// right of its level knob's x), the flam at AC's place. The x are the 909's
+/// second-row columns. The values are the 909's parameter defaults (TUNE 64,
+/// DECAY 127, CH's decay 32, FLAM 64) on 0..1.
 pub const TUNE_S3M: [(&str, f32, f32); 14] = [
-    ("flam", 12.0, 0.5),
-    ("bd_tune", 27.0, 0.5),
-    ("bd_decay", 41.0, 1.0),
-    ("sd_tune", 62.0, 0.5),
-    ("lt_tune", 83.0, 0.5),
-    ("lt_decay", 97.0, 1.0),
-    ("mt_tune", 111.0, 0.5),
-    ("mt_decay", 125.0, 1.0),
-    ("ht_tune", 139.0, 0.5),
-    ("ht_decay", 153.0, 1.0),
-    ("ch_decay", 230.0, 0.25),
-    ("oh_decay", 258.0, 1.0),
-    ("cc_tune", 286.0, 0.5),
-    ("rc_tune", 314.0, 0.5),
+    ("flam", 9.0, 0.5),
+    ("bd_tune", 30.0, 0.5),
+    ("bd_decay", 50.0, 1.0),
+    ("sd_tune", 72.0, 0.5),
+    ("lt_tune", 114.0, 0.5),
+    ("lt_decay", 134.0, 1.0),
+    ("mt_tune", 156.0, 0.5),
+    ("mt_decay", 176.0, 1.0),
+    ("ht_tune", 198.0, 0.5),
+    ("ht_decay", 218.0, 1.0),
+    ("ch_decay", 282.0, 0.25),
+    ("oh_decay", 302.0, 1.0),
+    ("cc_tune", 324.0, 0.5),
+    ("rc_tune", 344.0, 0.5),
 ];
 
 fn ondamoler(b: &mut Builder) {
-    // the machines' plate, under the TR-909: 366 x 115 at the column's x, inside the
-    // wood — the 909's plate width, so the row reads as its sibling; the mixer5
-    // strip's plate sits at the mixers' x (456) and the row's own FX plates at the
-    // effects' x (526)
+    // the machines' plate, under the TR-909: 518 x 115 at the column's x, inside
+    // the wood — the 909's full row width, so the row reads as its sibling; the
+    // pattern column sits at the row's left bay and the MIX column at its right
+    // end (drawn over the plate's last 70 px)
     b.section("ondamoler", "bg_ondamoler", 90.0, 625.0);
     // the header: the twelve lane pads (AC and the 11 instruments) and the load pill
     for i in 0..12 {
@@ -903,32 +956,8 @@ fn ondamoler(b: &mut Builder) {
     }
     b.part("load", "trigger", "btn_pill_17x10_rest", 306.0, 3.0);
     // the wave screen's band is a row of its own in the table (see `tsv`): the app
-    // paints the selected lane's envelope into it. Beside it the pattern block:
-    // PATTERN 1..8, BANK A..D, the shuffle switch and the steps display
-    for i in 0..8 {
-        b.part(
-            &format!("pattern{}", i + 1),
-            "grid",
-            &format!("pat_btn_{}_off", i + 1),
-            146.0 + 19.0 * i as f32,
-            20.0,
-        );
-        b.params(format!("on=pat_btn_{}_on off=pat_btn_{}_off", i + 1, i + 1));
-    }
-    for (i, letter) in ["A", "B", "C", "D"].into_iter().enumerate() {
-        b.part(
-            &format!("bank{letter}"),
-            "grid",
-            &format!("bank_btn_{letter}_off"),
-            146.0 + 19.0 * i as f32,
-            38.0,
-        );
-        b.params(format!("on=bank_btn_{letter}_on off=bank_btn_{letter}_off"));
-    }
-    b.part("shuffle", "toggle", "toggle_shuffle_off", 232.0, 38.0);
-    b.params("on=toggle_shuffle_on off=toggle_shuffle_off".to_string());
-    b.display("steps", 258.0, 38.0, 19.0, 2, "16");
-    b.arrows("steps", "repeat", 278.0, 37.0);
+    // paints the selected lane's envelope into it. The pattern block lives in the
+    // row's own pattern column now (`pattern5`), like the 909's.
     // the knob rows: LEVEL for every lane (AC's is the accent), then TUNE and DECAY
     for (id, x, v) in LEVEL_S3M {
         b.knob(id, KNOB_909, x, 64.0, v);
@@ -1202,7 +1231,14 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     for r in &rows {
         order.extend(r.iter().map(String::as_str));
     }
-    order.extend(["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"]);
+    order.extend([
+        "pattern_s3m",
+        "ondamoler",
+        "mixs3m",
+        "mixer5",
+        "s3m_pcf",
+        "s3m_delay",
+    ]);
     for sec in order {
         let i = l
             .sections
@@ -1252,15 +1288,21 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
             &format!("row={r}"),
         );
     }
-    // the 3-M4T1C row's focus bar and row area (no pattern section of its own), and its
-    // wave screen (no part: the app paints the lane's envelope into it); the row sits at
-    // the machines' column, so its focus bar sits at the plate's left edge
+    // the 3-M4T1C row's focus bar and row area; the row has its own pattern column
+    // now, so its focus bar sits at the pattern column's right edge, like the
+    // other rows'
+    let i = l
+        .sections
+        .iter()
+        .position(|s| *s == "focus_s3m")
+        .expect("a focus bar");
+    let (_, fx, fy) = l.backgrounds[i];
     row(
-        "ondamoler.focus",
-        "ondamoler",
+        "pattern_s3m.focus",
+        "pattern_s3m",
         "focus",
         "focus_off",
-        (90.0, 625.0, fw, fh),
+        (fx, fy, fw, fh),
         "row=4 on=focus_on",
     );
     row(
@@ -1271,16 +1313,8 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         (ax, ay + ah * 4.0, aw, ah),
         "row=4",
     );
-    row(
-        "ondamoler.wave",
-        "ondamoler",
-        "wave",
-        "-",
-        (99.0, 647.0, 128.0, 32.0),
-        "",
-    );
     // the 3-M4T1C's step strip, the hit area of its step keys' row: 16 cells of 21 px
-    // from x 6, the 909's strip geometry in the sampler's plate
+    // from x 29, the 909's strip geometry in the sampler's plate
     row(
         "ondamoler.strip",
         "ondamoler",
@@ -1529,13 +1563,13 @@ mod tests {
         sections.dedup();
         let rows: Vec<usize> = sections.iter().filter_map(|s| row_of_section(s)).collect();
         // the five rows, each with its pattern and focus sections, the two 303s (each
-        // with its MIX column), the 808, the 909 and the sampler's row with its mixer
-        // and own FX plates
+        // with its MIX column), the 808, the 909 and the sampler's row with its
+        // pattern column, its MIX column, its old mixer strip and its own FX plates
         assert_eq!(rows.iter().filter(|r| **r == 0).count(), 4);
         assert_eq!(rows.iter().filter(|r| **r == 1).count(), 4);
         assert_eq!(rows.iter().filter(|r| **r == 2).count(), 3);
         assert_eq!(rows.iter().filter(|r| **r == 3).count(), 3);
-        assert_eq!(rows.iter().filter(|r| **r == 4).count(), 4);
+        assert_eq!(rows.iter().filter(|r| **r == 4).count(), 7);
         // the header: the wood (two 370 tiles per rail), the transport, the wordmark
         // and the top strip
         for s in [

@@ -396,8 +396,6 @@ pub struct App {
     /// again only for that document at that path (task-172).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_nav: crate::web::WebNav,
-    /// The 3-M4T1C lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
-    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 11],
     /// The sample an import is carrying (lane, file name, format, original bytes):
     /// set when a LOAD starts, taken when its wave lands, so the panel's lane→sample
     /// map (the SMPL chunk's source) keeps the original bytes.
@@ -491,7 +489,6 @@ impl App {
             rng: crate::rng::Rng::new(),
             ogen: None,
             editor_focus: None,
-            sampler_waves: std::array::from_fn(|_| None),
             sampler_import: None,
             sampler_decode: None,
             #[cfg(target_arch = "wasm32")]
@@ -670,9 +667,8 @@ impl App {
             "tb303_2" => Some(Owner::Fixed(1)),
             "tr808" => Some(Owner::Fixed(2)),
             "tr909" => Some(Owner::Fixed(3)),
-            "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" | "s3m_dist" | "s3m_comp" => {
-                Some(Owner::Fixed(4))
-            }
+            "ondamoler" | "pattern_s3m" | "mixs3m" | "mixer5" | "s3m_pcf" | "s3m_delay"
+            | "s3m_dist" | "s3m_comp" => Some(Owner::Fixed(4)),
             _ if let Some(rest) = section.strip_prefix("fx_") => {
                 // `fx_tb303_3_pcf` belongs to the `tb303_3` band's owner: the
                 // plate is the last `_`-word of the section
@@ -950,6 +946,20 @@ impl App {
             return;
         }
         let p = view.to_panel(p);
+        // a double-click on a lane pad LOADs a sample into that lane (the AC pad has
+        // no lane, so it does nothing)
+        if let Some(lane) = layout.controls.iter().find_map(|c| {
+            if c.section == "ondamoler" && c.name().starts_with("lane") && c.contains(p) {
+                let i: usize = c.name()["lane".len()..].parse().ok()?;
+                let i = (i - 1).clamp(0, 11);
+                (i > 0).then_some(i - 1)
+            } else {
+                None
+            }
+        }) {
+            self.studio_load(lane);
+            return;
+        }
         // a collapsed row does not open in focus: its bar has no plate to edit
         // (Module 5, Passo 3; without the flag no row collapses)
         #[cfg(feature = "rack-modular")]
@@ -1183,7 +1193,7 @@ impl App {
 
     /// A lane's LOAD button: the file dialog, then the decode worker (the import's limits
     /// and decode run off the UI thread).
-    fn studio_load(&mut self, lane: usize) {
+    pub(crate) fn studio_load(&mut self, lane: usize) {
         if self.sampler_decode.is_some() {
             self.status = Some("A sample is still importing".into());
             return;
@@ -1233,7 +1243,7 @@ impl App {
         }
     }
 
-    /// The decode worker's answer: the wave goes to the player, its envelope to the screen.
+    /// The decode worker's answer: the wave goes to the player.
     fn studio_poll(&mut self) {
         let Some((lane, rx)) = self.sampler_decode.take() else {
             return;
@@ -1250,9 +1260,9 @@ impl App {
     }
 
     /// A decoded wave for the row, from the native decode worker or the web's picked or
-    /// dropped file: its envelope goes to the wave screen, the wave itself to the player,
-    /// and the import's original bytes to the panel's lane→sample map (the SMPL chunk's
-    /// source). A sample over the 16 MiB cap leaves the lane empty, with a warning.
+    /// dropped file: the wave goes to the player, and the import's original bytes to
+    /// the panel's lane→sample map (the SMPL chunk's source). A sample over the 16 MiB
+    /// cap leaves the lane empty, with a warning.
     pub(crate) fn studio_wave_done(
         &mut self,
         lane: usize,
@@ -1278,8 +1288,6 @@ impl App {
                 return;
             }
         }
-        let envelope = envelope_of(&wave.frames);
-        self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
         if let Some(link) = &mut self.link {
             link.send_extension(orb_player::Command::StudioSample {
                 lane: lane as u8,
@@ -1298,8 +1306,11 @@ impl App {
             sampler_patterns: p.sampler_patterns.clone(),
             sampler_params: p.sampler_params(),
             sampler_pattern: p.sampler_pattern,
+            sampler_trim: p.sampler_trim,
             sampler_bus: orb_engine::studio::SamplerBusSettings {
-                enabled: !p.toggle_on("mixer5.mute"),
+                // the pattern column's on switch and the MIX column's activity LED
+                // both silence the sampler's bus
+                enabled: p.sampler_enabled && !p.toggle_on("mixer5.mute"),
                 // unset fader and pan keep the bus's unity defaults (800: 1.0, 500: center)
                 gain: p.stored_fader("mixer5.level", 800) as f64 / 1000.0 * 1.25,
                 pan: p.stored_knob("mixer5.pan", 500) as f64 / 500.0 - 1.0,
@@ -1356,13 +1367,6 @@ impl App {
             dedicated: self.dedicated_specs(),
             ..orb_engine::studio::Settings::default()
         }
-    }
-
-    /// The selected lane's envelope, for the skin's wave screen (the AC pad has no lane).
-    fn wave_for_paint(&self) -> Option<&[f32]> {
-        let lane = self.panel.sampler_inst.checked_sub(1)?;
-        let wave = self.sampler_waves.get(lane).and_then(|w| w.as_deref())?;
-        Some(wave.as_slice())
     }
 
     /// An app whose panel drives `link`.
@@ -2225,10 +2229,6 @@ impl App {
                 logo_t,
                 mod_name: &self.doc.mod_name,
                 splash: splash.as_ref(),
-                wave: self.wave_for_paint(),
-                // the wave screen shows the whole sample: no slices, no trim region
-                wave_slices: 0,
-                wave_region: (0.0, 1.0),
             };
             if self.focus.is_none()
                 && let Some((alpha, classic)) = &fading
@@ -2487,32 +2487,4 @@ pub fn save_png(path: &PathBuf, image: &egui::ColorImage) -> Result<(), image::I
         raw.extend_from_slice(&p.to_array());
     }
     image::save_buffer(path, &raw, w as u32, h as u32, image::ColorType::Rgba8)
-}
-
-/// The wave screen's peak envelope: 256 buckets of the frame peak, normalized to the
-/// loudest bucket.
-fn envelope_of(frames: &[[f32; 2]]) -> Vec<f32> {
-    const N: usize = 256;
-    let mut out = vec![0.0f32; N];
-    if frames.is_empty() {
-        return out;
-    }
-    let per = frames.len().div_ceil(N);
-    let mut peak = 0.0f32;
-    for (i, bucket) in out.iter_mut().enumerate() {
-        // a sample shorter than the 256 buckets leaves the tail buckets empty
-        // (a start past the end would panic on the slice)
-        let s = &frames[(i * per).min(frames.len())..((i + 1) * per).min(frames.len())];
-        let m = s
-            .iter()
-            .fold(0.0f32, |a, f| a.max(f[0].abs().max(f[1].abs())));
-        *bucket = m;
-        peak = peak.max(m);
-    }
-    if peak > 0.0 {
-        for b in &mut out {
-            *b = (*b / peak).min(1.0);
-        }
-    }
-    out
 }

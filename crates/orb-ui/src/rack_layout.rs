@@ -114,7 +114,7 @@ fn fixed_row(row: usize) -> Option<(&'static [&'static str], &'static str, Modul
         2 => Some((&["pattern3", "tr808"], "tr808", ModuleKind::Tr808)),
         3 => Some((&["pattern4", "tr909"], "tr909", ModuleKind::Tr909)),
         4 => Some((
-            &["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"],
+            &["pattern_s3m", "ondamoler", "mixs3m"],
             "ondamoler",
             ModuleKind::Sampler,
         )),
@@ -156,9 +156,9 @@ pub fn build(
     for (r, top) in row_tops.iter_mut().enumerate() {
         let (sections, machine, kind) = fixed_row(r).expect("five base rows");
         // the sampler's own plates move to its dedicated band when it has one:
-        // the row keeps only its machine and its mixer strip
+        // the row keeps its pattern column, its machine and its MIX column
         let sections: &[&str] = if r == 4 && sampler_dedicated {
-            &["ondamoler", "mixer5"]
+            &["pattern_s3m", "ondamoler", "mixs3m"]
         } else {
             sections
         };
@@ -216,11 +216,13 @@ pub fn build(
                 | "pattern2"
                 | "pattern3"
                 | "pattern4"
+                | "pattern_s3m"
                 | "tb303_1"
                 | "tb303_2"
                 | "tr808"
                 | "tr909"
                 | "ondamoler"
+                | "mixs3m"
                 | "mixer5"
                 | "s3m_pcf"
                 | "s3m_delay"

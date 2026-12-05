@@ -1590,7 +1590,7 @@ pub const BANK_Y: f32 = 72.9;
 pub const KEYCAP: f32 = 14.6;
 
 fn pattern_bg(out: &mut Vec<Part>) {
-    for r in 0..4 {
+    for r in 0..5 {
         let oy = 165.0 + 115.0 * r as f32;
         out.push(Part::new(
             format!("bg_pattern_{}", r + 1),
@@ -3252,20 +3252,19 @@ fn tr909_controls(out: &mut Vec<Part>) {
 // ---------------------------------------------------------------- the mixer and the master
 
 fn ondamoler_bg(out: &mut Vec<Part>) {
-    // the 3-M4T1C's plate (366 x 115, the TR-909's grid), under the TR-909: the
-    // row's own delay plate sits at the left bay and the mixer5 strip at the
-    // mixers' x; the PCF plate draws at the effects' x (the compose order puts
-    // bg_ondamoler before bg_mixer_5). Its own language, never the 909's cream
-    // or its industrial gunmetal+orange: a dark slate face with the sampler's
-    // green wave (the mockup v2's tongue).
-    out.push(Part::new("bg_ondamoler", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#mmod)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 625.0, &GRAIN_909);
-        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.3""#);
-        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
+    // the 3-M4T1C's plate (518 x 115, the TR-909's full row width), under the
+    // TR-909: the pattern column sits at the row's left bay, the MIX column at
+    // its right end (drawn over the plate's last 70 px). Its own language, never
+    // the 909's cream or its industrial gunmetal+orange: a dark slate face with
+    // the sampler's green wave (the mockup v2's tongue).
+    out.push(Part::new("bg_ondamoler", 518.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 517.0, 114.0, 1.4, "url(#mmod)", "");
+        grain(s, (0.0, 0.0, 518.0, 115.0), 90.0, 625.0, &GRAIN_909);
+        stroke_path(s, "M1 114 V1 H517", "#fff", 0.8, r#"opacity="0.3""#);
+        stroke_path(s, "M517.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
-        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
+        rect(s, 2.4, 2.4, 513.2, 110.2, 1.0, "none", &frame);
         // the name plate, the 909's chip language in the sampler's green
         header_tinted(
             s, 6.4, 2.6, 56.0, 9.2, "g909hdr", "3-M4T1C", 33.0, 6.4, 0.5, "#49e03c",
@@ -3285,90 +3284,40 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             St::plain("#49e03c").ls(0.1),
             "",
         );
-        // the wave screen: a dark inset with the sampler's green center line, at
-        // the plate's left; the app paints the selected lane's envelope into it
-        rect(
-            s,
-            6.0,
-            18.0,
-            134.0,
-            40.0,
-            1.0,
-            "#14181b",
-            &sk("#1e1e1e", 0.6),
-        );
-        rect(
-            s,
-            6.8,
-            18.8,
-            132.4,
-            38.4,
-            0.8,
-            "none",
-            r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
-        );
-        rect(s, 9.0, 22.0, 128.0, 32.0, 0.6, "#0b0b0b", "");
-        rect(
-            s,
-            9.0,
-            38.0,
-            128.0,
-            0.5,
-            0.0,
-            "#49e03c",
-            r#"opacity="0.55""#,
-        );
-        text(
-            s,
-            16.0,
-            29.4,
-            "3-M4T1C",
-            3.6,
-            St::plain("#777772").ls(0.3),
-            "",
-        );
-        // the pattern block's titles, in the sampler's green, beside the wave screen
-        let lab = St::plain("#49e03c").ls(0.5);
-        text(s, 146.0, 18.5, "PATTERN", 4.6, lab, "");
-        text(s, 146.0, 36.5, "BANK", 4.6, lab, "");
-        text(s, 232.0, 36.5, "SHUFFLE", 4.6, lab, "");
-        text(s, 262.0, 36.5, "STEPS", 4.6, lab, "");
-        // the steps display's LCD and its arrows, the transport's pattern
-        display_frame(s, 258.0, 38.0, 19.0, 16.0);
-        arrows_frame(s, 278.0, 37.0);
-        // the knob rows' divider and the instruments' names over the level row
-        rect(s, 6.0, 59.5, 354.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
+        // the knob rows' divider and the instruments' names over the level row,
+        // on the 909's knob columns
+        rect(s, 6.0, 59.5, 512.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
         for (x, name) in [
-            (12.0, "AC"),
-            (40.0, "BD"),
-            (68.0, "SD"),
-            (96.0, "LT"),
-            (124.0, "MT"),
-            (152.0, "HT"),
-            (180.0, "RS"),
-            (208.0, "CP"),
-            (250.0, "HH"),
-            (292.0, "CC"),
-            (320.0, "RC"),
+            (9.0, "AC"),
+            (50.0, "BD"),
+            (92.0, "SD"),
+            (134.0, "LT"),
+            (176.0, "MT"),
+            (218.0, "HT"),
+            (240.0, "RS"),
+            (260.0, "CP"),
+            (302.0, "HH"),
+            (324.0, "CC"),
+            (344.0, "RC"),
         ] {
             text(s, x, 62.5, name, 4.2, St::plain("#9aa7b8"), "");
         }
         // the tune/decay row's titles, over each knob that has one
         let titles: [(f32, &str); 14] = [
-            (12.0, "FLAM"),
-            (27.0, "TUNE"),
-            (41.0, "DEC"),
-            (62.0, "TUNE"),
-            (83.0, "TUNE"),
-            (97.0, "DEC"),
-            (111.0, "TUNE"),
-            (125.0, "DEC"),
-            (139.0, "TUNE"),
-            (153.0, "DEC"),
-            (230.0, "DEC"),
-            (258.0, "DEC"),
-            (286.0, "TUNE"),
-            (314.0, "TUNE"),
+            (9.0, "FLAM"),
+            (30.0, "TUNE"),
+            (50.0, "DEC"),
+            (72.0, "TUNE"),
+            (114.0, "TUNE"),
+            (134.0, "DEC"),
+            (156.0, "TUNE"),
+            (176.0, "DEC"),
+            (198.0, "TUNE"),
+            (218.0, "DEC"),
+            (282.0, "DEC"),
+            (302.0, "DEC"),
+            (324.0, "TUNE"),
+            (344.0, "TUNE"),
         ];
         for (x, name) in titles {
             text(s, x, 82.5, name, 4.2, St::plain("#9aa7b8"), "");
@@ -3451,7 +3400,8 @@ fn mixer_bg(out: &mut Vec<Part>) {
 /// 70 x 115): its background, the channel's activity/solo LEDs, the header meter,
 /// the effects slots' labels and the COMP key.
 /// A MIX column's face, shared by the 303's (`bg_mix303`) and the 808's and
-/// 909's (`bg_mix808`, `bg_mix909`) columns (the ORB-338X 808/909 clone).
+/// 909's (`bg_mix808`, `bg_mix909`) columns (the ORB-338X 808/909 clone) and
+/// the sampler's (`bg_mixs3m`): the mixer's face, not the machine's.
 fn mix_column_bg(s: &mut Svg) {
     // the ORB mixer's face: dark slate with a sea-green header holding MIX
     rect(s, 0.0, 0.0, 70.0, 115.0, 0.0, SEAM, "");
@@ -3474,7 +3424,7 @@ fn mix_column_bg(s: &mut Svg) {
 }
 
 fn mix303_parts(out: &mut Vec<Part>) {
-    for name in ["bg_mix303", "bg_mix808", "bg_mix909"] {
+    for name in ["bg_mix303", "bg_mix808", "bg_mix909", "bg_mixs3m"] {
         out.push(Part::new(name, 70.0, 115.0, mix_column_bg));
     }
     // the channel's activity LED (green while the channel sounds; a click mutes it)

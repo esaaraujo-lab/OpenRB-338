@@ -238,10 +238,8 @@ impl App {
         let c = p.c;
         match c.kind.as_str() {
             // display only; the 808's mod window takes no input of its own (its press gives the
-            // row the focus, as any press in a row does); the 3-M4T1C's wave screen shows
-            // the sample whole, with no trim
-            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" | "wave"
-            | "kit" => false,
+            // row the focus, as any press in a row does)
+            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" | "kit" => false,
             "knob" | "lfoknob" => {
                 self.knob(ui, view, p);
                 false

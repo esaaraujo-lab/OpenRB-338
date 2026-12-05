@@ -2239,3 +2239,149 @@ implementing:
   não cresceu. (O "wired 12/12" do relatório do clone era uma corrida filtrada;
   o alvo cheio falha os mesmos 6 no branch e no main.) Suíte completa do
   `orb-ui` não rodada (VM); `scripts/qc.sh --ui` fica para o parent.
+
+## Sampler MIX + clone da 909 com janela de wave (branch `sampler-mix-column`)
+
+Ordem do Elton 05/12 12:46 (sampler = clone da 909, toda a extensão do rack, Mixer
+na faixa) + refinamento 12:53 (sampler É a 909 com uma JANELA de wave para
+manipular o sample; clone COM MAIS FUNÇÕES que a 909; pattern igual ao da 909
+padrão; LOAD de sample por botão/lane, direto no botão do instrumento). Plano em
+`memory/sampler-mix-plano.md`. Deploy da correção pré-autorizado pelo Elton em
+12:54 ("Pode deployar") — quando integrar, deployar sem pedir de novo (a
+integração e o deploy ficam com o agente principal; esta frente NÃO empurra para
+o main nem deploya).
+
+- **Decisões.** D1: a janela de wave NÃO cabe no painel sem quebrar o layout da
+  909 → janela/painel próprio (duplo-clique no display de wave + Edit > 3-M4T1C
+  Wave Editor...). D2: trim não-destrutivo no motor (`Settings.sampler_trim`,
+  start/end em frames; a voz começa em `start` e para em `end`). D3: SMPL v2
+  persiste o trim e o on da coluna; v1 continua lendo (trim = faixa total, on = ligado). D4: pattern sai de
+  dentro do painel e vira a coluna `pattern_s3m` à esquerda (igual à `pattern4`
+  da 909). D5: LOAD por lane = duplo-clique no pad da lane. D6: `mixs3m` só com
+  o conjunto primário (sem variantes `*_b`/`rvrb`/`cho`/`fla`/`pha` — o sampler
+  não tem faces FLIP) e SEM delay nem PCF (o sampler não tem nenhum dos dois: o padrão da 909, Elton 05/12 13:39 — a MIX tem só dist/comp). D7: fileira = `["pattern_s3m", "ondamoler", "mixs3m"]`;
+  `mixer5`/`s3m_pcf`/`s3m_delay` saem da fileira (só na banda de FX dedicado).
+  D8: `solo` → 5 entradas. D9: o medidor da MIX fica escuro (0) — o player só
+  reporta 4 channel meters; estender para 5 é outra frente. D10: identidade do
+  sampler mantida (dark + onda verde). D11: `frame_cost` fora de escopo (o Elton
+  ainda não decidiu: subir o teto ou reduzir shapes). D12: sem delay nem PCF no
+  sampler (Elton 05/12 13:39) — a MIX perde os knobs (só dist/comp) e as placas
+  próprias `s3m_pcf`/`s3m_delay` saíram da fileira; elas seguem como templates da
+  banda de FX dedicado (Módulo 5) — PROPOSTA, não decisão: tirar o delay e o PCF
+  também do rack dedicado do sampler é mudança no sistema de rack dedicado e fica
+  para o Elton confirmar (o agente não decide sozinho).
+
+- **Progresso (passos 2–4).** Arte refeita e verificada: `ondamoler` 366→518×115
+  (wave 428 de largura, sem grade de pattern), `bg_mixs3m` e `bg_pattern_5`
+  novos; `orb-ui-art check` 386 parts × 3 scales, 0 problemas. Fiação: `mix_target`/
+  `mix_channel` generalizados (303s + `mixs3m`→canal 4, alvos `mixer5.*`/`s3m_*`);
+  `solo` → 5 entradas; fileira 4 = `["pattern_s3m", "ondamoler", "mixs3m"]`;
+  `press_sampler_pattern`/`sampler_enabled` (on da coluna) + `sampler_settings`
+  (bus mudo quando off); testes `interaction`/`classic` atualizados. `cargo check
+  -p orb-ui` em andamento (VM carregada — o parent roda os gates do main em
+  paralelo). Commits c79bfe9 (arte) + 91ae113 (fiação), push do branch feito. Sem delay nem PCF na
+  MIX (D12, Elton 05/12 13:39).
+
+- **Progresso (passos 5-6).** Janela de wave (`wave_editor.rs`: lane BD..RC, envelope
+  grande, START/END em frames, LOAD/Clear; abre por duplo-clique no display de
+  wave e por Edit > 3-M4T1C Wave Editor...); trim nao-destrutivo no motor
+  (`Settings.sampler_trim`, voz com start/end, `default_trim`); SMPL v2 (trim +
+  enabled, v1 ainda parseia); `Frame.wave_region` escurece fora do trim no display;
+  LOAD por duplo-clique no pad da lane (`focus_toggle`). Testes novos: trim no motor,
+  SMPL v2 no `rbs`, `tests/wave_editor.rs` (abre/troca lane/menu/fecha). `docs/ui_spec.md`
+  paragrafo 19. Falta: gates + QC (passo 7), revisor independente.
+
+## Layout review — espalhamento 909/sampler, zero vãos (branch `layout-review-sampler-909`)
+
+Ordem do Elton 05/12 14:38 (espaços vazios; sampler no modelo antigo, cópia fiel
+da 909 com os botões; S·DLY/S·PCF laterais fora; visual interligado) + reforço
+14:50 (zero vãos no rack inteiro; o que sobrar depois de espalhar, preencher no
+mesmo padrão, não deixar vazio) + 14:51 (seguir o padrão da 808: a fileira da
+808 é a referência de preenchimento, controles até o MIX; NÃO tocar na 808) +
+14:56 (o sampler NÃO precisa da janela de Wave: sem display de wave no painel e
+sem janela do editor; o espaço fica com os botões) + 15:03 (KNOBS: o sampler é
+réplica fiel da 909 — as duas fileiras de knobs por lane, TUNE/LEVEL + DEC,
+cabem junto com os 16 steps, PATTERN e MIX; nada de cortar os knobs; LOAD por
+botão/lane continua, cada sample no seu lugar).
+
+- **Merge de `origin/sampler-mix-column` @ b4831c5.** Mergeado nesta branch
+  (base main 197b566); 12 arquivos em conflito, resolvidos como união dos dois
+  lados (clone 808/909 + sampler-mix): `row_of_section` (arte + skin) com
+  `mix808`/`mix909`/`tr808f`/`tr909f` e `pattern_s3m`/`mixs3m`; `mix_channel`
+  0..=4 (`mixs3m` = canal 4) com `mix_target` especial para o sampler (só
+  PAN/level/DIST/COMP, sem DELAY/PCF); `solo: [bool; 5]` + `drum_mute`/
+  `drum_solo`/`flip`/`pan`/`lamps` no `Panel` e no `GenState`; `bg_mixs3m` na
+  face partilhada `mix_column_bg`. Arte regenerada pelo `gen` (nunca editada à
+  mão). Integração final: sampler-mix primeiro, depois esta branch — ou só
+  esta, pois ela já contém o sampler-mix até b4831c5; decisão do supervisor.
+- **Vazio 1 — a 909 (frente).** `tr909`: conteúdo até x=452 (último step
+  450,4; `rc_level`/`rc_tune` até 446), MIX em 538: ~86 px de painel
+  perfurado vazio à direita da lane RC. Causa: o clone alargou o painel para
+  518 e manteve as coordenadas de conteúdo do ORB (painel 366).
+- **Vazio 2 — a face FLIP/KIT da 909 (`tr909f`).** Conteúdo até x=452
+  (`pan11` 446, `fx11_*` 452), MIX em 538: os mesmos ~86 px vazios, mesma
+  causa, face distinta não nomeada na revisão (o briefing mandava conferir as
+  duas faces). O mesmo espalhamento corrige as duas faces de uma vez
+  (`FLIP_X_909` move os pares MUTE/SOLO da frente e os PAN/lamps do FLIP).
+  Medido em `assets/ui/layout.tsv` do main 197b566; as 303s foram medidas e
+  NÃO são o segundo vazio (conteúdo até 517, banda do teclado até 526 abs,
+  MIX em 538: 12 px de margem com parafuso, não vão); a 808 está fora por
+  ordem (14:51) — sua face FLIP (`tr808f`, até 364,5) não se toca.
+- **Espalhamento canônico (padrão da 808) — A FAZER, após o commit do merge.**
+  No ORB as fileiras de bateria preenchem o painel: as colunas e os step keys
+  se espalham por toda a largura até o MIX. O clone manteve as coordenadas do
+  ORB (painel 366) no painel de 518. Correção planejada: escala uniforme
+  448/366 = 1,224 em todas as coordenadas x do conteúdo da 909 e do sampler
+  (448 = início do MIX em coords relativas; 366 = largura do painel do ORB):
+  `KNOBS_909`, `FLIP_X_909`, `chip_909`, `led_909`, chips/nomes/faixas do
+  `bg_909_face`, `STRIP_909`, segmentos `tr909.legend`/`names`,
+  `STEP_X0_909`/`STEP_DX_909` (29→35,5; 21→25,7, último step terminando em
+  527,4 abs), `LEVEL_S3M`/`TUNE_S3M`, pads e LOAD do sampler. Alvos: último
+  knob (RC) terminando em 523,1 abs; último step em 527,4 abs; MIX em 538.
+  Se o espalhamento não bastar em algum ponto, preencher no mesmo padrão
+  (nunca deixar vazio) e registrar aqui onde foi preciso preencher.
+- **Sampler sem wave (Elton 14:56 — reverte o refinamento de 12:53 e o D1 do
+  plano sampler-mix).** Removidos: `crates/orb-ui/src/wave_editor.rs` e
+  `crates/orb-ui/tests/wave_editor.rs` (módulo + testes), `pub mod
+  wave_editor`, o campo `App::wave_editor`, o item Edit > 3-M4T1C Wave
+  Editor... (`Cmd::WaveEditor`), o duplo-clique no display de wave, o
+  controle `ondamoler.wave` do `layout.tsv`, o inset da wave no `bg_ondamoler`,
+  `paint_wave` + os campos `Frame::{wave, wave_slices, wave_region}` +
+  `wave_for_paint`/`wave_region`/`envelope_of` + `sampler_waves`/
+  `sampler_wave_len`, e o parágrafo "The wave editor" de `docs/ui_spec.md`
+  §19. Nenhum menu/botão abre a janela removida. O Clear de lane vivia só na
+  janela (sem outra UI de Clear): uma lane agora só é substituída por LOAD.
+- **Trim (SMPL v2) sem UI — Decide para o Elton.** O trim não-destrutivo
+  (`Settings.sampler_trim`, voz com start/end, SMPL v2 com trim + on da
+  coluna, leitor v1 compatível) foi feito para o editor de wave e ficou sem
+  nenhuma UI que o ajuste (nada o altera; o padrão é a faixa total). NÃO
+  removido aqui: manter a persistência ou remover o trim é decisão do Elton.
+  Divergência a reconciliar na integração: o agente do sampler-mix está
+  removendo a wave POR COMPLETO no trabalho não commitado dele (inclui o trim
+  e o SMPL v2 no motor/`rbs`); esta branch mantém trim + SMPL v2 por ordem
+  (Decide) — se a remoção completa dele entrar primeiro, esta branch conflita
+  nesse ponto e o supervisor decide.
+- **KNOBS por lane (Elton 15:03) — A FAZER, junto com o espalhamento.** As
+  fileiras LEVEL (y 28) e TUNE/DECAY (y 49) do plano sampler-mix NÃO estavam no
+  resultado do merge como planejado: o emissor mergeado as tinha em y 64/84
+  (para desviar da wave). Com a wave fora, voltam para y 28/49 (plano) e os
+  steps para y 85,4 (o da 909); nada é cortado: knobs + 16 steps + PATTERN +
+  MIX cabem juntos. LOAD por botão/lane continua (duplo-clique no pad + pill
+  LOAD).
+- **Decide — PATTERN à esquerda ou à direita.** O Elton disse "os paterns
+  ficam no painel direito" (14:38), ambíguo. A 909 clonada e a ordem dele de
+  04/12 põem o PATTERN na coluna ESQUERDA de cada fileira, inclusive o
+  sampler — mantido à esquerda (`pattern_s3m` 16..86). Fica como Decide para
+  ele confirmar.
+- **Pendente (fora desta frente).** As placas `s3m_pcf`/`s3m_delay` seguem
+  vivas na BANDA de FX dedicado abaixo do rack (`emit_fx_band` as clona para
+  a banda, `rack_layout.rs`): a fileira do sampler aqui é só `pattern_s3m` +
+  `ondamoler` + `mixs3m` e nenhum `s3m_delay`/`s3m_pcf` renderiza no nível da
+  fileira — mas tirar o delay e o PCF também do rack dedicado do sampler é
+  mudança no sistema de rack dedicado e fica para o Elton confirmar (D12 do
+  plano sampler-mix: proposta, não decisão). O trabalho não commitado de
+  limpeza da banda que havia na worktree do sampler-mix foi revertido lá; não
+  há nada a copiar.
+- **Não tocado.** 808 (placa de outro agente), 303s (só leitura como
+  referência; medidas: sem vão), rack de efeitos superior, motor (só
+  layout/arte/fiação de UI).

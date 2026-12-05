@@ -80,7 +80,7 @@ fn is_gen_key(key: &str) -> bool {
             }
         }
     }
-    for c in 1..=4 {
+    for c in 1..=5 {
         if key == format!("mixer{c}.solo") {
             return true;
         }
