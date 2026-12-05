@@ -1802,25 +1802,30 @@ pub fn step_led_303(i: usize) -> (f32, f32) {
 }
 
 const INK_303: &str = "#1b1c1e";
+/// The industrial face's light labels and its orange accent.
+const LIGHT_303: &str = "#d7d9dc";
+const ORANGE_303: &str = "#f08a24";
 
 fn tb303_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tb303", 518.0, 115.0, |s| {
-        // the approved panel background (decision 13), redrawn at 518 px (never
-        // stretched): the brushed-metal gradient, its diagonal sheen and the fine
-        // punched-hole mesh over the whole face, with corner screws
-        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        // the 303's industrial panel background (Elton 05/12: a unique industrial
+        // face for the 303s, the light metal did not match his), redrawn at 518 px
+        // (never stretched): the gunmetal gradient, its faint diagonal sheen and
+        // the fine dark mesh over the whole face, with corner rivets
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, "#101216", "");
         rect(s, 1.0, 1.0, 516.0, 113.0, 3.0, "url(#metal303)", "");
         let mesh = s.uid("mesh303");
         s.raw(&format!(
-            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#202226" opacity="0.12"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="3" fill="url(#{mesh})"/>"##
+            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#000000" fill-opacity="0.20"/><circle cx="4.5" cy="4.5" r="0.7" fill="#ffffff" fill-opacity="0.05"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="3" fill="url(#{mesh})"/>"##
         ));
         rect(s, 1.0, 1.0, 516.0, 113.0, 3.0, "url(#sheen303)", "");
         for (sx, sy) in [(8.0, 8.0), (510.0, 8.0), (8.0, 107.0), (510.0, 107.0)] {
-            circle(s, sx, sy, 2.2, "#26282b", "");
-            line(s, sx - 1.4, sy - 1.4, sx + 1.4, sy + 1.4, "#0c0d0f", 0.7, "");
+            circle(s, sx, sy, 2.2, "#0e0f11", "");
+            circle(s, sx - 0.7, sy - 0.7, 0.6, "#ffffff", r#"fill-opacity="0.28""#);
         }
         let ink = St::plain(INK_303);
-        let bold = St::plain(INK_303).w(700).ls(0.15);
+        let bold = St::plain(LIGHT_303).w(700).ls(0.15);
+        let face = St::plain(LIGHT_303).ls(0.15);
         // the knob row's labels, the approved background's sizes (bold, 6.5)
         for (k, name) in ["TUNE", "CUTOFF", "RESO", "ENV MOD", "DECAY", "ACCENT"]
             .into_iter()
@@ -1840,22 +1845,22 @@ fn tb303_bg(out: &mut Vec<Part>) {
                     22.5 + 15.5 * sn,
                     cx + 18.0 * cs,
                     22.5 + 18.0 * sn,
-                    INK_303,
+                    "#c9cbd1",
                     0.7,
-                    r#"opacity="0.65""#,
+                    r#"opacity="0.7""#,
                 );
             }
         }
         // the waveform switch under TUNE, labeled above it like the LFO row's knobs
-        text(s, TUNE_X_303, 38.8, "WAVEFORM", 5.0, ink.ls(0.15), "");
+        text(s, TUNE_X_303, 38.8, "WAVEFORM", 5.0, face, "");
         // each large knob's LFO row: RATE and AMOUNT above their knobs, SYN over the
         // note (tempo sync) and WF over the wave, then AMT
         for k in 1..6 {
             let cx = 122.0 + 56.0 * k as f32;
-            text(s, cx - LFO_DX_303, 38.8, "RATE", 4.5, ink.ls(0.15), "");
-            text(s, cx - 6.0, 38.8, "SYN", 4.5, ink.ls(0.15), "");
-            text(s, cx + 6.0, 38.8, "WF", 4.5, ink.ls(0.15), "");
-            text(s, cx + LFO_DX_303, 38.8, "AMT", 4.5, ink.ls(0.15), "");
+            text(s, cx - LFO_DX_303, 38.8, "RATE", 4.5, face, "");
+            text(s, cx - 6.0, 38.8, "SYN", 4.5, face, "");
+            text(s, cx + 6.0, 38.8, "WF", 4.5, face, "");
+            text(s, cx + LFO_DX_303, 38.8, "AMT", 4.5, face, "");
         }
         // the key band (the ORB's, re-derived for the wide plate): one black frame;
         // the pitch/clear and the flags blocks black above and light below; the keys
@@ -1866,13 +1871,15 @@ fn tb303_bg(out: &mut Vec<Part>) {
         let bottom = by + bh - 1.0;
         let (px0, px1) = PAPER_X_303;
         rect(s, px0, by + 1.0, px1 - px0, bh - 2.0, 0.0, "#e4e5e9", "");
-        // the approved background's perforated grille panel: it sits where the
+        // the industrial face's perforated grille panel: it sits where the
         // piano's paper is, so it is drawn over the paper and shows through the gaps
-        // between the keys — centered on our keys (80..272), the approved panel's size
+        // between the keys — centered on our keys (80..272), the approved panel's size;
+        // the orange hairline on its top edge is the 303's own industrial accent
         let grille = s.uid("meshBold303");
         s.raw(&format!(
-            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.6" fill="#14161a" opacity="0.45"/><circle cx="2.5" cy="2.5" r="0.9" fill="#000" opacity="0.4"/><circle cx="3.1" cy="3.1" r="0.4" fill="#fff" opacity="0.16"/></pattern></defs><rect x="93.5" y="62" width="165" height="24" rx="1" fill="#c0c3c9"/><rect x="93.5" y="62" width="165" height="24" rx="1" fill="url(#{grille})"/><rect x="93.5" y="62" width="165" height="24" rx="1" fill="none" stroke="#6d7076" stroke-width="0.8"/>"##
+            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.6" fill="#000000" opacity="0.55"/><circle cx="2.5" cy="2.5" r="0.9" fill="#000000" opacity="0.5"/><circle cx="3.1" cy="3.1" r="0.4" fill="#ffffff" opacity="0.10"/></pattern></defs><rect x="93.5" y="62" width="165" height="24" rx="1" fill="#23262b"/><rect x="93.5" y="62" width="165" height="24" rx="1" fill="url(#{grille})"/><rect x="93.5" y="62" width="165" height="24" rx="1" fill="none" stroke="#3a3e45" stroke-width="0.8"/>"##
         ));
+        line(s, 93.5, 62.0, 258.5, 62.0, ORANGE_303, 0.8, r#"opacity="0.65""#);
         // square where they meet the lines, rounded only at the frame's corners
         for (x0, x1, split, left) in [
             (bx + 1.0, 53.0, PITCH_SPLIT_303, true),
@@ -1914,8 +1921,9 @@ fn tb303_bg(out: &mut Vec<Part>) {
         // "EDIT STEP" above the step LEDs (the approved background's collision with
         // the 4th RATE group is not ours: our RATE labels sit at 38.8, EDIT STEP at
         // 59.2, on the band's black top strip)
-        let light_bold = St::plain("#e9edf2").w(700).ls(0.15);
-        text(s, EDIT_LABEL_X_303, 59.2, "EDIT STEP", 5.5, light_bold, "");
+        let light_bold = St::plain(LIGHT_303).w(700).ls(0.15);
+        let orange_bold = St::plain(ORANGE_303).w(700).ls(0.15);
+        text(s, EDIT_LABEL_X_303, 59.2, "EDIT STEP", 5.5, orange_bold, "");
         text(s, LEFT_X_303, 59.2, "PITCH", 5.0, light_bold, "");
         // on the light lower halves: black
         text(s, LEFT_X_303, 92.9, "CLEAR", 5.0, ink.ls(0.15), "");

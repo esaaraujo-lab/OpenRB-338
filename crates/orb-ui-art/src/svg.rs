@@ -401,22 +401,22 @@ pub fn defs() -> Vec<(String, String)> {
         &[st(0.0, "#a3a3a3"), st(1.0, "#929091")],
         down,
     ));
-    // the approved panel backgrounds (decisions 13-14): the 303's brushed metal and
-    // sheen, the 808's and the 909's industrial gunmetal (the ORB-338X 808/909
-    // clone), the modern panel's navy
+    // the approved panel backgrounds (decisions 13-14): the 303's industrial
+    // gunmetal and sheen, the 808's and the 909's industrial gunmetal (the
+    // ORB-338X 808/909 clone), the modern panel's navy
     v.push(lg(
         "metal303",
         &[
-            st(0.0, "#e3e5e9"),
-            st(0.45, "#c9cbd1"),
-            st(0.75, "#b3b6bc"),
-            st(1.0, "#c6c9ce"),
+            st(0.0, "#2e3237"),
+            st(0.45, "#22252a"),
+            st(0.75, "#1a1c1f"),
+            st(1.0, "#26292e"),
         ],
         down,
     ));
     v.push(lg(
         "sheen303",
-        &[(0.0, "#fff", 0.16), (0.5, "#fff", 0.02), (1.0, "#fff", 0.0)],
+        &[(0.0, "#fff", 0.07), (0.5, "#fff", 0.01), (1.0, "#fff", 0.0)],
         [0.0, 0.0, 1.0, 1.0],
     ));
     v.push(lg(
