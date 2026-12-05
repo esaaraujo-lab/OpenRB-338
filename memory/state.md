@@ -63,7 +63,8 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   1000/950). Re-run completo: **exatamente as 9 pré-existentes** (1
   `part_textures` + 2 `skin` + 6 `wired`). `cargo +nightly-2026-10-18 fmt
   --all --check` limpo; `cargo test -p orb-ui-art` verde (6 passed, 1
-  ignored + 3 passed). `scripts/qc.sh --ui` NÃO roda nesta VM (sem headers
+  ignored + 3 passed); clippy nativo `-p orb-ui-art -p orb-ui
+  --all-targets` limpo. `scripts/qc.sh --ui` NÃO roda nesta VM (sem headers
   ALSA — pré-existente); clippy wasm NÃO roda (sem clang — pré-existente);
   o CI confirma.
 - **Gaps registados (não desta frente):** FLIP é só botão — as faces
