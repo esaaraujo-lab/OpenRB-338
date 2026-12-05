@@ -3,6 +3,64 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Clone ORB-808/909 — fiação da UI + faces FLIP; branch orb-808-909-clone)
+
+- **O que é:** a FIAÇÃO dos controles das TR-808 e TR-909 clonadas (worker 3;
+  arte + layout já estavam no branch), mesmo método do clone da 303
+  (`56b00b1` + merge `0d7d8ea`), mais as faces FLIP `tr808f`/`tr909f` que
+  eram follow-up da frente de arte. Plano em
+  `memory/orb-808-909-clone-plano.md` (passos 5–8).
+- **Faces FLIP** (`285067e`): `bg_tr808_flip`/`bg_tr909_flip` (rótulos KIT/
+  PAN/FX em vez dos knobs), lamps `flip808lamp`/`flip909lamp_on/off`, chip
+  `sel_22x14`; layout `tr808f()`/`tr909f()` (KIT + 11 PAN + 44 lamps, 57
+  entradas cada; `layout.tsv` 786→900, teste de contagem 692→804). Defeito
+  achado e corrigido: o `compose()` pintava as faces por cima das fileiras
+  normais no preview — agora pula `tr808f`/`tr909f` e o `panel.svg` voltou
+  byte-idêntico ao HEAD. `cargo run -p orb-ui-art -- check`: **406 parts ×
+  3 escalas, 0 problemas**; preview conferido por olho (fileiras 808/909
+  normais, sem overlay).
+- **Fiação** (`4d62e37`): kind novo `sololed` (pares `mute1..11`/`solo1..11`,
+  estado de UI só — o motor não tem mute por som; o ORB ouve via
+  `voice_mix`/`Command::VoiceMix`, que este repo não tem); `mix808`/
+  `mix909` → canais 3/4 do mixer (pan/level alias do mixer, delay/dist/pcf/
+  comp dos racks dedicados `fx_tr808`/`fx_tr909`; `mix_target`/`mix_channel`
+  generalizados, `mix303_*` intactos); FLIP troca a face (knobs escondem,
+  FLAM da 909 fica, FLIP e lamps ficam nas duas faces; fundo troca para
+  `bg_tr*_flip` com guarda de existência da parte, então a skin clássica
+  mantém o fundo dela); PAN da face é estado de UI só (default 64),
+  lamps FX ligadas por default; KIT é display-only (sem menu de kit neste
+  repo); `Frame.hidden` passou de `Fn(&str)` para `Fn(&Ctl)`;
+  `row_of_section` para `mix808`/`mix909`/`tr808f`/`tr909f`.
+- **Persistência** (`2618c8d`): `GenState` ganha `flip`, `drum_solo`/
+  `drum_mute`, `pan` (default 64) e `lamps` (default 15, todos os slots) por
+  máquina, no formato de linha do ORB (`tr808`/`tr909` `.flip`, `.pan`,
+  `.lamps`, `.solo`, `.mute`); `is_gen_key` é dono dessas linhas (a linha
+  `kit` continua extra do ORB); `gen_state()`/`set_gen_state()` lêem e
+  devolvem as faces (FLIP via `set_flip`, PAN e lamps sem enviar). Um chunk
+  antigo sem as linhas decodifica como o painel novo.
+- **Commits** (branch `orb-808-909-clone`, push após cada um, nunca main):
+  `285067e` ui: add the 808 and 909 FLIP faces to the art generator;
+  `4d62e37` ui: wire the 808 and 909 clone controls to the panel;
+  `2618c8d` ui: persist the 808 and 909 FLIP faces in the GENERATE chunk.
+- **Gates (05/12/2026 ~13:00):** fmt nightly pinado limpo; `cargo check
+  -p orb-ui` limpo; clippy nativo `-p orb-ui -p orb-ui-art --all-targets`
+  limpo; lib **233 passed 0 failed 1 ignored** (era 230, +3 testes novos do
+  modelo); suíte completa do `orb-ui` rodada: **exatamente as 9
+  pré-existentes** (1 `part_textures` + 2 `skin` + 6 `wired`) — a falha nova
+  em `tests/rbsx.rs` era o `extra()` ainda com `tr909.flip=1` (agora dono;
+  corrigido no mesmo commit de persistência); `corpus_golden` 4/4 (músicas
+  antigas byte-idênticas). `scripts/qc.sh --ui` NÃO roda nesta VM (sem
+  headers ALSA — pré-existente); clippy wasm NÃO roda (sem clang —
+  pré-existente); o CI confirma.
+- **Gaps registados (para o Elton / próxima frente):** MUTE/SOLO por som e
+  PAN por som são estado de UI só — não chegam ao motor (falta
+  `voice_mix`/`Command::VoiceMix` do ORB); `set_fx` não reescreve as lamps
+  por step (o ORB faz); sem menu de kit (KIT é display-only); sem
+  `flip_label` (nome do efeito sobre cada lamp — este repo não tem o
+  conceito de slots do mixer); as faces FLIP não são clonadas nas bandas
+  de módulo (o toggle FLIP clona como `toggle` mas o `press` não faz nada
+  em `tr808_2`/`tr909_2`).
+
 ## 2026-12-05 (Clone ORB-808/909 — arte + layout; branch orb-808-909-clone)
 
 - **O que é:** port da ARTE + LAYOUT das TR-808 e TR-909 do ORB-338X para o

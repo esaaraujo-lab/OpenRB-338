@@ -125,6 +125,16 @@ Painel 624×510 (`crates/orb-ui-art/src/layout.rs`), `INSTR_X = 90.0`; tr808 em
 3. Layout: `flip` + `mute/solo` nas fileiras; `mix808()`/`mix909()`;
    `gen` + `check` + preview conferido. Commit + push.
 4. `state.md` + este plano. Commit + push.
+5. Faces FLIP: `bg_tr808_flip`/`bg_tr909_flip` + lamps `flip808/909lamp` +
+   `sel_22x14`; `tr808f()`/`tr909f()` no layout (KIT + 11 PAN + 44 lamps);
+   `compose` pula as faces (o painel demo mostra FLIP off). Commit + push.
+6. Fiação: kind `sololed`, `mix808`/`mix909` → canais 3/4, `flip`/`mute`/
+   `solo` no modelo, `row_of_section`, `Frame.hidden` por `Ctl`, fundo
+   FLIP no `paint`. Commit + push.
+7. Persistência: `GenState` ganha `flip`/`drum_solo`/`drum_mute`/`pan`/
+   `lamps` (formato de linha do ORB); `is_gen_key` + `gen_state()`/
+   `set_gen_state()`. Commit + push.
+8. `state.md` + este plano. Commit + push.
 
 ## Verificação
 
