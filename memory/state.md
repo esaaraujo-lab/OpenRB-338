@@ -3,6 +3,21 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (best-of-three — unir Acid-Recall + F38 + Reborn; branch best-of-three)
+
+- **Fase 1 — estudo + plano (em andamento)**: ordem do Elton 13:18 — unir o
+  melhor dos três (Acid-Recall + F38 + Reborn) com skin mista + integrar as
+  funções de cada. REGRA HONESTA: não se clona motor — o F38 não tem ancestral
+  comum com o upstream (porte manual) e o Acid é Windows-first (DX12/ASIO);
+  portam-se as FUNÇÕES para o NOSSO motor (bit-exato ReBirth + sampler 909 +
+  MIDI + VST). Base: main `2c919a1`. 4 estudos lançados em paralelo (F38,
+  Acid-Recall, AfterBirth, paleta + preview da skin mista). O plano sai em
+  `memory/best-of-three-plano.md` quando os estudos voltarem. Fase 2
+  (implementação) SÓ depois que o main tiver o merge do clone 808/909 + a
+  correção MIX do sampler (frentes rodando no main worktree — não mexer lá).
+  Fonte: `~/workspace/research_notes/forks-openrb-338-20261205/report.md`
+  (20 itens P0/P1/P2) + screenshots do F38 em `~/workspace/your_files/f38/`.
+
 ## 2026-12-05 (3-M4T1C como 909 — Passos 2 a 6; branch sampler-909-engine)
 
 - **Passo 2 — painel novo + dono do estado** (`59a4547` + `e7f4d92`):
