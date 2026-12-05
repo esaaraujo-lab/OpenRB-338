@@ -1689,20 +1689,12 @@ impl Panel {
             // The row's own FX plates (the S·PCF and S·DLY, and the S·DIST and
             // S·COMP of its dedicated rack): their toggles flip, the displays'
             // arrows step the pattern and the length
-            "s3m_pcf" | "s3m_delay" | "s3m_dist" | "s3m_comp" => match name {
+            // the sampler's dedicated rack is DIST and COMP only (no delay, no PCF):
+            // its plates have only the on switch
+            "s3m_dist" | "s3m_comp" => match name {
                 "on" => {
                     let v = !self.toggles.get(id).copied().unwrap_or(false);
                     self.toggles.insert(id.into(), v);
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                }
-                "pattern_up" | "pattern_down" => {
-                    let d = if name.ends_with("up") { 1 } else { -1 };
-                    self.s3m_pcf_pattern = (i16::from(self.s3m_pcf_pattern) + d).clamp(1, 25) as u8;
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                }
-                "steps_up" | "steps_down" => {
-                    let d = if name.ends_with("up") { 1 } else { -1 };
-                    self.s3m_delay_steps = (i16::from(self.s3m_delay_steps) + d).clamp(1, 16) as u8;
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 _ => {}
@@ -2769,12 +2761,13 @@ mod tests {
         let mut p = Panel::new();
         assert_eq!(p.sampler_pattern_len(), 16);
         assert!(!p.sampler_pattern_shuffle());
-        p.press("ondamoler.bankB", 0.0);
-        p.press("ondamoler.pattern3", 0.0);
+        // the pattern block lives in the pattern column now, not on the machine panel
+        p.press("pattern_s3m.bankB", 0.0);
+        p.press("pattern_s3m.pattern3", 0.0);
         assert_eq!(p.sampler_pattern, 10);
-        p.press("ondamoler.shuffle", 0.0);
+        p.press("pattern_s3m.shuffle", 0.0);
         assert!(p.sampler_pattern_shuffle());
-        p.arrow("ondamoler.steps_down");
+        p.arrow("pattern_s3m.steps_down");
         assert_eq!(p.sampler_pattern_len(), 15);
         // the pattern's header bytes are the bank's: pattern 10's shuffle and length
         let at = 10 * orb_engine::tr909::PATTERN_LEN;

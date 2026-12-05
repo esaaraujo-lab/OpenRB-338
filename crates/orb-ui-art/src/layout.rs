@@ -281,7 +281,6 @@ pub fn layout(parts: &[Part]) -> Layout {
     tr808_flip(&mut b);
     mix808(&mut b);
     tr909(&mut b);
-    tr909(&mut b);
     tr909_flip(&mut b);
     mix909(&mut b);
     // the sampler's row: its own pattern column (like the 909's), its machine,

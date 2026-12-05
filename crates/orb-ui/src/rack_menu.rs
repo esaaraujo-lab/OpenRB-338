@@ -127,8 +127,9 @@ impl App {
         }
         // Add dedicated FX rack (Passo 5): the owner's own PCF/Delay/Dist/Comp
         // before the Master, in both skins (the rack sounds and persists in the
-        // classic too; only its band is modern-only, like the module bands). The
-        // label toggles to Remove when the owner already has one.
+        // classic too; only its band is modern-only, like the module bands) — the
+        // sampler's is DIST and COMP only (no delay, no PCF). The label toggles to
+        // Remove when the owner already has one.
         let has_rack = target.owner().is_some_and(|o| self.has_dedicated_fx(o));
         let label = if has_rack {
             "Remove dedicated FX rack"
