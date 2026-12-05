@@ -2088,3 +2088,26 @@ implementing:
   não cresceu. (O "wired 12/12" do relatório do clone era uma corrida filtrada;
   o alvo cheio falha os mesmos 6 no branch e no main.) Suíte completa do
   `orb-ui` não rodada (VM); `scripts/qc.sh --ui` fica para o parent.
+
+## Skills dos forks (branch `skills-from-forks`, base main `2c919a1`)
+
+Ordem do Elton (05/12 13:09): ler as skills dos outros forks e adicionar as úteis
+às nossas, salvando no repo Reborn. Varredura: 43 forks de pingw33n/OpenRB-338
+(`gh api .../forks?per_page=100`) + 7 repos relacionados (tocoloro/iOpenRB-338,
+Kyoaikun/openrb-338-android, Marcoticx/OpenRB-338-WebBuild, gitribs/OpenRB-PCF/
+Distort/Delay/ModLoader, lovkov-ops/ORB-338X, smldms/Acid-Recall) — árvores
+recursivas via API, caminhos `claude|CLAUDE|AGENTS|skills|agents` (scan em
+/tmp/forks-scan.txt). Achado: só 1 skill NOVA — `.claude/skills/release/SKILL.md`
+de Marcoticx/OpenRB-338-WebBuild (cortar um release até o draft, nunca publicar).
+Todo o resto é os mesmos 4 agentes do upstream (worker/complex/chore/reviewer);
+5 forks (ORB-338X, Acid-Recall, SolidJoke/rebirth-vst, tedbdd-ai, tocoloro)
+têm só 1 linha diferente ("Edit source with the Edit/Write tools, not sed or
+python") — regra trivial, já é nossa prática, não virou agente novo. Nenhum
+CLAUDE.md em nenhum repo; Kyoaikun + gitribs/* não têm nada de agentes;
+deenbee/OpenRB-F38 (citado noutra análise) não existe publicamente (404).
+Adicionado: `.claude/skills/release/SKILL.md` adaptado ao Reborn (guarda: o
+release do plugin espera a suíte VST; sem `v*` publicado ainda — primeiro
+release cobre todo o histórico; estilo 303/808/909 + 3-M4T1C; 15 assets).
+Os 4 agentes em `.claude/agents/` não foram tocados. Gap achado e NÃO
+corrigido aqui (fora do escopo): `release.yml` ainda titula o draft
+"OpenRB-338 ${TAG#v}" em vez de Reborn 338.
