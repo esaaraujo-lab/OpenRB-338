@@ -503,10 +503,12 @@ fn tb303(b: &mut Builder, r: usize) {
         );
     }
     // The flags and note/rest (its LED lit = note) in one row, LEDs like the keys'.
+    // The flag button is `accent_flag`: the accent knob already owns `tb303_N.accent`
+    // (the engine's controller 7), so the two cannot share the id.
     for (x, (name, led, lit)) in FLAGS_303.into_iter().zip([
         ("down", "down_led", false),
         ("up", "up_led", false),
-        ("accent", "accent_led", true),
+        ("accent_flag", "accent_led", true),
         ("slide", "slide_led", false),
         ("note_pause", "note_led", true),
     ]) {

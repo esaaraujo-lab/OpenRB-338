@@ -291,7 +291,7 @@ tb303_1.down	tb303_1	trigger	btn_flag_rest	396	255	10	15
 tb303_1.down_led	tb303_1	led	led_8_off	397	245.75	8	8
 tb303_1.up	tb303_1	trigger	btn_flag_rest	423	255	10	15
 tb303_1.up_led	tb303_1	led	led_8_off	424	245.75	8	8
-tb303_1.accent	tb303_1	trigger	btn_flag_rest	450	255	10	15
+tb303_1.accent_flag	tb303_1	trigger	btn_flag_rest	450	255	10	15
 tb303_1.accent_led	tb303_1	led	led_8_on	451	245.75	8	8
 tb303_1.slide	tb303_1	trigger	btn_flag_rest	477	255	10	15
 tb303_1.slide_led	tb303_1	led	led_8_off	478	245.75	8	8
@@ -411,7 +411,7 @@ tb303_2.down	tb303_2	trigger	btn_flag_rest	396	370	10	15
 tb303_2.down_led	tb303_2	led	led_8_off	397	360.75	8	8
 tb303_2.up	tb303_2	trigger	btn_flag_rest	423	370	10	15
 tb303_2.up_led	tb303_2	led	led_8_off	424	360.75	8	8
-tb303_2.accent	tb303_2	trigger	btn_flag_rest	450	370	10	15
+tb303_2.accent_flag	tb303_2	trigger	btn_flag_rest	450	370	10	15
 tb303_2.accent_led	tb303_2	led	led_8_on	451	360.75	8	8
 tb303_2.slide	tb303_2	trigger	btn_flag_rest	477	370	10	15
 tb303_2.slide_led	tb303_2	led	led_8_off	478	360.75	8	8

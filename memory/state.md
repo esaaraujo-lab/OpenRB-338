@@ -3,6 +3,113 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Clone ORB-303 — Worker 2, fiação da UI; branch orb-303-clone)
+
+- **O que é:** a fiação dos controles da TB-303 clonada do ORB-338X (Worker 1
+  portou arte + layout; este passo liga tudo ao modelo/app). Sem motor, sem
+  lógica GENERATE, sem modulação LFO, sem persistência (só estado de UI — a
+  persistência é da frente `.rbsx`, ver o merge no fim).
+- **Id duplicado resolvido — a FLAG foi renomeada, o knob ficou:**
+  `tb303_N.accent` era o knob ACCENT (controlador 7 do motor, `link::controls`,
+  save, `wired::param_controls`) e a flag ACCENT. A flag moderna agora é
+  `tb303_N.accent_flag` (`crates/orb-ui-art/src/layout.rs`, FLAGS_303; `gen`
+  reescreveu só essas 2 linhas do `layout.tsv`). `Panel::press_303` aceita
+  `"accent"` (clássica + tecla P + testes de modelo) e `"accent_flag"`.
+- **Knobs (`art.rs`):** `KNOBS` 6→9, espelhando `orb-ui-art`: `knob_303`
+  30×30→27×27 (cx 15→13.5) + `knob_lfo` 12, `knob_22` 22, `knob_small` 14.
+- **LFO (estado de UI, `model.rs`):** `LfoMode { sync, shape }` (sine /
+  sample-hold), `lfo_mode: [[LfoMode; 5]; 2]`, `LFO_PARAMS =
+  [cutoff, reso, envmod, decay, accent]`; `press_lfo_mode(id, half)` (metade
+  esquerda = sync, direita = onda, como o `lfo.rs` do ORB); knobs `*_lfo`
+  (default 504 = valor 64 do ORB) e `*_amt` (0) guardam só no mapa de knobs,
+  sem evento ao motor; duplo clique volta a 64/0 (`Link::knob_default`).
+  `tb303_N.sub` guarda só estado (o motor não tem SUB) — default 0.
+- **EDIT STEP:** `Panel::choose_edit_step` + `step_led(k, i)` (play = tocando,
+  sel = edição, on = dentro do tamanho, off); clique no `stepled` escolhe o
+  passo; pintura `stepled_off/on/play/sel` via `Look::Value` em `part_name`.
+  Sem números sobre os LEDs: não existem partes `stepnum_*` (o ORB pinta
+  `stepnum_{n}` por cima) — gap de arte, não desta frente.
+- **RNDM / GENERATE (só o gancho):** `App::generate_open: Option<usize>` +
+  `toggle_generate` (abre/fecha a 303, como o ORB); o controller intercepta
+  `tb303_N.generate` e chama o gancho. Nenhum menu é desenhado aqui.
+- **Piano:** sem mudança de lógica — as teclas/LEDs já iam por `press_303`
+  (nota + flash em pitch mode); o `accent_flag` é o único id novo no caminho.
+- **MIX (`mix303_N`, `mix303_target` em `model.rs`):** PAN → `mixerN.pan`,
+  level → `mixerN.level` (mensagem 147 do mixer); delay → rack dedicado
+  `fx_tb303_N_delay.feedback` (420), dist → `fx_tb303_N_dist.amount` (500),
+  pcf → `fx_tb303_N_pcf.amt` (999), comp → `fx_tb303_N_comp.ratio` (500) —
+  um parâmetro representativo por efeito, via o `Studio(Edit)` do rack
+  dedicado (Passo 5). EQ hi/mid/lo (500) e sends rvrb/cho/fla/pha + `*_b` (0)
+  guardam só estado (sem EQ no motor; sem roteamento de segunda instância).
+  SOLO: `Panel::solo: [bool; 4]` (só UI — o motor não tem solo);
+  `channel_active(c)` = mixer ligado E (nenhum solo OU este soloado). Clicar
+  na activity (`chanled`) muta o canal; a tecla C (`ccompkey`) liga/desliga o
+  comp dedicado (não há face de COMP para abrir — adaptação desta frente).
+  O medidor da coluna lê `mixerN.meter`. Os ids `mix303_*` sem alvo semeiam o
+  seu próprio id; os com alvo semeiam o id canónico (coluna e canal lêem um
+  só estado); o `held` do arrasto também é normalizado para o id canónico.
+- **Kinds novos (`controller.rs`/`skin/svg.rs`):** `lfoknob` arrasta como knob;
+  `lfomode` clica por metade; `stepled` clica e escolhe o passo; `chanled` e
+  `ccompkey` pressionam; `label` sem entrada. Pintura: `lfoknob` como knob
+  (body + pointer); `lfo_mode_{sync}{shape}` (`00..11`); `mix303_1/2` em
+  `row_of_section` (fileiras 0/1, como o gerador de arte).
+- **Testes atualizados (geometria do Worker 1 + esta fiação):** `layout`
+  424→564 controles; `every_control_has_a_part_for_its_state` (564, `lfoknob`
+  composto); `the_tall_panel_grows_its_rows` (tune 198.5/183 27×54,
+  `bg_tr909` 518); `the_focused_skin_holds_one_row` (808: 592×115,
+  `bg_tr808` 518); `interaction` (wave 200,205.5 24×11; `accent_flag`;
+  `mix303_*` nas fileiras 0/1); `classic` (filtro do clone + `accent_flag`↔
+  `accent` na sonda); `wired` (`accent_flag`, `stepled2` no lugar de `step`,
+  `tb303_N.sub` em OTHER); `rack_layout` (cutoff do clone 254.5,749.0 /
+  recolhida 254.5,198.0; banda dedicada 42 controles — o `fg` do PCF conta);
+  `model` (`rest_led` só existe na clássica — `led_303_*` — e a moderna usa
+  `led_8_*`; `switch_position` vale para qualquer `*_pcf.mode`, não só
+  `pcf.mode`); `layout` (`panel_bg.bg` atravessa os cortes como o `panel`).
+  Correção fora do escopo, mas necessária para compilar o binário `menu`:
+  `document::compose` ganhou o 6º argumento (`dedicated`) e o `menu.rs`
+  ainda chamava com 5 — os 4 sítios ganharam `&[]` (sem racks dedicados).
+- **Evidência (VM, `PATH=$HOME/.cargo/bin`, `CARGO_INCREMENTAL=0`,
+  `CARGO_BUILD_JOBS=1`):** `cargo check -p orb-ui-art -p orb-ui` limpo;
+  `cargo run -p orb-ui-art -- check`: **385 parts × 3 escalas, 0 problemas**,
+  exit 0 (só as 2 linhas do `accent_flag` mudaram no `layout.tsv`);
+  `cargo +nightly-2026-10-18 fmt --all --check` limpo; lib **198 passed, 0
+  failed, 1 ignored**; `interaction` 23/23, `classic` 9/9, `wired` 12/12,
+  `menu` 78/78, `keyboard` 12/12, `tall_window` 16/16, `pattern_editor` 2/2.
+  Clippy: wasm `--lib` limpo (4 erros meus no caminho — `int_plus_one`,
+  `collapsible_if`, 2× `manual_range_contains` — corrigidos); nativo `-p
+  orb-ui -p orb-ui-art --all-targets` limpo (4 `clone_on_copy` pré-existentes
+  nos testes de `document.rs`, corrigidos — `DedicatedFx` é `Copy`); wasm
+  `--all-targets` em `-p orb-ui` NÃO roda nesta VM (falta o `clang` para o
+  `ogg_next_sys` — pré-existente, ver a entrada do Passo 3; o `clippy_wasm`
+  do `qc.sh` é em `-p orb-web`).
+  Restam as 3 falhas pré-existentes do baseline, confirmadas por `git stash`
+  no HEAD `5dd7e27` (falham sem as minhas mudanças também): `skin` 2/2
+  (`transport.playing` nas skins de teste) e `part_textures` 1
+  (`the_textures_of_a_size_left_behind_are_dropped`, 231 vs 232 — a
+  `bg_panel` de ecrã inteiro tirou o tile do desk do resize). As 6 `wired`
+  do baseline antigo passaram (eram geometria do Worker 1, corrigida aqui).
+  `scripts/qc.sh --ui` NÃO roda nesta VM (sem headers ALSA — pré-existente);
+  o CI confirma.
+- **Gaps registados (não desta frente):** sem arco de valor nos knobs (o ORB
+  pinta o arco vermelho em runtime; sem conceito no `compose()`/skin); os
+  `rvrb/cho/fla/pha` + `*_b` sobrepõem-se nas mesmas coordenadas da MIX
+  (o ORB mostra-os por slot — sobre-impressão visual até haver slots); a
+  escolha delay→feedback / dist→amount / pcf→amt / comp→ratio é desta frente
+  (um parâmetro por efeito) — confirmar com o Elton; a tecla C a ligar o comp
+  em vez de abrir a face é adaptação (não há face de COMP no Reborn).
+- **Merge com o main (nota para o pai, NÃO feito aqui):** o main avançou
+  entretanto — GENERATE + `.rbsx` (OGEN) integrados em `f2315ee` (23:25,
+  "ui: .rbsx song compatibility (OGEN chunk) + GENERATE port"). Este branch
+  parte de `ad31989` e divergiu (7 vs 5 commits). No merge: o menu GENERATE
+  do main deve ler `App::generate_open` (o gancho desta frente); o OGEN deve
+  persistir `Panel::lfo_mode` + os valores `tb303_N.*_lfo/_amt` + `solo` —
+  verificar se a frente `.rbsx` já tem o seu próprio estado de LFO (possível
+  duplicação a resolver no merge). Não dei `pull`/merge — decisão do pai.
+- **Commit:** `ui: wire the ORB-338X TB-303 clone controls` (`077dd14`, 17
+  arquivos, push do branch `orb-303-clone`, nunca main).
+- **Para o próximo:** nada pendente nesta frente além do merge acima; a
+  persistência (`.rbsx`/OGEN) e o menu GENERATE são das outras frentes.
+
 ## 2026-12-04 (Clone ORB-303 — Worker 1, arte + layout; 4 fundos aprovados)
 
 - **O que é:** port da ARTE + LAYOUT da TB-303 do ORB-338X para o Reborn

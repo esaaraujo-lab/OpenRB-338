@@ -142,6 +142,10 @@ pub struct App {
     /// chunk, empty for the fixed rack. The settings box carries it to the engine; the
     /// save writes it back through [`crate::document::compose`].
     pub modules: Vec<orb_engine::rack::ModuleSpec>,
+    /// The 303 whose GENERATE menu is open (the ORB-338X clone's RNDM button): the
+    /// hook only — no menu is drawn in this branch (the orb-338x-features front
+    /// owns it). None: no menu open.
+    pub generate_open: Option<usize>,
     /// The rack the runtime skin was last built for (Module 5, Passo 1): when it
     /// differs from `modules`, the next frame rebuilds the skin.
     #[cfg(feature = "rack-modular")]
@@ -404,6 +408,7 @@ impl App {
             browser: None,
             doc: Document::new(),
             modules: Vec::new(),
+            generate_open: None,
             #[cfg(feature = "rack-modular")]
             rack_layout: Vec::new(),
             #[cfg(feature = "rack-modular")]
@@ -555,6 +560,20 @@ impl App {
     /// input (task-266).
     pub fn set_skin(&mut self, skin: Arc<dyn Skin>) {
         self.skin = skin;
+    }
+
+    /// Opens or closes a 303's GENERATE menu (the ORB-338X clone's RNDM button):
+    /// the hook only — no menu is drawn in this branch (the orb-338x-features
+    /// front owns it). `synth`: the 303's index (0 or 1); anything else is ignored.
+    pub fn toggle_generate(&mut self, synth: Option<usize>) {
+        let Some(k) = synth.filter(|&k| k < 2) else {
+            return;
+        };
+        self.generate_open = if self.generate_open == Some(k) {
+            None
+        } else {
+            Some(k)
+        };
     }
 
     /// Adds a module of `kind` to the rack (Module 5): the next free id, the standard

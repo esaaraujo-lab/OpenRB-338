@@ -188,7 +188,13 @@ impl SvgSkin {
                     c.param("on").map_or(lit, |p| p.to_string())
                 }
             }
-            Look::Value(v) => format!("{fam}{v}"),
+            Look::Value(v) => match c.kind.as_str() {
+                // The LFO mode button: the mode's state, sync then shape.
+                "lfomode" => format!("lfo_mode_{}{}", v >> 1, v & 1),
+                // A step LED: off, on, playing, or the edit step.
+                "stepled" => format!("stepled_{}", ["off", "on", "play", "sel"][v as usize]),
+                _ => format!("{fam}{v}"),
+            },
             Look::Meter(byte) => {
                 let state = meter_state(byte);
                 let v = c
@@ -227,7 +233,9 @@ impl SvgSkin {
                 self.paint_row(ui, &c.part, view, c);
                 self.paint_mod_view(ui, view, f, c);
             }
-            "knob" => {
+            // A knob and the 303's LFO knobs: the same body and pointer, turned by
+            // the value (the LFO knobs' parts are `knob_lfo_body`/`knob_lfo_pointer`).
+            "knob" | "lfoknob" => {
                 let p = f.panel.knob(&c.id);
                 // The sprite knobs (the community 909 skin's, `knob_909s`) carry their
                 // pointer in the 65 frames: the index follows knob_angle, no body/turn.
@@ -528,7 +536,7 @@ mod tests {
         for r in &rows {
             match r.kind.as_str() {
                 "panel" | "row" | "strip" | "select" | "display" => {}
-                "knob" => {
+                "knob" | "lfoknob" => {
                     // the sprite knobs carry their state in the frames (`knob_909s_0..64`)
                     if has(&format!("{}_0", r.part)) {
                         assert!(has(&format!("{}_64", r.part)), "{}", r.id);
@@ -584,10 +592,10 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(at("transport.play"), (112.0, 21.0, 32.0, 25.0));
-        assert_eq!(at("tb303_1.tune"), (162.0, 165.0 + 12.0 * 2.0, 30.0, 60.0));
+        assert_eq!(at("tb303_1.tune"), (198.5, 165.0 + 9.0 * 2.0, 27.0, 54.0));
         assert_eq!(
             at("tb303_2.tune"),
-            (162.0, 165.0 + 230.0 + 12.0 * 2.0, 30.0, 60.0)
+            (198.5, 165.0 + 230.0 + 9.0 * 2.0, 27.0, 54.0)
         );
         assert_eq!(
             at("tr808.bd_level"),
@@ -615,7 +623,7 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(bg("bg_tb303"), (90.0, 165.0, 518.0, 230.0));
-        assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 366.0, 230.0));
+        assert_eq!(bg("bg_tr909"), (90.0, 165.0 + 230.0 * 3.0, 518.0, 230.0));
         // the wood cheeks grow split across their two 370 tiles each
         let tile = 370.0 * (1315.0 / 740.0);
         assert_eq!(bg("wood_left_1"), (0.0, 0.0, 16.0, tile));
@@ -637,14 +645,14 @@ mod tests {
     }
 
     /// The focus mode's one row alone: only its sections, rebased to their bounding box
-    /// (the pattern bars widen rows 0..=3 to 510, the sampler's mixer to 592), the
+    /// (the pattern bars widen rows 0..=3 to 592, the sampler's mixer to 592), the
     /// logo left out, the row's focus area keeping the row's own index.
     #[test]
     fn the_focused_skin_holds_one_row() {
         let skin = modern();
         assert!(skin.focused_skin(5).is_none());
         let f808 = skin.focused_skin(2).expect("the 808 focuses");
-        assert_eq!(f808.layout().size, egui::vec2(510.0, 115.0));
+        assert_eq!(f808.layout().size, egui::vec2(592.0, 115.0));
         assert!(f808.layout().logo.is_none());
         let at = |id: &str| f808.layout().control(id).map(|c| (c.x, c.y, c.w, c.h));
         assert_eq!(
@@ -663,7 +671,7 @@ mod tests {
                 .find(|r| r.part == part)
                 .map(|r| (r.x, r.y, r.w, r.h))
         };
-        assert_eq!(bg("bg_tr808"), Some((90.0 - 16.0, 0.0, 366.0, 115.0)));
+        assert_eq!(bg("bg_tr808"), Some((90.0 - 16.0, 0.0, 518.0, 115.0)));
         assert_eq!(bg("wood_left_1"), None);
         assert_eq!(bg("wood_left_2"), None);
         // the row's focus area is the whole focused panel, and it still names row 2

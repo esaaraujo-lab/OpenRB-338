@@ -49,8 +49,9 @@ fn press_origin(ui: &Ui, view: &View) -> Option<Pos2> {
 }
 
 /// A control of the layout: its row and its place in the layout (`n`). The place is part of
-/// its egui ids, so that a skin may show one control twice; the kind is too: the 303's accent
-/// knob and accent flag button share the id `tb303_N.accent`.
+/// its egui ids, so that a skin may show one control twice; the kind is too: the classic
+/// skin's accent knob and accent flag button share the id `tb303_N.accent` (the modern
+/// skin's flag is `tb303_N.accent_flag`).
 #[derive(Clone, Copy)]
 struct Placed<'a> {
     c: &'a Ctl,
@@ -238,8 +239,8 @@ impl App {
         match c.kind.as_str() {
             // display only; the 808's mod window takes no input of its own (its press gives the
             // row the focus, as any press in a row does)
-            "area" | "steps" | "display" | "led" | "meter" | "modview" => false,
-            "knob" => {
+            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" => false,
+            "knob" | "lfoknob" => {
                 self.knob(ui, view, p);
                 false
             }
@@ -295,9 +296,50 @@ impl App {
                 let down = r.is_pointer_button_down_on() || self.key_held(&c.id);
                 match kind {
                     "repeat" | "wind" => self.repeat(ui, p, &r),
-                    "switch" | "toggle" | "radio" | "trigger" | "grid" => {
+                    // The MIX column's activity LED mutes its channel, the C key flips
+                    // its dedicated compressor (the ORB-338X fork's).
+                    "chanled" | "ccompkey" => {
                         if first_press(ui, p, &r) {
                             self.panel.press(&c.id, now);
+                        }
+                    }
+                    // The LFO mode button's left half toggles the tempo sync, the right
+                    // half flips the wave (the ORB-338X fork's `lfo.rs`).
+                    "lfomode" => {
+                        if first_press(ui, p, &r) {
+                            let half = u8::from(
+                                r.interact_pointer_pos()
+                                    .map(|pos| view.to_panel(pos).x)
+                                    .unwrap_or(0.0)
+                                    > c.x + c.w / 2.0,
+                            );
+                            self.panel.press_lfo_mode(&c.id, half);
+                        }
+                    }
+                    // A step LED chooses the edit step (the ORB-338X fork's `model.rs`).
+                    "stepled" => {
+                        if first_press(ui, p, &r)
+                            && let Some(i) = c
+                                .name()
+                                .strip_prefix("stepled")
+                                .and_then(|n| n.parse::<usize>().ok())
+                                .filter(|&i| (1..=16).contains(&i))
+                        {
+                            let k = crate::model::index_of(&c.section, "tb303_")
+                                .unwrap_or(0)
+                                .min(1);
+                            self.panel.synth[k].choose_edit_step(i - 1);
+                        }
+                    }
+                    "switch" | "toggle" | "radio" | "trigger" | "grid" => {
+                        if first_press(ui, p, &r) {
+                            // RNDM opens the GENERATE menu of its 303 (the hook; the
+                            // menu is the other front's — here the state only flips).
+                            if c.name() == "generate" {
+                                self.toggle_generate(crate::model::index_of(&c.section, "tb303_"));
+                            } else {
+                                self.panel.press(&c.id, now);
+                            }
                         }
                         // a plugin's pattern drag-out (task-203); nothing in the standalone app
                         if kind == "grid" {
@@ -350,7 +392,10 @@ impl App {
             ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeVertical);
         }
         if down {
-            self.panel.held = Some(c.id.clone());
+            // A MIX column knob holds its canonical id, so the engine's adopts of it
+            // (which carry the canonical id) do not fight the drag.
+            self.panel.held =
+                Some(crate::model::mix303_target(&c.id).unwrap_or_else(|| c.id.clone()));
             if !g.down {
                 // Mouse down grabs the knob where it is (no jump); Shift now means fine.
                 g.p0 = self.panel.knob(&c.id);
@@ -383,7 +428,9 @@ impl App {
         let f = c.fader();
         let down = r.is_pointer_button_down_on();
         if down {
-            self.panel.held = Some(c.id.clone());
+            // A MIX column fader holds its canonical id (see `knob`).
+            self.panel.held =
+                Some(crate::model::mix303_target(&c.id).unwrap_or_else(|| c.id.clone()));
             if !g.down {
                 let y = press_origin(ui, view).map_or(0.0, |p| p.y) - c.y;
                 let p = self.panel.fader(&c.id);

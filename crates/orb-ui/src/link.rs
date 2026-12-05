@@ -615,7 +615,9 @@ impl Link {
     /// `None` for an id that is not a knob, and for a drum machine's knob on a link made
     /// without samples.
     pub fn knob_default(&self, id: &str) -> Option<u8> {
-        self.knob_defaults.get(id).copied()
+        // An LFO knob has no engine value: its default is the ORB-338X fork's
+        // (the rate's 64, the amount's 0).
+        crate::model::lfo_knob_default(id).or_else(|| self.knob_defaults.get(id).copied())
     }
 
     /// The open song's tracks when recording has changed them since it was opened (the merge
