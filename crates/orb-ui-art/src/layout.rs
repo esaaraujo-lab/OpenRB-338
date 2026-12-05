@@ -806,13 +806,12 @@ fn tr909(b: &mut Builder) {
     }
 }
 
-/// The 3-M4T1C's step keys: their left edges are 29 + 21 i, their tops 98 — the
-/// row's sixteen keys span the plate under the two knob rows, the 909's keys at
-/// the machines' 29, in the sampler's own plate.
+/// The 3-M4T1C's step keys: their left edges are 29 + 21 i, their tops 85.4 — the
+/// 909's keys, on the same strip geometry in the sampler's own plate.
 pub const STEP_X0_S3M: f32 = 29.0;
 /// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21).
 pub const STEP_DX_S3M: f32 = 21.0;
-pub const STEP_Y_S3M: f32 = 98.0;
+pub const STEP_Y_S3M: f32 = 85.4;
 
 /// The 3-M4T1C's lane pads: AC and the 11 instruments, 19 apart from x 66.
 pub const PAD_X0_S3M: f32 = 66.0;
@@ -877,15 +876,18 @@ fn ondamoler(b: &mut Builder) {
         b.params("on=step909_1 off=step909_0".to_string());
     }
     b.part("load", "trigger", "btn_pill_17x10_rest", 306.0, 3.0);
-    // the wave screen's band is a row of its own in the table (see `tsv`): the app
-    // paints the selected lane's envelope into it. The pattern block lives in the
-    // row's own pattern column now (`pattern5`), like the 909's.
+    // no wave screen (Elton 05/12 14:56): the band it took is the buttons' — the
+    // knob rows sit on the 909's rows and the step keys on the 909's strip, so the
+    // panel is the 909's panel in the sampler's dark dress. The pattern block lives
+    // in the row's own pattern column (`pattern_s3m`), like the 909's.
     // the knob rows: LEVEL for every lane (AC's is the accent), then TUNE and DECAY
     for (id, x, v) in LEVEL_S3M {
-        b.knob(id, KNOB_909, x, 64.0, v);
+        b.knob(id, KNOB_909, x, 28.0, v);
     }
     for (id, x, v) in TUNE_S3M {
-        b.knob(id, KNOB_909, x, 84.0, v);
+        // the flam sits at the 909's flam place (9, 76), below the second knob row
+        let y = if id == "flam" { 76.0 } else { 54.0 };
+        b.knob(id, KNOB_909, x, y, v);
     }
     // the sixteen step keys of the selected lane, on the 909's strip geometry
     for i in 0..16 {
@@ -1227,14 +1229,6 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "-",
         (ax, ay + ah * 4.0, aw, ah),
         "row=4",
-    );
-    row(
-        "ondamoler.wave",
-        "ondamoler",
-        "wave",
-        "-",
-        (99.0, 647.0, 428.0, 32.0),
-        "",
     );
     // the 3-M4T1C's step strip, the hit area of its step keys' row: 16 cells of 21 px
     // from x 29, the 909's strip geometry in the sampler's plate

@@ -327,69 +327,6 @@ fn an_audition_plays_the_whole_sample_and_stop_cuts_it() {
     assert!(out.iter().flatten().all(|&x| x == 0.0));
 }
 
-/// The trim is the lane's played region: the voice starts at the start and stops at
-/// the end, and a trim over silence sounds nothing. Lane 0's wave is 0 for frames
-/// 0..100, 0.5 for 100..200, 0 after.
-#[test]
-fn the_trim_plays_only_the_trimmed_region() {
-    let wave = |from: usize, to: usize| {
-        let mut frames = vec![[0.0f32; 2]; 300];
-        for f in &mut frames[from..to] {
-            *f = [0.5; 2];
-        }
-        frames
-    };
-    for (trim, sounds) in [((0, 100), false), ((100, 200), true), ((200, 300), false)] {
-        let (mut sampler, mut settings) = setup(&[]);
-        sampler.replace(
-            0,
-            Some(Box::new(Wave {
-                frames: wave(100, 200),
-            })),
-        );
-        settings.sampler_trim[0] = trim;
-        sampler.audition(0, 0);
-        let out = block(&mut sampler, &settings, 0.0, false);
-        assert_eq!(sampler.log, vec![(0, 1.0)]);
-        assert_eq!(
-            out.iter().flatten().any(|&x| x != 0.0),
-            sounds,
-            "trim {trim:?}: sounds {sounds}"
-        );
-    }
-    // the default trim plays the whole sample (the 0.5 region sounds)
-    let (mut sampler, settings) = setup(&[]);
-    sampler.replace(
-        0,
-        Some(Box::new(Wave {
-            frames: wave(100, 200),
-        })),
-    );
-    sampler.audition(0, 0);
-    let out = block(&mut sampler, &settings, 0.0, false);
-    assert!(out.iter().flatten().any(|&x| x != 0.0));
-    // and a voice past the trim's end goes silent: after the (100, 200) region the
-    // output decays (the tails) to exactly 0
-    let (mut sampler, mut settings) = setup(&[]);
-    sampler.replace(
-        0,
-        Some(Box::new(Wave {
-            frames: wave(100, 200),
-        })),
-    );
-    settings.sampler_trim[0] = (100, 200);
-    sampler.audition(0, 0);
-    let mut silent = false;
-    for _ in 0..400 {
-        let out = block(&mut sampler, &settings, 0.0, false);
-        silent = out.iter().flatten().all(|&x| x == 0.0);
-        if silent {
-            break;
-        }
-    }
-    assert!(silent, "the voice never went silent past the trim's end");
-}
-
 #[test]
 fn a_full_voice_pool_ignores_the_excess_trigger() {
     let (mut sampler, settings) = setup(&[]);

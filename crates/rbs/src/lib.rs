@@ -1389,32 +1389,25 @@ pub struct SmplLane {
 }
 
 /// The fork's `SMPL` chunk (memory/sampler-909-plano.md §4, Option A): the
-/// 3-M4T1C's patterns, parameters and samples. Body: `u16` version = 2, the
+/// 3-M4T1C's patterns, parameters and samples. Body: `u16` version = 1, the
 /// 32 patterns in 909 form (32 x 194 bytes: shuffle flag + length + 16 steps
 /// x 12 columns), the 33 parameter bytes, then one entry per lane (11): a `u8`
 /// present flag and, when present, a `u8` name length + name, a `u8` format
-/// length + format, a `u32` little-endian length + the original sample bytes,
-/// then the per-lane trim (11 x two `u32` little-endian: start/end in frames)
-/// and one `u8` for the pattern column's on switch. Version 1 (no trim, no
-/// on switch) still parses, with the default trim and the switch on. Absent,
-/// the sampler loads empty, and a song without it writes back unchanged. A
-/// parse failure (a bad version, a short body, a bad flag, a bad name or
-/// format, trailing bytes) does not fail the song: `Song::parse` keeps the
-/// chunk as an [`Unknown`].
+/// length + format, a `u32` little-endian length + the original sample bytes.
+/// Absent, the sampler loads empty, and a song without it writes back
+/// unchanged. A parse failure (a bad version, a short body, a bad flag, a bad
+/// name or format, trailing bytes) does not fail the song: `Song::parse` keeps
+/// the chunk as an [`Unknown`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Smpl {
     pub patterns: [u8; SMPL_PATTERNS_LEN],
     pub params: [u8; SMPL_PARAMS_LEN],
     pub lanes: [Option<SmplLane>; SMPL_LANES],
-    /// The per-lane trim (start/end in frames); the default plays the whole sample.
-    pub trim: [(u32, u32); SMPL_LANES],
-    /// The pattern column's on switch (the 909's row enabled).
-    pub enabled: bool,
 }
 
 impl Smpl {
-    /// The version written; version 1 still parses.
-    pub const VERSION: u16 = 2;
+    /// The version written.
+    pub const VERSION: u16 = 1;
 
     fn parse(c: &RawChunk) -> Result<Self, Error> {
         let body = c.body;
@@ -1423,7 +1416,7 @@ impl Smpl {
             return err("SMPL", start, "chunk too short for patterns and params");
         }
         let version = u16::from_le_bytes(body[..2].try_into().unwrap());
-        if version != 1 && version != Self::VERSION {
+        if version != Self::VERSION {
             return err("SMPL", start, "unsupported version");
         }
         let mut patterns = [0u8; SMPL_PATTERNS_LEN];
@@ -1462,24 +1455,6 @@ impl Smpl {
                 f => return err("SMPL", start, format!("unknown lane flag {f}")),
             }
         }
-        // version 2 carries the trim and the on switch after the lanes; version 1
-        // has neither (the default trim, the switch on)
-        let (trim, enabled) = if version == Self::VERSION {
-            if body.len() < off + 8 * SMPL_LANES + 1 {
-                return err("SMPL", start, "chunk too short for the trim");
-            }
-            let mut trim = [(0u32, u32::MAX); SMPL_LANES];
-            for t in trim.iter_mut() {
-                t.0 = u32::from_le_bytes(body[off..off + 4].try_into().unwrap());
-                t.1 = u32::from_le_bytes(body[off + 4..off + 8].try_into().unwrap());
-                off += 8;
-            }
-            let enabled = body[off] != 0;
-            off += 1;
-            (trim, enabled)
-        } else {
-            ([(0u32, u32::MAX); SMPL_LANES], true)
-        };
         if off != body.len() {
             return err("SMPL", start, "trailing bytes after the lanes");
         }
@@ -1487,8 +1462,6 @@ impl Smpl {
             patterns,
             params,
             lanes,
-            trim,
-            enabled,
         })
     }
 
@@ -1509,11 +1482,6 @@ impl Smpl {
                 }
             }
         }
-        for (start, end) in self.trim {
-            out.extend_from_slice(&start.to_le_bytes());
-            out.extend_from_slice(&end.to_le_bytes());
-        }
-        out.push(u8::from(self.enabled));
         Ok(out)
     }
 }
@@ -2256,8 +2224,6 @@ mod tests {
             patterns,
             params,
             lanes,
-            trim: [(0, u32::MAX); SMPL_LANES],
-            enabled: true,
         }
     }
 
@@ -2273,37 +2239,6 @@ mod tests {
         // the sampler's chunk sits after the original bytes, like the other
         // fork chunks: the song's own body is untouched
         assert!(bytes[8..].starts_with(&data[8..]));
-    }
-
-    #[test]
-    fn smpl_v2_round_trips_trim_and_enabled_and_v1_parses_with_defaults() {
-        // v2: the trim and the on switch round-trip
-        let mut sample = smpl_sample();
-        sample.trim[0] = (100, 200);
-        sample.trim[10] = (0, 50);
-        sample.enabled = false;
-        let data = silent();
-        let mut song = Song::parse(&data).unwrap();
-        song.smpl = Some(sample.clone());
-        let bytes = song.write().unwrap();
-        let back = Song::parse(&bytes).unwrap();
-        assert_eq!(back.smpl, song.smpl);
-        assert_eq!(back.write().unwrap(), bytes);
-        // v1: the same body with version 1 and no trim/switch (the last 89 bytes
-        // are the trim and the switch) parses with the defaults
-        let v2 = sample.build().unwrap();
-        let mut v1 = v2[..v2.len() - 8 * SMPL_LANES - 1].to_vec();
-        v1[0] = 1;
-        v1[1] = 0;
-        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
-        it.push(chunk(b"SMPL", &v1));
-        let song1 = Song::parse(&assemble(&it)).unwrap();
-        let smpl1 = song1.smpl.expect("v1 parses");
-        assert_eq!(smpl1.trim, [(0, u32::MAX); SMPL_LANES]);
-        assert!(smpl1.enabled);
-        assert_eq!(smpl1.patterns, sample.patterns);
-        assert_eq!(smpl1.params, sample.params);
-        assert_eq!(smpl1.lanes, sample.lanes);
     }
 
     #[test]

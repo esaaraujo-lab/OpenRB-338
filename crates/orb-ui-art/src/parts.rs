@@ -3044,53 +3044,11 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             St::plain("#49e03c").ls(0.1),
             "",
         );
-        // the wave screen: a dark inset with the sampler's green center line, the
-        // pattern block gone to the row's own pattern column, so the screen runs
-        // the plate's full width; the app paints the selected lane's envelope
-        // into it, and a double-click opens the wave editor
-        rect(
-            s,
-            6.0,
-            18.0,
-            434.0,
-            40.0,
-            1.0,
-            "#14181b",
-            &sk("#1e1e1e", 0.6),
-        );
-        rect(
-            s,
-            6.8,
-            18.8,
-            432.4,
-            38.4,
-            0.8,
-            "none",
-            r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
-        );
-        rect(s, 9.0, 22.0, 428.0, 32.0, 0.6, "#0b0b0b", "");
-        rect(
-            s,
-            9.0,
-            38.0,
-            428.0,
-            0.5,
-            0.0,
-            "#49e03c",
-            r#"opacity="0.55""#,
-        );
-        text(
-            s,
-            16.0,
-            29.4,
-            "3-M4T1C",
-            3.6,
-            St::plain("#777772").ls(0.3),
-            "",
-        );
         // the knob rows' divider and the instruments' names over the level row,
-        // on the 909's knob columns
-        rect(s, 6.0, 59.5, 512.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
+        // on the 909's knob columns: the level row is the 909's first knob row,
+        // the tune/decay row its second, the step keys its strip (no wave screen:
+        // Elton 05/12 14:56 — the band it took is the buttons')
+        rect(s, 6.0, 70.5, 512.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
         for (x, name) in [
             (9.0, "AC"),
             (50.0, "BD"),
@@ -3104,11 +3062,10 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             (324.0, "CC"),
             (344.0, "RC"),
         ] {
-            text(s, x, 62.5, name, 4.2, St::plain("#9aa7b8"), "");
+            text(s, x, 24.2, name, 4.2, St::plain("#9aa7b8"), "");
         }
         // the tune/decay row's titles, over each knob that has one
-        let titles: [(f32, &str); 14] = [
-            (9.0, "FLAM"),
+        let titles: [(f32, &str); 13] = [
             (30.0, "TUNE"),
             (50.0, "DEC"),
             (72.0, "TUNE"),
@@ -3124,7 +3081,23 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
             (344.0, "TUNE"),
         ];
         for (x, name) in titles {
-            text(s, x, 82.5, name, 4.2, St::plain("#9aa7b8"), "");
+            text(s, x, 50.4, name, 4.2, St::plain("#9aa7b8"), "");
+        }
+        // the flam's title, over its knob at the 909's flam place
+        text(s, 15.0, 70.6, "FLAM", 4.2, St::plain("#9aa7b8"), "");
+        // the dark strip under the step keys with their numbers, the 909's
+        rect(s, 26.6, 103.6, 337.0, 7.6, 0.6, "url(#g909hdr)", "");
+        for i in 0..16 {
+            let x = 29.0 + 21.0 * i as f32;
+            text(
+                s,
+                x + 8.2,
+                109.25,
+                &(i + 1).to_string(),
+                5.2,
+                St::plain("#f1f1ee"),
+                "",
+            );
         }
     }));
 }

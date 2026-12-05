@@ -2128,8 +2128,7 @@ there would touch every row, so that stays a question for the owner. The 808's p
 with its cream labels. The 909's panel is dark gray with light ink (its instrument-name chips
 keep the old dark ink on their pale face) and darker knobs with light ticks; its main hit
 (value 2) is amber `#ffb02e` with a yellow halo, brighter than the value 1's orange so the two
-still read apart. The sampler reuses the 909's dark panel and its wave is green, in the app and
-on the screen's center line. The strip's plates are dark (`#232326`) with dark headers and
+still read apart. The sampler reuses the 909's dark panel with green accents (the name plate, LOAD, the divider); there is no wave screen. The strip's plates are dark (`#232326`) with dark headers and
 orange titles (`gHdrFxDark`, `gHdrMaster`; the blue `gHdrFx` stays as a def, unused); the mixer
 channels keep their olive headers. The transport and the pattern sections do not change color.
 
@@ -2147,22 +2146,19 @@ neither skin's focus.
 **The sampler row as a 909 row.** The sampler's row is a cloned 909 row, 624 wide:
 the pattern column `pattern_s3m` (16, 625, 70, 115 — pattern, bank, shuffle, steps,
 the on switch, the 909's pattern control), the machine panel `ondamoler` (90, 625,
-518, 115 — dark, green wave) and the MIX column `mixs3m` (538, 625, 70, 115). The
+518, 115 — dark, the 909's panel in the sampler's dress) and the MIX column `mixs3m` (538, 625, 70, 115). The
 MIX column is the 303s' MIX face on the sampler's mixer channel: activity, solo,
 meter, PAN, the level fader, DIST and COMP knobs, the EQ's HI/MID/LO and the C key.
 It has no DELAY and no PCF — the sampler has neither (the 909's pattern). The
-panel's own PCF and delay plates (`s3m_pcf`, `s3m_delay`) left the row: they live
-only in the dedicated FX band.
+sampler has no delay or PCF anywhere: its dedicated FX band is DIST and COMP only,
+and the `s3m_pcf`/`s3m_delay` plates are dead templates, never drawn.
 
-**The wave editor.** A double-click on the wave screen, or Edit > 3-M4T1C Wave
-Editor..., opens the wave editor on the selected lane (the AC pad shows BD): the
-lane's buttons (BD..RC), LOAD and Clear, the sample's name and frame count, the
-envelope large with the trim darkened outside it, and the START and END sliders in
-frames. The trim is non-destructive: the voice starts at the start and stops at
-the end (the end clamped to the wave's frame count); the whole sample stays in the
-song, and the SMPL chunk v2 carries the trim (11 x start/end) and the pattern
-column's on switch (v1 still parses, with the default trim and the switch on). A
-lane's LOAD is the panel's LOAD button (the selected lane) or a double-click on
+The panel is the 909's panel: the twelve lane pads (AC and the 11 instruments)
+with LOAD, the LEVEL row on the 909's first knob row and the TUNE/DECAY row on its
+second (the flam at the 909's flam place), and the sixteen step keys on the 909's
+strip with their numbers below. There is no wave screen and no wave editor (Elton
+05/12 14:56): the band the screen took is the buttons', and a sample always plays
+whole. A lane's LOAD is the panel's LOAD button (the selected lane) or a double-click on
 the lane's pad (that lane, directly).
 (`Wave::decode`, `crates/orb-engine/src/studio/audio_file.rs`): WAV PCM 8/16/24/
 32-bit integer and 32/64-bit float, mono or stereo, 8–192 kHz, including

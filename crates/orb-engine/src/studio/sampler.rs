@@ -39,12 +39,6 @@ pub fn default_params() -> tr909::Params {
     tr909::DEFAULT_PARAMS
 }
 
-/// The trim defaults: every lane plays its whole sample (start 0, end the wave's
-/// end — `u32::MAX` clamps to the frame count on trigger).
-pub fn default_trim() -> [(u32, u32); LANES] {
-    [(0, u32::MAX); LANES]
-}
-
 /// serde for the pattern bank and the parameter block: serde derives arrays only up to
 /// 32 elements, so both ride the wire as a JSON array of bytes, length-checked on load.
 pub mod serde_bank {
@@ -201,9 +195,6 @@ struct Voice {
     /// The decay envelope's current multiplier.
     env: f64,
     last: [f64; 2],
-    /// The frame the voice stops at (the trim's end, clamped to the wave on trigger);
-    /// `f64::MAX` plays to the wave's end.
-    end: f64,
 }
 
 impl Default for Voice {
@@ -215,7 +206,6 @@ impl Default for Voice {
             gain: 0.0,
             env: 0.0,
             last: [0.0; 2],
-            end: f64::MAX,
         }
     }
 }
@@ -316,7 +306,7 @@ impl Sampler {
         std::mem::replace(&mut self.waves[lane], wave)
     }
 
-    /// A pad hit on lane `lane`: it plays the lane's trimmed region at once.
+    /// A pad hit on lane `lane`: it plays the lane's sample at once.
     pub fn audition(&mut self, lane: usize, _step: u8) {
         if lane < LANES {
             self.audition[lane] = true;
@@ -333,7 +323,6 @@ impl Sampler {
         step: i32,
         params: &tr909::Params,
         lanes: &[Lane; LANES],
-        trim: &[(u32, u32); LANES],
         flam: bool,
     ) {
         let at = 2 + 12 * step as usize;
@@ -355,7 +344,7 @@ impl Sampler {
                     _ => continue,
                 }
             };
-            self.trigger(col - 1, accent * k as f32, lanes, trim[col - 1]);
+            self.trigger(col - 1, accent * k as f32, lanes);
         }
     }
 
@@ -385,14 +374,7 @@ impl Sampler {
             // 0x1002AB87: the same step: only an armed flam whose tick has passed goes on
             if self.flam_pending && t > self.flam_tick {
                 self.flam_pending = false;
-                self.play_row(
-                    pattern,
-                    step,
-                    params,
-                    &settings.lanes,
-                    &settings.sampler_trim,
-                    true,
-                );
+                self.play_row(pattern, step, params, &settings.lanes, true);
             }
             return;
         }
@@ -401,22 +383,13 @@ impl Sampler {
         let d = i64::from(params[FLAM]) * i64::from(tempo) / FLAM_DIV;
         self.flam_tick = t + d as f64 + 1.0;
         self.flam_pending = true;
-        self.play_row(
-            pattern,
-            step,
-            params,
-            &settings.lanes,
-            &settings.sampler_trim,
-            false,
-        );
+        self.play_row(pattern, step, params, &settings.lanes, false);
     }
 
     /// Triggers lane `lane` at the accent multiplier `gain`; a lane without a sample is
     /// silence. A full pool ignores the excess trigger: a one-shot already playing is
-    /// never stolen by a later sequencer trigger. The voice starts at the lane's trim
-    /// start and stops at its trim end (the end clamped to the wave's frame count, so
-    /// a default trim plays the whole sample).
-    fn trigger(&mut self, lane: usize, gain: f32, lanes: &[Lane; LANES], trim: (u32, u32)) {
+    /// never stolen by a later sequencer trigger. The voice plays the whole sample.
+    fn trigger(&mut self, lane: usize, gain: f32, lanes: &[Lane; LANES]) {
         if self.waves[lane].is_none() {
             return;
         }
@@ -428,13 +401,11 @@ impl Sampler {
         let Some(index) = self.voices[lane].iter().position(|v| !v.active) else {
             return;
         };
-        let frames = self.waves[lane].as_ref().map_or(0, |w| w.frames.len());
         self.voices[lane][index] = Voice {
             active: true,
-            position: f64::from(trim.0),
+            position: 0.0,
             gain,
             env: 1.0,
-            end: (f64::from(trim.1)).min(frames as f64),
             ..Voice::default()
         };
         #[cfg(test)]
@@ -480,7 +451,7 @@ impl Sampler {
             for (i, lane) in settings.lanes.iter().enumerate() {
                 if self.audition[i] {
                     self.audition[i] = false;
-                    self.trigger(i, 1.0, &settings.lanes, settings.sampler_trim[i]);
+                    self.trigger(i, 1.0, &settings.lanes);
                 }
                 let mut sample = self.tails[i];
                 for x in &mut self.tails[i] {
@@ -502,7 +473,7 @@ impl Sampler {
                             voice.active = false;
                             continue;
                         }
-                        if voice.position >= frames as f64 || voice.position >= voice.end {
+                        if voice.position >= frames as f64 {
                             voice.active = false;
                             continue;
                         }

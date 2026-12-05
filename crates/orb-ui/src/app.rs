@@ -273,9 +273,6 @@ pub struct App {
     /// Pattern Editor..., tasks 280 and 281).
     pub(crate) drum_editors:
         [crate::drum_editor::DrumEditor; crate::drum_editor::Machine::ALL.len()],
-    /// The 3-M4T1C wave editor's window (Edit > 3-M4T1C Wave Editor..., a double-click
-    /// on the wave screen).
-    pub(crate) wave_editor: crate::wave_editor::Editor,
     /// Where the Edit menu drew its items last, and whether each was enabled
     /// (`App::edit_item`).
     pub(crate) edit_items: Vec<(&'static str, Rect, bool)>,
@@ -399,10 +396,6 @@ pub struct App {
     /// again only for that document at that path (task-172).
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_nav: crate::web::WebNav,
-    /// The 3-M4T1C lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
-    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 11],
-    /// The 3-M4T1C lanes' frame counts, for the wave editor's trim sliders.
-    pub(crate) sampler_wave_len: [Option<usize>; 11],
     /// The sample an import is carrying (lane, file name, format, original bytes):
     /// set when a LOAD starts, taken when its wave lands, so the panel's lane→sample
     /// map (the SMPL chunk's source) keeps the original bytes.
@@ -496,8 +489,6 @@ impl App {
             rng: crate::rng::Rng::new(),
             ogen: None,
             editor_focus: None,
-            sampler_waves: std::array::from_fn(|_| None),
-            sampler_wave_len: std::array::from_fn(|_| None),
             sampler_import: None,
             sampler_decode: None,
             #[cfg(target_arch = "wasm32")]
@@ -505,7 +496,6 @@ impl App {
             #[cfg(target_arch = "wasm32")]
             studio_booted: false,
             drum_editors: Default::default(),
-            wave_editor: Default::default(),
             edit_items: Vec::new(),
             key_mode: KeyMode::default(),
             menu: false,
@@ -956,16 +946,6 @@ impl App {
             return;
         }
         let p = view.to_panel(p);
-        // a double-click on the sampler's wave screen opens its wave editor (before
-        // the focus logic, since the wave is a control)
-        if layout
-            .controls
-            .iter()
-            .any(|c| c.id == "ondamoler.wave" && c.contains(p))
-        {
-            self.open_wave_editor();
-            return;
-        }
         // a double-click on a lane pad LOADs a sample into that lane (the AC pad has
         // no lane, so it does nothing)
         if let Some(lane) = layout.controls.iter().find_map(|c| {
@@ -1280,9 +1260,9 @@ impl App {
     }
 
     /// A decoded wave for the row, from the native decode worker or the web's picked or
-    /// dropped file: its envelope goes to the wave screen, the wave itself to the player,
-    /// and the import's original bytes to the panel's lane→sample map (the SMPL chunk's
-    /// source). A sample over the 16 MiB cap leaves the lane empty, with a warning.
+    /// dropped file: the wave itself to the player, and the import's original bytes to
+    /// the panel's lane→sample map (the SMPL chunk's source). A sample over the 16 MiB
+    /// cap leaves the lane empty, with a warning.
     pub(crate) fn studio_wave_done(
         &mut self,
         lane: usize,
@@ -1308,9 +1288,6 @@ impl App {
                 return;
             }
         }
-        let envelope = envelope_of(&wave.frames);
-        self.sampler_wave_len[lane] = Some(wave.frames.len());
-        self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
         if let Some(link) = &mut self.link {
             link.send_extension(orb_player::Command::StudioSample {
                 lane: lane as u8,
@@ -1329,7 +1306,6 @@ impl App {
             sampler_patterns: p.sampler_patterns.clone(),
             sampler_params: p.sampler_params(),
             sampler_pattern: p.sampler_pattern,
-            sampler_trim: p.sampler_trim,
             sampler_bus: orb_engine::studio::SamplerBusSettings {
                 // the pattern column's on switch and the MIX column's activity LED
                 // both silence the sampler's bus
@@ -1364,33 +1340,6 @@ impl App {
             dedicated: self.dedicated_specs(),
             ..orb_engine::studio::Settings::default()
         }
-    }
-
-    /// The selected lane's envelope, for the skin's wave screen (the AC pad has no lane).
-    fn wave_for_paint(&self) -> Option<&[f32]> {
-        let lane = self.panel.sampler_inst.checked_sub(1)?;
-        let wave = self.sampler_waves.get(lane).and_then(|w| w.as_deref())?;
-        Some(wave.as_slice())
-    }
-
-    /// The selected lane's trim as fractions of its wave length, for the skin's wave
-    /// screen (the AC pad has no lane; without a wave the whole sample shows).
-    fn wave_region(&self) -> (f32, f32) {
-        let Some(lane) = self.panel.sampler_inst.checked_sub(1) else {
-            return (0.0, 1.0);
-        };
-        let Some(len) = self.sampler_wave_len.get(lane).and_then(|l| *l) else {
-            return (0.0, 1.0);
-        };
-        if len == 0 {
-            return (0.0, 1.0);
-        }
-        let (start, end) = self.panel.sampler_trim[lane];
-        let len = len as f32;
-        (
-            (start as f32 / len).clamp(0.0, 1.0),
-            (end as f32 / len).clamp(0.0, 1.0),
-        )
     }
 
     /// An app whose panel drives `link`.
@@ -2253,11 +2202,6 @@ impl App {
                 logo_t,
                 mod_name: &self.doc.mod_name,
                 splash: splash.as_ref(),
-                wave: self.wave_for_paint(),
-                // the wave screen shows the selected lane's trimmed region: the parts
-                // outside it fade under a dark veil (`paint_wave`)
-                wave_slices: 0,
-                wave_region: self.wave_region(),
             };
             if self.focus.is_none()
                 && let Some((alpha, classic)) = &fading
@@ -2375,7 +2319,6 @@ impl App {
         self.info_ui(&ctx);
         self.pattern_editors_ui(&ctx);
         self.drum_editors_ui(&ctx);
-        self.wave_editor_ui(&ctx);
         self.about_ui(&ctx);
         self.key_help_ui(&ctx);
         #[cfg(not(target_arch = "wasm32"))]
@@ -2517,32 +2460,4 @@ pub fn save_png(path: &PathBuf, image: &egui::ColorImage) -> Result<(), image::I
         raw.extend_from_slice(&p.to_array());
     }
     image::save_buffer(path, &raw, w as u32, h as u32, image::ColorType::Rgba8)
-}
-
-/// The wave screen's peak envelope: 256 buckets of the frame peak, normalized to the
-/// loudest bucket.
-fn envelope_of(frames: &[[f32; 2]]) -> Vec<f32> {
-    const N: usize = 256;
-    let mut out = vec![0.0f32; N];
-    if frames.is_empty() {
-        return out;
-    }
-    let per = frames.len().div_ceil(N);
-    let mut peak = 0.0f32;
-    for (i, bucket) in out.iter_mut().enumerate() {
-        // a sample shorter than the 256 buckets leaves the tail buckets empty
-        // (a start past the end would panic on the slice)
-        let s = &frames[(i * per).min(frames.len())..((i + 1) * per).min(frames.len())];
-        let m = s
-            .iter()
-            .fold(0.0f32, |a, f| a.max(f[0].abs().max(f[1].abs())));
-        *bucket = m;
-        peak = peak.max(m);
-    }
-    if peak > 0.0 {
-        for b in &mut out {
-            *b = (*b / peak).min(1.0);
-        }
-    }
-    out
 }

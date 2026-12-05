@@ -22,7 +22,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use egui::{Color32, Image, Rect, Shape, Stroke, Ui, Vec2, pos2};
+use egui::{Color32, Image, Ui, Vec2, pos2};
 
 use super::{Ctl, Frame, Layout, Skin, table};
 use crate::app::{View, centered_in, paint_part_in};
@@ -269,86 +269,11 @@ impl SvgSkin {
                 }
             }
             "display" => self.paint_display(ui, view, c, f.panel.display(&c.id)),
-            "wave" => {
-                if let Some(w) = f.wave {
-                    self.paint_wave(ui, view, c, w, f);
-                }
-            }
             _ => {
                 let name = self.part_name(f.panel, c, pressed, f.now);
                 self.paint_row(ui, &name, view, c);
             }
         }
-    }
-
-    /// The wave screen: the lane's peak envelope as a stroked outline about the screen's
-    /// center line, in the screen's ink, with the lane's region and its chop slices.
-    fn paint_wave(&self, ui: &Ui, view: &View, c: &Ctl, wave: &[f32], f: &Frame) {
-        let r = view.rect(c.x, c.y, c.w, c.h);
-        let n = wave.len();
-        if n < 2 {
-            return;
-        }
-        let p = ui.painter();
-        let mid = r.center().y;
-        let half = r.height() / 2.0 - 1.0;
-        // the played region: the parts of the sample outside it fade under a dark veil
-        let (start, end) = f.wave_region;
-        let outside = |a: f32, b: f32| {
-            let x0 = r.left() + a * r.width();
-            let x1 = r.left() + b * r.width();
-            if x1 > x0 {
-                p.add(Shape::rect_filled(
-                    Rect::from_min_size(
-                        pos2(x0, r.top() + 1.0),
-                        Vec2::new(x1 - x0, r.height() - 2.0),
-                    ),
-                    0.0,
-                    Color32::from_black_alpha(150),
-                ));
-            }
-        };
-        outside(0.0, start.clamp(0.0, 1.0));
-        outside(end.clamp(0.0, 1.0), 1.0);
-        // the chop: a division line per slice of the region
-        if f.wave_slices > 1 {
-            let slice_stroke = Stroke::new(0.6 * view.scale, Color32::from_rgb(0x77, 0x77, 0x72));
-            let a = start.clamp(0.0, 1.0);
-            let b = end.clamp(0.0, 1.0);
-            for i in 1..f.wave_slices {
-                let x = r.left() + (a + (b - a) * i as f32 / f32::from(f.wave_slices)) * r.width();
-                p.line_segment(
-                    [pos2(x, r.top() + 2.0), pos2(x, r.bottom() - 2.0)],
-                    slice_stroke,
-                );
-            }
-        }
-        // the peak envelope mirrored about the center line, bucketed to the screen's
-        // width: a million-frame wave paints the same ~600 points as a short one (the
-        // paint must not walk the whole sample — that froze the page on long files)
-        let stroke = Stroke::new(0.9 * view.scale, Color32::from_rgb(0x4a, 0xe0, 0x3c));
-        let buckets = (((r.width() * view.scale).ceil() as usize).max(2)).min(n);
-        let per = n as f32 / buckets as f32;
-        let mut outline: Vec<egui::Pos2> = Vec::with_capacity(buckets * 2);
-        for bkt in 0..buckets {
-            let lo = (bkt as f32 * per) as usize;
-            let hi = (((bkt + 1) as f32 * per) as usize).clamp(lo + 1, n);
-            let mut peak: f32 = 0.0;
-            for v in &wave[lo..hi] {
-                peak = peak.max(v.abs());
-            }
-            let x = r.left() + (bkt as f32 + 0.5) / buckets as f32 * r.width();
-            outline.push(pos2(x, mid - peak.clamp(0.0, 1.0) * half));
-        }
-        for bkt in (0..buckets).rev() {
-            let top = outline[bkt];
-            outline.push(pos2(top.x, mid + (mid - top.y)));
-        }
-        p.add(Shape::convex_polygon(
-            outline,
-            Color32::from_rgba_unmultiplied(0xf6, 0xa2, 0x5c, 46),
-            stroke,
-        ));
     }
 
     /// A seven-segment display: `n` cells, the width over a digit part's, centered.

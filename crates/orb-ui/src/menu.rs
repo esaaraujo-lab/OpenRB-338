@@ -166,8 +166,6 @@ pub enum Cmd {
     PatternEditor(usize),
     /// Edit > 808 or 909 Pattern Editor... ([`App::open_drum_editor`], tasks 280 and 281).
     DrumEditor(crate::drum_editor::Machine),
-    /// Edit > 3-M4T1C Wave Editor... ([`App::open_wave_editor`]).
-    WaveEditor,
     /// Edit > Cut Pattern ([`App::copy_pattern`]).
     CutPattern,
     CopyPattern,
@@ -1711,7 +1709,6 @@ impl App {
             Cmd::Undo => self.undo(),
             Cmd::PatternEditor(k) => self.open_pattern_editor(k),
             Cmd::DrumEditor(m) => self.open_drum_editor(m),
-            Cmd::WaveEditor => self.open_wave_editor(),
             Cmd::CutPattern => self.copy_pattern(true),
             Cmd::CopyPattern => self.copy_pattern(false),
             Cmd::PastePattern => self.paste_pattern(),
@@ -2677,15 +2674,6 @@ impl App {
                 if r.clicked() {
                     *cmd = Some(Cmd::DrumEditor(m));
                 }
-            }
-            // the sampler's wave editor, after the drum editors (the sampler is the
-            // row below the 909's); no shortcut (Ctrl/Cmd+E opens the focused row's
-            // pattern editor)
-            let text = crate::wave_editor::menu_item();
-            let r = item_if(ui, song, text, None);
-            self.edit_items.push((text, r.rect, song));
-            if r.clicked() {
-                *cmd = Some(Cmd::WaveEditor);
             }
         });
         if !plugin {

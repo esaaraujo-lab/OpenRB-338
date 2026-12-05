@@ -42,8 +42,7 @@ pattern4.focus	pattern4	focus	focus_off	86	510	4	115	row=3 on=focus_on
 pattern4.row	pattern4	row	-	16	510	510	115	row=3
 pattern_s3m.focus	pattern_s3m	focus	focus_off	86	625	4	115	row=4 on=focus_on
 ondamoler.row	ondamoler	row	-	16	625	510	115	row=4
-ondamoler.wave	ondamoler	wave	-	99	647	428	32
-ondamoler.strip	ondamoler	strip	-	119	723	336	16.8	cells=16
+ondamoler.strip	ondamoler	strip	-	119	710.4	336	16.8	cells=16
 transport.shuffle	transport	knob	knob_gray	27	13	18	19	span=64
 transport.tempo	transport	display	seg_0..9,seg_blank	60	27	27	16
 transport.tempo_up	transport	repeat	arrow_inc_rest	89	26	11	9
@@ -582,47 +581,47 @@ ondamoler.lane10	ondamoler	toggle	step909_0	327	626	16.4	16.8	on=step909_1 off=s
 ondamoler.lane11	ondamoler	toggle	step909_0	346	626	16.4	16.8	on=step909_1 off=step909_0
 ondamoler.lane12	ondamoler	toggle	step909_0	365	626	16.4	16.8	on=step909_1 off=step909_0
 ondamoler.load	ondamoler	trigger	btn_pill_17x10_rest	396	628	17	10
-ondamoler.accent	ondamoler	knob	knob_909	99	689	12	12	span=41
-ondamoler.bd_level	ondamoler	knob	knob_909	140	689	12	12	span=41
-ondamoler.sd_level	ondamoler	knob	knob_909	182	689	12	12	span=41
-ondamoler.lt_level	ondamoler	knob	knob_909	224	689	12	12	span=41
-ondamoler.mt_level	ondamoler	knob	knob_909	266	689	12	12	span=41
-ondamoler.ht_level	ondamoler	knob	knob_909	308	689	12	12	span=41
-ondamoler.rs_level	ondamoler	knob	knob_909	330	689	12	12	span=41
-ondamoler.cp_level	ondamoler	knob	knob_909	350	689	12	12	span=41
-ondamoler.hh_level	ondamoler	knob	knob_909	392	689	12	12	span=41
-ondamoler.cc_level	ondamoler	knob	knob_909	414	689	12	12	span=41
-ondamoler.rc_level	ondamoler	knob	knob_909	434	689	12	12	span=41
-ondamoler.flam	ondamoler	knob	knob_909	99	709	12	12	span=41
-ondamoler.bd_tune	ondamoler	knob	knob_909	120	709	12	12	span=41
-ondamoler.bd_decay	ondamoler	knob	knob_909	140	709	12	12	span=41
-ondamoler.sd_tune	ondamoler	knob	knob_909	162	709	12	12	span=41
-ondamoler.lt_tune	ondamoler	knob	knob_909	204	709	12	12	span=41
-ondamoler.lt_decay	ondamoler	knob	knob_909	224	709	12	12	span=41
-ondamoler.mt_tune	ondamoler	knob	knob_909	246	709	12	12	span=41
-ondamoler.mt_decay	ondamoler	knob	knob_909	266	709	12	12	span=41
-ondamoler.ht_tune	ondamoler	knob	knob_909	288	709	12	12	span=41
-ondamoler.ht_decay	ondamoler	knob	knob_909	308	709	12	12	span=41
-ondamoler.ch_decay	ondamoler	knob	knob_909	372	709	12	12	span=41
-ondamoler.oh_decay	ondamoler	knob	knob_909	392	709	12	12	span=41
-ondamoler.cc_tune	ondamoler	knob	knob_909	414	709	12	12	span=41
-ondamoler.rc_tune	ondamoler	knob	knob_909	434	709	12	12	span=41
-ondamoler.step1	ondamoler	steps	step909_0	119	723	16.4	16.8
-ondamoler.step2	ondamoler	steps	step909_0	140	723	16.4	16.8
-ondamoler.step3	ondamoler	steps	step909_0	161	723	16.4	16.8
-ondamoler.step4	ondamoler	steps	step909_0	182	723	16.4	16.8
-ondamoler.step5	ondamoler	steps	step909_0	203	723	16.4	16.8
-ondamoler.step6	ondamoler	steps	step909_0	224	723	16.4	16.8
-ondamoler.step7	ondamoler	steps	step909_0	245	723	16.4	16.8
-ondamoler.step8	ondamoler	steps	step909_0	266	723	16.4	16.8
-ondamoler.step9	ondamoler	steps	step909_0	287	723	16.4	16.8
-ondamoler.step10	ondamoler	steps	step909_0	308	723	16.4	16.8
-ondamoler.step11	ondamoler	steps	step909_0	329	723	16.4	16.8
-ondamoler.step12	ondamoler	steps	step909_0	350	723	16.4	16.8
-ondamoler.step13	ondamoler	steps	step909_0	371	723	16.4	16.8
-ondamoler.step14	ondamoler	steps	step909_0	392	723	16.4	16.8
-ondamoler.step15	ondamoler	steps	step909_0	413	723	16.4	16.8
-ondamoler.step16	ondamoler	steps	step909_0	434	723	16.4	16.8
+ondamoler.accent	ondamoler	knob	knob_909	99	653	12	12	span=41
+ondamoler.bd_level	ondamoler	knob	knob_909	140	653	12	12	span=41
+ondamoler.sd_level	ondamoler	knob	knob_909	182	653	12	12	span=41
+ondamoler.lt_level	ondamoler	knob	knob_909	224	653	12	12	span=41
+ondamoler.mt_level	ondamoler	knob	knob_909	266	653	12	12	span=41
+ondamoler.ht_level	ondamoler	knob	knob_909	308	653	12	12	span=41
+ondamoler.rs_level	ondamoler	knob	knob_909	330	653	12	12	span=41
+ondamoler.cp_level	ondamoler	knob	knob_909	350	653	12	12	span=41
+ondamoler.hh_level	ondamoler	knob	knob_909	392	653	12	12	span=41
+ondamoler.cc_level	ondamoler	knob	knob_909	414	653	12	12	span=41
+ondamoler.rc_level	ondamoler	knob	knob_909	434	653	12	12	span=41
+ondamoler.flam	ondamoler	knob	knob_909	99	701	12	12	span=41
+ondamoler.bd_tune	ondamoler	knob	knob_909	120	679	12	12	span=41
+ondamoler.bd_decay	ondamoler	knob	knob_909	140	679	12	12	span=41
+ondamoler.sd_tune	ondamoler	knob	knob_909	162	679	12	12	span=41
+ondamoler.lt_tune	ondamoler	knob	knob_909	204	679	12	12	span=41
+ondamoler.lt_decay	ondamoler	knob	knob_909	224	679	12	12	span=41
+ondamoler.mt_tune	ondamoler	knob	knob_909	246	679	12	12	span=41
+ondamoler.mt_decay	ondamoler	knob	knob_909	266	679	12	12	span=41
+ondamoler.ht_tune	ondamoler	knob	knob_909	288	679	12	12	span=41
+ondamoler.ht_decay	ondamoler	knob	knob_909	308	679	12	12	span=41
+ondamoler.ch_decay	ondamoler	knob	knob_909	372	679	12	12	span=41
+ondamoler.oh_decay	ondamoler	knob	knob_909	392	679	12	12	span=41
+ondamoler.cc_tune	ondamoler	knob	knob_909	414	679	12	12	span=41
+ondamoler.rc_tune	ondamoler	knob	knob_909	434	679	12	12	span=41
+ondamoler.step1	ondamoler	steps	step909_0	119	710.4	16.4	16.8
+ondamoler.step2	ondamoler	steps	step909_0	140	710.4	16.4	16.8
+ondamoler.step3	ondamoler	steps	step909_0	161	710.4	16.4	16.8
+ondamoler.step4	ondamoler	steps	step909_0	182	710.4	16.4	16.8
+ondamoler.step5	ondamoler	steps	step909_0	203	710.4	16.4	16.8
+ondamoler.step6	ondamoler	steps	step909_0	224	710.4	16.4	16.8
+ondamoler.step7	ondamoler	steps	step909_0	245	710.4	16.4	16.8
+ondamoler.step8	ondamoler	steps	step909_0	266	710.4	16.4	16.8
+ondamoler.step9	ondamoler	steps	step909_0	287	710.4	16.4	16.8
+ondamoler.step10	ondamoler	steps	step909_0	308	710.4	16.4	16.8
+ondamoler.step11	ondamoler	steps	step909_0	329	710.4	16.4	16.8
+ondamoler.step12	ondamoler	steps	step909_0	350	710.4	16.4	16.8
+ondamoler.step13	ondamoler	steps	step909_0	371	710.4	16.4	16.8
+ondamoler.step14	ondamoler	steps	step909_0	392	710.4	16.4	16.8
+ondamoler.step15	ondamoler	steps	step909_0	413	710.4	16.4	16.8
+ondamoler.step16	ondamoler	steps	step909_0	434	710.4	16.4	16.8
 mixs3m.activity	mixs3m	chanled	power_14x14_off	542	628	14	14
 mixs3m.solo	mixs3m	toggle	solo_14x14_off	553	628	14	14
 mixs3m.meter	mixs3m	meter	meter_8x12_2	596	629	8	12

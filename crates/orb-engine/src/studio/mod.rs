@@ -75,11 +75,6 @@ pub struct Settings {
     /// The bank's playing pattern.
     #[serde(default)]
     pub sampler_pattern: u8,
-    /// The per-lane trim (start/end in frames, non-destructive): the voice starts at
-    /// the start and stops at the end (the end clamped to the wave's frame count).
-    /// The default plays every lane's whole sample.
-    #[serde(default = "sampler::default_trim")]
-    pub sampler_trim: [(u32, u32); sampler::LANES],
     /// The modular rack's module list (Fase 0 / T9.1): the runtime carrier of the `RACK`
     /// chunk — the song's modules, with a kit per drum module. Empty when absent (old
     /// JSON loads with no modules); the last field, so it rides at the end of the wire's
@@ -106,7 +101,6 @@ impl Default for Settings {
             sampler_patterns: sampler::default_patterns(),
             sampler_params: crate::tr909::DEFAULT_PARAMS,
             sampler_pattern: 0,
-            sampler_trim: sampler::default_trim(),
             sends: [0.0; 4],
             enabled: true,
             return_gain: 0.25,
