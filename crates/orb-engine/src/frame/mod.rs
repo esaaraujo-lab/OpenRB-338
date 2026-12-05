@@ -1668,7 +1668,14 @@ impl Frame {
                 config: self.sidechain.config(),
                 ticks_per_frame: advance,
             });
-            studio.prepare_sampler(self.seq.pos, advance, self.seq.globals.play != 0);
+            // The sampler steps on the shuffled tick when its pattern's shuffle flag is
+            // set, like the 909's step function: the shuffle moves the second 16th of
+            // each 8th, so the shuffled position keeps the raw position's fraction.
+            let shuffled =
+                crate::seq::shuffled(crate::seq::trunc(self.seq.pos), self.seq.globals.shuffle)
+                    as f64
+                    + self.seq.pos.fract();
+            studio.prepare_sampler(self.seq.pos, shuffled, advance, self.seq.globals.play != 0);
             ctx.stack_word = None;
             studio.route_sampler(
                 Some(crate::studio::Effects {

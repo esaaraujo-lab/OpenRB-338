@@ -272,24 +272,32 @@ impl Studio {
     pub fn process(
         &mut self,
         tick: f64,
+        shuffled: f64,
         ticks_per_frame: f64,
         playing: bool,
         left: &mut [f32; 64],
         right: &mut [f32; 64],
     ) {
-        self.prepare_sampler(tick, ticks_per_frame, playing);
+        self.prepare_sampler(tick, shuffled, ticks_per_frame, playing);
         self.route_sampler(None, &mut [0.0; 64]);
         self.mix(left, right);
     }
 
     /// Render the sampler before the shared native delay, retaining per-lane SPACE sends.
-    pub fn prepare_sampler(&mut self, tick: f64, ticks_per_frame: f64, playing: bool) {
+    pub fn prepare_sampler(
+        &mut self,
+        tick: f64,
+        shuffled: f64,
+        ticks_per_frame: f64,
+        playing: bool,
+    ) {
         // the row's own delay reads the tempo at its route (the steps' length)
         self.last_ticks_per_frame = ticks_per_frame;
         self.sampler_bus.clear();
         self.sampler.process(
             &self.settings,
             tick,
+            shuffled,
             ticks_per_frame,
             playing,
             &mut self.sampler_bus.dry,

@@ -62,10 +62,22 @@ fn block(
     tick: f64,
     playing: bool,
 ) -> [[f64; 64]; 2] {
+    block_shuffled(sampler, settings, tick, tick, playing)
+}
+
+/// A block whose shuffled tick differs from its raw tick (a shuffled pattern).
+fn block_shuffled(
+    sampler: &mut Sampler,
+    settings: &super::super::Settings,
+    tick: f64,
+    shuffled: f64,
+    playing: bool,
+) -> [[f64; 64]; 2] {
     let mut out = [[0.0; 64]; 2];
     sampler.process(
         settings,
         tick,
+        shuffled,
         TICKS_PER_FRAME,
         playing,
         &mut out,
@@ -362,6 +374,30 @@ fn the_global_sidechain_ducks_the_whole_row() {
         last < first * 0.1,
         "a zero duck must silence the row, got {last} vs {first}"
     );
+}
+
+#[test]
+fn a_shuffled_pattern_steps_on_the_shuffled_tick() {
+    // BD only on step 1. With the pattern's shuffle flag set, the raw tick 48 (step 1)
+    // does not fire while the shuffled tick still reads step 0; it fires when the
+    // shuffled tick reaches step 1. With the flag clear, the shuffled tick is ignored.
+    let steps = [row(&[]), row(&[(tr909::BD, 1)])];
+    let (mut sampler, mut settings) = setup(&steps);
+    settings.sampler_patterns[0] = 1;
+    block(&mut sampler, &settings, 0.0, true);
+    block_shuffled(&mut sampler, &settings, 48.0, 24.0, true);
+    assert!(
+        sampler.log.is_empty(),
+        "shuffled step 0 must not fire: {:?}",
+        sampler.log
+    );
+    block_shuffled(&mut sampler, &settings, 48.0, 48.0, true);
+    assert_eq!(sampler.log, vec![(0, 0.8)]);
+    let (mut sampler, mut settings) = setup(&steps);
+    settings.sampler_patterns[0] = 0;
+    block(&mut sampler, &settings, 0.0, true);
+    block_shuffled(&mut sampler, &settings, 48.0, 24.0, true);
+    assert_eq!(sampler.log, vec![(0, 0.8)]);
 }
 
 #[test]

@@ -236,7 +236,7 @@ fn fading_states_reach_zero_instead_of_entering_subnormal_arithmetic() {
     studio.settings.predelay_ms = 0.0;
     studio.begin();
     studio.channel(0, 0, 0.0, 0.0);
-    studio.process(0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
+    studio.process(0.0, 0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
     assert_eq!(studio.smooth_sends[0], 0.0);
     assert_eq!(studio.smooth_return, 0.0);
     assert_eq!(studio.smooth_delay, 0.0);
@@ -268,7 +268,14 @@ fn release_long_running_sampler_and_silence_soak() {
         let playing = block < 60 * 44100 / 64;
         let mut left = [0.0; 64];
         let mut right = [0.0; 64];
-        studio.process(block as f64 * 0.64, 0.01, playing, &mut left, &mut right);
+        studio.process(
+            block as f64 * 0.64,
+            block as f64 * 0.64,
+            0.01,
+            playing,
+            &mut left,
+            &mut right,
+        );
         assert!(left.iter().chain(&right).all(|x| x.is_finite()));
     }
     eprintln!(
@@ -296,7 +303,7 @@ fn release_performance_with_six_second_ir_and_32_sampler_voices() {
             studio.sampler.audition(i, 0);
         }
         studio.begin();
-        studio.process(0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
+        studio.process(0.0, 0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
     }
     let mut left = [0.0; 64];
     let mut right = [0.0; 64];
@@ -306,7 +313,7 @@ fn release_performance_with_six_second_ir_and_32_sampler_voices() {
         for i in 0..64 {
             studio.channel(0, i, 0.02, -0.01);
         }
-        studio.process(0.0, 0.01, false, &mut left, &mut right);
+        studio.process(0.0, 0.0, 0.01, false, &mut left, &mut right);
         assert!(left.iter().chain(&right).all(|x| x.is_finite()));
         left.fill(0.0);
         right.fill(0.0);

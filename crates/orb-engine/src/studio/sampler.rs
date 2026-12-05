@@ -337,8 +337,10 @@ impl Sampler {
 
     /// The step at tick `now` (`tr909.rs` slot 1, without the song mode, the pattern latch
     /// and the enable latch: the pattern comes from the settings box, which the UI swaps
-    /// whole). `tempo` is the song's BPM*1000, as the step loop passes it to the 909.
-    fn step(&mut self, now: f64, settings: &super::Settings, tempo: i32) {
+    /// whole). `shuffled` is the tick after the song's shuffle (`seq::shuffled`): a
+    /// pattern with its shuffle flag set steps on it, like the 909's (`tr909.rs` slot 1,
+    /// 0x100253D0). `tempo` is the song's BPM*1000, as the step loop passes it to the 909.
+    fn step(&mut self, now: f64, shuffled: f64, settings: &super::Settings, tempo: i32) {
         let params = &settings.sampler_params;
         if params[ENABLED] == 0 {
             return;
@@ -349,15 +351,15 @@ impl Sampler {
         if len == 0 {
             return;
         }
-        // The shuffle flag reads the shuffled tick in the 909; the Studio has no shuffled
-        // tick (its `process` takes the raw position), so a shuffled pattern plays
-        // straight until the shuffled tick is plumbed through.
+        // The pattern's shuffle flag picks the tick: the shuffled one when set, the raw
+        // one when clear — the 909's step function, not the Studio's raw position.
+        let t = if pattern[0] != 0 { shuffled } else { now };
         let period = 48.0 * f64::from(len);
-        let v = now.rem_euclid(period);
+        let v = t.rem_euclid(period);
         let step = (v / 48.0).floor() as i32;
         if self.last_step == Some(step) {
             // 0x1002AB87: the same step: only an armed flam whose tick has passed goes on
-            if self.flam_pending && now > self.flam_tick {
+            if self.flam_pending && t > self.flam_tick {
                 self.flam_pending = false;
                 self.play_row(pattern, step, params, &settings.lanes, true);
             }
@@ -366,7 +368,7 @@ impl Sampler {
         self.last_step = Some(step);
         // 0x1002ABB0: imul (32 bits), idiv 700000
         let d = i64::from(params[FLAM]) * i64::from(tempo) / FLAM_DIV;
-        self.flam_tick = now + d as f64 + 1.0;
+        self.flam_tick = t + d as f64 + 1.0;
         self.flam_pending = true;
         self.play_row(pattern, step, params, &settings.lanes, false);
     }
@@ -396,11 +398,13 @@ impl Sampler {
         self.log.push((lane, gain));
     }
 
-    /// tick is the start of the current audio block; ticks_per_frame follows the engine tempo.
+    /// tick is the start of the current audio block; `shuffled` is the same position
+    /// after the song's shuffle; ticks_per_frame follows the engine tempo.
     pub fn process(
         &mut self,
         settings: &super::Settings,
         tick: f64,
+        shuffled: f64,
         ticks_per_frame: f64,
         playing: bool,
         output: &mut [[f64; 64]; 2],
@@ -425,8 +429,9 @@ impl Sampler {
         let tempo_i32 = (tempo * 1000.0) as i32;
         for j in 0..64 {
             let now = tick + j as f64 * ticks_per_frame;
+            let shuf = shuffled + j as f64 * ticks_per_frame;
             if playing {
-                self.step(now, settings, tempo_i32);
+                self.step(now, shuf, settings, tempo_i32);
             }
             for (i, lane) in settings.lanes.iter().enumerate() {
                 if self.audition[i] {
