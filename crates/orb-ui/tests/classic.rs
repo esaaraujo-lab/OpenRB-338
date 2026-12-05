@@ -67,7 +67,9 @@ fn ctl<'a>(cs: &'a [Ctl], id: &str, kind: &str) -> &'a Ctl {
 /// (`fx_*`, runtime-only bands — neither base table carries them); the ORB-338X clone's
 /// 303 rows and MIX columns (`tb303_N.sub`, the `*_lfo`, `*_amt` and `*_lfo_mode` knobs
 /// and buttons, the `stepled*` LEDs, `generate` and the `mix303_*` column) are modern-only
-/// too, and the classic skin's own step editor (`tb303_N.edit_step`, `back`, `step`,
+/// too, as are the clone's 808/909 rows' FLIP and MUTE/SOLO LEDs and their MIX columns
+/// (`tr808.flip`, `tr808.mute*`/`solo*`, `tr909.flip`, `tr909.mute*`/`solo*`, `mix808.*`,
+/// `mix909.*`); and the classic skin's own step editor (`tb303_N.edit_step`, `back`, `step`,
 /// `rest_led`) and its accent flag (`tb303_N.accent`, the modern skin's `accent_flag`)
 /// are classic-only; nothing else differs.
 #[test]
@@ -76,9 +78,21 @@ fn the_classic_skin_has_the_modern_controls() {
     let classic = controls(&*orb_ui::skin::svg::classic());
     let key = |c: &Ctl| (c.id.clone(), c.kind.clone());
     // A 303 control the clone added: the sub-oscillator's level, an LFO knob, an LFO
-    // amount knob, an LFO mode button or a step LED.
+    // amount knob, an LFO mode button or a step LED; and an 808/909 control the clone
+    // added: FLIP, a MUTE/SOLO LED, a MIX column's control, or a FLIP face's
+    // control (KIT, PAN, an effects lamp).
     let clone_only = |id: &str| {
         id.starts_with("mix303_")
+            || id.starts_with("mix808.")
+            || id.starts_with("mix909.")
+            || id.starts_with("tr808f.")
+            || id.starts_with("tr909f.")
+            || id.starts_with("tr808.flip")
+            || id.starts_with("tr909.flip")
+            || id.starts_with("tr808.mute")
+            || id.starts_with("tr909.mute")
+            || id.starts_with("tr808.solo")
+            || id.starts_with("tr909.solo")
             || id.ends_with(".sub")
             || id.ends_with(".generate")
             || id.ends_with("_lfo")

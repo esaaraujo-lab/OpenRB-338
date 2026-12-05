@@ -471,8 +471,21 @@ impl Skin for SvgSkin {
                 crate::logo_anim::paint_logo_in(ui, &self.parts, &r.part, rect, f.logo_t);
                 continue;
             }
+            // a FLIP face's own background row never paints: the machine's row
+            // draws its background, swapped to the FLIP face while FLIP is on
+            if r.section == "tr808f" || r.section == "tr909f" {
+                continue;
+            }
             // the plugin's variant (its own transport background, task-201)
-            let name = r.param("plugin").filter(|_| f.plugin).unwrap_or(&r.part);
+            let name: &str = r.param("plugin").filter(|_| f.plugin).unwrap_or(&r.part);
+            // a drum machine's FLIP face, when it is on (the classic skin has no
+            // FLIP part, so a missing swap keeps the machine's own background)
+            let swapped = f.panel.background(name);
+            let name = if self.parts.part(swapped).is_some() {
+                swapped
+            } else {
+                name
+            };
             self.paint_row(ui, name, view, r);
         }
         for r in &self.focus {
@@ -482,7 +495,7 @@ impl Skin for SvgSkin {
         }
         let controls = &self.layout.controls;
         for (i, c) in controls.iter().enumerate() {
-            if !(f.hidden)(&c.id) {
+            if !(f.hidden)(c) {
                 let pressed = f.pressed.get(i).copied().unwrap_or(false);
                 self.paint_control(ui, view, f, c, pressed);
             }
@@ -491,7 +504,7 @@ impl Skin for SvgSkin {
             self.paint_row(ui, &r.part, view, r);
         }
         for c in controls.iter().filter(|c| c.kind == "steps") {
-            if !(f.hidden)(&c.id) {
+            if !(f.hidden)(c) {
                 let name = self.part_name(f.panel, c, false, 0.0);
                 self.paint_row(ui, &name, view, c);
             }

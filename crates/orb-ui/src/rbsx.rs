@@ -85,6 +85,15 @@ fn is_gen_key(key: &str) -> bool {
             return true;
         }
     }
+    // the drum machines' FLIP faces: FLIP, each sound's PAN and effects lamps,
+    // each sound's SOLO and MUTE — owned here, the kit line stays the ORB fork's
+    for dev in ["tr808", "tr909"] {
+        for tail in ["flip", "pan", "lamps", "solo", "mute"] {
+            if key == format!("{dev}.{tail}") {
+                return true;
+            }
+        }
+    }
     false
 }
 
@@ -187,7 +196,7 @@ mod tests {
     }
 
     /// Lines the Reborn does not own yet, as the ORB writes them (sub, limiter,
-    /// a mixer slot, a FLIP face, a lane).
+    /// a mixer slot, a drum kit, a lane).
     fn extra() -> Vec<String> {
         [
             "baze1.sub=0",
@@ -196,8 +205,6 @@ mod tests {
             "master.limit.track=",
             "mixer.slot1=3",
             "mixer.slot1.track=",
-            "tr909.flip=1",
-            "tr909.pan=127,64,64,64,64,64,64,64,64,64,64",
             "tr909.kit=PBE2",
             "auto.1.3=0:0:h,384:90:0",
             "auto.1.3.under=0:0",

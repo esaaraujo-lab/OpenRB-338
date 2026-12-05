@@ -224,7 +224,7 @@ impl App {
         let now = ui.input(|i| i.time);
         let mut pressed = vec![false; layout.controls.len()];
         for (n, c) in layout.controls.iter().enumerate() {
-            if !self.hidden(&c.id) {
+            if !self.hidden(&c.id) && !self.panel.hidden(c) {
                 pressed[n] = self.control(ui, view, Placed { c, n }, now);
             }
         }
@@ -240,7 +240,8 @@ impl App {
             // display only; the 808's mod window takes no input of its own (its press gives the
             // row the focus, as any press in a row does); the 3-M4T1C's wave screen shows
             // the sample whole, with no trim
-            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" | "wave" => false,
+            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" | "wave"
+            | "kit" => false,
             "knob" | "lfoknob" => {
                 self.knob(ui, view, p);
                 false
@@ -284,6 +285,13 @@ impl App {
                             } else {
                                 self.panel.press(&c.id, now);
                             }
+                        }
+                    }
+                    // A sound's SOLO or MUTE lamp: a click flips it (the ORB-338X
+                    // fork's drum lamps).
+                    "sololed" => {
+                        if first_press(ui, p, &r) {
+                            self.panel.press(&c.id, now);
                         }
                     }
                     // The LFO mode button's left half toggles the tempo sync, the right
@@ -377,8 +385,7 @@ impl App {
         if down {
             // A MIX column knob holds its canonical id, so the engine's adopts of it
             // (which carry the canonical id) do not fight the drag.
-            self.panel.held =
-                Some(crate::model::mix303_target(&c.id).unwrap_or_else(|| c.id.clone()));
+            self.panel.held = Some(crate::model::mix_target(&c.id).unwrap_or_else(|| c.id.clone()));
             if !g.down {
                 // Mouse down grabs the knob where it is (no jump); Shift now means fine.
                 g.p0 = self.panel.knob(&c.id);
@@ -412,8 +419,7 @@ impl App {
         let down = r.is_pointer_button_down_on();
         if down {
             // A MIX column fader holds its canonical id (see `knob`).
-            self.panel.held =
-                Some(crate::model::mix303_target(&c.id).unwrap_or_else(|| c.id.clone()));
+            self.panel.held = Some(crate::model::mix_target(&c.id).unwrap_or_else(|| c.id.clone()));
             if !g.down {
                 let y = press_origin(ui, view).map_or(0.0, |p| p.y) - c.y;
                 let p = self.panel.fader(&c.id);

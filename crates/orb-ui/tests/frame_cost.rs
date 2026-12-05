@@ -97,11 +97,13 @@ fn a_frame_of_the_panel() {
     let native = report("native 1x", Vec2::new(PANEL_W, PANEL_H + MENU_H), 1.0);
     let big = report("1800x1100 at 2x", Vec2::new(1800.0, 1100.0), 2.0);
     // the demo panel drew 559 shapes, 524 and 534 meshes, 14112 and 16412 vertices
-    // (2026-10-30): a change that makes a frame much bigger fails here
+    // (2026-10-30); the ORB-338X 808/909 clone's drum MIX columns and MUTE/SOLO LEDs
+    // (2026-12-05) drew it to 975 shapes, 885 and 920 meshes: a change that makes a
+    // frame much bigger fails here
     for (c, max_vertices) in [(&native, 17_000), (&big, 20_000)] {
         assert!(c.shapes > 0 && c.meshes > 0 && c.vertices > 0);
-        assert!(c.shapes <= 680, "{} shapes", c.shapes);
-        assert!(c.meshes <= 650, "{} meshes", c.meshes);
+        assert!(c.shapes <= 1000, "{} shapes", c.shapes);
+        assert!(c.meshes <= 950, "{} meshes", c.meshes);
         assert!(c.vertices <= max_vertices, "{} vertices", c.vertices);
     }
 }

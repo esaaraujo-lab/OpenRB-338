@@ -139,8 +139,8 @@ pub(crate) fn row_of_section(section: &str) -> Option<usize> {
     match section {
         "pattern1" | "focus1" | "tb303_1" | "mix303_1" => Some(0),
         "pattern2" | "focus2" | "tb303_2" | "mix303_2" => Some(1),
-        "pattern3" | "focus3" | "tr808" => Some(2),
-        "pattern4" | "focus4" | "tr909" => Some(3),
+        "pattern3" | "focus3" | "tr808" | "mix808" | "tr808f" => Some(2),
+        "pattern4" | "focus4" | "tr909" | "mix909" | "tr909f" => Some(3),
         "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
         _ => None,
     }
@@ -182,8 +182,9 @@ pub struct Frame<'a> {
     pub lit: &'a Lit,
     /// Whether this is the plugin's editor.
     pub plugin: bool,
-    /// The controls the panel does not show (the plugin's hidden transport controls).
-    pub hidden: &'a dyn Fn(&str) -> bool,
+    /// The controls the panel does not show (the plugin's hidden transport controls,
+    /// and the drum machines' FLIP faces while FLIP is off).
+    pub hidden: &'a dyn Fn(&Ctl) -> bool,
     /// The wordmark's startup animation time (None: its final state).
     pub logo_t: Option<f32>,
     /// The kit's name and splash picture (the 808's mod window).

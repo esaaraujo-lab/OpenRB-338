@@ -7,12 +7,12 @@
 use std::collections::HashMap;
 
 use crate::parts::{
-    BANK_Y, BLACK_303, CLEAR_Y_303, FG_PCF, FG_TR808, FLAGS_303, GR_COLORS, KEY_ROWS_303, KEY_X,
-    KEY_X_303, KEY_Y, KEYCAP, KNOB_SWEEP, KNOB_X_303, KNOBS, KNOBS_909, LEFT_X_303, LEGEND_808,
-    LFO_DX_303, LFO_KNOB_CY_303, LFO_MODE_W, LFO_MODE_Y_303, LOGO_X, LOGO_Y, MOD_PICTURE,
-    MOD_VIEW_808, NAMES_808, NAMES_909, PILL_W_303, PITCH_LED_Y_303, PITCH_Y_303, RNDM_X_303, SEAM,
-    STEP_LED_Y_303, UPPER_808, UPPER_CHIP_808, WAVE_X_303, WAVE_Y_303, WHITE_303, chip_909,
-    led_909, step_led_303,
+    BANK_Y, BLACK_303, CLEAR_Y_303, FG_PCF, FG_TR808, FLAGS_303, FLIP_X_909, GR_COLORS,
+    KEY_ROWS_303, KEY_X, KEY_X_303, KEY_Y, KEYCAP, KNOB_SWEEP, KNOB_X_303, KNOBS, KNOBS_909,
+    LEFT_X_303, LEGEND_808, LFO_DX_303, LFO_KNOB_CY_303, LFO_MODE_W, LFO_MODE_Y_303, LOGO_X,
+    LOGO_Y, MOD_PICTURE, MOD_VIEW_808, NAMES_808, NAMES_909, PILL_W_303, PITCH_LED_Y_303,
+    PITCH_Y_303, RNDM_X_303, SEAM, STEP_LED_Y_303, UPPER_808, UPPER_CHIP_808, WAVE_X_303,
+    WAVE_Y_303, WHITE_303, chip_909, led_909, step_led_303,
 };
 use crate::svg::{Part, Svg, defs_for, n};
 
@@ -230,8 +230,8 @@ pub fn row_of_section(section: &str) -> Option<usize> {
     match section {
         "pattern1" | "focus1" | "tb303_1" | "mix303_1" => Some(0),
         "pattern2" | "focus2" | "tb303_2" | "mix303_2" => Some(1),
-        "pattern3" | "focus3" | "tr808" => Some(2),
-        "pattern4" | "focus4" | "tr909" => Some(3),
+        "pattern3" | "focus3" | "tr808" | "mix808" | "tr808f" => Some(2),
+        "pattern4" | "focus4" | "tr909" | "mix909" | "tr909f" => Some(3),
         "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
         _ => None,
     }
@@ -277,7 +277,11 @@ pub fn layout(parts: &[Part]) -> Layout {
     tb303(&mut b, 1);
     mix303(&mut b, 1);
     tr808(&mut b);
+    tr808_flip(&mut b);
+    mix808(&mut b);
     tr909(&mut b);
+    tr909_flip(&mut b);
+    mix909(&mut b);
     ondamoler(&mut b);
     // the sampler's channel stays in its row, between its plate and its own PCF
     mixer(&mut b, 4);
@@ -514,42 +518,25 @@ fn tb303(b: &mut Builder, r: usize) {
     }
 }
 
-/// A 303 row's MIX column (the ORB-338X mixer's channel at the row's right end,
+/// A row's MIX column (the ORB-338X mixer's channel at the row's right end,
 /// decision 11: vertical, inside each row): the channel's activity/solo LEDs and
 /// meter, PAN and the level fader, a small knob per effects slot under its label,
 /// then the EQ's HI, MID and LO knobs.
-fn mix303(b: &mut Builder, r: usize) {
-    b.section(
-        &format!("mix303_{}", r + 1),
-        "bg_mix303",
-        538.0,
-        165.0 + 115.0 * r as f32,
-    );
+fn mix_column(b: &mut Builder, section: &str, bg: &str, oy: f32, meter: u8, delay: f32, pcf: f32) {
+    b.section(section, bg, 538.0, oy);
     // The header: the green LED (green while the channel sounds; a click mutes the
     // channel), the amber SOLO LED, MIX and the meter.
     b.part("activity", "chanled", "power_14x14_off", 4.0, 3.0);
     b.part("solo", "toggle", "solo_14x14_off", 15.0, 3.0);
-    b.part(
-        "meter",
-        "meter",
-        &format!("meter_8x12_{}", [6, 5][r]),
-        58.0,
-        4.0,
-    );
+    b.part("meter", "meter", &format!("meter_8x12_{meter}"), 58.0, 4.0);
     // PAN and the fader on the left; on the right a small knob per effects slot under
     // its label, then the EQ's HI, MID and LO knobs. The slots hold DELAY, DIST, PCF
     // and COMP: DELAY's knob is the send, DIST's, PCF's and COMP's are on above 0.
     b.knob("pan", KNOB_22, 8.0, 26.0, 0.5);
     b.fader("level", 11.5, 58.0, 0.7);
-    let pcf = if r == 1 { 1.0 } else { 0.0 };
-    for (k, (id, v)) in [
-        ("delay", [0.0, 0.25][r]),
-        ("dist", 0.0),
-        ("pcf", pcf),
-        ("comp", 0.0),
-    ]
-    .into_iter()
-    .enumerate()
+    for (k, (id, v)) in [("delay", delay), ("dist", 0.0), ("pcf", pcf), ("comp", 0.0)]
+        .into_iter()
+        .enumerate()
     {
         b.part(
             &format!("{id}_label"),
@@ -608,6 +595,31 @@ fn mix303(b: &mut Builder, r: usize) {
     }
 }
 
+/// A 303 row's MIX column (the ORB-338X mixer's channel 1 or 2).
+fn mix303(b: &mut Builder, r: usize) {
+    mix_column(
+        b,
+        &format!("mix303_{}", r + 1),
+        "bg_mix303",
+        165.0 + 115.0 * r as f32,
+        [6, 5][r],
+        [0.0, 0.25][r],
+        if r == 1 { 1.0 } else { 0.0 },
+    );
+}
+
+/// The 808 row's MIX column (the ORB-338X mixer's channel 3, meter 8 like the
+/// ORB's mixer3; no slot engaged by default).
+fn mix808(b: &mut Builder) {
+    mix_column(b, "mix808", "bg_mix808", 395.0, 8, 0.0, 0.0);
+}
+
+/// The 909 row's MIX column (the ORB-338X mixer's channel 4, meter 3 like the
+/// ORB's mixer4; no slot engaged by default).
+fn mix909(b: &mut Builder) {
+    mix_column(b, "mix909", "bg_mix909", 510.0, 3, 0.0, 0.0);
+}
+
 /// (x, y, design, id) of the 808's knobs.
 const KNOBS_808: [(f32, f32, usize, &str); 22] = [
     (14.0, 9.0, KNOB_808_RED, "ac_level"),
@@ -662,6 +674,15 @@ fn tr808(b: &mut Builder) {
             55.0,
         );
     }
+    // FLIP in the AC column, in the second knobs' row (the ORB's place)
+    b.part("flip", "toggle", "flip_off", 12.0, 30.5);
+    // each sound's MUTE over its SOLO, right of its LEVEL knob (the ORB's place:
+    // the knob center + 8, at y 8 and 15)
+    for k in 1..12 {
+        let x = 20.5 + 22.0 * k as f32 + 8.0;
+        b.part(&format!("mute{k}"), "sololed", "drum808mute_off", x, 8.0);
+        b.part(&format!("solo{k}"), "sololed", "drum808solo_off", x, 15.0);
+    }
     let (fx, fy, _, _) = FG_TR808;
     b.layout
         .foregrounds
@@ -704,12 +725,33 @@ fn tr808(b: &mut Builder) {
     }
 }
 
+/// The 808's FLIP face (the ORB-338X fork's): its own section over the 808's, which
+/// the app shows instead of the 808's knobs while FLIP is on: KIT (the kit menu)
+/// in the AC column, a PAN knob and four effects lamps in every sound's column
+/// (pan`k`, fx`k`_`i`: the sound's index, the effects slot).
+fn tr808_flip(b: &mut Builder) {
+    b.section("tr808f", "bg_tr808_flip", 90.0, 395.0);
+    b.part("kit", "kit", "sel_22x14", 9.5, 1.0);
+    for c in 1..12 {
+        let x = 20.5 + 22.0 * c as f32;
+        b.knob(&format!("pan{c}"), KNOB_808_RED, x - 6.5, 9.0, 0.5);
+        for i in 0..4 {
+            let y = 32.5 + 7.0 * i as f32;
+            let id = format!("fx{c}_{i}");
+            b.part(&id, "toggle", "flip808lamp_on", x - 12.0, y);
+        }
+    }
+}
+
 /// The 909's step keys: their left edges are 29 + 21 i, their tops 85.4.
 pub const STEP_X0_909: f32 = 29.0;
 pub const STEP_Y_909: f32 = 85.4;
 /// The 909's flam button.
 pub const FLAM_909: (f32, f32) = (7.6, 92.6);
-
+/// The 909's mute/solo pairs sit over each instrument's knobs: the centers of
+/// the eleven instruments' knob columns (the pairs of `KNOBS_909`, then the
+/// singles), the pair 9 + 9 wide around each center — the FLIP face's PAN knobs
+/// and FX lamps sit on the same centers (`parts::FLIP_X_909`).
 fn tr909(b: &mut Builder) {
     b.section("tr909", "bg_tr909", 90.0, 510.0);
     let r1 = [
@@ -732,6 +774,25 @@ fn tr909(b: &mut Builder) {
         FLAM_909.0,
         FLAM_909.1,
     );
+    // FLIP under the lower knobs (the ORB's place)
+    b.part("flip", "toggle", "flip909_off", 7.5, 55.5);
+    // each sound's MUTE left of its SOLO, over its LEVEL label (the ORB's place)
+    for (k, x) in FLIP_X_909.into_iter().enumerate() {
+        b.part(
+            &format!("mute{}", k + 1),
+            "sololed",
+            "drum909mute_off",
+            x - 9.0,
+            14.5,
+        );
+        b.part(
+            &format!("solo{}", k + 1),
+            "sololed",
+            "drum909solo_off",
+            x,
+            14.5,
+        );
+    }
     // BD selected: its chip's label lit and its name label's LED
     let (cx, _, _) = chip_909(1);
     b.part("select_bd", "area", "sel909_BD", cx, 4.6);
@@ -755,9 +816,26 @@ fn tr909(b: &mut Builder) {
     }
 }
 
+/// The 909's FLIP face (the ORB-338X fork's), as the 808's: KIT in the AC column,
+/// a PAN knob and four effects lamps in the middle of every sound's group.
+fn tr909_flip(b: &mut Builder) {
+    b.section("tr909f", "bg_tr909_flip", 90.0, 510.0);
+    b.part("kit", "kit", "sel_22x14", 4.0, 2.0);
+    for g in 1..12 {
+        let x = FLIP_X_909[g - 1];
+        b.knob(&format!("pan{g}"), KNOB_909, x - 6.0, 28.0, 0.5);
+        for i in 0..4 {
+            let y = 41.5 + 7.0 * i as f32;
+            let id = format!("fx{g}_{i}");
+            b.part(&id, "toggle", "flip909lamp_on", x - 12.0, y);
+        }
+    }
+}
+
 /// The 3-M4T1C's step keys: their left edges are 6 + 21 i, their tops 98 — the row's
 /// sixteen keys span the plate under the two knob rows, the 909's keys at the
 /// machines' 21, in the sampler's own plate.
+
 pub const STEP_X0_S3M: f32 = 6.0;
 /// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21).
 pub const STEP_DX_S3M: f32 = 21.0;
@@ -1107,8 +1185,16 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
                     v.push(format!("tb303_{}", r + 1));
                     v.push(format!("mix303_{}", r + 1));
                 }
-                2 => v.push("tr808".into()),
-                _ => v.push("tr909".into()),
+                2 => {
+                    v.push("tr808".into());
+                    v.push("tr808f".into());
+                    v.push("mix808".into());
+                }
+                _ => {
+                    v.push("tr909".into());
+                    v.push("tr909f".into());
+                    v.push("mix909".into());
+                }
             }
             v
         })
@@ -1351,10 +1437,19 @@ pub fn compose(parts: &[Part], l: &Layout) -> String {
     };
     let mut s = Svg::new();
     s.rect(0.0, 0.0, PANEL_W, PANEL_H, 0.0, SEAM);
-    for (name, x, y) in &l.backgrounds {
+    // the demo panel shows FLIP off: a FLIP face's background and controls never
+    // compose over its machine's (the app swaps the background and hides the
+    // face's controls while FLIP is on)
+    for ((name, x, y), sec) in l.backgrounds.iter().zip(&l.sections) {
+        if sec == "tr808f" || sec == "tr909f" {
+            continue;
+        }
         s.g_at(*x, *y).raw(&get(name).body).end_g();
     }
     for c in &l.ctls {
+        if c.section == "tr808f" || c.section == "tr909f" {
+            continue;
+        }
         match &c.extra {
             Extra::Plain => {
                 // `area` is the click area, not a part

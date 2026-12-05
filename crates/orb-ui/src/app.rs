@@ -2214,7 +2214,7 @@ impl App {
             _ => None,
         };
         {
-            let hidden = |id: &str| self.hidden(id);
+            let hidden = |c: &crate::skin::Ctl| self.hidden(&c.id) || self.panel.hidden(c);
             let frame = Frame {
                 panel: &self.panel,
                 pressed: &pressed,

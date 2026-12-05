@@ -402,7 +402,8 @@ pub fn defs() -> Vec<(String, String)> {
         down,
     ));
     // the approved panel backgrounds (decisions 13-14): the 303's brushed metal and
-    // sheen, the 808's glossy black metal, the 909's cream, the modern panel's navy
+    // sheen, the 808's and the 909's industrial gunmetal (the ORB-338X 808/909
+    // clone), the modern panel's navy
     v.push(lg(
         "metal303",
         &[
@@ -421,9 +422,9 @@ pub fn defs() -> Vec<(String, String)> {
     v.push(lg(
         "m808",
         &[
-            st(0.0, "#2a2c30"),
-            st(0.4, "#0b0c0e"),
-            st(0.75, "#1e2023"),
+            st(0.0, "#33363a"),
+            st(0.4, "#17181a"),
+            st(0.75, "#232527"),
             st(1.0, "#101112"),
         ],
         down,
@@ -439,7 +440,7 @@ pub fn defs() -> Vec<(String, String)> {
     ));
     v.push(lg(
         "m909",
-        &[st(0.0, "#ede9df"), st(0.5, "#dcd9d0"), st(1.0, "#c6c1b4")],
+        &[st(0.0, "#2e3134"), st(0.5, "#141518"), st(1.0, "#1f2124")],
         down,
     ));
     v.push(lg(

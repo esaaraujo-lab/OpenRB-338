@@ -3,6 +3,157 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Merge do clone ORB-808/909 no main)
+
+- Merge `--no-ff` de `origin/orb-808-909-clone` (`a890dfc`, 12 commits) no main
+  `2c919a1` (merge do sampler 909). Conflitos resolvidos mantendo os dois
+  lados: `layout.tsv` (entradas novas do sampler + faces `tr808f`/`tr909f` e
+  MIX 808/909; entradas velhas do sampler por slices removidas),
+  `rack.add` descartado (o rack é fixo desde o merge do sampler), contagem
+  de controlos 587 → 827, `panel.svg` + previews regenerados com
+  `orb-ui-art gen`.
+- Gaps do clone, NÃO corrigidos (ficam para follow-up): MUTE/SOLO e PAN por
+  som são estado de UI só — não chegam ao motor (falta `voice_mix`/
+  `Command::VoiceMix` do ORB); `set_fx` não reescreve as lamps por step;
+  sem menu de kit (KIT é display-only); sem `flip_label`; faces FLIP não
+  clonadas nas bandas de módulo.
+
+
+## 2026-12-05 (Clone ORB-808/909 — fiação da UI + faces FLIP; branch orb-808-909-clone)
+
+- **O que é:** a FIAÇÃO dos controles das TR-808 e TR-909 clonadas (worker 3;
+  arte + layout já estavam no branch), mesmo método do clone da 303
+  (`56b00b1` + merge `0d7d8ea`), mais as faces FLIP `tr808f`/`tr909f` que
+  eram follow-up da frente de arte. Plano em
+  `memory/orb-808-909-clone-plano.md` (passos 5–8).
+- **Faces FLIP** (`285067e`): `bg_tr808_flip`/`bg_tr909_flip` (rótulos KIT/
+  PAN/FX em vez dos knobs), lamps `flip808lamp`/`flip909lamp_on/off`, chip
+  `sel_22x14`; layout `tr808f()`/`tr909f()` (KIT + 11 PAN + 44 lamps, 57
+  entradas cada; `layout.tsv` 786→900, teste de contagem 692→804). Defeito
+  achado e corrigido: o `compose()` pintava as faces por cima das fileiras
+  normais no preview — agora pula `tr808f`/`tr909f` e o `panel.svg` voltou
+  byte-idêntico ao HEAD. `cargo run -p orb-ui-art -- check`: **406 parts ×
+  3 escalas, 0 problemas**; preview conferido por olho (fileiras 808/909
+  normais, sem overlay).
+- **Fiação** (`4d62e37`): kind novo `sololed` (pares `mute1..11`/`solo1..11`,
+  estado de UI só — o motor não tem mute por som; o ORB ouve via
+  `voice_mix`/`Command::VoiceMix`, que este repo não tem); `mix808`/
+  `mix909` → canais 3/4 do mixer (pan/level alias do mixer, delay/dist/pcf/
+  comp dos racks dedicados `fx_tr808`/`fx_tr909`; `mix_target`/`mix_channel`
+  generalizados, `mix303_*` intactos); FLIP troca a face (knobs escondem,
+  FLAM da 909 fica, FLIP e lamps ficam nas duas faces; fundo troca para
+  `bg_tr*_flip` com guarda de existência da parte, então a skin clássica
+  mantém o fundo dela); PAN da face é estado de UI só (default 64),
+  lamps FX ligadas por default; KIT é display-only (sem menu de kit neste
+  repo); `Frame.hidden` passou de `Fn(&str)` para `Fn(&Ctl)`;
+  `row_of_section` para `mix808`/`mix909`/`tr808f`/`tr909f`.
+- **Persistência** (`2618c8d`): `GenState` ganha `flip`, `drum_solo`/
+  `drum_mute`, `pan` (default 64) e `lamps` (default 15, todos os slots) por
+  máquina, no formato de linha do ORB (`tr808`/`tr909` `.flip`, `.pan`,
+  `.lamps`, `.solo`, `.mute`); `is_gen_key` é dono dessas linhas (a linha
+  `kit` continua extra do ORB); `gen_state()`/`set_gen_state()` lêem e
+  devolvem as faces (FLIP via `set_flip`, PAN e lamps sem enviar). Um chunk
+  antigo sem as linhas decodifica como o painel novo.
+- **Commits** (branch `orb-808-909-clone`, push após cada um, nunca main):
+  `285067e` ui: add the 808 and 909 FLIP faces to the art generator;
+  `4d62e37` ui: wire the 808 and 909 clone controls to the panel;
+  `2618c8d` ui: persist the 808 and 909 FLIP faces in the GENERATE chunk.
+- **Gates (05/12/2026 ~13:00):** fmt nightly pinado limpo; `cargo check
+  -p orb-ui` limpo; clippy nativo `-p orb-ui -p orb-ui-art --all-targets`
+  limpo; lib **233 passed 0 failed 1 ignored** (era 230, +3 testes novos do
+  modelo); suíte completa do `orb-ui` rodada: **exatamente as 9
+  pré-existentes** (1 `part_textures` + 2 `skin` + 6 `wired`) — a falha nova
+  em `tests/rbsx.rs` era o `extra()` ainda com `tr909.flip=1` (agora dono;
+  corrigido no mesmo commit de persistência); `corpus_golden` 4/4 (músicas
+  antigas byte-idênticas). `scripts/qc.sh --ui` NÃO roda nesta VM (sem
+  headers ALSA — pré-existente); clippy wasm NÃO roda (sem clang —
+  pré-existente); o CI confirma.
+- **Gaps registados (para o Elton / próxima frente):** MUTE/SOLO por som e
+  PAN por som são estado de UI só — não chegam ao motor (falta
+  `voice_mix`/`Command::VoiceMix` do ORB); `set_fx` não reescreve as lamps
+  por step (o ORB faz); sem menu de kit (KIT é display-only); sem
+  `flip_label` (nome do efeito sobre cada lamp — este repo não tem o
+  conceito de slots do mixer); as faces FLIP não são clonadas nas bandas
+  de módulo (o toggle FLIP clona como `toggle` mas o `press` não faz nada
+  em `tr808_2`/`tr909_2`).
+
+## 2026-12-05 (Clone ORB-808/909 — arte + layout; branch orb-808-909-clone)
+
+- **O que é:** port da ARTE + LAYOUT das TR-808 e TR-909 do ORB-338X para o
+  Reborn (mesmo método do clone da 303), mais os fundos industriais aprovados
+  pelo Elton (03/12). Só as fileiras 808/909; as 303 não foram tocadas. Plano
+  em `memory/orb-808-909-clone-plano.md`. Interpretação do brief: "formato
+  366×115 por painel" é o formato-fonte do ORB; as placas ficam em 518 como
+  no clone da 303 (precedente), nunca esticadas.
+- **Fundos industriais** (`bg_tr808`/`bg_tr909`, 518×115, re-derivados no Rust
+  a partir dos parâmetros dos scripts, nunca esticados; os SVGs aprovados em
+  `~/workspace/your_files/` NÃO foram reescritos): gunmetal (`m808`
+  #33363a→#17181a→#232527→#101112, `m909` #2e3134→#141518→#1f2124) + malha
+  escura 7×7 + grade perfurada + rebites (cantos + meio) + "STEP SEQUENCER"
+  laranja na 808. Rótulos como outlines Inter (zero `<text>`). Desvios
+  corrigidos no port: 909 LEVEL/TUNE trocados em y 46 e DECAY/TONE
+  aproximados em y 73 no script; 808 PARAM2[10]=DECAY errado, PARAM3[9]/[10]
+  vazios — os nossos rótulos (de `KNOBS_808`/`KNOBS_909`) estavam certos e
+  foram mantidos.
+- **Peças novas** (`parts.rs`): `flip_off/on` (tecla creme, LED redondo
+  cinza/vermelho), `flip909_off/on` (tecla clara, pill escuro/laranja),
+  `drum808mute/solo_off/on` (7×7, `led_round` verde/âmbar),
+  `drum909mute/solo_off/on` (9×9), `bg_mix808`/`bg_mix909` (mesma face do
+  `bg_mix303`, `mix_column_bg` partilhado).
+- **Layout** (`layout.rs`): `tr808`/`tr909` ganham `flip` + `mute1..11`/
+  `solo1..11` (kind `sololed`, arte off por enquanto); 808: flip (12, 30.5),
+  mute sobre solo à direita de cada LEVEL (centro+8, y 8/15); 909: flip
+  (7.5, 55.5), mute à esquerda do solo sobre cada instrumento (centros em
+  `MUTE_X_909`, y 14.5). `mix808`/`mix909` em (538, 395)/(538, 510), 41
+  entradas cada (meters 8 e 3, como mixer3/4 do ORB); `mix303` virou
+  `mix_column` partilhado. 909: rótulos dos knobs no tamanho do ORB (3.8,
+  baselines 26.2/53.2) para os LEDs limparem; caixa AC para (6.2, 15.0) —
+  `led_909(0)` → (10.0, 19.2), `layout.tsv` só moveu `tr909.led_AC`
+  (97.5, 561.3 → 526.7) — e caixa FLAM para (4.6, 70.0, 20.6, 42.8).
+- **`rack.add` mudou de casa** (`fbd4446`): a margem direita da 909 agora é
+  a coluna mix909, então o `+` foi para a margem livre da 808 (481, 436);
+  `rack_layout::build` usa `row_tops[2]`; teste
+  `the_add_button_follows_the_last_band` atualizado (x 551→481, y sem
+  módulos 551→436).
+- **Commits** (branch `orb-808-909-clone`, push após cada um, nunca main):
+  `fbd4446` ui: move the rack + button home to the 808 row's margin;
+  `fc38af7` ui: clone the ORB-338X TR-808 and TR-909 art; `580da88` ui: lay
+  out the ORB-338X TR-808 and TR-909 rows with MIX.
+- **Evidência:** `cargo run -p orb-ui-art -- check`: **399 parts × 3 escalas,
+  0 problemas** (era 385, +14 peças); `cargo check -p orb-ui` limpo. Preview
+  conferido por olho (`panel_1x.png` + crops 808/909): fileiras industriais
+  gunmetal alinhadas com as 303, MIX à direita, teclas FLIP, pares mute/solo,
+  caixa AC no topo e FLAM abaixo do FLIP na 909, STEP SEQUENCER laranja na
+  808. (O `+` não aparece no preview — a seção `rack` não é pintada nele; o
+  `layout.tsv` o tem em 481,436.)
+- **Testes (correção, `55620ee`):** a suíte completa mostrou 14 falhas contra
+  o baseline 9; as 5 novas eram expectativas que o clone moveu, não
+  regressões: `layout_has_every_control` (564→692), `backgrounds_match_the_
+  art_generator` (o escritor do tsv não emitia `mix808.bg`/`mix909.bg` — a
+  ordem de seções em `tsv()` ganhou-as), `a_modules_dedicated_rack_adds_a_
+  band_below_its_band` (x do `+` 551→481), `the_classic_skin_has_the_modern_
+  controls` (flip/mute/solo/MIX do clone são modern-only, como os da 303),
+  `a_frame_of_the_panel` (975 shapes / 885–920 meshes; orçamentos 680/650→
+  1000/950). Re-run completo: **exatamente as 9 pré-existentes** (1
+  `part_textures` + 2 `skin` + 6 `wired`). `cargo +nightly-2026-10-18 fmt
+  --all --check` limpo; `cargo test -p orb-ui-art` verde (6 passed, 1
+  ignored + 3 passed); clippy nativo `-p orb-ui-art -p orb-ui
+  --all-targets` limpo. `scripts/qc.sh --ui` NÃO roda nesta VM (sem headers
+  ALSA — pré-existente); clippy wasm NÃO roda (sem clang — pré-existente);
+  o CI confirma.
+- **Gaps registados (não desta frente):** FLIP é só botão — as faces
+  `tr808f`/`tr909f` (KIT + PAN + 4 lamps de FX por som, 88 entradas cada) e
+  a troca de face são follow-up; fiação — kind novo `sololed`, `mix808`/
+  `mix909` → canais 3/4 (alias), `flip`/`mute`/`solo` no modelo,
+  `row_of_section` para `mix808`/`mix909` (o controller tem catch-all
+  `_ => {}`, então nada quebra antes da fiação); bandas extras via
+  `clone_section` não ganham MIX (mesmo gap das 303 extras); `mix303`
+  continua fora de `fixed_row` (gap latente pré-existente); o `+` em x=481
+  fica à esquerda do centro nas bandas de módulo (margem 456..538 herdada
+  da 808).
+- **Para o próximo (fiação):** ver o plano, § "Fiação (fora do escopo)" — os
+  ids são `tr808.flip`, `tr808.mute1..11`, `tr808.solo1..11`, `tr909.flip`,
+  `tr909.mute1..11`, `tr909.solo1..11`, `mix808.*`, `mix909.*`.
 ## 2026-12-05 (3-M4T1C como 909 — Passos 2 a 6; branch sampler-909-engine)
 
 - **Passo 2 — painel novo + dono do estado** (`59a4547` + `e7f4d92`):

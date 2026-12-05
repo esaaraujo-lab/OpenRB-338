@@ -94,12 +94,11 @@ fn rbsx_bytes() -> (GenState, Ogen, Vec<u8>) {
             shape: LfoShape::SampleHold,
         },
     };
+    // the 909's FLIP face is owned too (rgen.rs): FLIP on, the kit line stays kept
+    state.flip = [false, true];
     let ogen = Ogen {
         version: 2,
-        extra: ["tr909.flip=1", "tr909.kit=PBE2"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect(),
+        extra: ["tr909.kit=PBE2"].iter().map(|s| s.to_string()).collect(),
     };
     let mut song = rbs::Song::empty();
     rbsx::attach(&mut song, &state, Some(&ogen));

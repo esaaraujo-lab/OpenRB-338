@@ -616,8 +616,11 @@ impl Link {
     /// without samples.
     pub fn knob_default(&self, id: &str) -> Option<u8> {
         // An LFO knob has no engine value: its default is the ORB-338X fork's
-        // (the rate's 64, the amount's 0).
-        crate::model::lfo_knob_default(id).or_else(|| self.knob_defaults.get(id).copied())
+        // (the rate's 64, the amount's 0). A FLIP face's PAN knob neither: its
+        // default is centered (64).
+        crate::model::lfo_knob_default(id)
+            .or_else(|| crate::model::flip_pan_default(id))
+            .or_else(|| self.knob_defaults.get(id).copied())
     }
 
     /// The open song's tracks when recording has changed them since it was opened (the merge
