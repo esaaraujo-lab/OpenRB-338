@@ -1,17 +1,38 @@
 //! The GENERATE menu's settings as the `RGEN` chunk (`rbs::Rgen`) keeps them: each 303's
 //! scale and key note, the buttons chosen in GENERATE, ALTER and SHIFT, which of those rows
-//! are green, and whether GENERATE has run. The undo steps stay in the session only.
+//! are green, whether GENERATE has run, each 303's five knobs' LFOs (RATE, AMOUNT, tempo
+//! sync, wave) and the MIX columns' SOLO. The undo steps stay in the session only.
 //!
 //! The chunk's body is text, one `name=value` per line (the ORB-338X fork's `rbsx::encode`
 //! format, restricted to this subset, with the same `baze{n}` key prefix). The chunk is
-//! extensible: later stages add new line keys to the same chunk (FLIP, effects, SOLO/MUTE,
+//! extensible: later stages add new line keys to the same chunk (FLIP, effects, MUTE,
 //! settings) without a version change — [`decode`] skips lines it does not know. The
 //! version (`Rgen::VERSION`) only changes if the wire format itself changes. A scale or
 //! key note that no longer fits is left out.
 
 use crate::generate::Op;
+use crate::model::{LFO_PARAMS, LfoMode, LfoShape};
 use crate::random::{MOVES, PARAMS};
 use crate::scale::{KEYS, SCALES, ScaleKeys};
+
+/// One knob's LFO: its RATE and AMOUNT knobs and its mode buttons (the ORB-338X
+/// fork's `lfo.rs`: rate 64, amount 0 when nothing is set — the fresh panel's knobs).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LfoState {
+    pub rate: u8,
+    pub amount: u8,
+    pub mode: LfoMode,
+}
+
+impl Default for LfoState {
+    fn default() -> Self {
+        Self {
+            rate: 64,
+            amount: 0,
+            mode: LfoMode::default(),
+        }
+    }
+}
 
 /// What the GENERATE menu keeps of both synths ([`crate::app::App::gen_state`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -23,6 +44,10 @@ pub struct GenState {
     pub done: [[bool; 2]; 3],
     /// Whether GENERATE has run on each synth (ALTER and SHIFT wait for it).
     pub generated: [bool; 2],
+    /// Each 303's five knobs' LFOs, indexed by synth then [`LFO_PARAMS`].
+    pub lfo: [[LfoState; 5]; 2],
+    /// The MIX columns' SOLO, one per mixer channel 1..=4.
+    pub solo: [bool; 4],
 }
 
 impl GenState {
@@ -65,6 +90,20 @@ pub fn encode(state: &GenState) -> Vec<u8> {
             "baze{n}.generated={}",
             state.generated[synth] as u8
         ));
+        for (param, name) in LFO_PARAMS.iter().enumerate() {
+            let l = state.lfo[synth][param];
+            lines.push(format!("baze{n}.{name}.lfo={}", l.rate));
+            lines.push(format!("baze{n}.{name}.amount={}", l.amount));
+            lines.push(format!("baze{n}.{name}.sync={}", l.mode.sync as u8));
+            let shape = match l.mode.shape {
+                LfoShape::Sine => "sine",
+                LfoShape::SampleHold => "sh",
+            };
+            lines.push(format!("baze{n}.{name}.shape={shape}"));
+        }
+    }
+    for c in 0..4 {
+        lines.push(format!("mixer{}.solo={}", c + 1, state.solo[c] as u8));
     }
     let mut body = lines.join("\n").into_bytes();
     body.push(b'\n');
@@ -114,6 +153,25 @@ pub fn decode(body: &[u8]) -> GenState {
         // a file without it: GENERATE ran if its row was done
         state.generated[synth] = get(&format!("baze{n}.generated")) == Some("1")
             || state.done[Op::Random as usize][synth];
+        for (param, name) in LFO_PARAMS.iter().enumerate() {
+            let l = &mut state.lfo[synth][param];
+            let key = |field: &str| format!("baze{n}.{name}.{field}");
+            let num = |field: &str, d: u8| {
+                get(&key(field))
+                    .and_then(|v| v.parse::<u8>().ok())
+                    .map_or(d, |v| v.min(127))
+            };
+            l.rate = num("lfo", 64);
+            l.amount = num("amount", 0);
+            l.mode.sync = get(&key("sync")) == Some("1");
+            l.mode.shape = match get(&key("shape")) {
+                Some("sh") => LfoShape::SampleHold,
+                _ => LfoShape::Sine,
+            };
+        }
+    }
+    for c in 0..4 {
+        state.solo[c] = get(&format!("mixer{}.solo", c + 1)) == Some("1");
     }
     state
 }
@@ -176,5 +234,39 @@ mod tests {
     #[test]
     fn non_utf8_decodes_as_default() {
         assert_eq!(decode(&[0xff, 0xfe]), GenState::default());
+    }
+
+    #[test]
+    fn the_lfos_and_the_solo_round_trip() {
+        let mut state = GenState::default();
+        state.lfo[0][0] = LfoState {
+            rate: 90,
+            amount: 40,
+            mode: LfoMode {
+                sync: true,
+                shape: LfoShape::SampleHold,
+            },
+        };
+        state.lfo[1][4].amount = 127;
+        state.solo = [false, true, false, false];
+        let back = decode(&encode(&state));
+        assert_eq!(back, state);
+        let text = String::from_utf8(encode(&state)).unwrap();
+        assert!(text.contains("baze1.cutoff.lfo=90\n"));
+        assert!(text.contains("baze1.cutoff.amount=40\n"));
+        assert!(text.contains("baze1.cutoff.sync=1\n"));
+        assert!(text.contains("baze1.cutoff.shape=sh\n"));
+        assert!(text.contains("mixer2.solo=1\n"));
+    }
+
+    #[test]
+    fn a_body_without_lfo_or_solo_lines_decodes_as_the_fresh_panel() {
+        // an older chunk (or an ORB file without them): rate 64, amount 0, no
+        // sync, sine, no solo — the fresh panel's knobs, so no chunk is written
+        // for a song that never touched them
+        let back = decode(b"baze1.scale=IONIAN\nbaze1.key=C\n");
+        assert_eq!(back.lfo, GenState::default().lfo);
+        assert_eq!(back.solo, [false; 4]);
+        assert!(GenState::default().is_empty());
     }
 }

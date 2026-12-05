@@ -344,7 +344,15 @@ fn param_controls() -> Vec<(String, Device, u8)> {
 
 /// The controls with no message: UI state, a display, a meter, or sent by other paths (listed in
 /// the test that checks them).
-const OTHER: &[&str] = &["tr808.mod_view", "tr909.flam_button", "tr909.flam"];
+const OTHER: &[&str] = &[
+    "tr808.mod_view",
+    "tr909.flam_button",
+    "tr909.flam",
+    // the sub-oscillator's level: no engine controller for it (the original has no
+    // sub-oscillator), UI state only
+    "tb303_1.sub",
+    "tb303_2.sub",
+];
 
 /// The live byte index of a device's controller in the snapshot's live block.
 fn live_index(d: Device, ctrl: u8) -> usize {
@@ -735,8 +743,8 @@ fn the_303_step_editor_edits_the_pattern_as_the_original() {
     let mut h = Harness::new();
     // key 7 (G) on the edit step 1 of pattern 0: sub 45 {pattern, step, field 0 note, 7}
     h.click("tb303_1.key7");
-    // (`tb303_1.accent` is both the accent knob and the accent button)
-    h.click_at(Harness::center_of("trigger", "tb303_1.accent"));
+    // the modern skin's accent flag is `accent_flag` (the knob keeps `accent`)
+    h.click_at(Harness::center_of("trigger", "tb303_1.accent_flag"));
     h.click("tb303_1.slide");
     h.click("tb303_1.up");
     h.click("tb303_1.down");
@@ -754,9 +762,9 @@ fn the_303_step_editor_edits_the_pattern_as_the_original() {
         ]
         .map(|d| dev(Device::Tb303_1, 45, &d))
     );
-    // Step moves the edit step (nothing is sent); pitch mode on goes back to step 1 and a key
-    // there advances
-    h.click("tb303_1.step");
+    // A step LED chooses the edit step (nothing is sent); pitch mode on goes back to step 1
+    // and a key there advances
+    h.click("tb303_1.stepled2");
     assert_eq!(h.app.panel.display("tb303_1.edit_step"), Some(2));
     h.click_at(Harness::center("tb303_1.pitch_button"));
     assert_eq!(h.app.panel.display("tb303_1.edit_step"), Some(1));

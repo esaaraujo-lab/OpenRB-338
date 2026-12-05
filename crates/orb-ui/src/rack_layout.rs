@@ -676,13 +676,14 @@ mod tests {
         assert_eq!(l.bands[0].section, "tb303_3");
         assert_eq!(l.bands[0].y, PANEL_H);
         // the machine's knobs and the pattern bar's buttons, retargeted and shifted
-        // (the source band's top is 165, so the shift is 740 - 165)
+        // (the source band's top is 165, so the shift is 740 - 165; the clone's
+        // cutoff knob is the second knob of the row, at x 254.5, y 174)
         let c = l
             .rows
             .iter()
             .find(|c| c.id == "tb303_3.cutoff")
             .expect("the module's cutoff knob");
-        assert_eq!((c.x, c.y), (195.0, 752.0));
+        assert_eq!((c.x, c.y), (254.5, 749.0));
         assert!(l.rows.iter().any(|c| c.id == "pattern5.pattern1"));
         // no focus area, no strip, no select, no mark, no mod window in the band
         assert!(!l.rows.iter().any(|c| c.section == "tb303_3"
@@ -755,7 +756,7 @@ mod tests {
             .iter()
             .find(|c| c.id == "tb303_2.cutoff")
             .expect("the second 303's cutoff knob");
-        assert_eq!((c.x, c.y), (195.0, 201.0));
+        assert_eq!((c.x, c.y), (254.5, 198.0));
     }
 
     #[test]
@@ -791,14 +792,14 @@ mod tests {
             .find(|c| c.id == "fx_tr808_comp.ratio")
             .expect("the rack's comp ratio knob");
         assert_eq!((comp.x, comp.y), (536.0 + 2.0, 510.0 + 57.0));
-        // 35 controls per rack (10 + 8 + 4 + 13) plus the 4 plate backgrounds,
-        // the label plate and the number display
+        // 36 controls per rack (11 + 8 + 4 + 13: the pcf plate's foreground rides
+        // with it) plus the 4 plate backgrounds, the label plate and the number display
         assert_eq!(
             l.rows
                 .iter()
                 .filter(|c| c.section.starts_with("fx_tr808"))
                 .count(),
-            41
+            42
         );
         // the band is not a focus row: no `row` area inside it
         assert!(

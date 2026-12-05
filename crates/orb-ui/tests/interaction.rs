@@ -51,8 +51,8 @@ impl Harness {
 
     /// The center of a control, panel pixels = points.
     fn center(id: &str) -> Pos2 {
-        // `tb303_N.accent` names both a knob and a button: the button is meant here only
-        // via `center_of`.
+        // `tb303_N.accent` names a knob only in the modern skin (the flag is
+        // `tb303_N.accent_flag`): the button is meant here only via `center_of`.
         let c = layout::controls().into_iter().find(|c| c.id == id).unwrap();
         Pos2::new(c.x + c.w / 2.0, c.y + c.h / 2.0)
     }
@@ -120,8 +120,8 @@ impl Harness {
     /// The row's sections, in the table.
     fn row_sections(row: usize) -> &'static [&'static str] {
         match row {
-            0 => &["pattern1", "focus1", "tb303_1"],
-            1 => &["pattern2", "focus2", "tb303_2"],
+            0 => &["pattern1", "focus1", "tb303_1", "mix303_1"],
+            1 => &["pattern2", "focus2", "tb303_2", "mix303_2"],
             2 => &["pattern3", "focus3", "tr808"],
             3 => &["pattern4", "focus4", "tr909"],
             _ => &["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"],
@@ -320,14 +320,14 @@ fn fader_jumps_to_the_pointer_and_drags() {
 #[test]
 fn two_position_switch_flips_on_a_click_anywhere() {
     let mut h = Harness::new();
-    // The 303 waveform switch is horizontal, 16 x 12 at (114.65, 183.5). A click
+    // The 303 waveform switch is horizontal, 24 x 11 at (200, 205.5). A click
     // on the half that is already selected flips it too.
-    let left = Pos2::new(114.65 + 3.0, 189.5);
+    let left = Pos2::new(200.0 + 3.0, 211.0);
     h.move_to(left);
     h.down(Modifiers::NONE);
     assert_eq!(h.app.panel.switch("tb303_1.wave"), 1);
     // Dragging does not flip it back.
-    h.move_to(Pos2::new(114.65 + 13.0, 189.5));
+    h.move_to(Pos2::new(200.0 + 21.0, 211.0));
     assert_eq!(h.app.panel.switch("tb303_1.wave"), 1);
     h.up();
     h.move_to(left);
@@ -358,7 +358,7 @@ fn toggles_flip_at_mouse_down_and_triggers_fire_once() {
     h.click("transport.mode");
     assert!(h.app.panel.transport.song_mode);
     h.app.panel.events.clear();
-    h.move_to(Harness::center_of("trigger", "tb303_1.accent"));
+    h.move_to(Harness::center_of("trigger", "tb303_1.accent_flag"));
     h.down(Modifiers::NONE);
     h.up();
     assert_eq!(h.app.panel.events.len(), 1);

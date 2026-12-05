@@ -30,13 +30,15 @@ pub struct KnobDesign {
     pub bleed: f32,
 }
 
-pub const KNOBS: [KnobDesign; 6] = [
+pub const KNOBS: [KnobDesign; 9] = [
     KnobDesign {
+        // the ORB-338X 303's knob (27 px, a light cap on a dark rim, the pointer
+        // black): ported from the ORB clone, not the mockup's black machined knob
         name: "knob_303",
-        w: 30.0,
-        h: 30.0,
-        cx: 15.0,
-        cy: 15.0,
+        w: 27.0,
+        h: 27.0,
+        cx: 13.5,
+        cy: 13.5,
         bleed: 1.0,
     },
     KnobDesign {
@@ -81,6 +83,34 @@ pub const KNOBS: [KnobDesign; 6] = [
         cx: 9.5,
         cy: 9.5,
         bleed: 0.0,
+    },
+    // The ORB-338X 303's LFO knobs (12 px): a black body with a white pointer and a
+    // red arc, the 909's small knob with a red arc.
+    KnobDesign {
+        name: "knob_lfo",
+        w: 12.0,
+        h: 12.0,
+        cx: 6.0,
+        cy: 6.0,
+        bleed: 1.0,
+    },
+    // The ORB-338X mixer's knobs: PAN (22 px, dark slate with a light pointer and an
+    // amber arc) and the effects/EQ small knobs (14 px, dark slate with a dark rim).
+    KnobDesign {
+        name: "knob_22",
+        w: 22.0,
+        h: 22.0,
+        cx: 11.0,
+        cy: 11.0,
+        bleed: 1.0,
+    },
+    KnobDesign {
+        name: "knob_small",
+        w: 14.0,
+        h: 14.0,
+        cx: 7.0,
+        cy: 7.0,
+        bleed: 1.0,
     },
 ];
 
@@ -231,7 +261,6 @@ const GRAIN_GRAY: [(&str, f32); 4] = [
     ("blotD", 0.11),
     ("blotL", 0.06),
 ];
-const GRAIN_808: [(&str, f32); 3] = [("grD", 0.5), ("grL", 0.10), ("blotD", 0.14)];
 const GRAIN_909: [(&str, f32); 2] = [("marble", 0.07), ("grD", 0.08)];
 
 /// The speckle over the plate (x, y, w, h) of a part placed at (ox, oy) of the panel: the
@@ -349,20 +378,6 @@ fn pointer(s: &mut Svg, cx: f32, cy: f32, y0: f32, y1: f32, stroke: &str, w: f32
     ));
 }
 
-/// A pie slice of radius r around the origin; angles in degrees, 0 = up, clockwise.
-fn wedge(r: f32, mid: f32, half: f32) -> String {
-    let (a0, a1) = ((mid - half).to_radians(), (mid + half).to_radians());
-    format!(
-        "M0 0 L{} {} A{} {} 0 0 1 {} {} Z",
-        n(r * a0.sin()),
-        n(-r * a0.cos()),
-        n(r),
-        n(r),
-        n(r * a1.sin()),
-        n(-r * a1.cos())
-    )
-}
-
 /// The knobs' two layers: the static body (ticks, cast shadow, wall, top) and the pointer.
 fn knobs(out: &mut Vec<Part>) {
     for k in &KNOBS {
@@ -384,10 +399,30 @@ fn knobs(out: &mut Vec<Part>) {
             k.h,
             k.bleed,
             |s| match k.name {
-                "knob_303" => pointer(s, cx, cy, -1.6, -8.0, "#ff7a1c", 1.4, false),
+                // the ORB-338X 303's knob: the cap's darker part turns with the
+                // pointer (a chord just over the center, as the ORB clone draws
+                // it), and the pointer itself is black, not the mockup's orange
+                "knob_303" => {
+                    let (r, d) = (6.1_f32, 1.0_f32);
+                    let half = (r * r - d * d).sqrt();
+                    s.raw(&format!(
+                        r##"<path d="M{} {} A{} {} 0 0 1 {} {} Z" fill="#acafb8"/>"##,
+                        n(cx - half),
+                        n(cy - d),
+                        n(r),
+                        n(r),
+                        n(cx + half),
+                        n(cy - d)
+                    ));
+                    pointer(s, cx, cy, -1.8, -6.0, "#1b1c1e", 1.3, false);
+                }
                 "knob_808_red" => pointer(s, cx, cy, -2.1, -4.8, "#210403", 1.2, false),
                 "knob_808_white" => pointer(s, cx, cy, -2.1, -4.8, "#101112", 1.2, false),
                 "knob_909" => pointer(s, cx, cy, -1.9, -4.4, "#ff7a1c", 1.25, false),
+                // the ORB-338X LFO knobs: a white pointer; the mixer's: a light one
+                "knob_lfo" => pointer(s, cx, cy, -1.3, -3.5, "#fbfbf8", 1.2, false),
+                "knob_22" => pointer(s, cx, cy, -2.4, -6.7, "#e6ecef", 1.5, false),
+                "knob_small" => pointer(s, cx, cy, -1.4, -4.4, "#e6ecef", 1.1, false),
                 _ => pointer(s, cx, cy, -0.7, -5.2, "#fff", 1.1, true),
             },
         ));
@@ -444,38 +479,36 @@ fn knob_body(s: &mut Svg, k: &KnobDesign) {
     let rim = |w: f32| format!(r#"stroke="url(#gRimLight)" stroke-width="{}""#, n(w));
     match k.name {
         "knob_303" => {
-            // a machined black cylinder seen from above: a dark knurled wall and a flat
-            // black top whose brushed finish reflects in dark sectors, the pointer orange;
-            // the tick marks are orange too, like the mockup's (tema-303.webp)
-            knob_ticks(s, cx, cy, 11.9, 14.5, 11, "#ff7a1c", 1.25, 1.0);
-            let (r, t) = (10.0, 8.5);
-            s.g_at(cx, cy);
-            knob_shadow(s, 1.7, 2.1, 2.0 * r + 1.4, 0.09, 2.0 * r, 0.24);
-            circle(s, 0.0, 0.0, r, "#1b1c1e", &sk("#141516", 0.45));
-            knurl(s, (r + t) / 2.0, "#5a5e63", 0.55, r - t - 0.3, "0.42 0.6");
-            circle(s, 0.0, 0.0, t, "#141516", "");
-            let clip = s.uid("top");
-            s.raw(&format!(
-                r#"<clipPath id="{clip}"><circle cx="0" cy="0" r="8.5"/></clipPath>"#
-            ));
-            s.raw(&format!(
-                concat!(
-                    r#"<g clip-path="url(#{})"><g filter="url(#b1)">"#,
-                    r##"<path d="{} {}" fill="#2e3134"/>"##,
-                    r##"<path d="{} {}" fill="#45484d" opacity="0.62"/></g></g>"##
-                ),
-                clip,
-                wedge(13.0, 315.0, 34.0),
-                wedge(13.0, 135.0, 30.0),
-                wedge(13.0, 45.0, 26.0),
-                wedge(13.0, 225.0, 28.0)
-            ));
-            let edge = r#"stroke="url(#g303Edge)" stroke-width="0.55""#;
-            circle(s, 0.0, 0.0, t, "none", edge);
-            let inner = format!(r#"{} stroke-opacity="0.10""#, sk("#000", 0.35));
-            circle(s, 0.0, 0.0, t - 0.75, "none", &inner);
-            circle(s, 0.0, 0.0, 0.9, "#8b8e93", r#"opacity="0.5""#);
-            s.end_g();
+            // the ORB-338X 303's knob (as the reference picture): a dark rim, a gray
+            // bezel with a darker inner edge, and a light cap (the color of the 303's
+            // paper); the cap's darker part turns with the pointer (drawn on the
+            // pointer's layer), and the value ring is the track the app paints over
+            circle(s, cx, cy, 12.24, "none", &sk("#00000026", 1.44));
+            circle(s, cx, cy, 9.75, "#56575c", "");
+            circle(s, cx, cy, 8.9, "#acafb8", "");
+            circle(s, cx, cy, 6.6, "#888b92", "");
+            circle(s, cx, cy, 6.1, "#c9cbd1", "");
+        }
+        "knob_lfo" => {
+            // the ORB-338X LFO knob: the value ring and a black body with a light rim
+            circle(s, cx, cy, 5.4, "none", &sk("#0000002a", 0.9));
+            circle(s, cx, cy, 4.0, "#1b1c1e", "");
+            circle(s, cx, cy, 3.4, "none", &sk("#ffffff2a", 0.5));
+        }
+        "knob_22" | "knob_small" => {
+            // the ORB-338X mixer's knobs: dark slate with a light rim; the small one
+            // has a dark rim under it
+            let (ring, r, t) = if k.name == "knob_22" {
+                (10.1, 7.9, 7.9)
+            } else {
+                (6.4, 5.5, 4.9)
+            };
+            circle(s, cx, cy, ring, "none", &sk("#00000040", 1.4));
+            if k.name == "knob_small" {
+                circle(s, cx, cy, r, "#0b0d11", "");
+            }
+            circle(s, cx, cy, t, "#2c3542", "");
+            circle(s, cx, cy, t - 0.6, "none", &sk("#ffffff2a", 0.5));
         }
         "knob_808_red" | "knob_808_white" => {
             let (r, t) = (5.75, 4.7);
@@ -1691,199 +1724,529 @@ fn note_icon(s: &mut Svg, x: f32, y: f32, scale: f32, ink: &str) {
     s.end_g();
 }
 
-fn rest_icon(s: &mut Svg, x: f32, y: f32) {
-    s.g_at(x, y);
-    let round = r#"stroke-linecap="round""#;
-    stroke_path(s, "M3.6 -6 L0.2 6", "#151515", 1.0, round);
-    let flags = "M3.5 -5.4 C2.4 -3.6 0.6 -3.4 -0.6 -4.2 M2.3 -1.6 C1.2 0.2 -0.6 0.4 -1.8 -0.4";
-    stroke_path(s, flags, "#151515", 0.8, round);
-    circle(s, -0.6, -4.9, 1.25, "#151515", "");
-    circle(s, -1.8, -1.1, 1.25, "#151515", "");
-    s.end_g();
-}
-
-/// The 303's knob row: the knobs' left edges (y 12), spread across the wide
-/// 518 plate (centers 122 + 56 k, the display at the right).
-pub const KNOB_X_303: [f32; 6] = [107.0, 163.0, 219.0, 275.0, 331.0, 387.0];
-/// The 303's black keys: (center x, semitone); their pills are 8.4 x 15.4 at (x - 4.2, 62.6),
-/// their LEDs at (x, 59).
-pub const BLACK_303: [(f32, u8); 5] = [(78.7, 1), (111.7, 3), (177.7, 6), (210.7, 8), (243.7, 10)];
-/// The 303's white keys' semitones; their pills are 9 x 16 at (52 + 21 i, 89), their LEDs at
-/// (56.5 + 21 i, 85).
+/// The 303's geometry, ported from the ORB-338X clone and re-derived for the wide
+/// 518 plate (decision 1): the knob row keeps our 56 px pitch (centers 122 + 56 k),
+/// the key band is the ORB's spread to the MIX strip (local x 448), and the MIX
+/// strip itself is the mixer's 70 px at the row's right end.
+///
+/// The 303's knob row: the knobs' left edges (y 9, 27 px knobs), centers 122 + 56 k.
+pub const KNOB_X_303: [f32; 6] = [108.5, 164.5, 220.5, 276.5, 332.5, 388.5];
+/// The center x of the TUNE knob (and of the waveform switch under it).
+pub const TUNE_X_303: f32 = 122.0;
+/// The LFO row under each large knob: the RATE/AMOUNT knobs' centers 19 px off the
+/// large knob's center line, their center height, and the mode buttons' size/top.
+pub const LFO_DX_303: f32 = 19.0;
+pub const LFO_KNOB_CY_303: f32 = 46.0;
+pub const LFO_MODE_W: f32 = 24.0;
+pub const LFO_MODE_H: f32 = 11.0;
+pub const LFO_MODE_Y_303: f32 = 40.5;
+/// The waveform switch under TUNE, centered on its column.
+pub const WAVE_X_303: f32 = 110.0;
+pub const WAVE_Y_303: f32 = 40.5;
+/// The 303's key band: one black frame (x, y, w, h) holding pitch mode and clear
+/// (13..53), the keys on light paper (54..300) and the flags with the step LEDs
+/// (301..435); the pitch/clear and the flags blocks are black above and light below
+/// their splits.
+pub const BAND_303: (f32, f32, f32, f32) = (12.0, 54.0, 424.0, 58.0);
+pub const PAPER_X_303: (f32, f32) = (54.0, 300.0);
+pub const PITCH_SPLIT_303: f32 = 88.0;
+pub const FLAGS_SPLIT_303: f32 = 80.0;
+/// The keyboard's lines: 26 px apart from the first, left of the first C, to the
+/// last, right of the last C, down to just over the note names.
+pub const LINE_X0_303: f32 = 72.0;
+pub const LINE_END_303: f32 = 103.75;
+/// The black keys' slots: 13.5 wide, centered on a line, from the band's top.
+pub const SLOT_W_303: f32 = 13.5;
+pub const SLOT_END_303: f32 = 81.75;
+/// The rows of the key band (tops): the black keys' LEDs, the black keys, the white
+/// keys' (and flags') LEDs, the white keys and the flags.
+pub const KEY_ROWS_303: [f32; 4] = [55.75, 65.0, 80.75, 90.0];
+/// The widths of the white keys (and flags) and of the black keys, and their height.
+pub const WHITE_KEY_W_303: f32 = 10.0;
+pub const BLACK_KEY_W_303: f32 = 9.5;
+pub const KEY_H_303: f32 = 14.5;
+/// The tops of the pitch mode LED, the pitch mode key and the clear key, the keys'
+/// size, and the centers of the PITCH and CLEAR labels.
+pub const PITCH_LED_Y_303: f32 = 62.75;
+pub const PITCH_Y_303: f32 = 72.0;
+pub const CLEAR_Y_303: f32 = 95.0;
+pub const PILL_W_303: f32 = 22.0;
+pub const PILL_H_303: f32 = 12.0;
+/// The center x of the pitch mode and clear block.
+pub const LEFT_X_303: f32 = 33.0;
+/// The left edges of the 303's white keys and its flags (DOWN, UP, ACCENT, SLIDE,
+/// NOTE), the flags 27 px apart.
+pub const KEY_X_303: [f32; 8] = [80.0, 106.0, 132.0, 158.0, 184.0, 210.0, 236.0, 262.0];
+pub const FLAGS_303: [f32; 5] = [306.0, 333.0, 360.0, 387.0, 414.0];
+/// The 303's black keys: (center x, semitone).
+pub const BLACK_303: [(f32, u8); 5] = [(98.0, 1), (124.0, 3), (176.0, 6), (202.0, 8), (228.0, 10)];
+/// The 303's white keys' semitones.
 pub const WHITE_303: [u8; 8] = [0, 2, 4, 5, 7, 9, 11, 12];
+/// The step LEDs: 2 rows of 8 in the flags block's top part, steps 1-8 above 9-16;
+/// their size and pitch, the RNDM pill right of them, and the EDIT STEP label's center.
+pub const STEP_LED_303: f32 = 8.0;
+pub const STEP_LED_PITCH_303: f32 = 11.2;
+pub const STEP_LED_X_303: f32 = 302.0;
+pub const STEP_LED_Y_303: f32 = 61.0;
+pub const RNDM_W_303: f32 = 29.0;
+pub const RNDM_H_303: f32 = 15.0;
+pub const RNDM_X_303: f32 = 392.2;
+pub const EDIT_LABEL_X_303: f32 = 345.2;
+
+/// The left and top of step `i`'s LED (0..=15).
+pub fn step_led_303(i: usize) -> (f32, f32) {
+    (
+        STEP_LED_X_303 + STEP_LED_PITCH_303 * (i % 8) as f32,
+        STEP_LED_Y_303 + 9.0 * (i / 8) as f32,
+    )
+}
 
 const INK_303: &str = "#1b1c1e";
 
-// the 303's titles in dark orange: the mockup's bright orange reads too low-contrast on
-// the silver top, so the titles use this darker tone
-const ORANGE_303: &str = "#c14a00";
-
 fn tb303_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tb303", 518.0, 115.0, |s| {
+        // the approved panel background (decision 13), redrawn at 518 px (never
+        // stretched): the brushed-metal gradient, its diagonal sheen and the fine
+        // punched-hole mesh over the whole face, with corner screws
         rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 517.0, 45.0, 1.0, "url(#g303top)", "");
-        stroke_path(s, "M1 45 V1 H517", "#fff", 0.7, r#"opacity="0.9""#);
-        stroke_path(s, "M517.2 1.4 V45.2 H1.4", "#000", 0.6, r#"opacity="0.3""#);
+        rect(s, 1.0, 1.0, 516.0, 113.0, 3.0, "url(#metal303)", "");
+        let mesh = s.uid("mesh303");
+        s.raw(&format!(
+            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#202226" opacity="0.12"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="3" fill="url(#{mesh})"/>"##
+        ));
+        rect(s, 1.0, 1.0, 516.0, 113.0, 3.0, "url(#sheen303)", "");
+        for (sx, sy) in [(8.0, 8.0), (510.0, 8.0), (8.0, 107.0), (510.0, 107.0)] {
+            circle(s, sx, sy, 2.2, "#26282b", "");
+            line(s, sx - 1.4, sy - 1.4, sx + 1.4, sy + 1.4, "#0c0d0f", 0.7, "");
+        }
         let ink = St::plain(INK_303);
-        let orange = St::plain(ORANGE_303);
-        text(s, 32.65, 8.4, "WAVEFORM", 6.7, orange.ls(0.4), "");
-        for d in [
-            "M6 29 V20 L13 29 V20 L20 29",
-            "M45.3 29 V20 H49.3 V29 H53.3 V20 H57.3 V29 H59.3",
-        ] {
-            stroke_path(s, d, INK_303, 1.05, r#"stroke-linejoin="miter""#);
-        }
-        for x in [65.3, 440.0] {
-            line(s, x, 6.0, x, 40.0, "#2a2b2d", 0.7, "");
-            line(
-                s,
-                x + 0.6,
-                6.0,
-                x + 0.6,
-                40.0,
-                "#fff",
-                0.5,
-                r#"opacity="0.8""#,
-            );
-        }
-        for (i, name) in ["TUNE", "CUTOFF", "RESO", "ENV.MOD", "DECAY", "ACCENT"]
+        let bold = St::plain(INK_303).w(700).ls(0.15);
+        // the knob row's labels, the approved background's sizes (bold, 6.5)
+        for (k, name) in ["TUNE", "CUTOFF", "RESO", "ENV MOD", "DECAY", "ACCENT"]
             .into_iter()
             .enumerate()
         {
-            text(
+            text(s, 122.0 + 56.0 * k as f32, 7.0, name, 6.5, bold, "");
+        }
+        // each knob's tick marks: eleven ticks fanning over the top, 15.5 to 18 px
+        // from the knob's center, drawn over the labels like the approved background
+        for k in 0..6 {
+            let cx = 122.0 + 56.0 * k as f32;
+            for a in (-135..=135).step_by(27) {
+                let (sn, cs) = ((a - 90) as f32).to_radians().sin_cos();
+                line(
+                    s,
+                    cx + 15.5 * cs,
+                    22.5 + 15.5 * sn,
+                    cx + 18.0 * cs,
+                    22.5 + 18.0 * sn,
+                    INK_303,
+                    0.7,
+                    r#"opacity="0.65""#,
+                );
+            }
+        }
+        // the waveform switch under TUNE, labeled above it like the LFO row's knobs
+        text(s, TUNE_X_303, 38.8, "WAVEFORM", 5.0, ink.ls(0.15), "");
+        // each large knob's LFO row: RATE and AMOUNT above their knobs, SYN over the
+        // note (tempo sync) and WF over the wave, then AMT
+        for k in 1..6 {
+            let cx = 122.0 + 56.0 * k as f32;
+            text(s, cx - LFO_DX_303, 38.8, "RATE", 4.5, ink.ls(0.15), "");
+            text(s, cx - 6.0, 38.8, "SYN", 4.5, ink.ls(0.15), "");
+            text(s, cx + 6.0, 38.8, "WF", 4.5, ink.ls(0.15), "");
+            text(s, cx + LFO_DX_303, 38.8, "AMT", 4.5, ink.ls(0.15), "");
+        }
+        // the key band (the ORB's, re-derived for the wide plate): one black frame;
+        // the pitch/clear and the flags blocks black above and light below; the keys
+        // on light paper with lines between the white keys, the black keys in black
+        // slots, every key named under it
+        let (bx, by, bw, bh) = BAND_303;
+        rect(s, bx, by, bw, bh, 4.0, "#1b1c1e", "");
+        let bottom = by + bh - 1.0;
+        let (px0, px1) = PAPER_X_303;
+        rect(s, px0, by + 1.0, px1 - px0, bh - 2.0, 0.0, "#e4e5e9", "");
+        // the approved background's perforated grille panel: it sits where the
+        // piano's paper is, so it is drawn over the paper and shows through the gaps
+        // between the keys — centered on our keys (80..272), the approved panel's size
+        let grille = s.uid("meshBold303");
+        s.raw(&format!(
+            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.6" fill="#14161a" opacity="0.45"/><circle cx="2.5" cy="2.5" r="0.9" fill="#000" opacity="0.4"/><circle cx="3.1" cy="3.1" r="0.4" fill="#fff" opacity="0.16"/></pattern></defs><rect x="93.5" y="62" width="165" height="24" rx="1" fill="#c0c3c9"/><rect x="93.5" y="62" width="165" height="24" rx="1" fill="url(#{grille})"/><rect x="93.5" y="62" width="165" height="24" rx="1" fill="none" stroke="#6d7076" stroke-width="0.8"/>"##
+        ));
+        // square where they meet the lines, rounded only at the frame's corners
+        for (x0, x1, split, left) in [
+            (bx + 1.0, 53.0, PITCH_SPLIT_303, true),
+            (301.0, bx + bw - 1.0, FLAGS_SPLIT_303, false),
+        ] {
+            rect(s, x0, split, x1 - x0, bottom - split, 3.0, "#e4e5e9", "");
+            rect(s, x0, split, x1 - x0, 4.0, 0.0, "#e4e5e9", "");
+            let sq = if left { x1 - 4.0 } else { x0 };
+            rect(s, sq, split, 4.0, bottom - split, 0.0, "#e4e5e9", "");
+        }
+        for k in 0..9 {
+            let x = LINE_X0_303 + 26.0 * k as f32;
+            line(s, x, by + 1.0, x, LINE_END_303, "#727274", 0.7, "");
+        }
+        for (cx, _) in BLACK_303 {
+            rect(
                 s,
-                122.0 + 56.0 * i as f32,
-                8.4,
-                name,
-                6.7,
-                orange.ls(0.3),
+                cx - SLOT_W_303 / 2.0,
+                by,
+                SLOT_W_303,
+                SLOT_END_303 - by,
+                2.0,
+                "#1b1c1e",
                 "",
             );
         }
-        text(s, 487.5, 13.2, "EDIT", 6.7, orange.ls(0.4), "");
-        text(s, 487.5, 21.2, "STEP", 6.7, orange.ls(0.4), "");
-        display_frame(s, 478.0, 25.0, 19.0, 16.0);
-        // the key plate: a silver bezel around an inset frame
-        rect(s, 0.5, 46.2, 517.0, 68.3, 1.0, "url(#g303bezel)", "");
-        stroke_path(s, "M1 114 V46.8 H517", "#fff", 0.7, r#"opacity="0.85""#);
-        stroke_path(s, "M517.2 47 V114.3 H1.4", "#000", 0.6, r#"opacity="0.35""#);
-        rect(
-            s,
-            6.6,
-            48.4,
-            502.2,
-            61.6,
-            1.2,
-            "#f5f5f5",
-            r##"stroke="#8e9195" stroke-width="0.5""##,
-        );
-        rect(s, 8.0, 49.4, 501.4, 59.4, 0.5, "#101010", "");
-        let (x0, y0, y1) = (8.6, 50.0, 108.2);
-        let white = St::plain("#f2f2f2").ls(0.3);
-        rect(s, x0, y0, 36.4, 37.0, 0.0, "#0b0b0b", "");
-        text(s, 27.0, 58.4, "PITCH", 6.6, white, "");
-        text(s, 27.0, 65.0, "MODE", 6.6, white, "");
-        rect(s, x0, 87.4, 36.4, y1 - 87.4, 0.0, "url(#gKeyW)", "");
-        text(s, 27.0, 94.2, "CLEAR", 6.6, ink.ls(0.3), "");
-        for i in 0..8 {
-            let kx = 46.0 + 33.0 * i as f32;
-            rect(s, kx + 0.35, y0, 32.3, y1 - y0, 0.0, "url(#gKeyW)", "");
-            s.raw(&format!(
-                r##"<path d="M{} {} V{} H{} V{}" fill="#000" opacity="0.10"/>"##,
-                n(kx + 0.35),
-                n(y1 - 2.0),
-                n(y1),
-                n(kx + 32.65),
-                n(y1 - 2.0)
-            ));
+        for (x, name) in KEY_X_303
+            .into_iter()
+            .zip(["C", "D", "E", "F", "G", "A", "B", "C"])
+        {
+            text(s, x + WHITE_KEY_W_303 / 2.0, 109.2, name, 4.5, ink.ls(0.1), "");
         }
-        for (bx, _) in BLACK_303 {
-            s.raw(&format!(
-                r#"<path d="M{} {} H{} V{} Q{} {} {} {} H{} Q{} {} {} {} Z" fill="url(#gKeyB)"/>"#,
-                n(bx - 7.0),
-                n(y0),
-                n(bx + 7.0),
-                n(79.4),
-                n(bx + 7.0),
-                n(81.6),
-                n(bx + 4.8),
-                n(81.6),
-                n(bx - 4.8),
-                n(bx - 7.0),
-                n(81.6),
-                n(bx - 7.0),
-                n(79.4)
-            ));
-            s.raw(&format!(
-                r##"<path d="M{} {} V{}" stroke="#000" stroke-opacity="0.18" stroke-width="1"/>"##,
-                n(bx + 7.5),
-                n(y0),
-                n(80.0)
-            ));
+        for ((cx, _), name) in BLACK_303
+            .into_iter()
+            .zip(["C#", "D#", "F#", "G#", "A#"])
+        {
+            text(s, cx, 109.2, name, 4.5, ink.ls(0.1), "");
         }
-        // the note and rest cells
-        rect(s, 318.0, y0, 60.0, 20.6, 0.0, "url(#gKeyW)", "");
-        rect(s, 379.0, y0, 60.0, 20.6, 0.0, "url(#gKeyW)", "");
-        note_icon(s, 338.2, 66.6, 0.95, "#151515");
-        rest_icon(s, 394.0, 61.6);
-        for (i, name) in ["DOWN", "UP", "ACCENT", "SLIDE"].into_iter().enumerate() {
-            let cx0 = 318.0 + 30.25 * i as f32;
+        // "EDIT STEP" above the step LEDs (the approved background's collision with
+        // the 4th RATE group is not ours: our RATE labels sit at 38.8, EDIT STEP at
+        // 59.2, on the band's black top strip)
+        let light_bold = St::plain("#e9edf2").w(700).ls(0.15);
+        text(s, EDIT_LABEL_X_303, 59.2, "EDIT STEP", 5.5, light_bold, "");
+        text(s, LEFT_X_303, 59.2, "PITCH", 5.0, light_bold, "");
+        // on the light lower halves: black
+        text(s, LEFT_X_303, 92.9, "CLEAR", 5.0, ink.ls(0.15), "");
+        for (x, name) in FLAGS_303
+            .into_iter()
+            .zip(["DOWN", "UP", "ACCENT", "SLIDE", "NOTE"])
+        {
             text(
                 s,
-                cx0 + 14.8,
-                77.8,
+                x + WHITE_KEY_W_303 / 2.0,
+                109.2,
                 name,
-                5.9,
-                St::plain("#f2f2f2").ls(0.15),
+                4.5,
+                ink.ls(0.15),
                 "",
             );
-            rect(s, cx0, 80.2, 29.6, y1 - 80.2, 0.0, "url(#gKeyW)", "");
         }
-        // back and step
-        rect(s, 447.0, y0, 61.0, 28.8, 0.0, "url(#gKeyW)", "");
-        rect(s, 447.0, 79.6, 61.0, y1 - 79.6, 0.0, "url(#gKeyW)", "");
-        text(s, 477.5, 58.8, "BACK", 6.6, ink.ls(0.3), "");
-        text(s, 477.5, 87.6, "STEP", 6.6, ink.ls(0.3), "");
     }));
 }
 
-fn tb303_controls(out: &mut Vec<Part>) {
-    // the waveform switch: a slide between the saw and the square, 16 x 12; 0 saw, 1 square
-    for pos in 0..2 {
-        out.push(Part::with_bleed(
-            format!("switch_wave_{pos}"),
-            16.0,
-            12.0,
-            0.5,
-            |s| {
-                rect(s, 0.0, 0.0, 16.0, 12.0, 1.0, "#080808", "");
-                let tx = if pos == 0 { 0.9 } else { 8.1 };
-                rect(
-                    s,
-                    tx,
-                    0.9,
-                    7.0,
-                    10.2,
-                    0.7,
-                    "#3a3c3f",
-                    r##"stroke="#000" stroke-width="0.3""##,
-                );
-                for i in 0..3 {
-                    let xx = tx + 1.8 + 1.7 * i as f32;
-                    line(s, xx, 2.0, xx, 10.0, "#000", 0.5, r#"opacity="0.7""#);
-                    line(
-                        s,
-                        xx + 0.45,
-                        2.0,
-                        xx + 0.45,
-                        10.0,
-                        "#fff",
-                        0.3,
-                        r#"opacity="0.25""#,
-                    );
-                }
-            },
+/// The modern panel's background (decision 14): the approved modern background —
+/// navy with the teal header, the orange line and the perforated grille strips
+/// where the rows sit, the four machine rows' tops (165, 280, 395, 510). It is
+/// painted first, behind every section; the classic composition's opaque plates
+/// cover it, and it shows where a plate does not (the modern skin's collapsed rows).
+fn bg_panel(out: &mut Vec<Part>) {
+    out.push(Part::new("bg_panel", 624.0, 740.0, |s| {
+        rect(s, 0.0, 0.0, 624.0, 740.0, 0.0, "#101216", "");
+        rect(s, 2.0, 2.0, 620.0, 736.0, 4.0, "url(#mmod)", "");
+        let mesh = s.uid("meshm");
+        s.raw(&format!(
+            r##"<defs><pattern id="{mesh}" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#fff" opacity="0.05"/></pattern></defs><rect x="2" y="2" width="620" height="736" rx="4" fill="url(#{mesh})"/>"##
         ));
+        rect(s, 2.0, 2.0, 620.0, 46.0, 0.0, "#3b8a8f", "");
+        rect(s, 2.0, 48.0, 620.0, 3.0, 0.0, "#f08a24", "");
+        text(s, 24.0, 33.0, "REBORN 338", 26.0, St::plain("#fbfbf8").start(), "");
+        text(
+            s,
+            600.0,
+            33.0,
+            "BASS LINE AND DRUM MACHINE",
+            11.0,
+            St::plain("#c9cbd1").end().w(400),
+            "",
+        );
+        // the grille strips where the rows sit (the approved background's four
+        // strips, re-derived to our rows: 165, 280, 395, 510)
+        let strip = s.uid("meshM");
+        s.raw(&format!(
+            r##"<defs><pattern id="{strip}" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2" fill="#000" opacity="0.5"/><circle cx="3" cy="3" r="1.1" fill="#000" opacity="0.5"/><circle cx="3.8" cy="3.8" r="0.5" fill="#fff" opacity="0.12"/></pattern></defs>"##
+        ));
+        for yy in [165.0, 280.0, 395.0, 510.0] {
+            rect(s, 14.0, yy, 596.0, 10.0, 0.0, "#2b2f36", "");
+            s.raw(&format!(
+                r##"<rect x="14" y="{yy}" width="596" height="10" fill="url(#{strip})"/>"##
+            ));
+        }
+        for (sx, sy) in [(12.0, 12.0), (612.0, 12.0), (12.0, 728.0), (612.0, 728.0)] {
+            circle(s, sx, sy, 4.0, "#26282b", "");
+        }
+    }));
+}
+
+/// The 303's keys (the ORB-338X clone, as the reference picture): a border (dark on
+/// black, gray on the paper), a light rim, thicker at the bottom, and a white face.
+/// `face` is the face's color.
+fn key_303(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, border: &str, face: &str) {
+    s.rect(x, y, w, h, 2.0, border);
+    s.rect(x + 0.75, y + 0.75, w - 1.5, h - 1.5, 1.6, "#c4c7cb");
+    s.rect(x + 1.25, y + 1.25, w - 2.5, h - 3.25, 1.3, face);
+}
+
+/// A key of the chosen scale (the GENERATE menu): its face filled with a medium green.
+fn key_scale_303(s: &mut Svg, x: f32, y: f32, w: f32, h: f32, border: &str) {
+    key_303(s, x, y, w, h, border, "#8edc9a");
+}
+
+/// The saw and square glyphs with their left edges at `sx` and `qx`, 6 px tall around
+/// `yc`, in their own colors and stroke width.
+fn wave_glyphs(s: &mut Svg, sx: f32, qx: f32, yc: f32, colors: (&str, &str), width: f32) {
+    let (t, b) = (yc - 3.0, yc + 3.0);
+    stroke_path(
+        s,
+        &format!(
+            "M{} {} L{} {} V{} L{} {} V{}",
+            n(sx),
+            n(b),
+            n(sx + 3.75),
+            n(t),
+            n(b),
+            n(sx + 7.5),
+            n(t),
+            n(b)
+        ),
+        colors.0,
+        width,
+        "",
+    );
+    stroke_path(
+        s,
+        &format!(
+            "M{} {} V{} H{} V{} H{} V{} H{}",
+            n(qx),
+            n(b),
+            n(t),
+            n(qx + 2.5),
+            n(b),
+            n(qx + 5.0),
+            n(t),
+            n(qx + 7.5)
+        ),
+        colors.1,
+        width,
+        "",
+    );
+}
+
+/// The LFO's mode buttons under a 303 knob (the ORB-338X clone): two equal cells on
+/// one black frame. Parts `lfo_mode_<s><h>`: the left cell a note, tempo sync (`s` 1:
+/// green with a glow, else a dull blue); the right cell the wave, one button that
+/// flips it (`h` 0: the sine, red with a glow; `h` 1: the random sine, sample & hold,
+/// green with a glow).
+fn lfo_modes(out: &mut Vec<Part>) {
+    let (w, h) = (LFO_MODE_W, LFO_MODE_H);
+    let cell = w / 2.0;
+    let yc = h / 2.0;
+    // the waves, 8 wide, centered in the right cell
+    let x0 = cell + cell / 2.0 - 4.0;
+    let sine = format!(
+        "M{} {} C{} {} {} {} {} {} S{} {} {} {}",
+        n(x0),
+        n(yc),
+        n(x0 + 1.5),
+        n(yc - 3.4),
+        n(x0 + 2.5),
+        n(yc - 3.4),
+        n(x0 + 4.0),
+        n(yc),
+        n(x0 + 6.5),
+        n(yc + 3.4),
+        n(x0 + 8.0),
+        n(yc),
+    );
+    // uneven peaks: a sine whose every half has its own height
+    let random = format!(
+        "M{} {} C{} {} {} {} {} {} S{} {} {} {} S{} {} {} {} S{} {} {} {}",
+        n(x0),
+        n(yc),
+        n(x0 + 0.7),
+        n(yc - 1.8),
+        n(x0 + 1.3),
+        n(yc - 1.8),
+        n(x0 + 2.0),
+        n(yc),
+        n(x0 + 3.3),
+        n(yc + 3.6),
+        n(x0 + 4.0),
+        n(yc),
+        n(x0 + 5.3),
+        n(yc - 3.6),
+        n(x0 + 6.0),
+        n(yc),
+        n(x0 + 7.3),
+        n(yc + 2.0),
+        n(x0 + 8.0),
+        n(yc),
+    );
+    // the note: a head, its stem and its flag, centered in the left cell
+    let nx = cell / 2.0;
+    let flag = format!(
+        "M{} {} C{} {} {} {} {} {}",
+        n(nx + 0.9),
+        n(yc - 3.6),
+        n(nx + 1.6),
+        n(yc - 2.4),
+        n(nx + 3.2),
+        n(yc - 2.2),
+        n(nx + 2.6),
+        n(yc - 0.2),
+    );
+    for sync in [false, true] {
+        for hold in [false, true] {
+            let name = format!("lfo_mode_{}{}", sync as u8, hold as u8);
+            out.push(Part::new(name, w, h, |s| {
+                s.rect(0.0, 0.0, w, h, 2.5, "#1b1c1e");
+                s.rect(0.6, 0.6, w - 1.2, h - 1.2, 2.0, "#26282b");
+                line(s, cell, 2.5, cell, h - 2.5, "#0e0f10", 1.0, "");
+                // the note: tempo sync, green with a glow when on
+                if sync {
+                    s.rect(1.5, 1.5, cell - 3.0, h - 3.0, 2.0, "#53d86a40");
+                }
+                let c = if sync { "#53d86a" } else { "#34557f" };
+                s.raw(&format!(
+                    r#"<ellipse cx="{}" cy="{}" rx="1.5" ry="1.1" transform="rotate(-25 {} {})" fill="{c}"/>"#,
+                    n(nx - 0.5),
+                    n(yc + 2.3),
+                    n(nx - 0.5),
+                    n(yc + 2.3),
+                ));
+                line(s, nx + 0.9, yc + 2.1, nx + 0.9, yc - 3.6, c, 0.7, "");
+                stroke_path(s, &flag, c, 0.7, "");
+                // the wave: the sine red, the random sine green, each with its glow
+                let (d, color, glow) = if hold {
+                    (&random, "#53d86a", "#53d86a40")
+                } else {
+                    (&sine, "#e2413b", "#e2413b59")
+                };
+                stroke_path(s, d, glow, 2.8, "");
+                stroke_path(s, d, color, 1.2, "");
+            }));
+        }
+    }
+}
+
+fn tb303_controls(out: &mut Vec<Part>) {
+    lfo_modes(out);
+    // the 303's waveform (the ORB-338X clone): no slider, the saw and the square side
+    // by side on one black frame of the LFO mode buttons' size and look, each half a
+    // click target; the chosen one (position 0 saw, 1 square) green with a soft glow,
+    // the other a dull red like an unlit LED
+    let (w, h) = (LFO_MODE_W, LFO_MODE_H);
+    let half = w / 2.0;
+    for pos in 0..2 {
+        out.push(Part::new(format!("switch_wave_{pos}"), w, h, |s| {
+            s.rect(0.0, 0.0, w, h, 2.5, "#1b1c1e");
+            s.rect(0.6, 0.6, w - 1.2, h - 1.2, 2.0, "#26282b");
+            line(s, half, 2.5, half, h - 2.5, "#0e0f10", 1.0, "");
+            let (sx, qx) = (half / 2.0 - 3.75, half + half / 2.0 - 3.75);
+            let on = if pos == 0 {
+                ("#53d86a", "#6b302e")
+            } else {
+                ("#6b302e", "#53d86a")
+            };
+            let glow = if pos == 0 {
+                ("#53d86a40", "none")
+            } else {
+                ("none", "#53d86a40")
+            };
+            wave_glyphs(s, sx, qx, h / 2.0, glow, 2.8);
+            wave_glyphs(s, sx, qx, h / 2.0, on, 1.3);
+        }));
+    }
+    // the 303's pitch mode and clear keys: white keys, the pitch key's border dark on
+    // black
+    for (border, kind) in [("#0d0e0f", "pitch"), ("#727274", "clear")] {
+        for state in ["rest", "pressed"] {
+            let (w, h) = (PILL_W_303, PILL_H_303);
+            out.push(Part::new(format!("btn_{kind}_{state}"), w, h, |s| {
+                key_303(s, 0.0, 0.0, w, h, border, "#fbfbf8");
+                if state == "pressed" {
+                    s.rect(0.0, 0.0, w, h, 2.0, "#80808066");
+                }
+            }));
+        }
+    }
+    // the 303's RNDM pill: the GENERATE menu's button, its name on it
+    for state in ["rest", "pressed"] {
+        let (w, h) = (RNDM_W_303, RNDM_H_303);
+        out.push(Part::new(format!("btn_rndm_{state}"), w, h, |s| {
+            key_303(s, 0.0, 0.0, w - 0.5, h - 0.5, "#0d0e0f", "#fbfbf8");
+            if state == "pressed" {
+                s.rect(0.0, 0.0, w - 0.5, h - 0.5, 2.0, "#80808066");
+            }
+            text(
+                s,
+                (w - 0.5) / 2.0,
+                (h - 0.5) / 2.0 + 1.5,
+                "RNDM",
+                5.5,
+                St::plain("#1b1c1e"),
+                "",
+            );
+        }));
+    }
+    // ... and while its menu is open: the button as it is, only its name green with a
+    // soft glow (a blurred copy under it)
+    {
+        let (w, h) = (RNDM_W_303, RNDM_H_303);
+        out.push(Part::new("btn_rndm_on", w, h, |s| {
+            key_303(s, 0.0, 0.0, w - 0.5, h - 0.5, "#0d0e0f", "#fbfbf8");
+            s.raw(
+                r#"<filter id="rndm_glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="0.9"/></filter><g filter="url(#rndm_glow)" opacity="0.9">"#,
+            );
+            text(
+                s,
+                (w - 0.5) / 2.0,
+                (h - 0.5) / 2.0 + 1.5,
+                "RNDM",
+                5.5,
+                St::plain("#53d86a"),
+                "",
+            );
+            s.raw("</g>");
+            text(
+                s,
+                (w - 0.5) / 2.0,
+                (h - 0.5) / 2.0 + 1.5,
+                "RNDM",
+                5.5,
+                St::plain("#53d86a"),
+                "",
+            );
+        }));
+    }
+    // the 303's keys and flags: white keys with a border, gray on the paper and dark
+    // on the black keys' slots; a key of the chosen scale (the GENERATE menu) has a
+    // green face (`_scale`)
+    let (ww, bw, kh) = (WHITE_KEY_W_303, BLACK_KEY_W_303, KEY_H_303);
+    for state in ["rest", "pressed", "scale"] {
+        for (name, w, border) in [
+            ("key_white", ww, "#727274"),
+            ("key_black", bw, "#0d0e0f"),
+            ("btn_flag", ww, "#727274"),
+        ] {
+            if name == "btn_flag" && state == "scale" {
+                continue;
+            }
+            // the part in whole pixels, the key centered in it
+            let (pw, ph) = (w.ceil(), kh.ceil());
+            let x = (pw - w) / 2.0;
+            out.push(Part::new(format!("{name}_{state}"), pw, ph, |s| {
+                if state == "scale" {
+                    key_scale_303(s, x, 0.0, w, kh, border);
+                } else {
+                    key_303(s, x, 0.0, w, kh, border, "#fbfbf8");
+                }
+                if state == "pressed" {
+                    s.rect(x, 0.0, w, kh, 2.0, "#80808066");
+                }
+            }));
+        }
     }
     // the LEDs: 6 x 6 around the lamp; r 1.8 (pitch mode, black keys) and 1.9 (the others)
     for (name, r) in [("led_303s", 1.8), ("led_303", 1.9)] {
@@ -1897,14 +2260,39 @@ fn tb303_controls(out: &mut Vec<Part>) {
             ));
         }
     }
-    // the push buttons
+    // the 303's step LEDs: lit red for a step of the pattern's length, off past it
+    // (as `led_8_off`), green for the edit step, yellow with a bright glow for the
+    // step that plays (the running light)
+    let d = STEP_LED_303;
+    for (state, color, glow) in [
+        ("off", "#4a2a28", None),
+        ("on", "#e2413b", Some("#e2413b40")),
+        ("sel", "#53d86a", Some("#53d86a59")),
+        ("play", "#f2c531", Some("#f2c53199")),
+    ] {
+        out.push(Part::new(format!("stepled_{state}"), d, d, |s| {
+            if let Some(g) = glow {
+                s.rect(0.0, 0.0, d, d, 1.5, g);
+            }
+            s.rect(1.0, 1.0, d - 2.0, d - 2.0, 0.8, color);
+            s.rect_stroke(1.0, 1.0, d - 2.0, d - 2.0, 0.8, "#00000040", 0.5);
+        }));
+    }
+    // the 303's key LEDs: 8 x 8, red when lit
+    for (state, color) in [("off", "#6b302e"), ("on", "#e2413b")] {
+        out.push(Part::new(format!("led_8_{state}"), 8.0, 8.0, |s| {
+            if state == "on" {
+                circle(s, 4.0, 4.0, 4.0, "#e2413b40", "");
+            }
+            circle(s, 4.0, 4.0, 2.75, color, "");
+            circle(s, 4.0, 4.0, 2.75, "none", &sk("#00000059", 0.5));
+        }));
+    }
+    // the push buttons (kept: the sampler's load pill, the old step/back keys)
     for (name, w, h, r) in [
         ("btn_pill_15x8", 15.0, 8.4, None),
         ("btn_pill_17x10", 17.0, 10.0, None),
         ("btn_step", 25.4, 17.0, Some(1.6)),
-        ("key_black", 8.4, 15.4, Some(1.2)),
-        ("key_white", 9.0, 16.0, Some(1.2)),
-        ("btn_flag", 9.0, 16.0, Some(1.2)),
         ("btn_flag_green", 9.0, 16.0, Some(1.2)),
     ] {
         for (state, pressed) in [("rest", false), ("pressed", true)] {
@@ -2050,36 +2438,33 @@ fn chip808_ring(
 }
 
 /// The 808's knobs' column lines and labels color.
-const LAB_808: &str = "#d8d3b6";
+const LAB_808: &str = "#e9edf2";
 
 fn tr808_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tr808", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 114.0, 1.0, "url(#g808)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 395.0, &GRAIN_808);
-        stroke_path(s, "M1 114 V1 H365", "#fff", 0.6, r#"opacity="0.16""#);
-        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.6, r#"opacity="0.5""#);
-        for i in 0..13 {
-            let x = 9.5 + 22.0 * i as f32;
-            line(s, x, 4.5, x, 70.0, "#b9b49a", 0.45, r#"opacity="0.55""#);
-            line(
-                s,
-                x + 0.45,
-                4.5,
-                x + 0.45,
-                70.0,
-                "#000",
-                0.4,
-                r#"opacity="0.5""#,
-            );
+    out.push(Part::new("bg_tr808", 518.0, 115.0, |s| {
+        // the approved panel background (decision 14), redrawn at 518 px (never
+        // stretched): glossy black metal, its diagonal gloss and the fine white mesh
+        // over the whole face, with corner screws
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#m808)", "");
+        let mesh = s.uid("mesh808");
+        s.raw(&format!(
+            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff" opacity="0.07"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="2" fill="url(#{mesh})"/>"##
+        ));
+        rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#gloss808)", "");
+        for (sx, sy) in [(8.0, 8.0), (510.0, 8.0), (8.0, 107.0), (510.0, 107.0)] {
+            circle(s, sx, sy, 2.2, "#3a3d42", "");
         }
+        // the labels stay the ORB's scheme (the approved background's names-on-top
+        // would duplicate the legend pills and collide with the LEVEL row): LEVEL
+        // above the first knob row, the second and third rows' names above theirs
         let lab = St::plain(LAB_808).w(500).ls(0.1);
         for i in 0..12 {
             text(s, 20.5 + 22.0 * i as f32, 7.9, "LEVEL", 5.3, lab, "");
         }
         let row2 = [
             (1, "TONE"),
-            (2, "TUNE"),
+            (2, "TONE"),
             (3, "TUNE"),
             (4, "TUNE"),
             (5, "TUNE"),
@@ -2096,6 +2481,8 @@ fn tr808_bg(out: &mut Vec<Part>) {
             };
             text(s, 20.5 + 22.0 * i as f32, 52.3, name, size, st, "");
         }
+        // "STEP SEQUENCER" over the step keys, from the approved background
+        text(s, 144.0, 88.0, "STEP SEQUENCER", 5.0, lab.w(700), "");
         // (the upper labels' chips lie over the tone knobs' shadows: `fg_tr808`)
         let (lx, ly, lw, lh) = LEGEND_808;
         for (i, name) in NAMES_808.into_iter().enumerate() {
@@ -2340,14 +2727,25 @@ pub const KNOBS_909: [(f32, f32, &str, &str); 28] = [
 ];
 
 fn tr909_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tr909", 366.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 510.0, &GRAIN_909);
-        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.95""#);
-        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
-        let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
-        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
+    out.push(Part::new("bg_tr909", 518.0, 115.0, |s| {
+        // the approved panel background (decision 14), redrawn at 518 px (never
+        // stretched): the original cream, its sheen and the fine mesh over the whole
+        // face, with corner screws and the perforated grille at the right end
+        rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
+        rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#m909)", "");
+        let mesh = s.uid("mesh909");
+        s.raw(&format!(
+            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#202226" opacity="0.1"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="2" fill="url(#{mesh})"/>"##
+        ));
+        rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#sheen909)", "");
+        for (sx, sy) in [(8.0, 8.0), (510.0, 8.0), (8.0, 107.0), (510.0, 107.0)] {
+            circle(s, sx, sy, 2.2, "#26282b", "");
+        }
+        // the grille, flush right like the approved background's (335 of 366)
+        let grille = s.uid("meshB909");
+        s.raw(&format!(
+            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.6" fill="#14161a" opacity="0.4"/><circle cx="2.5" cy="2.5" r="0.9" fill="#000" opacity="0.35"/></pattern></defs><rect x="487" y="28" width="28" height="40" rx="1" fill="#cfccc2"/><rect x="487" y="28" width="28" height="40" rx="1" fill="url(#{grille})"/><rect x="487" y="28" width="28" height="40" rx="1" fill="none" stroke="#8f8a7d" stroke-width="0.8"/>"##
+        ));
         // the instrument chips, unlit (the app lays the selected one's lit label over it)
         let chip = |s: &mut Svg, x: f32, w: f32, labels: &[(f32, &str)]| {
             rect(s, x, 4.6, w, 9.2, 0.6, "url(#g909hdr)", &sk("#1e1e1e", 0.3));
@@ -2402,7 +2800,9 @@ fn tr909_bg(out: &mut Vec<Part>) {
                 r#"opacity="0.9""#,
             );
         }
-        let lab = St::plain(INK_909).ls(0.1);
+        // the knob labels in the approved background's dark ink (the cream face
+        // needs dark text; the old light ink belonged to the dark mockup face)
+        let lab = St::plain("#1b1c1e").ls(0.1);
         for (x, y, _, name) in KNOBS_909 {
             if !name.is_empty() {
                 let ly = if y < 50.0 { 24.2 } else { 50.4 };
@@ -2822,6 +3222,89 @@ fn mixer_bg(out: &mut Vec<Part>) {
     }
 }
 
+/// The ORB-338X 303 rows' MIX column (the mixer's strip at each row's right end,
+/// 70 x 115): its background, the channel's activity/solo LEDs, the header meter,
+/// the effects slots' labels and the COMP key.
+fn mix303_parts(out: &mut Vec<Part>) {
+    out.push(Part::new("bg_mix303", 70.0, 115.0, |s| {
+        // the ORB mixer's face: dark slate with a sea-green header holding MIX
+        rect(s, 0.0, 0.0, 70.0, 115.0, 0.0, SEAM, "");
+        rect(s, 1.0, 1.0, 68.0, 113.0, 3.0, "#3b4656", "");
+        rect(s, 2.0, 2.0, 66.0, 18.0, 2.0, "#3b8a8f", "");
+        text(s, 43.0, 13.2, "MIX", 6.0, St::plain("#fbfbf8"), "");
+        text(s, 19.0, 54.0, "PAN", 4.1, St::plain("#9aa7b8"), "");
+        // the EQ's labels, left of its HI, MID and LO knobs
+        for (i, name) in ["HI", "MID", "LO"].into_iter().enumerate() {
+            text(
+                s,
+                50.0,
+                43.9 + 22.0 * i as f32,
+                name,
+                4.1,
+                St::plain("#9aa7b8").end(),
+                "",
+            );
+        }
+    }));
+    // the channel's activity LED (green while the channel sounds; a click mutes it)
+    // and its SOLO LED (amber)
+    for (state, on) in [("off", false), ("on", true)] {
+        out.push(Part::new(format!("power_14x14_{state}"), 14.0, 14.0, |s| {
+            led_round(s, 7.0, 7.0, 2.6, "G", on);
+        }));
+        out.push(Part::new(format!("solo_14x14_{state}"), 14.0, 14.0, |s| {
+            led_round(s, 7.0, 7.0, 2.6, "Y", on);
+        }));
+    }
+    // the channels' header meter: 8 x 12, 10 bare segments, 11 states
+    for level in 0..=10 {
+        out.push(Part::new(format!("meter_8x12_{level}"), 8.0, 12.0, |s| {
+            let seg_h = 1.2;
+            for i in 0..10 {
+                let y = 12.0 - (i as f32 + 1.0) * seg_h;
+                let color = match i {
+                    0..=5 => "#53d86a",
+                    6..=7 => "#ffb000",
+                    _ => "#e2413b",
+                };
+                let on = i < level;
+                s.rect(
+                    0.0,
+                    y + 0.25,
+                    8.0,
+                    seg_h - 0.5,
+                    0.3,
+                    if on { color } else { "#00000040" },
+                );
+            }
+        }));
+    }
+    // the effects slots' labels, 20 x 4
+    for (kind, label_) in [
+        ("delay", "DELAY"),
+        ("dist", "DIST"),
+        ("pcf", "PCF"),
+        ("comp", "COMP"),
+        ("rvrb", "RVRB"),
+        ("cho", "CHO"),
+        ("fla", "FLA"),
+        ("pha", "PHA"),
+    ] {
+        out.push(Part::new(format!("mixlbl_{kind}"), 20.0, 4.0, |s| {
+            text(s, 10.0, 3.5, label_, 4.1, St::plain("#9aa7b8"), "");
+        }));
+    }
+    // the C key under LO: opens the channel's COMP face, its letter green while the
+    // channel's compressor is on
+    for (state, color) in [("off", "#9aa7b8"), ("on", "#53d86a")] {
+        out.push(Part::new(format!("mixc_{state}"), 10.0, 12.0, |s| {
+            s.rect(0.0, 0.0, 10.0, 12.0, 2.0, "#2a323d");
+            s.rect(0.6, 0.6, 8.8, 10.6, 2.0, "#4b5767");
+            text(s, 5.0, 8.5, "C", 5.5, St::plain(color), "");
+        }));
+    }
+}
+
 fn master_bg(out: &mut Vec<Part>) {
     // the top strip's master, 66 x 115: the two meters flank the fader, the comp radio
     // below them; the old plate's side scales (Clip/-6/-12/-24/-36) do not fit in 66 px
@@ -3201,6 +3684,7 @@ fn collapse_bar(out: &mut Vec<Part>) {
 pub fn all_parts() -> Vec<Part> {
     let mut v = Vec::new();
     wood(&mut v);
+    bg_panel(&mut v);
     transport_bg(&mut v);
     transport_plugin_bg(&mut v);
     logo(&mut v);
@@ -3210,6 +3694,7 @@ pub fn all_parts() -> Vec<Part> {
     tr909_bg(&mut v);
     ondamoler_bg(&mut v);
     mixer_bg(&mut v);
+    mix303_parts(&mut v);
     master_bg(&mut v);
     fx_bg(&mut v);
     knobs(&mut v);

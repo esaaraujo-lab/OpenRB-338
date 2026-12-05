@@ -7,9 +7,12 @@
 use std::collections::HashMap;
 
 use crate::parts::{
-    BANK_Y, BLACK_303, FG_PCF, FG_TR808, GR_COLORS, KEY_X, KEY_Y, KEYCAP, KNOB_SWEEP, KNOB_X_303,
-    KNOBS, KNOBS_909, LEGEND_808, LOGO_X, LOGO_Y, MOD_PICTURE, MOD_VIEW_808, NAMES_808, NAMES_909,
-    SEAM, UPPER_808, UPPER_CHIP_808, WHITE_303, chip_909, led_909,
+    BANK_Y, BLACK_303, CLEAR_Y_303, FG_PCF, FG_TR808, FLAGS_303, GR_COLORS, KEY_ROWS_303, KEY_X,
+    KEY_X_303, KEY_Y, KEYCAP, KNOB_SWEEP, KNOB_X_303, KNOBS, KNOBS_909, LEFT_X_303, LEGEND_808,
+    LFO_DX_303, LFO_KNOB_CY_303, LFO_MODE_W, LFO_MODE_Y_303, LOGO_X, LOGO_Y, MOD_PICTURE,
+    MOD_VIEW_808, NAMES_808, NAMES_909, PILL_W_303, PITCH_LED_Y_303, PITCH_Y_303, RNDM_X_303, SEAM,
+    STEP_LED_Y_303, UPPER_808, UPPER_CHIP_808, WAVE_X_303, WAVE_Y_303, WHITE_303, chip_909,
+    led_909, step_led_303,
 };
 use crate::svg::{Part, Svg, defs_for, n};
 
@@ -117,9 +120,15 @@ impl Builder<'_> {
     }
 
     fn knob(&mut self, id: &str, design: usize, x: f32, y: f32, v: f32) {
+        self.knob_of("knob", id, design, x, y, v);
+    }
+
+    /// A knob of kind `kind`: "knob" for the engine's controls, "lfoknob" for the
+    /// 303's LFO knobs (drawn and turned the same, but no engine control of their own).
+    fn knob_of(&mut self, kind: &'static str, id: &str, design: usize, x: f32, y: f32, v: f32) {
         self.push(
             id,
-            "knob",
+            kind,
             KNOBS[design].name,
             x,
             y,
@@ -176,6 +185,10 @@ pub const KNOB_GRAY: usize = 4;
 /// The community 909 skin's small knob sprite (the frames `knob_909s_0..64`), the
 /// 3-M4T1C row's own FX plates' knob.
 pub const KNOB_909S: usize = 5;
+/// The ORB-338X 303's LFO knobs, the mixer's PAN knob and the mixer's small knobs.
+pub const KNOB_LFO: usize = 6;
+pub const KNOB_22: usize = 7;
+pub const KNOB_SMALL: usize = 8;
 
 /// The pixels of vertical drag for a knob's full range, by section: the original's (the
 /// knob ctor's fourth argument, docs/ui_spec.md section 2): TB-303 62, TR-808 36, TR-909 41,
@@ -223,8 +236,8 @@ pub const ROW_COUNT: usize = 5;
 /// a row's.
 pub fn row_of_section(section: &str) -> Option<usize> {
     match section {
-        "pattern1" | "focus1" | "tb303_1" => Some(0),
-        "pattern2" | "focus2" | "tb303_2" => Some(1),
+        "pattern1" | "focus1" | "tb303_1" | "mix303_1" => Some(0),
+        "pattern2" | "focus2" | "tb303_2" | "mix303_2" => Some(1),
         "pattern3" | "focus3" | "tr808" => Some(2),
         "pattern4" | "focus4" | "tr909" => Some(3),
         "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
@@ -250,6 +263,8 @@ pub fn layout(parts: &[Part]) -> Layout {
         ox: 0.0,
         oy: 0.0,
     };
+    // the modern panel's background, first so it paints behind every section
+    b.section("panel_bg", "bg_panel", 0.0, 0.0);
     b.section("wood_left_1", "wood_left_1", 0.0, 0.0);
     b.section("wood_left_2", "wood_left_2", 0.0, 370.0);
     b.section("wood_right_1", "wood_right_1", 608.0, 0.0);
@@ -266,7 +281,9 @@ pub fn layout(parts: &[Part]) -> Layout {
         pattern(&mut b, r);
     }
     tb303(&mut b, 0);
+    mix303(&mut b, 0);
     tb303(&mut b, 1);
+    mix303(&mut b, 1);
     tr808(&mut b);
     tr909(&mut b);
     rack_add(&mut b);
@@ -355,6 +372,8 @@ fn tb303(b: &mut Builder, r: usize) {
     let oy = 165.0 + 115.0 * r as f32;
     b.section(&format!("tb303_{}", r + 1), "bg_tb303", 90.0, oy);
     let first = r == 0;
+    // The waveform: the saw and the square on one frame over the pitch/clear block,
+    // under the label; a click on either chooses it.
     b.part(
         "wave",
         "hswitch",
@@ -363,106 +382,237 @@ fn tb303(b: &mut Builder, r: usize) {
         } else {
             "switch_wave_0"
         },
-        24.65,
-        18.5,
+        WAVE_X_303,
+        WAVE_Y_303,
     );
-    let vals = if first {
-        [0.42, 0.34, 0.5, 0.32, 0.5, 0.5]
-    } else {
-        [0.5, 0.28, 0.62, 0.3, 0.72, 0.4]
-    };
+    // The sub-oscillator's level: the LFO rows' small knob right of the waveform,
+    // level with it
+    b.knob(
+        "sub",
+        KNOB_LFO,
+        WAVE_X_303 + LFO_MODE_W + 2.0,
+        WAVE_Y_303 - 0.5,
+        0.0,
+    );
+    // TUNE over the waveform in its column; the other five spread along the paper
+    let tune = if first { 0.42 } else { 0.5 };
+    let vals = [tune, 0.35, 0.6, 0.45, 0.4, 0.55];
     for (k, name) in ["tune", "cutoff", "reso", "envmod", "decay", "accent"]
         .into_iter()
         .enumerate()
     {
-        b.knob(name, KNOB_303, KNOB_X_303[k], 12.0, vals[k]);
+        b.knob(name, KNOB_303, KNOB_X_303[k], 9.0, vals[k]);
     }
-    b.display("edit_step", 478.0, 25.0, 19.0, 2, " 1");
-    let pressed = if first { "rest" } else { "pressed" };
+    // Each large knob's LFO: the RATE knob up left of it, under its label, the AMOUNT
+    // knob down right of it, and the mode buttons under it.
+    let half = KNOBS[KNOB_LFO].w / 2.0;
+    for (k, name) in ["cutoff", "reso", "envmod", "decay", "accent"]
+        .into_iter()
+        .enumerate()
+    {
+        let cx = KNOB_X_303[k + 1] + KNOBS[KNOB_303].w / 2.0;
+        b.knob_of(
+            "lfoknob",
+            &format!("{name}_lfo"),
+            KNOB_LFO,
+            cx - LFO_DX_303 - half,
+            LFO_KNOB_CY_303 - half,
+            0.5,
+        );
+        b.knob_of(
+            "lfoknob",
+            &format!("{name}_amt"),
+            KNOB_LFO,
+            cx + LFO_DX_303 - half,
+            LFO_KNOB_CY_303 - half,
+            0.0,
+        );
+        b.part(
+            &format!("{name}_lfo_mode"),
+            "lfomode",
+            "lfo_mode_00",
+            cx - LFO_MODE_W / 2.0,
+            LFO_MODE_Y_303,
+        );
+    }
+    // The step LEDs (instead of the edit step display and its arrows): a click
+    // chooses the edit step; and the GENERATE menu's button, RNDM, right of them.
+    for i in 0..16 {
+        let (x, y) = step_led_303(i);
+        b.part(&format!("stepled{}", i + 1), "stepled", "stepled_on", x, y);
+    }
     b.part(
-        "back",
+        "generate",
         "trigger",
-        &format!("btn_pill_17x10_{pressed}"),
-        469.0,
-        62.0,
+        "btn_rndm_rest",
+        RNDM_X_303,
+        STEP_LED_Y_303 + 1.0,
     );
-    b.part(
-        "step",
-        "trigger",
-        &format!("btn_step_{pressed}"),
-        464.8,
-        90.0,
-    );
-    let led = |on: bool| if on { "on" } else { "off" };
+    // Pitch mode and clear, centered in the band's left block.
     b.part(
         "pitch_led",
         "led",
-        &format!("led_303s_{}", led(first)),
-        24.0,
-        67.0,
+        "led_8_off",
+        LEFT_X_303 - 4.0,
+        PITCH_LED_Y_303,
     );
-    b.part("pitch_button", "trigger", "btn_pill_15x8_rest", 19.5, 73.6);
-    b.part("clear", "trigger", "btn_pill_17x10_rest", 18.0, 96.0);
-    // the keys (C lit) with their LEDs
+    b.part(
+        "pitch_button",
+        "trigger",
+        "btn_pitch_rest",
+        LEFT_X_303 - PILL_W_303 / 2.0,
+        PITCH_Y_303,
+    );
+    b.part(
+        "clear",
+        "trigger",
+        "btn_clear_rest",
+        LEFT_X_303 - PILL_W_303 / 2.0,
+        CLEAR_Y_303,
+    );
+    // The keys, in the rows of `KEY_ROWS_303`: each LED above its key.
+    let [black_led_y, black_y, white_led_y, white_y] = KEY_ROWS_303;
     for (i, note) in WHITE_303.into_iter().enumerate() {
-        let x = 57.65 + 33.0 * i as f32;
-        b.part(&format!("key{note}"), "trigger", "key_white_rest", x, 89.0);
-        let state = led(note == 0);
+        let x = KEY_X_303[i];
         b.part(
-            &format!("key{note}_led"),
-            "led",
-            &format!("led_303_{state}"),
-            x + 1.5,
-            82.0,
+            &format!("key{note}"),
+            "trigger",
+            "key_white_rest",
+            x,
+            white_y,
         );
+        let led = if note == 0 { "led_8_on" } else { "led_8_off" };
+        b.part(&format!("key{note}_led"), "led", led, x + 1.0, white_led_y);
     }
-    for (bx, note) in BLACK_303 {
+    for (cx, note) in BLACK_303 {
+        // the part is whole pixels wide, the key centered in it
+        let x = cx - 5.0;
         b.part(
             &format!("key{note}"),
             "trigger",
             "key_black_rest",
-            bx - 4.2,
-            62.6,
+            x,
+            black_y,
         );
         b.part(
             &format!("key{note}_led"),
             "led",
-            "led_303s_off",
-            bx - 3.0,
-            56.0,
+            "led_8_off",
+            x + 1.0,
+            black_led_y,
         );
     }
-    // the step's note and rest LEDs and the note / pause button, then the flags
-    let flags: &[&str] = if first {
-        &["rest"]
-    } else {
-        &["note", "accent"]
-    };
-    b.part(
-        "note_led",
-        "led",
-        &format!("led_303_{}", led(flags.contains(&"note"))),
-        354.0,
-        60.0,
-    );
-    b.part(
-        "rest_led",
-        "led",
-        &format!("led_303_{}", led(flags.contains(&"rest"))),
-        402.0,
-        60.0,
-    );
-    b.part("note_pause", "trigger", "btn_pill_17x10_rest", 411.0, 58.0);
-    for (i, name) in ["down", "up", "accent", "slide"].into_iter().enumerate() {
-        let x = 328.3 + 30.25 * i as f32;
-        b.part(name, "trigger", "btn_flag_green_rest", x, 89.0);
-        let state = led(flags.contains(&name));
+    // The flags and note/rest (its LED lit = note) in one row, LEDs like the keys'.
+    // The flag button is `accent_flag`: the accent knob already owns `tb303_N.accent`
+    // (the engine's controller 7), so the two cannot share the id.
+    for (x, (name, led, lit)) in FLAGS_303.into_iter().zip([
+        ("down", "down_led", false),
+        ("up", "up_led", false),
+        ("accent_flag", "accent_led", true),
+        ("slide", "slide_led", false),
+        ("note_pause", "note_led", true),
+    ]) {
+        b.part(name, "trigger", "btn_flag_rest", x, white_y);
         b.part(
-            &format!("{name}_led"),
+            led,
             "led",
-            &format!("led_303_{state}"),
-            x + 1.5,
-            82.0,
+            if lit { "led_8_on" } else { "led_8_off" },
+            x + 1.0,
+            white_led_y,
+        );
+    }
+}
+
+/// A 303 row's MIX column (the ORB-338X mixer's channel at the row's right end,
+/// decision 11: vertical, inside each row): the channel's activity/solo LEDs and
+/// meter, PAN and the level fader, a small knob per effects slot under its label,
+/// then the EQ's HI, MID and LO knobs.
+fn mix303(b: &mut Builder, r: usize) {
+    b.section(
+        &format!("mix303_{}", r + 1),
+        "bg_mix303",
+        538.0,
+        165.0 + 115.0 * r as f32,
+    );
+    // The header: the green LED (green while the channel sounds; a click mutes the
+    // channel), the amber SOLO LED, MIX and the meter.
+    b.part("activity", "chanled", "power_14x14_off", 4.0, 3.0);
+    b.part("solo", "toggle", "solo_14x14_off", 15.0, 3.0);
+    b.part(
+        "meter",
+        "meter",
+        &format!("meter_8x12_{}", [6, 5][r]),
+        58.0,
+        4.0,
+    );
+    // PAN and the fader on the left; on the right a small knob per effects slot under
+    // its label, then the EQ's HI, MID and LO knobs. The slots hold DELAY, DIST, PCF
+    // and COMP: DELAY's knob is the send, DIST's, PCF's and COMP's are on above 0.
+    b.knob("pan", KNOB_22, 8.0, 26.0, 0.5);
+    b.fader("level", 11.5, 58.0, 0.7);
+    let pcf = if r == 1 { 1.0 } else { 0.0 };
+    for (k, (id, v)) in [
+        ("delay", [0.0, 0.25][r]),
+        ("dist", 0.0),
+        ("pcf", pcf),
+        ("comp", 0.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        b.part(
+            &format!("{id}_label"),
+            "label",
+            &format!("mixlbl_{id}"),
+            31.5,
+            40.0 + 22.0 * k as f32,
+        );
+        b.knob(id, KNOB_SMALL, 34.5, 25.0 + 22.0 * k as f32, v);
+    }
+    // the EQ's HI, MID and LO knobs, 0 dB in the middle
+    for (k, band) in ["hi", "mid", "lo"].into_iter().enumerate() {
+        b.knob(
+            &format!("eq_{band}"),
+            KNOB_SMALL,
+            52.5,
+            35.42 + 22.0 * k as f32,
+            0.5,
+        );
+    }
+    // the second effects' knobs (the delay's send, the others' wet amounts, 0 off),
+    // shown when two slots hold the effect
+    for id in ["rvrb", "rvrb_b"] {
+        b.part(&format!("{id}_label"), "label", "mixlbl_rvrb", 31.5, 40.0);
+        b.knob(id, KNOB_SMALL, 34.5, 25.0, 0.0);
+    }
+    // the chorus's, the flanger's and the phaser's sends, shown when a slot holds the
+    // effect
+    for id in ["cho", "fla", "pha", "cho_b", "fla_b", "pha_b"] {
+        b.part(
+            &format!("{id}_label"),
+            "label",
+            &format!("mixlbl_{}", id.trim_end_matches("_b")),
+            31.5,
+            84.0,
+        );
+        b.knob(id, KNOB_SMALL, 34.5, 69.0, 0.0);
+    }
+    // the C key under LO: opens the channel's COMP face, lit while its compressor is on
+    b.part("c", "ccompkey", "mixc_off", 54.5, 100.0);
+    for (k, id) in ["delay", "dist", "pcf", "comp"].into_iter().enumerate() {
+        b.part(
+            &format!("{id}_b_label"),
+            "label",
+            &format!("mixlbl_{id}"),
+            31.5,
+            40.0 + 22.0 * k as f32,
+        );
+        b.knob(
+            &format!("{id}_b"),
+            KNOB_SMALL,
+            34.5,
+            25.0 + 22.0 * k as f32,
+            0.0,
         );
     }
 }
@@ -896,6 +1046,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
     // pattern section and instrument, then the sampler's row, its mixer channel and its
     // own FX plates
     let mut order = vec![
+        "panel_bg",
         "wood_left_1",
         "wood_left_2",
         "wood_right_1",
@@ -912,14 +1063,18 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "dist",
         "comp",
     ];
-    let rows: Vec<[String; 2]> = (0..4)
+    let rows: Vec<Vec<String>> = (0..4)
         .map(|r| {
-            let synth = match r {
-                0 | 1 => format!("tb303_{}", r + 1),
-                2 => "tr808".into(),
-                _ => "tr909".into(),
-            };
-            [format!("pattern{}", r + 1), synth]
+            let mut v = vec![format!("pattern{}", r + 1)];
+            match r {
+                0 | 1 => {
+                    v.push(format!("tb303_{}", r + 1));
+                    v.push(format!("mix303_{}", r + 1));
+                }
+                2 => v.push("tr808".into()),
+                _ => v.push("tr909".into()),
+            }
+            v
         })
         .collect();
     for r in &rows {
@@ -1233,10 +1388,11 @@ mod tests {
         sections.sort_unstable();
         sections.dedup();
         let rows: Vec<usize> = sections.iter().filter_map(|s| row_of_section(s)).collect();
-        // the five rows, each with its pattern and focus sections, the two 303s, the
-        // 808, the 909 and the sampler's row with its mixer and own FX plates
-        assert_eq!(rows.iter().filter(|r| **r == 0).count(), 3);
-        assert_eq!(rows.iter().filter(|r| **r == 1).count(), 3);
+        // the five rows, each with its pattern and focus sections, the two 303s (each
+        // with its MIX column), the 808, the 909 and the sampler's row with its mixer
+        // and own FX plates
+        assert_eq!(rows.iter().filter(|r| **r == 0).count(), 4);
+        assert_eq!(rows.iter().filter(|r| **r == 1).count(), 4);
         assert_eq!(rows.iter().filter(|r| **r == 2).count(), 3);
         assert_eq!(rows.iter().filter(|r| **r == 3).count(), 3);
         assert_eq!(rows.iter().filter(|r| **r == 4).count(), 4);
