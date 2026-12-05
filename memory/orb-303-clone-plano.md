@@ -85,6 +85,10 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
    existentes; quem implementar decide e registra.
 10. **Fonte Inter** conforme a direção da skin; coordenar com a frente da skin e NÃO
     duplicar o carregamento da fonte.
+11. **Arranjo TODO NA VERTICAL (Elton, 21:42).** A única mudança no clone: as fileiras
+    303 clonadas do ORB empilham na vertical como no nosso rack (uma acima da outra,
+    tela de celular, fit-to-width), não no grid largo de desktop do ORB. O painel da
+    303 em si (knobs, piano, EDIT STEP, MIX) fica como no ORB; só o arranjo é vertical.
 
 ## Divisão do trabalho
 

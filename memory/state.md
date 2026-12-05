@@ -1539,4 +1539,8 @@ implementing:
   `RGEN` (frente de funções); lógica GENERATE/LFO fora deste branch.
 - **Estado.** Worktree `~/workspace/src/Reborn-338-orb-303-clone`, branch
   `orb-303-clone`, base `ad31989`. Mapeamento commitado; Worker 1 (arte + layout)
-  a lançar.
+  lançado.
+- **Adendo vertical (Elton, 21:42).** A única mudança no clone: tudo NA VERTICAL —
+  fileiras 303 empilhadas como no nosso rack (tela de celular, fit-to-width), não
+  no grid largo de desktop do ORB. Painel da 303 fica como no ORB. Decisão 11 no
+  plano; Worker 1 avisado.
