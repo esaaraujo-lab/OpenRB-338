@@ -3,6 +3,52 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (MIDI standalone R1 — passos 1–7; branch midi-standalone)
+
+- **O que é:** MIDI do standalone, R1 completa (plano `memory/midi-standalone-plano.md`,
+  passos 1–7). Commits: `2708114` (motor), `104e011` (router), `f4b468e` (Learn +
+  adaptativo), `7c19d54` (auto-detect), `8be1490` (clock), `0bc8d40` (UI). Todos
+  no push do branch `midi-standalone`.
+- **Motor:** `Device::midi_event` nas 303/808/909 nativas (delegam a
+  `live_note_on/off`; 808/909: note-off é no-op, as vozes decaem sozinhas). 303:
+  pitch = nota, accent em velocity >= 100, slide em notas sobrepostas.
+- **Router:** notas nos canais de dispositivo (1 = 303-1, 2 = 303-2, 3 = 808,
+  4 = 909, 5 = sampler) viram `LiveNote` e tocam; o canal do mapping passou a
+  16 por padrão (1..5 eram o default antigo; arquivo velho com canal 1..5 carrega
+  como 16). `MidiRuntime` traduz para `Command::Note` (fixos) ou
+  `Command::ModuleMidi` (sampler, quando houver módulo).
+- **Learn + adaptativo:** âncoras + faixa contígua em `orb-player/src/midi.rs`
+  (303 cromático 24 notas; 808/909 por lane; tecla AC da 808 arma accent no próximo
+  hit); CC aprendido vence o Standard Mapping e vale com remote off; persiste em
+  `[midi.learn]` (`"cc:device:ctrl:kind"`), e o runtime é a fonte da verdade —
+  `set_midi_settings` pega o mapa do runtime para não apagar um bind fresco.
+- **Auto-detect (D7):** sem porta escolhida, a primeira porta real vence a virtual;
+  re-scan a cada tick (decisão pura `rescan_decision`, testada sem hardware); porta
+  que some volta para a virtual (ou a próxima real), erro uma vez, sem travar.
+- **Clock (D8):** escravo para 500 ms após a última atividade de clock
+  (`ClockSync::tick`/`MidiRouter::tick` ganharam `now`); offset IN
+  (`input_offset_us`, ±1 s) e delay OUT (`output_delay_us`, 0..1 s) como settings;
+  trava do knob de tempo: `Link::push` descarta `Msg::Global { id: 4 }` quando
+  travado (o `send` do clock não é afetado); a trava não existia antes — o
+  comentário do menu afirmava, mas nada consultava `syncing()`.
+- **UI:** Options > MIDI... abre a janela (padrão da janela de áudio): portas
+  (ativa marcada), sync, offset/delay, remote + canal 6..16, Learn (alvo
+  knob/button/anchor, último aprendido, lista, Clear). A App persiste o mapa
+  após o tick seguinte a um bind/Clear e passa o id do módulo sampler do rack
+  para o runtime a cada frame.
+- **Docs:** `docs/midi.md` §3 (camada agora inclui live play, Learn, adaptativo,
+  clock, auto-detect) e §4.3 (task-194 decidida 2026-12-05, ordem do Elton).
+- **Lacuna que fica (sampler):** o sampler ainda não tem módulo nem `midi_event`
+  (frente sampler-909) — notas do canal 5 são descartadas até lá; o roteamento
+  (`set_sampler_module` a cada frame) já está pronto.
+- **Build:** VM carregada (3 frentes em paralelo): `cargo check -p orb-ui --lib`
+  levou ~14 min; o primeiro build de teste do orb-ui levou ~90 min, os
+  incrementais 2–5 min. Não matar um build lento — ele progride.
+- **Próximo passo:** QC skill + gates finais (fmt, clippy, orb-player midi,
+  orb-ui lib + tests/midi, corpus_golden, suite orb-ui vs baseline) e o merge
+  no main pelo supervisor. Fora do escopo: Quick Mapping editável e Program
+  Synth from Keyboard (próximos passos do R1), VST, DJ.
+
 ## 2026-12-05 (MIDI standalone R1 — plano; branch midi-standalone)
 
 - **O que é:** plano da frente MIDI do standalone (`memory/midi-standalone-plano.md`),

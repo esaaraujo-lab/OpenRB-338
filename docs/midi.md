@@ -67,6 +67,17 @@ the defaults of the three shifted fields are [G]. On the test machine the MIDI s
   port. Which 64-frame block applies an action is the caller's choice (the plugin: the first
   block that starts at or after its time, never an earlier one, task-227); the layer only
   keeps the time.
+- **Live play and the router (task-195).** `MidiRouter` wraps the parser, the mapping and the
+  clock: a note on a device channel (1 = 303-1, 2 = 303-2, 3 = 808, 4 = 909, 5 = sampler)
+  sounds that device (`LiveNote`, section 4.3) and never reaches the mapping; the mapping
+  listens on the mapping channel (16 by default). The router also carries MIDI Learn and the
+  adaptive map: one learned key per device is the anchor and the rest derive from it (303:
+  24 chromatic notes from the anchor; 808/909: the lanes in panel order), a learned CC drives
+  a knob or a button and wins over the Standard Mapping, and the map persists in the settings
+  file's `[midi.learn]` table. The native devices consume the module MIDI queue
+  (`Device::midi_event` on the 303, 808 and 909), so an added module plays from
+  `Command::ModuleMidi`; the sampler has no module yet, so its notes are dropped until the
+  sampler-909 front gives it one.
 - **The state.** The toggles read a `State` (the mixer's switches, the effects' on switches, the
   sections' on switches and patterns, the transport) that the caller refreshes from the player's
   snapshot (`StandardMapping::follow`); the layer updates it with each action it gives, so two
@@ -74,14 +85,23 @@ the defaults of the three shifted fields are [G]. On the test machine the MIDI s
 - **The panel.** `orb_ui::link::Link::send` sends the commands as the panel's own, and the panel
   shows the new values from the snapshot (`Link::follow`), as for a mouse change
   (`crates/orb-ui/tests/midi.rs`).
-- **Settings.** One channel (`StandardMapping::channel`, default channel 1), the keyboard mode
-  (`StandardMapping::mode`, default Select Patterns); no menu item, setting, port, LED or Quick
-  Mapping (task-188). No Remote MIDI Control on/off: the original's is off by default [G]
-  (section 2), orb's layer acts whenever a source feeds it (a deliberate difference; the plugin
-  and task-188 decide when to feed it). The layer's default channel is 1; the plugin
+- **Settings.** The mapping channel (`StandardMapping::channel`, default channel 16), the
+  keyboard mode (`StandardMapping::mode`, default Select Patterns); the standalone's Options >
+  MIDI window (task-195) holds the ports (input Auto or a chosen real port, output Virtual Out
+  or a chosen port), the sync toggles, the clock offset in and delay out, the Remote toggle,
+  the mapping channel (6..16: channels 1..5 are the devices' live-play channels) and Learn.
+  No Quick Mapping (task-188). The layer's default channel is 16; the plugin
   (`docs/plugin.md` section 8) feeds it only when its own Standard Mapping setting is on (off by
   default) and sets the channel to 16 by default, since channels 1..4 are the plugin's device
   channels (303-1, 303-2, 808, 909).
+- **Clock.** `ClockSync` follows an external MIDI Clock (the slave): Start/Continue/Stop and
+  Song Position Pointer drive the transport, the pulses set the tempo, and the slave stops
+  500 ms after the last clock activity (task-195). `ClockMaster` is the master: it emits the
+  pulses and transport from the engine's own tempo. While the clock is followed the tempo knob
+  locks (`Link::push` drops the panel's tempo message); the Sync LED lights while sync is on.
+  With no port chosen the runtime prefers the first real input port and only creates the
+  virtual one when there is none; it re-scans each tick, so a plugged-in keyboard is picked up
+  and a disappearing port falls back without hanging (task-195).
 - **Not mapped yet.** The Program Synth notes (step programming;
   `docs/standard_midi_mapping.md` section 7): task-189.
 - **Differences from the original**: `docs/standard_midi_mapping.md` section 10.
@@ -148,15 +168,22 @@ rests on the voice's callers (4.1), which are [C]. In 2.01 the exe does all of t
 
 ### 4.3 What orb does
 
-orb follows the original: its MIDI layer (`crates/orb-player/src/midi.rs`) gives no action that
-sounds a device, on any channel, in either keyboard mode (tested there). Live play as the plugin
-would use it (pitch = note, accent = velocity, slide = overlapping notes, the conventions of the
-303 clones) is not in the original, so adding it is a decision: task-194 (Decide), implemented
-by task-195 if chosen. `sub_100261F0` is not modelled: no caller of it was found ([G], 4.2), and the Standard
-Mapping already does what it does (task-182; its step editing is task-189's, following the
-exe).
+**Decided: live play yes** — task-194, decided 2026-12-05 on the user's order ("the keys play
+the devices in the standalone"), implemented by task-195. A note on a device channel sounds
+that device: channel 1 = 303-1, 2 = 303-2, 3 = 808, 4 = 909, 5 = sampler (the plugin's device
+channels, plus the sampler). The conventions are the plugin's note mode (section 5): on the
+303 pitch = note, accent at velocity >= 100, slide on overlapping notes; on the 808/909 a note
+triggers the lane's voice; the sampler behaves like the 909, one note per sample. The native
+devices consume the module MIDI queue (`Device::midi_event`), so a 303/808/909 module added to
+the rack plays from `Command::ModuleMidi`; the sampler has no module yet, so channel-5 notes
+are dropped until the sampler-909 front gives it one. The adaptive map (one learned key per
+device as the anchor, the rest derived) and MIDI Learn live in the router, not the UI, so the
+VST reuses them later. `sub_100261F0` is not modelled: no caller of it was found ([G], 4.2),
+and the Standard Mapping already does what it does (task-182; its step editing is task-189's,
+following the exe).
 
-**Differences from the manual**: none on this point (p. 183 and the binary agree).
+**Differences from the manual**: the manual says the sounds cannot be played via MIDI (p. 183);
+orb plays them on the device channels, by the user's decision above.
 
 ## 5. The plugin's note mapping (task-185, task-199)
 
