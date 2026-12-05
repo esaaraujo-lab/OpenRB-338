@@ -24,9 +24,11 @@ tb303_2.bg	tb303_2	bg	bg_tb303	90	280	518	115
 mix303_2.bg	mix303_2	bg	bg_mix303	538	280	70	115
 pattern3.bg	pattern3	bg	bg_pattern_3	16	395	70	115
 tr808.bg	tr808	bg	bg_tr808	90	395	518	115
+tr808f.bg	tr808f	bg	bg_tr808_flip	90	395	518	115
 mix808.bg	mix808	bg	bg_mix808	538	395	70	115
 pattern4.bg	pattern4	bg	bg_pattern_4	16	510	70	115
 tr909.bg	tr909	bg	bg_tr909	90	510	518	115
+tr909f.bg	tr909f	bg	bg_tr909_flip	90	510	518	115
 mix909.bg	mix909	bg	bg_mix909	538	510	70	115
 ondamoler.bg	ondamoler	bg	bg_ondamoler	98	625	358	115
 mixer5.bg	mixer5	bg	bg_mixer_5	456	625	70	115
@@ -528,6 +530,62 @@ tr808.step13	tr808	steps	step808_white_on	298	485.2	12.6	19
 tr808.step14	tr808	steps	step808_white_off	314	485.2	12.6	19
 tr808.step15	tr808	steps	step808_white_off	330	485.2	12.6	19
 tr808.step16	tr808	steps	step808_white_off	346	485.2	12.6	19
+tr808f.kit	tr808f	kit	sel_22x14	99.5	396	22	14
+tr808f.pan1	tr808f	knob	knob_808_red	126	404	13	13	span=64
+tr808f.fx1_0	tr808f	toggle	flip808lamp_on	120.5	427.5	24	7
+tr808f.fx1_1	tr808f	toggle	flip808lamp_on	120.5	434.5	24	7
+tr808f.fx1_2	tr808f	toggle	flip808lamp_on	120.5	441.5	24	7
+tr808f.fx1_3	tr808f	toggle	flip808lamp_on	120.5	448.5	24	7
+tr808f.pan2	tr808f	knob	knob_808_red	148	404	13	13	span=64
+tr808f.fx2_0	tr808f	toggle	flip808lamp_on	142.5	427.5	24	7
+tr808f.fx2_1	tr808f	toggle	flip808lamp_on	142.5	434.5	24	7
+tr808f.fx2_2	tr808f	toggle	flip808lamp_on	142.5	441.5	24	7
+tr808f.fx2_3	tr808f	toggle	flip808lamp_on	142.5	448.5	24	7
+tr808f.pan3	tr808f	knob	knob_808_red	170	404	13	13	span=64
+tr808f.fx3_0	tr808f	toggle	flip808lamp_on	164.5	427.5	24	7
+tr808f.fx3_1	tr808f	toggle	flip808lamp_on	164.5	434.5	24	7
+tr808f.fx3_2	tr808f	toggle	flip808lamp_on	164.5	441.5	24	7
+tr808f.fx3_3	tr808f	toggle	flip808lamp_on	164.5	448.5	24	7
+tr808f.pan4	tr808f	knob	knob_808_red	192	404	13	13	span=64
+tr808f.fx4_0	tr808f	toggle	flip808lamp_on	186.5	427.5	24	7
+tr808f.fx4_1	tr808f	toggle	flip808lamp_on	186.5	434.5	24	7
+tr808f.fx4_2	tr808f	toggle	flip808lamp_on	186.5	441.5	24	7
+tr808f.fx4_3	tr808f	toggle	flip808lamp_on	186.5	448.5	24	7
+tr808f.pan5	tr808f	knob	knob_808_red	214	404	13	13	span=64
+tr808f.fx5_0	tr808f	toggle	flip808lamp_on	208.5	427.5	24	7
+tr808f.fx5_1	tr808f	toggle	flip808lamp_on	208.5	434.5	24	7
+tr808f.fx5_2	tr808f	toggle	flip808lamp_on	208.5	441.5	24	7
+tr808f.fx5_3	tr808f	toggle	flip808lamp_on	208.5	448.5	24	7
+tr808f.pan6	tr808f	knob	knob_808_red	236	404	13	13	span=64
+tr808f.fx6_0	tr808f	toggle	flip808lamp_on	230.5	427.5	24	7
+tr808f.fx6_1	tr808f	toggle	flip808lamp_on	230.5	434.5	24	7
+tr808f.fx6_2	tr808f	toggle	flip808lamp_on	230.5	441.5	24	7
+tr808f.fx6_3	tr808f	toggle	flip808lamp_on	230.5	448.5	24	7
+tr808f.pan7	tr808f	knob	knob_808_red	258	404	13	13	span=64
+tr808f.fx7_0	tr808f	toggle	flip808lamp_on	252.5	427.5	24	7
+tr808f.fx7_1	tr808f	toggle	flip808lamp_on	252.5	434.5	24	7
+tr808f.fx7_2	tr808f	toggle	flip808lamp_on	252.5	441.5	24	7
+tr808f.fx7_3	tr808f	toggle	flip808lamp_on	252.5	448.5	24	7
+tr808f.pan8	tr808f	knob	knob_808_red	280	404	13	13	span=64
+tr808f.fx8_0	tr808f	toggle	flip808lamp_on	274.5	427.5	24	7
+tr808f.fx8_1	tr808f	toggle	flip808lamp_on	274.5	434.5	24	7
+tr808f.fx8_2	tr808f	toggle	flip808lamp_on	274.5	441.5	24	7
+tr808f.fx8_3	tr808f	toggle	flip808lamp_on	274.5	448.5	24	7
+tr808f.pan9	tr808f	knob	knob_808_red	302	404	13	13	span=64
+tr808f.fx9_0	tr808f	toggle	flip808lamp_on	296.5	427.5	24	7
+tr808f.fx9_1	tr808f	toggle	flip808lamp_on	296.5	434.5	24	7
+tr808f.fx9_2	tr808f	toggle	flip808lamp_on	296.5	441.5	24	7
+tr808f.fx9_3	tr808f	toggle	flip808lamp_on	296.5	448.5	24	7
+tr808f.pan10	tr808f	knob	knob_808_red	324	404	13	13	span=64
+tr808f.fx10_0	tr808f	toggle	flip808lamp_on	318.5	427.5	24	7
+tr808f.fx10_1	tr808f	toggle	flip808lamp_on	318.5	434.5	24	7
+tr808f.fx10_2	tr808f	toggle	flip808lamp_on	318.5	441.5	24	7
+tr808f.fx10_3	tr808f	toggle	flip808lamp_on	318.5	448.5	24	7
+tr808f.pan11	tr808f	knob	knob_808_red	346	404	13	13	span=64
+tr808f.fx11_0	tr808f	toggle	flip808lamp_on	340.5	427.5	24	7
+tr808f.fx11_1	tr808f	toggle	flip808lamp_on	340.5	434.5	24	7
+tr808f.fx11_2	tr808f	toggle	flip808lamp_on	340.5	441.5	24	7
+tr808f.fx11_3	tr808f	toggle	flip808lamp_on	340.5	448.5	24	7
 mix808.activity	mix808	chanled	power_14x14_off	542	398	14	14
 mix808.solo	mix808	toggle	solo_14x14_off	553	398	14	14
 mix808.meter	mix808	meter	meter_8x12_8	596	399	8	12
@@ -638,6 +696,62 @@ tr909.step13	tr909	steps	step909_2	371	595.4	16.4	16.8
 tr909.step14	tr909	steps	step909_0	392	595.4	16.4	16.8
 tr909.step15	tr909	steps	step909_1	413	595.4	16.4	16.8
 tr909.step16	tr909	steps	step909_0	434	595.4	16.4	16.8
+tr909f.kit	tr909f	kit	sel_22x14	94	512	22	14
+tr909f.pan1	tr909f	knob	knob_909	130	538	12	12	span=64
+tr909f.fx1_0	tr909f	toggle	flip909lamp_on	124	551.5	24	7
+tr909f.fx1_1	tr909f	toggle	flip909lamp_on	124	558.5	24	7
+tr909f.fx1_2	tr909f	toggle	flip909lamp_on	124	565.5	24	7
+tr909f.fx1_3	tr909f	toggle	flip909lamp_on	124	572.5	24	7
+tr909f.pan2	tr909f	knob	knob_909	172	538	12	12	span=64
+tr909f.fx2_0	tr909f	toggle	flip909lamp_on	166	551.5	24	7
+tr909f.fx2_1	tr909f	toggle	flip909lamp_on	166	558.5	24	7
+tr909f.fx2_2	tr909f	toggle	flip909lamp_on	166	565.5	24	7
+tr909f.fx2_3	tr909f	toggle	flip909lamp_on	166	572.5	24	7
+tr909f.pan3	tr909f	knob	knob_909	214	538	12	12	span=64
+tr909f.fx3_0	tr909f	toggle	flip909lamp_on	208	551.5	24	7
+tr909f.fx3_1	tr909f	toggle	flip909lamp_on	208	558.5	24	7
+tr909f.fx3_2	tr909f	toggle	flip909lamp_on	208	565.5	24	7
+tr909f.fx3_3	tr909f	toggle	flip909lamp_on	208	572.5	24	7
+tr909f.pan4	tr909f	knob	knob_909	256	538	12	12	span=64
+tr909f.fx4_0	tr909f	toggle	flip909lamp_on	250	551.5	24	7
+tr909f.fx4_1	tr909f	toggle	flip909lamp_on	250	558.5	24	7
+tr909f.fx4_2	tr909f	toggle	flip909lamp_on	250	565.5	24	7
+tr909f.fx4_3	tr909f	toggle	flip909lamp_on	250	572.5	24	7
+tr909f.pan5	tr909f	knob	knob_909	298	538	12	12	span=64
+tr909f.fx5_0	tr909f	toggle	flip909lamp_on	292	551.5	24	7
+tr909f.fx5_1	tr909f	toggle	flip909lamp_on	292	558.5	24	7
+tr909f.fx5_2	tr909f	toggle	flip909lamp_on	292	565.5	24	7
+tr909f.fx5_3	tr909f	toggle	flip909lamp_on	292	572.5	24	7
+tr909f.pan6	tr909f	knob	knob_909	330	538	12	12	span=64
+tr909f.fx6_0	tr909f	toggle	flip909lamp_on	324	551.5	24	7
+tr909f.fx6_1	tr909f	toggle	flip909lamp_on	324	558.5	24	7
+tr909f.fx6_2	tr909f	toggle	flip909lamp_on	324	565.5	24	7
+tr909f.fx6_3	tr909f	toggle	flip909lamp_on	324	572.5	24	7
+tr909f.pan7	tr909f	knob	knob_909	350	538	12	12	span=64
+tr909f.fx7_0	tr909f	toggle	flip909lamp_on	344	551.5	24	7
+tr909f.fx7_1	tr909f	toggle	flip909lamp_on	344	558.5	24	7
+tr909f.fx7_2	tr909f	toggle	flip909lamp_on	344	565.5	24	7
+tr909f.fx7_3	tr909f	toggle	flip909lamp_on	344	572.5	24	7
+tr909f.pan8	tr909f	knob	knob_909	372	538	12	12	span=64
+tr909f.fx8_0	tr909f	toggle	flip909lamp_on	366	551.5	24	7
+tr909f.fx8_1	tr909f	toggle	flip909lamp_on	366	558.5	24	7
+tr909f.fx8_2	tr909f	toggle	flip909lamp_on	366	565.5	24	7
+tr909f.fx8_3	tr909f	toggle	flip909lamp_on	366	572.5	24	7
+tr909f.pan9	tr909f	knob	knob_909	392	538	12	12	span=64
+tr909f.fx9_0	tr909f	toggle	flip909lamp_on	386	551.5	24	7
+tr909f.fx9_1	tr909f	toggle	flip909lamp_on	386	558.5	24	7
+tr909f.fx9_2	tr909f	toggle	flip909lamp_on	386	565.5	24	7
+tr909f.fx9_3	tr909f	toggle	flip909lamp_on	386	572.5	24	7
+tr909f.pan10	tr909f	knob	knob_909	414	538	12	12	span=64
+tr909f.fx10_0	tr909f	toggle	flip909lamp_on	408	551.5	24	7
+tr909f.fx10_1	tr909f	toggle	flip909lamp_on	408	558.5	24	7
+tr909f.fx10_2	tr909f	toggle	flip909lamp_on	408	565.5	24	7
+tr909f.fx10_3	tr909f	toggle	flip909lamp_on	408	572.5	24	7
+tr909f.pan11	tr909f	knob	knob_909	434	538	12	12	span=64
+tr909f.fx11_0	tr909f	toggle	flip909lamp_on	428	551.5	24	7
+tr909f.fx11_1	tr909f	toggle	flip909lamp_on	428	558.5	24	7
+tr909f.fx11_2	tr909f	toggle	flip909lamp_on	428	565.5	24	7
+tr909f.fx11_3	tr909f	toggle	flip909lamp_on	428	572.5	24	7
 mix909.activity	mix909	chanled	power_14x14_off	542	513	14	14
 mix909.solo	mix909	toggle	solo_14x14_off	553	513	14	14
 mix909.meter	mix909	meter	meter_8x12_3	596	514	8	12

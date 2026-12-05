@@ -2441,7 +2441,20 @@ fn chip808_ring(
 const LAB_808: &str = "#e9edf2";
 
 fn tr808_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tr808", 518.0, 115.0, |s| {
+    // the face and its FLIP face (the ORB-338X fork's): the same industrial
+    // panel, the FLIP one with the KIT, PAN and FX labels instead of the knobs'
+    for (name, flip) in [("bg_tr808", false), ("bg_tr808_flip", true)] {
+        out.push(Part::new(name, 518.0, 115.0, move |s| {
+            bg_808_face(s, flip);
+        }));
+    }
+}
+
+/// The 808's industrial face (the ORB-338X 808/909 clone), redrawn at 518 px
+/// (never stretched); `flip`: the FLIP face's labels (KIT, PAN, FX) instead of
+/// the knobs' (LEVEL, TONE/TUNE, DECAY/SNAPPY).
+fn bg_808_face(s: &mut Svg, flip: bool) {
+    {
         // the approved industrial panel background (the ORB-338X 808/909 clone),
         // redrawn at 518 px (never stretched): gunmetal, its diagonal gloss and
         // the fine dark mesh over the whole face, the perforated grille strip
@@ -2472,32 +2485,46 @@ fn tr808_bg(out: &mut Vec<Part>) {
         ));
         // the labels stay the ORB's scheme (the approved background's names-on-top
         // would duplicate the legend pills and collide with the LEVEL row): LEVEL
-        // above the first knob row, the second and third rows' names above theirs
+        // above the first knob row, the second and third rows' names above theirs.
+        // The FLIP face (the ORB-338X fork's) labels KIT over the AC column, PAN
+        // over each sound's column and FX over the lamps' rows instead.
         let lab = St::plain(LAB_808).w(500).ls(0.1);
-        for i in 0..12 {
-            text(s, 20.5 + 22.0 * i as f32, 7.9, "LEVEL", 5.3, lab, "");
-        }
-        let row2 = [
-            (1, "TONE"),
-            (2, "TONE"),
-            (3, "TUNE"),
-            (4, "TUNE"),
-            (5, "TUNE"),
-            (9, "TONE"),
-        ];
-        for (i, name) in row2 {
-            text(s, 20.5 + 22.0 * i as f32, 29.6, name, 5.3, lab, "");
-        }
-        // FLIP's label, on the second row's label line (the AC column has no
-        // second-row knob), over its button
-        text(s, 20.5, 29.6, "FLIP", 5.3, lab, "");
-        for (i, name) in [(1, "DECAY"), (2, "SNAPPY"), (9, "DECAY"), (10, "DECAY")] {
-            let (size, st) = if name == "SNAPPY" {
-                (5.0, lab.ls(0.0))
-            } else {
-                (5.3, lab)
-            };
-            text(s, 20.5 + 22.0 * i as f32, 52.3, name, size, st, "");
+        if flip {
+            text(s, 20.5, 7.9, "KIT", 5.3, lab, "");
+            for i in 1..12 {
+                let x = 20.5 + 22.0 * i as f32;
+                text(s, x, 7.9, "PAN", 5.3, lab, "");
+                text(s, x, 29.6, "FX", 5.3, lab, "");
+            }
+            // FLIP's label, on the second row's label line (the AC column has no
+            // second-row knob), over its button
+            text(s, 20.5, 29.6, "FLIP", 5.3, lab, "");
+        } else {
+            for i in 0..12 {
+                text(s, 20.5 + 22.0 * i as f32, 7.9, "LEVEL", 5.3, lab, "");
+            }
+            let row2 = [
+                (1, "TONE"),
+                (2, "TONE"),
+                (3, "TUNE"),
+                (4, "TUNE"),
+                (5, "TUNE"),
+                (9, "TONE"),
+            ];
+            for (i, name) in row2 {
+                text(s, 20.5 + 22.0 * i as f32, 29.6, name, 5.3, lab, "");
+            }
+            // FLIP's label, on the second row's label line (the AC column has no
+            // second-row knob), over its button
+            text(s, 20.5, 29.6, "FLIP", 5.3, lab, "");
+            for (i, name) in [(1, "DECAY"), (2, "SNAPPY"), (9, "DECAY"), (10, "DECAY")] {
+                let (size, st) = if name == "SNAPPY" {
+                    (5.0, lab.ls(0.0))
+                } else {
+                    (5.3, lab)
+                };
+                text(s, 20.5 + 22.0 * i as f32, 52.3, name, size, st, "");
+            }
         }
         // "STEP SEQUENCER" over the step keys, orange like the approved background
         text(
@@ -2514,7 +2541,7 @@ fn tr808_bg(out: &mut Vec<Part>) {
         for (i, name) in NAMES_808.into_iter().enumerate() {
             chip808(s, lx + 22.0 * i as f32, ly, lw, lh, name, false, true);
         }
-    }));
+    }
 }
 
 /// The foregrounds: static art drawn over the controls, where a control's shadow or handle
@@ -2629,6 +2656,20 @@ fn tr808_controls(out: &mut Vec<Part>) {
             },
         ));
     }
+    // the FLIP face's KIT selector (the ORB-338X fork's): an empty chip, its
+    // caption drawn by the FLIP background; no menu is wired here yet
+    out.push(Part::new("sel_22x14", 22.0, 14.0, |s| {
+        rect(
+            s,
+            0.5,
+            0.5,
+            21.0,
+            13.0,
+            1.5,
+            "none",
+            r##"stroke="#77776f" stroke-width="0.6""##,
+        );
+    }));
     // each sound's MUTE over its SOLO (the ORB-338X fork's): round LEDs, the
     // mute green while the sound plays, the solo amber while soloed
     for (kind, hue) in [("mute", "G"), ("solo", "Y")] {
@@ -2641,6 +2682,29 @@ fn tr808_controls(out: &mut Vec<Part>) {
                 |s| led_round(s, 3.5, 3.5, 2.0, hue, on),
             ));
         }
+    }
+    // the FLIP face's effects lamps (the ORB-338X fork's): a dark pill with a
+    // red LED, lit while the sound takes that slot's effect
+    for (state, on) in [("off", false), ("on", true)] {
+        out.push(Part::with_bleed(
+            format!("flip808lamp_{state}"),
+            24.0,
+            7.0,
+            1.0,
+            |s| {
+                rect(
+                    s,
+                    0.5,
+                    0.5,
+                    23.0,
+                    6.0,
+                    3.0,
+                    "#141517",
+                    r##"stroke="#3a3d41" stroke-width="0.6""##,
+                );
+                led_round(s, 12.0, 3.5, 2.0, "R", on);
+            },
+        ));
     }
     // the selected instrument: its chip, lighter, with the orange ring (drawn over the chip)
     let (_, _, lw, lh) = LEGEND_808;
@@ -2794,7 +2858,20 @@ pub const KNOBS_909: [(f32, f32, &str, &str); 28] = [
 ];
 
 fn tr909_bg(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_tr909", 518.0, 115.0, |s| {
+    // the face and its FLIP face (the ORB-338X fork's): the same industrial
+    // panel, the FLIP one with the KIT, PAN and FX labels instead of the knobs'
+    for (name, flip) in [("bg_tr909", false), ("bg_tr909_flip", true)] {
+        out.push(Part::new(name, 518.0, 115.0, move |s| {
+            bg_909_face(s, flip);
+        }));
+    }
+}
+
+/// The 909's industrial face (the ORB-338X 808/909 clone), redrawn at 518 px
+/// (never stretched); `flip`: the FLIP face's labels (KIT, PAN, FX) instead of
+/// the knobs' (TUNE/LEVEL, ATT/DEC/TONE/SNAP).
+fn bg_909_face(s: &mut Svg, flip: bool) {
+    {
         // the approved industrial panel background (the ORB-338X 808/909 clone),
         // redrawn at 518 px (never stretched): gunmetal, its sheen and the fine
         // dark mesh over the whole face, with rivets and the perforated grille
@@ -2838,7 +2915,7 @@ fn tr909_bg(out: &mut Vec<Part>) {
                 text(s, lx, 12.3, lab, 8.2, St::plain("#f0732a").ls(0.5), "");
             }
         };
-        chip(s, 6.4, 18.4, &[(15.6, "AC")]);
+        chip(s, 6.4, 18.4, &[(15.6, if flip { "KIT" } else { "AC" })]);
         for k in 0..5 {
             chip(
                 s,
@@ -2877,12 +2954,21 @@ fn tr909_bg(out: &mut Vec<Part>) {
         }
         // the knob labels in the approved background's light ink (the face is
         // gunmetal now), at the ORB's small size: the mute/solo LEDs sit right
-        // above them, and only the ORB's 2.8 cap clears the LEDs
+        // above them, and only the ORB's 2.8 cap clears the LEDs. The FLIP face
+        // (the ORB-338X fork's) labels PAN over each sound's group and FX over
+        // the lamps' rows instead.
         let lab = St::plain("#d7d9dc").ls(0.1);
-        for (x, y, _, name) in KNOBS_909 {
-            if !name.is_empty() {
-                let ly = if y < 50.0 { 26.2 } else { 53.2 };
-                text(s, x + 6.0, ly, name, 3.8, lab, "");
+        if flip {
+            for x in FLIP_X_909 {
+                text(s, x, 26.2, "PAN", 3.8, lab, "");
+                text(s, x, 39.2, "FX", 3.8, lab, "");
+            }
+        } else {
+            for (x, y, _, name) in KNOBS_909 {
+                if !name.is_empty() {
+                    let ly = if y < 50.0 { 26.2 } else { 53.2 };
+                    text(s, x + 6.0, ly, name, 3.8, lab, "");
+                }
             }
         }
         // FLIP's label, over its button (the ORB's place, under the lower knobs)
@@ -2938,8 +3024,15 @@ fn tr909_bg(out: &mut Vec<Part>) {
             let st = St::plain("#f1f1ee");
             text(s, x + 8.2, 109.25, &(i + 1).to_string(), 5.2, st, "");
         }
-    }));
+    }
 }
+
+/// The centers of the 909's eleven sounds' knob groups (BD..RC): the FLIP face's
+/// PAN knobs and FX lamps sit on them, and the MUTE/SOLO pairs too (the layout's
+/// `MUTE_X_909` is this list).
+pub const FLIP_X_909: [f32; 11] = [
+    46.0, 88.0, 130.0, 172.0, 214.0, 246.0, 266.0, 288.0, 308.0, 330.0, 350.0,
+];
 
 fn tr909_controls(out: &mut Vec<Part>) {
     // the step keys, 16.4 x 16.8: a silver key with a light bar, unlit or orange, amber or
@@ -3092,6 +3185,29 @@ fn tr909_controls(out: &mut Vec<Part>) {
                 |s| led_round(s, 4.5, 4.5, 2.0, hue, on),
             ));
         }
+    }
+    // the FLIP face's effects lamps (the ORB-338X fork's): a dark pill with an
+    // orange LED, lit while the sound takes that slot's effect
+    for (state, on) in [("off", false), ("on", true)] {
+        out.push(Part::with_bleed(
+            format!("flip909lamp_{state}"),
+            24.0,
+            7.0,
+            1.0,
+            |s| {
+                rect(
+                    s,
+                    0.5,
+                    0.5,
+                    23.0,
+                    6.0,
+                    3.0,
+                    "#141517",
+                    r##"stroke="#3a3d41" stroke-width="0.6""##,
+                );
+                led_round(s, 12.0, 3.5, 2.0, "O", on);
+            },
+        ));
     }
     // the selected instrument: its chip's label lit (a patch of the chip under it) and its LED
     for (i, name) in NAMES_909.into_iter().enumerate() {
