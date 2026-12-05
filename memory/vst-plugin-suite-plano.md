@@ -12,18 +12,32 @@ arquivo-fonte foi editado; só este plano + a seção T11 no ROADMAP.
   `.rbse`) e compatibilidade `.rbsx` (chunk `OGEN`, round-trip das linhas
   só-ORB em `extra`, `crates/orb-ui/src/rbsx.rs`). O que o plano previa
   como futuro em §§2-4 para GENERATE/`.rbsx` vale agora como existente.
-- **Clone da 303 do ORB (`orb-303-clone`) aguardando merge no main:** traz
-  arte/layout da 303, estado de UI do LFO, LEDs de step, waveform clicável,
-  gancho `App::generate_open` e coluna MIX — mas o `HEAD` dele não tem
-  `generate/rgen/rbsx/scale/random/rng.rs` nem `tests/rbsx.rs`; o merge tem
-  que manter a versão do main nesses caminhos (ver
-  `memory/vst-4canais-plano.md` §1).
+- **Clone da 303 do ORB MERGIDO no main (`0d7d8ea`, 05/12 01:26) e no branch
+  (`8e77c6c`, 05/12 07:40):** arte/layout da 303, estado de UI do LFO, LEDs
+  de step, waveform clicável, coluna MIX. GENERATE unificado (um só
+  `generate_open`, um só `toggle_generate(Option<usize>)`, menu lê
+  `App::generate_open`); OGEN persiste LFO + solo dentro do `GenState`, sem
+  chunk novo. Os conflitos do merge (`generate.rs`/`rgen.rs`/`state.md`)
+  mantiveram os dois lados — `GenState` tem `drum_gain` + `lfo` + `solo`.
+- **Fundação pronta no branch (`vst-plugin-4-canais`, QC APROVADO):**
+  item (1) FX dedicado por canal no estado (`47fdb49`), item (3) drum gain
+  em músicas novas (`3f89a9a`), item (6) settings unificados (`fb9acde`).
 - **Escopo deste branch (`vst-plugin-4-canais`):** a ordem do Elton de
   05/12 01:08 — plugin VST com QUATRO CANAIS INDEPENDENTES ao abrir, cada
   canal com seus próprios efeitos (rack dedicado PCF/Delay/Dist/Comp por
   instrumento), funções do ORB e sampler 3-M4T1C como 5º canal opcional.
   Plano de implementação em `memory/vst-4canais-plano.md` (itens 1-8, com
-  estado atual, mudança, aceite e dependência do merge do clone).
+  estado atual, mudança, aceite e dependência do merge do clone) + §5 com
+  as atualizações do Elton de 05/12 (especificação VST3 de 5 plugins, modelo
+  de deploy do original, MIDI + MIDI Learn + mapeamento adaptativo, sampler
+  em espera, versão DJ como próxima fase, sequência clone/sampler + MIDI →
+  VST3 → DJ).
+- **Sequência final (Elton, 05/12 04:04/04:14):** clone/sampler + MIDI (em
+  paralelo) → VST3 → versão DJ. A construção final do VST3 espera o clone
+  da 808/909, o rework do sampler E a frente MIDI caírem no main; depois
+  disso, revisar o plano de implantação antes de finalizar. O `release.yml`
+  do Reborn continua esperando a suíte pronta — **NÃO disparar o release do
+  plugin antes**.
 
 ## 0. Decisões fechadas (o pedido do Elton, 2026-12-03 18:55)
 

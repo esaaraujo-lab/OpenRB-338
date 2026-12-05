@@ -343,6 +343,14 @@ só trazer a arte/layout/modelo/controller do clone. Verificar no merge que
 
 ## 3. Ordem de implementação
 
+**Atualização 05/12 07:40: merge do clone feito** (`8e77c6c`, main `0d7d8ea`): os
+conflitos em `generate.rs`/`rgen.rs`/`state.md` foram resolvidos mantendo os
+dois lados — `GenState` agora tem `drum_gain` + `lfo` + `solo`, e o
+encode/decode cobre os três (verificado por grep). GENERATE unificado (um só
+`generate_open`, um só `toggle_generate(Option<usize>)`, menu lê
+`App::generate_open`); OGEN persiste LFO (rate/amount/sync/shape) + solo
+dentro do `GenState`, sem chunk novo — o painel novo não escreve chunk.
+
 1. **Merge do clone primeiro** — com a resolução do §1 (manter
    `generate/rgen/rbsx/scale/random/rng.rs`, `tests/rbsx.rs`). Sem ele, os
    itens 1-UI, 2-UI, 7-LEDs/waveform/LFO-UI ficam bloqueados ou terão que
@@ -369,3 +377,94 @@ só trazer a arte/layout/modelo/controller do clone. Verificar no merge que
   `Decide` D5.)
 - `render --original` e o guarda "só inserir tick 0 quando difere" (§6):
   confirmar divergência do ORB antes de implementar.
+
+## 5. Atualizações pós-plano (Elton, 05/12 03:23–04:14) — incorporadas 05/12 07:40
+
+### 5.1 Sampler rework — item (8) EM ESPERA (ordem do Elton 03:23, aprovada 03:25)
+O 3-M4T1C vira uma bateria de samples com o motor da 909 (cada lane carrega
+um sample); o sampler atual por slices é descartado; a adição de novas
+máquinas (`rack.add`) será removida. **No VST, o canal do sampler fica em
+espera até o rework cair no main** — nada do VST é construído em cima do
+sampler antigo. Quando o rework cair, o item (8) passa a ser: o sampler NOVO
+como 5º canal opcional (opt-in por instância, `sampler_enabled`, default
+off), com o mapa lane i → nota MIDI 36+i e as waves carregadas por lane.
+
+### 5.2 Especificação completa do VST3 (Elton, 05/12 03:52)
+A suíte tem **5 plugins**: 4 separados (só TB-303, só TR-808, só TR-909, só o
+NOVO sampler 3-M4T1C) + 1 rack completo. Os separados TAMBÉM trazem o rack
+de efeitos dedicado daquela máquina. TODOS têm botão de jogar a faixa para
+MIDI com as automações E as automações do rack de efeitos — mecanismo T11:
+arrastar clip MIDI + `.rbse` da máquina + botão Importar; o botão de MIDI
+completo gera `.mid` tipo 1; VST3 não cria faixas na DAW sozinho. Carregar
+`.rbs`/`.rbse`/`.rbsx` num separado carrega SÓ aquela máquina (resto
+ignorado e preservado byte a byte ao salvar, teste S-4); o rack completo
+carrega a música inteira. **Sem conflito com o T11** — duas clarificações
+registradas: (a) os separados levam o rack dedicado da máquina (ênfase da
+especificação) ALÉM do Master do T11 §3; (b) as "automações do rack de
+efeitos" viajam no `.rbse` (settings do dedicado) e o `.mid` leva as notas
+— a própria especificação confirma o mecanismo T11.
+
+### 5.3 Modelo de deploy do plugin (estudado no original pingw33n/OpenRB-338)
+O plugin do original é o crate `orb-plugin` (cdylib + lib): nice-plug
+0.4.2 (vst3 + editor) + nice-plug-egui 0.6.0 (wgpu); editor = painel do
+`orb-ui` na janela do host; motor `orb-engine` + `orb-player`; estado JSON
+com bytes em base64 + SHA-256 do mod; drag-out nativo (`src/drag.rs`,
+task-203) — reaproveitar para o botão de MIDI. Bundle:
+`cargo xtask bundle orb-plugin --release` → `target/bundled/OpenRB-338.vst3`.
+Validação: `scripts/validate-plugin.sh` (pluginval 1.0.4 pinado, SHA-256
+conferido; macOS + Linux x86_64 com xvfb; Windows à mão; job "plugin
+validators" no CI). Release (`release.yml`): tag `v*` (`v<YYYY.MMDD.HHMM>`),
+à mão ou PR com label `build-release`; um só build time
+(`SOURCE_DATE_EPOCH`); 6 targets; artefatos `package-*`, `bin-*` (1 dia) e
+`plugins-*` (1 dia); `.dmg` por arquitetura (só assinatura ad hoc) + `.pkg`
+do plugin (instalador VST3, `scripts/package-pkg.sh`, preinstall remove o
+bundle velho, instala em `/Library/Audio/Plug-Ins/VST3`); NSIS no Linux
+(VST3 em `%COMMONPROGRAMFILES%\VST3`, sem assinatura); AppImage + smoke
+test em container ubuntu:22.04 limpo; release cria DRAFT, nunca publica
+sozinho; re-rodar substitui o draft; release publicada nunca é tocada.
+Instalação: Linux `~/.vst3/` (ou `/usr/lib/vst3`); Windows pasta do `.exe`
+(portátil, marcador `OpenRB-338.portable`) ou `%COMMONPROGRAMFILES%\VST3`;
+macOS `~/Library/Audio/Plug-Ins/VST3/` (ou `/Library`). **Adaptação para a
+suíte: o MESMO pipeline, com 5 bundles** (um por plugin). O `release.yml`
+do Reborn continua esperando a suíte pronta — **NÃO disparar o release do
+plugin antes**. O `pages.yml` do original amarra os links de download à tag
+do release e falha em vez de publicar link morto — preservar isso.
+
+### 5.4 MIDI nas máquinas separadas (Elton, 05/12 03:56)
+Os 4 plugins isolados têm que ser compatíveis com MIDI: tocar as notas por
+teclado MIDI ou pads (via o host/DAW, que roteia o teclado para a faixa do
+plugin) e criar uma música do zero (as notas tocadas entram no pattern, ao
+vivo e gravando). **MIDI Learn nos knobs**: qualquer knob pode ser mapeado
+para um CC do host. Estado verificado: note mode EXISTE (o plugin já recebe
+MIDI e CCs do host, `MidiCCs` em `lib.rs:187`); gravar ao vivo (nota tocada
+→ pattern) NÃO existe (trabalho novo, depende do editor de pattern por
+plugin, Módulo 5 Passo 6); MIDI Learn NÃO existe (trabalho novo — camada de
+mapear CC do host para qualquer knob). **Divisão**: no plugin o MIDI chega
+pelo host; detecção direta de teclados/dispositivos plugados é do app
+standalone (frente MIDI R1, milestone m-7) — não prometer detecção direta
+dentro do plugin.
+
+### 5.5 Mapeamento MIDI adaptativo (Elton, 05/12 04:00) — vale nos plugins
+O mapeamento é ADAPTATIVO por máquina: na 303 as teclas mapeiam para as
+funções de teclas (notas/pitch); na 808 e na 909 as teclas acionam as
+batidas (cada tecla dispara um som de bateria). E é inteligente: se o
+usuário mapear algumas teclas, o sistema completa as demais sozinho, sem
+mapear tecla por tecla. Base já existe — Standard Mapping (`docs/midi.md`
+§5): 303 pitch = nota (36 = C); bateria em notas GM. O novo é o
+completamento inteligente. O resto (MIDI sync master/slave e leitura nativa
+de teclados plugados) é do app standalone, frente MIDI R1 — não desta
+frente; só a divisão fica registrada.
+
+### 5.6 Sequência final (Elton, 05/12 04:04, atualizada 04:14)
+**Clone/sampler + MIDI (em paralelo) → VST3 → versão DJ.** A construção
+final do VST3 espera o clone da 808/909, o rework do sampler E a frente MIDI
+caírem no main. Depois disso, revisar o plano de implantação
+(`memory/plano-deploy-revisado.md` + `memory/vst-plugin-suite-plano.md`)
+antes de finalizar. A frente MIDI roda em paralelo com clone/sampler porque
+não depende das skins e do layout.
+
+### 5.7 Versão DJ — PRÓXIMA FASE, NÃO INICIAR (Elton, 05/12 03:56)
+Só começa depois que o VST3 estiver terminado: uma versão para tocar ao
+vivo no motor do Traktor (sincronia + áudio com o Traktor, carregar um 303
+e tocar/mixar ao vivo), com os knobs mapeáveis por MIDI também. Nada dela é
+implementado nesta frente; só fica registrada aqui como próxima fase.
