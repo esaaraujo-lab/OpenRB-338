@@ -1371,6 +1371,150 @@ impl Rgen {
     }
 }
 
+/// The 3-M4T1C's patterns in the `SMPL` chunk: 32 patterns of 194 bytes.
+pub const SMPL_PATTERNS_LEN: usize = 32 * 194;
+/// The 3-M4T1C's parameters in the `SMPL` chunk: the 909's 33 parameter bytes.
+pub const SMPL_PARAMS_LEN: usize = 33;
+/// The 3-M4T1C's lanes in the `SMPL` chunk: one per instrument (AC has none).
+pub const SMPL_LANES: usize = 11;
+
+/// One 3-M4T1C lane's sample in the fork's `SMPL` chunk: the file name, its
+/// format (the extension, lower-case: wav, mp3, flac...) and the original
+/// bytes, so a song reopens with the same samples it was saved with.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmplLane {
+    pub name: String,
+    pub format: String,
+    pub bytes: Vec<u8>,
+}
+
+/// The fork's `SMPL` chunk (memory/sampler-909-plano.md §4, Option A): the
+/// 3-M4T1C's patterns, parameters and samples. Body: `u16` version = 1, the
+/// 32 patterns in 909 form (32 x 194 bytes: shuffle flag + length + 16 steps
+/// x 12 columns), the 33 parameter bytes, then one entry per lane (11): a `u8`
+/// present flag and, when present, a `u8` name length + name, a `u8` format
+/// length + format, a `u32` little-endian length + the original sample bytes.
+/// Absent, the sampler loads empty, and a song without it writes back
+/// unchanged. A parse failure (a bad version, a short body, a bad flag, a bad
+/// name or format, trailing bytes) does not fail the song: `Song::parse`
+/// keeps the chunk as an [`Unknown`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Smpl {
+    pub patterns: [u8; SMPL_PATTERNS_LEN],
+    pub params: [u8; SMPL_PARAMS_LEN],
+    pub lanes: [Option<SmplLane>; SMPL_LANES],
+}
+
+impl Smpl {
+    /// The only version written and read so far.
+    pub const VERSION: u16 = 1;
+
+    fn parse(c: &RawChunk) -> Result<Self, Error> {
+        let body = c.body;
+        let start = c.start - 8;
+        if body.len() < 2 + SMPL_PATTERNS_LEN + SMPL_PARAMS_LEN {
+            return err("SMPL", start, "chunk too short for patterns and params");
+        }
+        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+            return err("SMPL", start, "unsupported version");
+        }
+        let mut patterns = [0u8; SMPL_PATTERNS_LEN];
+        patterns.copy_from_slice(&body[2..2 + SMPL_PATTERNS_LEN]);
+        let params_at = 2 + SMPL_PATTERNS_LEN;
+        let mut params = [0u8; SMPL_PARAMS_LEN];
+        params.copy_from_slice(&body[params_at..params_at + SMPL_PARAMS_LEN]);
+        let mut off = params_at + SMPL_PARAMS_LEN;
+        let mut lanes: [Option<SmplLane>; SMPL_LANES] = Default::default();
+        for lane in lanes.iter_mut() {
+            if body.len() < off + 1 {
+                return err("SMPL", start, "lane entry overruns the chunk");
+            }
+            let present = body[off];
+            off += 1;
+            match present {
+                0 => continue,
+                1 => {
+                    let name = text(body, &mut off, "SMPL", start)?;
+                    let format = text(body, &mut off, "SMPL", start)?;
+                    if body.len() < off + 4 {
+                        return err("SMPL", start, "lane bytes overrun the chunk");
+                    }
+                    let len = u32::from_le_bytes(body[off..off + 4].try_into().unwrap()) as usize;
+                    off += 4;
+                    if body.len() < off + len {
+                        return err("SMPL", start, "lane bytes overrun the chunk");
+                    }
+                    *lane = Some(SmplLane {
+                        name,
+                        format,
+                        bytes: body[off..off + len].to_vec(),
+                    });
+                    off += len;
+                }
+                f => return err("SMPL", start, format!("unknown lane flag {f}")),
+            }
+        }
+        if off != body.len() {
+            return err("SMPL", start, "trailing bytes after the lanes");
+        }
+        Ok(Smpl {
+            patterns,
+            params,
+            lanes,
+        })
+    }
+
+    fn build(&self) -> Result<Vec<u8>, Error> {
+        let mut out = Vec::new();
+        out.extend_from_slice(&Self::VERSION.to_le_bytes());
+        out.extend_from_slice(&self.patterns);
+        out.extend_from_slice(&self.params);
+        for lane in &self.lanes {
+            match lane {
+                None => out.push(0),
+                Some(lane) => {
+                    out.push(1);
+                    put_len_text(&mut out, &lane.name, "SMPL")?;
+                    put_len_text(&mut out, &lane.format, "SMPL")?;
+                    out.extend_from_slice(&(lane.bytes.len() as u32).to_le_bytes());
+                    out.extend_from_slice(&lane.bytes);
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// A length-prefixed string in a fork chunk: a `u8` length + UTF-8 bytes.
+fn text(body: &[u8], off: &mut usize, chunk: &str, start: usize) -> Result<String, Error> {
+    if body.len() < *off + 1 {
+        return err(chunk, start, "string overruns the chunk");
+    }
+    let len = body[*off] as usize;
+    *off += 1;
+    if body.len() < *off + len {
+        return err(chunk, start, "string overruns the chunk");
+    }
+    let s = std::str::from_utf8(&body[*off..*off + len])
+        .map_err(|_| Error {
+            chunk: chunk.trim_end().to_string(),
+            offset: start,
+            msg: "string is not UTF-8".into(),
+        })?
+        .to_string();
+    *off += len;
+    Ok(s)
+}
+
+fn put_len_text(out: &mut Vec<u8>, s: &str, chunk: &str) -> Result<(), Error> {
+    if s.len() > u8::MAX as usize {
+        return err(chunk, 0, format!("string {s:?} longer than 255"));
+    }
+    out.push(s.len() as u8);
+    out.extend_from_slice(s.as_bytes());
+    Ok(())
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Song {
     pub head: Head,
@@ -1395,6 +1539,9 @@ pub struct Song {
     pub rfxd: Option<Rfxd>,
     /// The fork's `RGEN` chunk when present: the GENERATE menu's settings.
     pub rgen: Option<Rgen>,
+    /// The fork's `SMPL` chunk when present: the 3-M4T1C's patterns, parameters
+    /// and samples.
+    pub smpl: Option<Smpl>,
     pub unknown: Vec<Unknown>,
 }
 
@@ -1495,6 +1642,7 @@ impl Song {
             rack: None,
             rfxd: None,
             rgen: None,
+            smpl: None,
             unknown: Vec::new(),
         }
     }
@@ -1507,7 +1655,7 @@ impl Song {
         let (start, size) = (top[0].start, top[0].body.len());
         let items = read_chunks(data, start + 4, start + size, "RB40")?;
         let (mut head, mut glob, mut usri, mut devl, mut trkl) = (None, None, None, None, None);
-        let (mut rkit, mut rack, mut rfxd, mut rgen) = (None, None, None, None);
+        let (mut rkit, mut rack, mut rfxd, mut rgen, mut smpl) = (None, None, None, None, None);
         let mut unknown = Vec::new();
         for (index, c) in items.iter().enumerate() {
             let dup = || err(&tag_str(&c.tag), c.start - 8, "duplicate chunk");
@@ -1531,6 +1679,7 @@ impl Song {
                 b"RACK" if rack.is_some() => dup()?,
                 b"RFXD" if rfxd.is_some() => dup()?,
                 b"RGEN" if rgen.is_some() => dup()?,
+                b"SMPL" if smpl.is_some() => dup()?,
                 b"RKIT" => match Rkit::parse(c) {
                     Ok(r) => rkit = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
@@ -1545,6 +1694,10 @@ impl Song {
                 },
                 b"RGEN" => match Rgen::parse(c) {
                     Ok(r) => rgen = Some(r),
+                    Err(_) => keep_unknown(&mut unknown),
+                },
+                b"SMPL" => match Smpl::parse(c) {
+                    Ok(r) => smpl = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
                 },
                 _ if is_cat(c, b"DEVL") && devl.is_some() => dup()?,
@@ -1612,6 +1765,7 @@ impl Song {
             rack,
             rfxd,
             rgen,
+            smpl,
             unknown,
         })
     }
@@ -1662,6 +1816,9 @@ impl Song {
         }
         if let Some(rgen) = &self.rgen {
             items.push(chunk(b"RGEN", &rgen.build()?));
+        }
+        if let Some(smpl) = &self.smpl {
+            items.push(chunk(b"SMPL", &smpl.build()?));
         }
         Ok(cat(b"RB40", &items))
     }
@@ -2036,7 +2193,86 @@ mod tests {
         assert_eq!(song.rkit, None);
         assert_eq!(song.rack, None);
         assert_eq!(song.rgen, None);
+        assert_eq!(song.smpl, None);
         assert_eq!(song.write().unwrap(), data);
+    }
+
+    /// SMPL v1 (memory/sampler-909-plano.md §4): a sampler with two lanes of
+    /// samples, for the round-trip tests.
+    fn smpl_sample() -> Smpl {
+        let mut patterns = [0u8; SMPL_PATTERNS_LEN];
+        patterns[0] = 1; // pattern 0 shuffles
+        patterns[1] = 16;
+        patterns[3] = 2; // BD (column 1) on step 0, accent: 2 + 12 * 0 + 1
+        patterns[50] = 1; // SD (column 2) on step 4: 2 + 12 * 4 + 2
+        let mut params = [0u8; SMPL_PARAMS_LEN];
+        params[3] = 100; // BD_LEVEL
+        params[4] = 64; // BD_TUNE
+        let mut lanes: [Option<SmplLane>; SMPL_LANES] = Default::default();
+        lanes[0] = Some(SmplLane {
+            name: "kick.wav".into(),
+            format: "wav".into(),
+            bytes: vec![1, 2, 3, 4],
+        });
+        lanes[10] = Some(SmplLane {
+            name: "ride.flac".into(),
+            format: "flac".into(),
+            bytes: vec![9, 8, 7],
+        });
+        Smpl {
+            patterns,
+            params,
+            lanes,
+        }
+    }
+
+    #[test]
+    fn smpl_round_trips_patterns_params_and_samples() {
+        let data = silent();
+        let mut song = Song::parse(&data).unwrap();
+        song.smpl = Some(smpl_sample());
+        let bytes = song.write().unwrap();
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.smpl, song.smpl);
+        assert_eq!(back.write().unwrap(), bytes);
+        // the sampler's chunk sits after the original bytes, like the other
+        // fork chunks: the song's own body is untouched
+        assert!(bytes[8..].starts_with(&data[8..]));
+    }
+
+    #[test]
+    fn smpl_keeps_an_unparsable_version_and_a_short_body_as_unknown() {
+        let mut song = Song::empty();
+        song.smpl = Some(smpl_sample());
+        let mut bytes = song.write().unwrap();
+        // corrupt the version (the first body byte after the SMPL tag + size)
+        let at = bytes
+            .windows(4)
+            .position(|w| w == b"SMPL")
+            .expect("an SMPL chunk")
+            + 8;
+        bytes[at] = 99;
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.smpl, None);
+        assert_eq!(back.write().unwrap(), bytes);
+        // a body too short for patterns and params does the same
+        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
+        it.push(chunk(b"SMPL", &[1, 0, 0, 0]));
+        let odd = assemble(&it);
+        let song = Song::parse(&odd).unwrap();
+        assert_eq!(song.smpl, None);
+        assert_eq!(song.unknown.len(), 1);
+        assert_eq!(song.unknown[0].tag, *b"SMPL");
+        assert_eq!(song.write().unwrap(), odd);
+    }
+
+    #[test]
+    fn a_duplicate_smpl_chunk_is_an_error() {
+        let mut it: Vec<Vec<u8>> = items(&silent()).into_iter().map(|(_, b)| b).collect();
+        let smpl = smpl_sample();
+        it.push(chunk(b"SMPL", &smpl.build().unwrap()));
+        it.push(chunk(b"SMPL", &smpl.build().unwrap()));
+        assert!(Song::parse(&assemble(&it)).is_err());
     }
 
     #[test]

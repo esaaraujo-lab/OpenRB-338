@@ -788,6 +788,37 @@ impl App {
                 }
             }
         }
+        // the 3-M4T1C comes with the song too (its SMPL chunk): its patterns,
+        // parameters and samples land on the panel, each sample decoded into the
+        // player; a song without one loads the sampler empty. A lane over the
+        // 16 MiB cap, or a sample the hand decoder does not know, stays empty,
+        // with a warning — the load never fails for it.
+        let mut skipped: Vec<String> = Vec::new();
+        match &opened.source.smpl {
+            Some(smpl) => {
+                skipped.extend(self.panel.apply_smpl(smpl));
+                let samples: Vec<(usize, String, std::sync::Arc<Vec<u8>>)> = self
+                    .panel
+                    .sampler_samples
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, s)| s.as_ref().map(|s| (i, s.name.clone(), s.bytes.clone())))
+                    .collect();
+                for (lane, name, bytes) in samples {
+                    match orb_engine::studio::audio_file::Wave::decode(&bytes) {
+                        Ok(wave) => self.studio_wave_done(lane, wave),
+                        Err(_) => skipped.push(name),
+                    }
+                }
+            }
+            None => self.panel.clear_sampler(),
+        }
+        if !skipped.is_empty() {
+            self.status = Some(format!(
+                "Samples skipped (over the 16 MiB cap or undecodable): {}",
+                skipped.join(", ")
+            ));
+        }
         // the song document's constructor `sub_425C4D` opens the mod, then `sub_426C67`
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
@@ -1033,6 +1064,7 @@ impl App {
             &self.modules,
             &dedicated,
             document::rgen_of(&gen_state),
+            document::smpl_of(&self.panel),
         );
         // the `.rbsx`'s OGEN chunk: only an `.rbsx` carries it (its GENERATE settings
         // and the lines the Reborn does not own yet); an `.rbs`/`.rbse` keeps the

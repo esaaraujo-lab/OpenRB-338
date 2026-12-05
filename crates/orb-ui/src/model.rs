@@ -1251,6 +1251,51 @@ impl Panel {
         }
     }
 
+    /// The `SMPL` chunk's sampler state onto the panel: its patterns, its
+    /// parameters (the 909's bytes back to knob positions) and its samples; the
+    /// selection starts at pattern 0, BD. A lane whose bytes would push the
+    /// song over the 16 MiB cap is skipped, and its name is returned, so the
+    /// load can warn instead of failing.
+    pub fn apply_smpl(&mut self, smpl: &rbs::Smpl) -> Vec<String> {
+        *self.sampler_patterns = smpl.patterns;
+        self.sampler_pattern = 0;
+        self.sampler_bank = 0;
+        self.sampler_inst = 1;
+        for (name, byte) in SAMPLER_KNOB_BYTES {
+            let v = (i32::from(smpl.params[byte]) * 1000) / 127;
+            self.knobs.insert(format!("ondamoler.{name}"), v);
+        }
+        let mut skipped = Vec::new();
+        for (i, lane) in smpl.lanes.iter().enumerate() {
+            let Some(lane) = lane else { continue };
+            if self.sampler_can_add(lane.bytes.len()) {
+                self.sampler_samples[i] = Some(SampleRef {
+                    name: lane.name.clone(),
+                    format: lane.format.clone(),
+                    bytes: std::sync::Arc::new(lane.bytes.clone()),
+                });
+            } else {
+                skipped.push(lane.name.clone());
+            }
+        }
+        skipped
+    }
+
+    /// The sampler back to empty: the default patterns and parameters, no sample
+    /// in any lane — what a song without an `SMPL` chunk loads with. The knobs
+    /// go back to their defaults (a missing knob reads 0, not its default).
+    pub fn clear_sampler(&mut self) {
+        self.sampler_patterns = orb_engine::studio::sampler::default_patterns();
+        self.sampler_samples = std::array::from_fn(|_| None);
+        self.sampler_pattern = 0;
+        self.sampler_bank = 0;
+        self.sampler_inst = 1;
+        for (name, byte) in SAMPLER_KNOB_BYTES {
+            self.knobs
+                .insert(format!("ondamoler.{name}"), sampler_knob_default(byte));
+        }
+    }
+
     /// A dedicated rack's plate values as a chunk's block, for the save: the knobs,
     /// faders, switches, toggles and numbers the plates hold, in the chunk's scales.
     /// `prefix` as in [`apply_dedicated`]. A value never touched reads as the
