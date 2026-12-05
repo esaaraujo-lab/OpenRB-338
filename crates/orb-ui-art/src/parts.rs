@@ -2442,19 +2442,34 @@ const LAB_808: &str = "#e9edf2";
 
 fn tr808_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tr808", 518.0, 115.0, |s| {
-        // the approved panel background (decision 14), redrawn at 518 px (never
-        // stretched): glossy black metal, its diagonal gloss and the fine white mesh
-        // over the whole face, with corner screws
+        // the approved industrial panel background (the ORB-338X 808/909 clone),
+        // redrawn at 518 px (never stretched): gunmetal, its diagonal gloss and
+        // the fine dark mesh over the whole face, the perforated grille strip
+        // between the knobs and the step keys, with rivets
         rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
         rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#m808)", "");
         let mesh = s.uid("mesh808");
         s.raw(&format!(
-            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#fff" opacity="0.07"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="2" fill="url(#{mesh})"/>"##
+            r##"<defs><pattern id="{mesh}" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.8" cy="1.8" r="1.4" fill="#000000" fill-opacity="0.45"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="2" fill="url(#{mesh})"/>"##
         ));
         rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#gloss808)", "");
-        for (sx, sy) in [(8.0, 8.0), (510.0, 8.0), (8.0, 107.0), (510.0, 107.0)] {
-            circle(s, sx, sy, 2.2, "#3a3d42", "");
+        for (sx, sy) in [
+            (8.0, 8.0),
+            (259.0, 8.0),
+            (510.0, 8.0),
+            (8.0, 107.0),
+            (259.0, 107.0),
+            (510.0, 107.0),
+        ] {
+            circle(s, sx, sy, 2.2, "#3a3c40", "");
         }
+        // the perforated grille strip between the knobs and the step keys, from
+        // the approved background (14..352 of its 366 px; the legend chips paint
+        // over its middle)
+        let grille = s.uid("meshB808");
+        s.raw(&format!(
+            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.9" fill="#000000" fill-opacity="0.55"/><circle cx="3.2" cy="3.2" r="0.6" fill="#ffffff" fill-opacity="0.15"/></pattern></defs><rect x="14" y="74" width="338" height="9" fill="#1b1d1f"/><rect x="14" y="74" width="338" height="9" fill="url(#{grille})"/><rect x="14" y="74" width="338" height="9" fill="none" stroke="#3a3d41" stroke-width="0.7"/>"##
+        ));
         // the labels stay the ORB's scheme (the approved background's names-on-top
         // would duplicate the legend pills and collide with the LEVEL row): LEVEL
         // above the first knob row, the second and third rows' names above theirs
@@ -2473,6 +2488,9 @@ fn tr808_bg(out: &mut Vec<Part>) {
         for (i, name) in row2 {
             text(s, 20.5 + 22.0 * i as f32, 29.6, name, 5.3, lab, "");
         }
+        // FLIP's label, on the second row's label line (the AC column has no
+        // second-row knob), over its button
+        text(s, 20.5, 29.6, "FLIP", 5.3, lab, "");
         for (i, name) in [(1, "DECAY"), (2, "SNAPPY"), (9, "DECAY"), (10, "DECAY")] {
             let (size, st) = if name == "SNAPPY" {
                 (5.0, lab.ls(0.0))
@@ -2481,8 +2499,16 @@ fn tr808_bg(out: &mut Vec<Part>) {
             };
             text(s, 20.5 + 22.0 * i as f32, 52.3, name, size, st, "");
         }
-        // "STEP SEQUENCER" over the step keys, from the approved background
-        text(s, 144.0, 88.0, "STEP SEQUENCER", 5.0, lab.w(700), "");
+        // "STEP SEQUENCER" over the step keys, orange like the approved background
+        text(
+            s,
+            144.0,
+            88.0,
+            "STEP SEQUENCER",
+            5.0,
+            St::plain("#ff6a1f").w(700),
+            "",
+        );
         // (the upper labels' chips lie over the tone knobs' shadows: `fg_tr808`)
         let (lx, ly, lw, lh) = LEGEND_808;
         for (i, name) in NAMES_808.into_iter().enumerate() {
@@ -2572,6 +2598,47 @@ fn tr808_controls(out: &mut Vec<Part>) {
                     rect(s, 0.7, 0.6, 11.2, 0.6, 0.3, "#fff", r#"opacity="0.6""#);
                     led_round(s, 6.3, 3.2, 1.15, "R", on);
                 },
+            ));
+        }
+    }
+    // FLIP (the ORB-338X fork's): a cream key in a dark frame, its round light
+    // gray, red when on
+    for (state, on) in [("off", false), ("on", true)] {
+        out.push(Part::with_bleed(
+            format!("flip_{state}"),
+            17.0,
+            14.0,
+            1.0,
+            |s| {
+                rect(s, 0.25, 0.25, 16.5, 13.5, 2.0, "#1d1d1f", "");
+                rect(s, 1.5, 1.5, 14.0, 11.0, 1.5, "#e7e7d5", "");
+                let (fill, ring) = if on {
+                    ("#ff261e", "#881612")
+                } else {
+                    ("#adada0", "#7a7a71")
+                };
+                circle(s, 8.5, 6.5, 2.25, fill, "");
+                circle(
+                    s,
+                    8.5,
+                    6.5,
+                    2.0,
+                    "none",
+                    &format!(r#"stroke="{ring}" stroke-width="0.6""#),
+                );
+            },
+        ));
+    }
+    // each sound's MUTE over its SOLO (the ORB-338X fork's): round LEDs, the
+    // mute green while the sound plays, the solo amber while soloed
+    for (kind, hue) in [("mute", "G"), ("solo", "Y")] {
+        for (state, on) in [("off", false), ("on", true)] {
+            out.push(Part::with_bleed(
+                format!("drum808{kind}_{state}"),
+                7.0,
+                7.0,
+                2.0,
+                |s| led_round(s, 3.5, 3.5, 2.0, hue, on),
             ));
         }
     }
@@ -2678,7 +2745,7 @@ pub fn chip_909(i: usize) -> (f32, f32, f32) {
 /// (r 1.05), their centers.
 pub fn led_909(i: usize) -> (f32, f32) {
     match i {
-        0 => (10.0, 53.8),
+        0 => (10.0, 19.2),
         1..=5 => (28.4 + 42.0 * (i - 1) as f32 + 3.6, 78.3),
         _ => {
             let x = 238.4 + 42.0 * ((i - 6) / 2) as f32;
@@ -2728,23 +2795,31 @@ pub const KNOBS_909: [(f32, f32, &str, &str); 28] = [
 
 fn tr909_bg(out: &mut Vec<Part>) {
     out.push(Part::new("bg_tr909", 518.0, 115.0, |s| {
-        // the approved panel background (decision 14), redrawn at 518 px (never
-        // stretched): the original cream, its sheen and the fine mesh over the whole
-        // face, with corner screws and the perforated grille at the right end
+        // the approved industrial panel background (the ORB-338X 808/909 clone),
+        // redrawn at 518 px (never stretched): gunmetal, its sheen and the fine
+        // dark mesh over the whole face, with rivets and the perforated grille
+        // at the right end
         rect(s, 0.0, 0.0, 518.0, 115.0, 0.0, SEAM, "");
         rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#m909)", "");
         let mesh = s.uid("mesh909");
         s.raw(&format!(
-            r##"<defs><pattern id="{mesh}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1" fill="#202226" opacity="0.1"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="2" fill="url(#{mesh})"/>"##
+            r##"<defs><pattern id="{mesh}" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="1.8" cy="1.8" r="1.4" fill="#000000" fill-opacity="0.45"/></pattern></defs><rect x="1" y="1" width="516" height="113" rx="2" fill="url(#{mesh})"/>"##
         ));
         rect(s, 1.0, 1.0, 516.0, 113.0, 2.0, "url(#sheen909)", "");
-        for (sx, sy) in [(8.0, 8.0), (510.0, 8.0), (8.0, 107.0), (510.0, 107.0)] {
-            circle(s, sx, sy, 2.2, "#26282b", "");
+        for (sx, sy) in [
+            (8.0, 8.0),
+            (259.0, 8.0),
+            (510.0, 8.0),
+            (8.0, 107.0),
+            (259.0, 107.0),
+            (510.0, 107.0),
+        ] {
+            circle(s, sx, sy, 2.2, "#3a3c40", "");
         }
         // the grille, flush right like the approved background's (335 of 366)
         let grille = s.uid("meshB909");
         s.raw(&format!(
-            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.6" fill="#14161a" opacity="0.4"/><circle cx="2.5" cy="2.5" r="0.9" fill="#000" opacity="0.35"/></pattern></defs><rect x="487" y="28" width="28" height="40" rx="1" fill="#cfccc2"/><rect x="487" y="28" width="28" height="40" rx="1" fill="url(#{grille})"/><rect x="487" y="28" width="28" height="40" rx="1" fill="none" stroke="#8f8a7d" stroke-width="0.8"/>"##
+            r##"<defs><pattern id="{grille}" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.9" fill="#000000" fill-opacity="0.55"/><circle cx="3.2" cy="3.2" r="0.6" fill="#ffffff" fill-opacity="0.15"/></pattern></defs><rect x="487" y="28" width="28" height="40" rx="1" fill="#1b1d1f"/><rect x="487" y="28" width="28" height="40" rx="1" fill="url(#{grille})"/><rect x="487" y="28" width="28" height="40" rx="1" fill="none" stroke="#3a3d41" stroke-width="0.8"/>"##
         ));
         // the instrument chips, unlit (the app lays the selected one's lit label over it)
         let chip = |s: &mut Svg, x: f32, w: f32, labels: &[(f32, &str)]| {
@@ -2800,40 +2875,44 @@ fn tr909_bg(out: &mut Vec<Part>) {
                 r#"opacity="0.9""#,
             );
         }
-        // the knob labels in the approved background's dark ink (the cream face
-        // needs dark text; the old light ink belonged to the dark mockup face)
-        let lab = St::plain("#1b1c1e").ls(0.1);
+        // the knob labels in the approved background's light ink (the face is
+        // gunmetal now), at the ORB's small size: the mute/solo LEDs sit right
+        // above them, and only the ORB's 2.8 cap clears the LEDs
+        let lab = St::plain("#d7d9dc").ls(0.1);
         for (x, y, _, name) in KNOBS_909 {
             if !name.is_empty() {
-                let ly = if y < 50.0 { 24.2 } else { 50.4 };
-                text(s, x + 6.0, ly, name, 5.2, lab, "");
+                let ly = if y < 50.0 { 26.2 } else { 53.2 };
+                text(s, x + 6.0, ly, name, 3.8, lab, "");
             }
         }
-        // the AC box, its selection LED unlit
+        // FLIP's label, over its button (the ORB's place, under the lower knobs)
+        text(s, 15.0, 53.2, "FLIP", 3.8, lab, "");
+        // the AC box, its selection LED unlit: between the AC chip and the AC
+        // knob now, so FLIP fits at the ORB's place below the knobs
         rect(
             s,
             6.2,
-            49.6,
+            15.0,
             17.6,
             8.4,
             1.0,
             "none",
             r##"stroke="#55554f" stroke-width="0.5""##,
         );
-        led_round(s, 10.0, 53.8, 1.1, "R", false);
-        text(s, 17.0, 55.7, "AC", 5.0, lab, "");
-        // the flam box
+        led_round(s, 10.0, 19.2, 1.1, "R", false);
+        text(s, 17.0, 21.2, "AC", 5.0, lab, "");
+        // the flam box, below FLIP now
         rect(
             s,
             4.6,
-            62.6,
+            70.0,
             20.6,
-            50.2,
+            42.8,
             1.0,
             "none",
             r##"stroke="#77776f" stroke-width="0.5""##,
         );
-        text(s, 15.0, 70.6, "FLAM", 5.2, lab, "");
+        text(s, 15.0, 74.5, "FLAM", 3.8, lab, "");
         // the name labels, their selection LEDs unlit
         let names = ["BASS DRUM", "SNARE DRUM", "LOW TOM", "MID TOM", "HI TOM"];
         let cell = r##"stroke="#4c4c47" stroke-width="0.5""##;
@@ -2968,6 +3047,51 @@ fn tr909_controls(out: &mut Vec<Part>) {
                 }
             },
         ));
+    }
+    // FLIP (the ORB-338X fork's): the same light key as the flam button, its
+    // pill dark, orange when on
+    for (state, on) in [("off", false), ("on", true)] {
+        out.push(Part::with_bleed(
+            format!("flip909_{state}"),
+            17.0,
+            14.0,
+            1.0,
+            |s| {
+                rect(s, 1.0, 0.5, 15.0, 13.0, 2.5, "#6e6c68", "");
+                rect(s, 2.0, 1.5, 13.0, 11.0, 2.0, "#f6f3ea", "");
+                let (fill, stroke) = if on {
+                    ("#ff8a15", "#000000")
+                } else {
+                    ("#000000", "#000000")
+                };
+                let opacity = if on { "" } else { r#"opacity="0.19""# };
+                rect(
+                    s,
+                    5.5,
+                    5.0,
+                    6.0,
+                    3.0,
+                    1.5,
+                    fill,
+                    &format!(
+                        r#"stroke="{stroke}" stroke-width="0.6" stroke-opacity="0.25" {opacity}"#
+                    ),
+                );
+            },
+        ));
+    }
+    // each sound's MUTE left of its SOLO (the ORB-338X fork's): round LEDs, the
+    // mute green while the sound plays, the solo amber while soloed
+    for (kind, hue) in [("mute", "G"), ("solo", "Y")] {
+        for (state, on) in [("off", false), ("on", true)] {
+            out.push(Part::with_bleed(
+                format!("drum909{kind}_{state}"),
+                9.0,
+                9.0,
+                2.0,
+                |s| led_round(s, 4.5, 4.5, 2.0, hue, on),
+            ));
+        }
     }
     // the selected instrument: its chip's label lit (a patch of the chip under it) and its LED
     for (i, name) in NAMES_909.into_iter().enumerate() {
@@ -3225,27 +3349,33 @@ fn mixer_bg(out: &mut Vec<Part>) {
 /// The ORB-338X 303 rows' MIX column (the mixer's strip at each row's right end,
 /// 70 x 115): its background, the channel's activity/solo LEDs, the header meter,
 /// the effects slots' labels and the COMP key.
+/// A MIX column's face, shared by the 303's (`bg_mix303`) and the 808's and
+/// 909's (`bg_mix808`, `bg_mix909`) columns (the ORB-338X 808/909 clone).
+fn mix_column_bg(s: &mut Svg) {
+    // the ORB mixer's face: dark slate with a sea-green header holding MIX
+    rect(s, 0.0, 0.0, 70.0, 115.0, 0.0, SEAM, "");
+    rect(s, 1.0, 1.0, 68.0, 113.0, 3.0, "#3b4656", "");
+    rect(s, 2.0, 2.0, 66.0, 18.0, 2.0, "#3b8a8f", "");
+    text(s, 43.0, 13.2, "MIX", 6.0, St::plain("#fbfbf8"), "");
+    text(s, 19.0, 54.0, "PAN", 4.1, St::plain("#9aa7b8"), "");
+    // the EQ's labels, left of its HI, MID and LO knobs
+    for (i, name) in ["HI", "MID", "LO"].into_iter().enumerate() {
+        text(
+            s,
+            50.0,
+            43.9 + 22.0 * i as f32,
+            name,
+            4.1,
+            St::plain("#9aa7b8").end(),
+            "",
+        );
+    }
+}
+
 fn mix303_parts(out: &mut Vec<Part>) {
-    out.push(Part::new("bg_mix303", 70.0, 115.0, |s| {
-        // the ORB mixer's face: dark slate with a sea-green header holding MIX
-        rect(s, 0.0, 0.0, 70.0, 115.0, 0.0, SEAM, "");
-        rect(s, 1.0, 1.0, 68.0, 113.0, 3.0, "#3b4656", "");
-        rect(s, 2.0, 2.0, 66.0, 18.0, 2.0, "#3b8a8f", "");
-        text(s, 43.0, 13.2, "MIX", 6.0, St::plain("#fbfbf8"), "");
-        text(s, 19.0, 54.0, "PAN", 4.1, St::plain("#9aa7b8"), "");
-        // the EQ's labels, left of its HI, MID and LO knobs
-        for (i, name) in ["HI", "MID", "LO"].into_iter().enumerate() {
-            text(
-                s,
-                50.0,
-                43.9 + 22.0 * i as f32,
-                name,
-                4.1,
-                St::plain("#9aa7b8").end(),
-                "",
-            );
-        }
-    }));
+    for name in ["bg_mix303", "bg_mix808", "bg_mix909"] {
+        out.push(Part::new(name, 70.0, 115.0, mix_column_bg));
+    }
     // the channel's activity LED (green while the channel sounds; a click mutes it)
     // and its SOLO LED (amber)
     for (state, on) in [("off", false), ("on", true)] {

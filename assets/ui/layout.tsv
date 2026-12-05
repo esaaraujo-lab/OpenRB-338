@@ -642,7 +642,7 @@ tr909.mark_CH	tr909	mark	sel909_CH	368.8	514.6	19.8	9.2	slot=8 lit=- litsel=sel9
 tr909.mark_OH	tr909	mark	sel909_OH	388.6	514.6	19.8	9.2	slot=9 lit=- litsel=sel909_OH
 tr909.mark_CC	tr909	mark	sel909_CC	410.8	514.6	19.8	9.2	slot=10 lit=- litsel=sel909_CC
 tr909.mark_RC	tr909	mark	sel909_RC	430.6	514.6	19.8	9.2	slot=11 lit=- litsel=sel909_RC
-tr909.led_AC	tr909	mark	led909ac_on	97.5	561.3	5	5	slot=0 lit=led909ac_lit litsel=led909ac_lit
+tr909.led_AC	tr909	mark	led909ac_on	97.5	526.7	5	5	slot=0 lit=led909ac_lit litsel=led909ac_lit
 tr909.led_BD	tr909	mark	led909_on	119.5	585.8	5	5	slot=1 lit=led909_lit litsel=led909_lit
 tr909.led_SD	tr909	mark	led909_on	161.5	585.8	5	5	slot=2 lit=led909_lit litsel=led909_lit
 tr909.led_LT	tr909	mark	led909_on	203.5	585.8	5	5	slot=3 lit=led909_lit litsel=led909_lit
