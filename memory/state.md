@@ -5,18 +5,26 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
 
 ## 2026-12-05 (best-of-three — unir Acid-Recall + F38 + Reborn; branch best-of-three)
 
-- **Fase 1 — estudo + plano (em andamento)**: ordem do Elton 13:18 — unir o
-  melhor dos três (Acid-Recall + F38 + Reborn) com skin mista + integrar as
-  funções de cada. REGRA HONESTA: não se clona motor — o F38 não tem ancestral
-  comum com o upstream (porte manual) e o Acid é Windows-first (DX12/ASIO);
-  portam-se as FUNÇÕES para o NOSSO motor (bit-exato ReBirth + sampler 909 +
-  MIDI + VST). Base: main `2c919a1`. 4 estudos lançados em paralelo (F38,
-  Acid-Recall, AfterBirth, paleta + preview da skin mista). O plano sai em
-  `memory/best-of-three-plano.md` quando os estudos voltarem. Fase 2
-  (implementação) SÓ depois que o main tiver o merge do clone 808/909 + a
-  correção MIX do sampler (frentes rodando no main worktree — não mexer lá).
-  Fonte: `~/workspace/research_notes/forks-openrb-338-20261205/report.md`
-  (20 itens P0/P1/P2) + screenshots do F38 em `~/workspace/your_files/f38/`.
+- **Fase 1 — estudo + plano CONCLUÍDA** (`memory/best-of-three-plano.md`):
+  4 estudos (F38, Acid-Recall, AfterBirth, skin mista) + plano com paleta
+  + preview. Paleta mista: nossa base industrial gunmetal `#1B1D1F` +
+  laranja `#F08A24` + topo navy `#2C3542` e MIX teal `#438D92` do F38
+  moderno + creme `#ECEBE5` na zona de steps + madeira `#6A4228` nas
+  bochechas + semântica Acid no medidor (−6 laranja / 0 vermelho).
+  Preview: `~/workspace/your_files/skin-mista-preview.jpg` (2126×700),
+  script `~/workspace/tools/reborn-rack-pillow/skin_mista_preview.py`.
+  P0 (13 itens, §2 do plano): tracker, Master Rack, Piano Roll, patterns
+  32/64, arpejadores, playheads+BPM no sampler, bitcrusher, medidores,
+  stems, UP/DN+polimetria, melhoria do GENERATE, MIDI clock por áudio,
+  modelo CI/Pages. Recomendação: abrir com bitcrusher + medidores
+  (baratos, alimentam o Master Rack). NÃO portar: warp/gater/sidechain,
+  remoção do VST3, rebrand, `.recall`, motores, WinMM/DX12, LADDER,
+  `.rbr` como arquivo. Decides p/ o Elton: (1) aprovar paleta+preview,
+  (2) abertura da sequência, (3) Vinyl depois, (4) 606 depois, (5) NVDA
+  como frente separada. Correção: o AfterBirth NÃO estava no relatório
+  de forks (zero ocorrências) — estudado direto do repo (v0.3.0).
+  **Fase 2 SÓ depois** que o main tiver o clone 808/909 + a correção MIX
+  do sampler (main ainda em `2c919a1` em 05/12 13:27).
 
 ## 2026-12-05 (3-M4T1C como 909 — Passos 2 a 6; branch sampler-909-engine)
 
