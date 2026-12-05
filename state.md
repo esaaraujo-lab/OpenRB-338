@@ -54,11 +54,30 @@ Ordem do Elton (05/12 16:12): commit + push no branch a cada passo concluído
 ## Progresso
 
 - [x] Worktree + branch criados (197b566). Plano lido. Referência F38 lida.
-- [ ] PASSO 1 — Bitcrusher: `orb-engine/src/bitcrush.rs` + `Frame::set_bitcrush`
+- [x] PASSO 1 — Bitcrusher: `orb-engine/src/bitcrush.rs` + `Frame::set_bitcrush`
       + chunk `BCSH` (`rbs`) + `document.rs` + UI da janela Master + testes.
+      → commit `e656ea0` + push no `origin/bestofthree-p0-bitcrusher-meters`
+      (05/12 ~16:47). Rbs bcsh test: 1 passed.
+      Teste engine 05/12 ~17:15 (após 2 builds mortos por SIGTERM na VM
+      carregada): 8 passed, 1 failed — `high_crush_leaves_the_bass_clean`
+      (0.347 vs 0.5). Causa: DEFEITO DO TESTE, não do DSP — o teste
+      processava o mesmo buffer 4x in place, realimentando a rampa de
+      assentamento do one-pole como entrada; o DSP (split one-pole 250 Hz,
+      tritura só o alto, soma o grave) está certo per F38. Corrigido: refill
+      de 0.5 a cada bloco. Re-teste 05/12 ~17:30: **9 passed, 0 failed**
+      (8 unitários do bitcrusher + teste de frame; o 2º comando filtrou 0
+      testes — o teste de frame vive em `frame::tests::routing::`, não em
+      `frame::tests::`).
+- [ ] PASSO 2 — Medidores: rascunho de aplicação em `/tmp/step2/draft.md`
+      (aplicar SÓ após o re-teste terminar — editar o engine antes corrompe
+      o build em curso). Reusa `studio::meter::Meter` (tornar `pub`); Frame
+      ganha `master_meter` + `channel_meter`; Snapshot ganha `master_peak` +
+      `channel_peak`; janela Master ganha 6 medidores de 10 segmentos + CLIP.
       → commit + push.
-- [ ] PASSO 2 — Medidores: `orb-engine/src/meter.rs` + `Frame` (master L/R +
-      4 canais) + `Snapshot` + UI (10 segmentos + CLIP) + testes.
-      → commit + push.
+      Nota: `studio/meter.rs` JÁ implementa a semântica do P0-8 (release
+      24 dB/s, hold 1 s, latch CLIP 3 s, NaN/Inf acende clip) e o Studio já
+      alimenta 8 medidores — mas só quando há Studio, e a UI nunca lê
+      `meter_readings()`. O passo 2 REUSA `studio::meter::Meter` no Frame
+      (tornar `pub`), para todo frame ter medidor, e expõe no Snapshot.
 - [ ] Gates: fmt nightly-2026-10-18, clippy, testes-alvo, corpus_golden.
       QC skill antes de reportar.

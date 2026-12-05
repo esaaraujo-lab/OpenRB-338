@@ -302,7 +302,11 @@ mod tests {
         };
         let mut l = [0.5f32; 64];
         let mut r = [0.5f32; 64];
+        // A fresh DC block each time: processing in place would feed the
+        // previous block's settling ramp back in as the input.
         for _ in 0..4 {
+            l.fill(0.5);
+            r.fill(0.5);
             crush.process(&s, &mut l, &mut r);
         }
         for x in l.iter().chain(r.iter()) {
