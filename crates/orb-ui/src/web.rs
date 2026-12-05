@@ -1369,7 +1369,7 @@ impl crate::app::App {
         // before the reconnect: a song that does not convert or load is not reconnected (the
         // player keeps its old transport, whose port is gone), and the output is marked broken,
         // so the song shows stopped at the next frame and the next tap rebuilds and tries again
-        let song = self.song_for_save().and_then(|s| {
+        let song = self.song_for_save(false).and_then(|s| {
             orb_engine::load::convert(&s).map_err(|e| format!("cannot load the song: {e:?}"))
         });
         let transport = OUTPUT.with_borrow(|o| o.as_ref().map(|o| o.transport()));

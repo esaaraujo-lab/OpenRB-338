@@ -1,7 +1,8 @@
 //! A small deterministic generator (xorshift64*): the random choice and the GENERATE menu
 //! need no cryptographic randomness, and no new dependency for one number in [0, 1).
 //! One generator for the whole crate: the radio's pick and the menu's `random.rs` share it.
-//! Seeded from the clock (`web_time`, so it works on the web too).
+//! Seeded from the clock (`std::time` natively, `web_time` on the web, where std's
+//! clock panics).
 
 #[derive(Clone, Debug)]
 pub struct Rng(u64);
@@ -14,8 +15,13 @@ impl Default for Rng {
 
 impl Rng {
     pub fn new() -> Self {
+        #[cfg(target_arch = "wasm32")]
         let t = web_time::SystemTime::now()
             .duration_since(web_time::UNIX_EPOCH)
+            .map_or(1, |d| d.as_nanos() as u64);
+        #[cfg(not(target_arch = "wasm32"))]
+        let t = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
             .map_or(1, |d| d.as_nanos() as u64);
         Self::from_seed(t)
     }

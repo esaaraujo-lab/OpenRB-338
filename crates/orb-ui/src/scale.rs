@@ -270,7 +270,7 @@ mod tests {
     }
 
     #[test]
-    fn 303_2_waits_for_303_1() {
+    fn synth_2_waits_for_synth_1() {
         let mut sk = ScaleKeys::default();
         assert!(sk.enabled(0) && !sk.enabled(1));
         assert!(sk.scale_options(1).is_empty());
@@ -285,7 +285,7 @@ mod tests {
     }
 
     #[test]
-    fn 303_2_is_offered_only_what_fits_303_1() {
+    fn synth_2_is_offered_only_what_fits_synth_1() {
         let mut sk = ScaleKeys::default();
         sk.set_scale(0, s("IONIAN"));
         sk.set_key(0, k("C"));

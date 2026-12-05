@@ -276,7 +276,11 @@ mod tests {
     fn alter_moves_the_chosen_fields_together_and_keeps_the_others() {
         let old = varied();
         let mut p = old;
-        alter(&mut p, [false, false, true, false, true], &mut Rng::from_seed(4));
+        alter(
+            &mut p,
+            [false, false, true, false, true],
+            &mut Rng::from_seed(4),
+        );
         assert_ne!(p, old);
         // the same notes, rests and accents, in other places, moved together
         let mut a: Vec<_> = old.iter().map(|s| (s.note, s.rest, s.accent)).collect();

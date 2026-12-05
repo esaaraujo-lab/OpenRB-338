@@ -11,8 +11,8 @@
 //!
 //! 1. SCALE | KEY: a press opens the field's list under it (the mouse wheel or the slider scroll
 //!    it); a press on an item chooses it. SCALE first, then KEY; 303 2 is offered only what fits
-//!    303 1 (`scale.rs`). The 303's keys of the chosen scale are lit light cyan (the
-//!    `key_*_scale` parts, post-merge; `glows`).
+//!    303 1 (`scale.rs`). The 303's keys of the chosen scale are lit light cyan (the `key_*_scale`
+//!    parts, post-merge; `glows`).
 //! 2. Five buttons, UP (up arrow), DOWN (down arrow), ACCENT (>), SLIDE (a slash) and NOTE (a note;
 //!    drawn as text here: the art's `gen_sym_*` parts do not exist yet, post-merge), usable once
 //!    the scale and key are chosen; then GENERATE, usable once a button is chosen: it writes the
@@ -42,8 +42,8 @@ use eframe::egui::{
 use crate::app::{App, View};
 use crate::palette::{INK, INK_DIM, SLATE_DARK};
 use crate::random;
-use crate::rng::Rng;
 use crate::rgen::GenState;
+use crate::rng::Rng;
 use crate::scale::{self, KEYS, SCALES, ScaleKeys};
 use crate::skin::Layout;
 
@@ -281,12 +281,7 @@ impl App {
     }
 
     /// The panel rectangle of the last row's button `i` (RESET, UNDO, REDO).
-    fn bottom_rect(
-        &self,
-        synth: usize,
-        i: usize,
-        layout: &Layout,
-    ) -> Option<(f32, f32, f32, f32)> {
+    fn bottom_rect(&self, synth: usize, i: usize, layout: &Layout) -> Option<(f32, f32, f32, f32)> {
         let (x, y, ..) = self.generate_rect(synth, layout)?;
         let last = ROW_COUNT - 1;
         Some((x + BOTTOM_X[i], y + ROW_Y[last], BOTTOM_W[i], ROW_H[last]))
@@ -467,25 +462,17 @@ impl App {
     /// the provisional anchor.
     fn generate_button(&self, synth: usize, layout: &Layout) -> Option<(f32, f32, f32, f32)> {
         let id = format!("tb303_{}.generate", synth + 1);
-        let found = layout
-            .controls
-            .iter()
-            .find(|c| c.id == id)
-            .or_else(|| {
-                layout
-                    .controls
-                    .iter()
-                    .find(|c| c.id == format!("tb303_{}.edit_step", synth + 1))
-            })?;
+        let found = layout.controls.iter().find(|c| c.id == id).or_else(|| {
+            layout
+                .controls
+                .iter()
+                .find(|c| c.id == format!("tb303_{}.edit_step", synth + 1))
+        })?;
         Some((found.x, found.y, found.w, found.h))
     }
 
     /// The menu's panel rectangle (x, y, w, h): under the button, the right edges aligned.
-    pub fn generate_rect(
-        &self,
-        synth: usize,
-        layout: &Layout,
-    ) -> Option<(f32, f32, f32, f32)> {
+    pub fn generate_rect(&self, synth: usize, layout: &Layout) -> Option<(f32, f32, f32, f32)> {
         let (bx, by, bw, bh) = self.generate_button(synth, layout)?;
         Some((bx + bw - MENU_W, by + bh + GAP, MENU_W, MENU_H))
     }
@@ -581,9 +568,10 @@ impl App {
 
     /// [`App::generate_ui`] for the open menu of synth `k`.
     fn generate_menu(&mut self, view: &View, k: usize, ctx: egui::Context, layout: &Layout) {
-        let (Some((x, y, w, h)), Some((bx, by, bw, bh))) =
-            (self.generate_rect(k, layout), self.generate_button(k, layout))
-        else {
+        let (Some((x, y, w, h)), Some((bx, by, bw, bh))) = (
+            self.generate_rect(k, layout),
+            self.generate_button(k, layout),
+        ) else {
             return;
         };
         if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
@@ -606,8 +594,8 @@ impl App {
             .generate_list
             .and_then(|l| screen(self.list_rect(l.synth, l.field, layout)));
         // GENERATE's, ALTER's and SHIFT's actions and buttons, indexed by `Op`
-        let op_labels: [Rect; 3] = Op::ALL
-            .map(|op| screen(self.op_label_rect(k, op, layout)).unwrap_or(Rect::NOTHING));
+        let op_labels: [Rect; 3] =
+            Op::ALL.map(|op| screen(self.op_label_rect(k, op, layout)).unwrap_or(Rect::NOTHING));
         let op_buttons: [[Rect; 5]; 3] = Op::ALL.map(|op| {
             std::array::from_fn(|i| {
                 screen(self.op_button_rect(k, op, i, layout)).unwrap_or(Rect::NOTHING)
@@ -912,7 +900,14 @@ fn paint_op_buttons(ui: &Ui, op: Op, buttons: &[(Rect, bool, Color32); 5], scale
         if op == Op::Move {
             paint_text(ui, r.center(), random::MOVES[param], STEP_SIZE, ink, scale);
         } else {
-            paint_text(ui, r.center(), SYMBOLS[SLOT[param]], SYMBOL_SIZE, ink, scale);
+            paint_text(
+                ui,
+                r.center(),
+                SYMBOLS[SLOT[param]],
+                SYMBOL_SIZE,
+                ink,
+                scale,
+            );
         }
     }
 }

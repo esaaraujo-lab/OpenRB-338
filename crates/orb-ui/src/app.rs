@@ -256,6 +256,11 @@ pub struct App {
     pub(crate) gen_redo: [Vec<(u8, [crate::model::Step303; 16])>; 2],
     /// The GENERATE menu's random numbers (the crate's `Rng`, shared, not a second one).
     pub(crate) rng: crate::rng::Rng,
+    /// The `.rbsx` settings the Reborn does not own yet (LFO, sub, limit, the effects
+    /// slots, SOLO/MUTE, FLIP, lanes): the `OGEN` chunk's version and its lines, kept
+    /// verbatim for the round-trip back to ORB-338X. `None` for a song that had no
+    /// chunk.
+    pub(crate) ogen: Option<crate::rbsx::Ogen>,
     /// The pattern editor that has the focus, by its row (0 and 1 the 303s' editors, 2 the
     /// 808's, 3 the 909's): the one last opened or pressed on, until a press on the panel or its
     /// window closes (task-290). The Edit menu's pattern commands act on its pattern
@@ -477,6 +482,7 @@ impl App {
             gen_undo: Default::default(),
             gen_redo: Default::default(),
             rng: crate::rng::Rng::new(),
+            ogen: None,
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
             sampler_decode: None,

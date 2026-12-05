@@ -213,7 +213,8 @@ pub fn dedicated_fx_of(source: &rbs::Song) -> Vec<(crate::rack_layout::Owner, rb
 /// The `RFXD` chunk of the fixed rack's dedicated racks: `None` when no fixed
 /// instrument has one, so a song without dedicated racks writes no new chunk.
 /// A module's rack never lands here (it rides in its `RACK` entry).
-pub fn rfxd_of(dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)]) -> Option<rbs::Rfxd> {    let entries: Vec<rbs::RfxdEntry> = dedicated
+pub fn rfxd_of(dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)]) -> Option<rbs::Rfxd> {
+    let entries: Vec<rbs::RfxdEntry> = dedicated
         .iter()
         .filter_map(|(owner, fx)| match owner {
             crate::rack_layout::Owner::Fixed(row) if *row <= 4 => Some(rbs::RfxdEntry {
@@ -587,9 +588,9 @@ mod tests {
         };
         // fixed owners first, then modules by id — the order `dedicated_fx_of` reads
         let dedicated = vec![
-            (Owner::Fixed(2), fx.clone()),
-            (Owner::Fixed(4), fx.clone()),
-            (Owner::Module(2), fx.clone()),
+            (Owner::Fixed(2), fx),
+            (Owner::Fixed(4), fx),
+            (Owner::Module(2), fx),
         ];
         let modules = vec![ModuleSpec {
             kind: ModuleKind::Tr808,
@@ -599,7 +600,7 @@ mod tests {
         }];
         // the module's rack rides in its `RACK` entry; the fixed ones' in `RFXD`
         let rack = rack_of(&modules, &dedicated).expect("a rack with a module");
-        assert_eq!(rack.entries[0].dedicated, Some(fx.clone()));
+        assert_eq!(rack.entries[0].dedicated, Some(fx));
         let rfxd = rfxd_of(&dedicated).expect("an RFXD with fixed racks");
         assert_eq!(rfxd.entries.len(), 2);
         assert_eq!(rfxd.entries[0].owner, 2);
