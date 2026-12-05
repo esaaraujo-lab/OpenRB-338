@@ -213,8 +213,7 @@ pub fn dedicated_fx_of(source: &rbs::Song) -> Vec<(crate::rack_layout::Owner, rb
 /// The `RFXD` chunk of the fixed rack's dedicated racks: `None` when no fixed
 /// instrument has one, so a song without dedicated racks writes no new chunk.
 /// A module's rack never lands here (it rides in its `RACK` entry).
-pub fn rfxd_of(dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)]) -> Option<rbs::Rfxd> {
-    let entries: Vec<rbs::RfxdEntry> = dedicated
+pub fn rfxd_of(dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)]) -> Option<rbs::Rfxd> {    let entries: Vec<rbs::RfxdEntry> = dedicated
         .iter()
         .filter_map(|(owner, fx)| match owner {
             crate::rack_layout::Owner::Fixed(row) if *row <= 4 => Some(rbs::RfxdEntry {
@@ -249,10 +248,22 @@ pub fn rkit_for_mod(mod_name: &str) -> Option<rbs::Rkit> {
     })
 }
 
+/// The `RGEN` chunk of the GENERATE menu's settings: `None` when nothing is set, so a
+/// song without a GENERATE choice writes no new chunk.
+pub fn rgen_of(state: &crate::rgen::GenState) -> Option<rbs::Rgen> {
+    if state.is_empty() {
+        return None;
+    }
+    Some(rbs::Rgen {
+        lines: crate::rgen::encode(state),
+    })
+}
+
 /// The song to write: `base` with the panel's state (`link` has the patterns) over it.
 /// `modules` is the session's rack (the `RACK` chunk); `dedicated` is the session's
 /// dedicated racks (the `RACK` chunk for modules, the `RFXD` chunk for the fixed
-/// rack); `mod_name` is the song's mod.
+/// rack); `mod_name` is the song's mod; `rgen` is the GENERATE menu's settings (the
+/// `RGEN` chunk, `None` when nothing is set).
 pub fn compose(
     base: &rbs::Song,
     panel: &Panel,
@@ -260,6 +271,7 @@ pub fn compose(
     mod_name: &str,
     modules: &[orb_engine::rack::ModuleSpec],
     dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)],
+    rgen: Option<rbs::Rgen>,
 ) -> rbs::Song {
     let mut s = base.clone();
     // What the load made of the file's bytes, for a file of the current version: a controller
@@ -427,6 +439,9 @@ pub fn compose(
     // the `RFXD` chunk; a song with neither writes no new chunk.
     s.rack = rack_of(modules, dedicated);
     s.rfxd = rfxd_of(dedicated);
+    // The GENERATE menu's settings ride in the `RGEN` chunk; a song with none set writes
+    // no new chunk, so an old song stays byte-identical apart from the panel's edits.
+    s.rgen = rgen;
     s.rkit = if mod_name == base.glob.mod_name {
         base.rkit.clone()
     } else {

@@ -238,6 +238,24 @@ pub struct App {
     /// The 303 pattern editors' windows, by 303 (Edit > 303-1 and 303-2 Pattern Editor...,
     /// tasks 274 and 290).
     pub(crate) editors: [crate::pattern_editor::Editor; 2],
+    /// The GENERATE menu (RNDM, ORB-338X port): the synth whose menu is open, if any, and
+    /// its open scale/key list. Session-only; the settings persist in the `RGEN` chunk.
+    pub(crate) generate_open: Option<usize>,
+    pub(crate) generate_list: Option<crate::generate::List>,
+    /// The GENERATE menu's scale and key note of both 303s (303 2 only what fits 303 1).
+    pub(crate) scale_keys: crate::scale::ScaleKeys,
+    /// The GENERATE menu's chosen buttons, indexed by row (`Op`), synth, button; and
+    /// whether each row's action ran with the buttons chosen now (its name green).
+    pub(crate) op_sel: [[[bool; 5]; 2]; 3],
+    pub(crate) op_done: [[bool; 2]; 3],
+    /// Whether GENERATE has run on each synth (ALTER and SHIFT wait for it).
+    pub(crate) generated: [bool; 2],
+    /// The GENERATE menu's UNDO and REDO steps, per synth: the pattern number and its
+    /// steps before the change. Session-only.
+    pub(crate) gen_undo: [Vec<(u8, [crate::model::Step303; 16])>; 2],
+    pub(crate) gen_redo: [Vec<(u8, [crate::model::Step303; 16])>; 2],
+    /// The GENERATE menu's random numbers (the crate's `Rng`, shared, not a second one).
+    pub(crate) rng: crate::rng::Rng,
     /// The pattern editor that has the focus, by its row (0 and 1 the 303s' editors, 2 the
     /// 808's, 3 the 909's): the one last opened or pressed on, until a press on the panel or its
     /// window closes (task-290). The Edit menu's pattern commands act on its pattern
@@ -450,6 +468,15 @@ impl App {
                 crate::pattern_editor::Editor::new(0),
                 crate::pattern_editor::Editor::new(1),
             ],
+            generate_open: None,
+            generate_list: None,
+            scale_keys: Default::default(),
+            op_sel: Default::default(),
+            op_done: Default::default(),
+            generated: [false; 2],
+            gen_undo: Default::default(),
+            gen_redo: Default::default(),
+            rng: crate::rng::Rng::new(),
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
             sampler_decode: None,
@@ -2216,6 +2243,9 @@ impl App {
                 skin.paint(ui, &view, &frame);
             }
         }
+        // The GENERATE menu, above the panel and after its controls (a press of the RNDM
+        // button has already opened or closed it this frame).
+        self.generate_ui(ui, &view, layout);
         // The focus mode's way back: a button at the desk's top-left, below the menu
         // bar, never over the module (the module is centered; the button sits in the
         // desk above it).

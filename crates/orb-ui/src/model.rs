@@ -1538,6 +1538,44 @@ impl Panel {
         }
     }
 
+    /// The 16 steps of 303 `k`'s selected pattern (the GENERATE menu, `generate.rs`).
+    pub fn pattern_303(&self, k: usize) -> [Step303; 16] {
+        self.synth[k].patterns[self.rows[k].pattern as usize]
+    }
+
+    /// Writes the 16 steps of 303 `k`'s selected pattern and sends each field that changed, as
+    /// a press of its button or key would (the GENERATE menu, `generate.rs`).
+    pub fn set_pattern_303(&mut self, k: usize, steps: [Step303; 16]) {
+        self.set_pattern_303_at(k, self.rows[k].pattern, steps);
+    }
+
+    /// [`Panel::set_pattern_303`] for 303 `k`'s pattern `pattern`, selected or not (the
+    /// GENERATE menu's UNDO and REDO, `generate.rs`).
+    pub fn set_pattern_303_at(&mut self, k: usize, pattern: u8, steps: [Step303; 16]) {
+        let old = std::mem::replace(&mut self.synth[k].patterns[pattern as usize], steps);
+        for (step, (o, n)) in old.iter().zip(steps.iter()).enumerate() {
+            let fields = [
+                (o.note, n.note),
+                (o.slide as u8, n.slide as u8),
+                (o.accent as u8, n.accent as u8),
+                (o.up as u8, n.up as u8),
+                (o.down as u8, n.down as u8),
+                (o.rest as u8, n.rest as u8),
+            ];
+            for (field, (a, b)) in fields.into_iter().enumerate() {
+                if a != b {
+                    self.emit(Event::Step303 {
+                        synth: k,
+                        pattern,
+                        step,
+                        field: field as u8,
+                        value: b,
+                    });
+                }
+            }
+        }
+    }
+
     // ---- the arrows next to the displays ------------------------------------------------
 
     /// One step of a repeat or wind button: `id` is the arrow's layout id (`..._up` or
@@ -2392,6 +2430,65 @@ mod tests {
         p.press("tb303_1.note_pause", 0.0);
         assert_eq!(part(&p, "tb303_1.note_led"), led(rest));
         assert_eq!(part(&p, "tb303_1.rest_led"), led(!rest));
+    }
+
+    #[test]
+    fn set_pattern_303_sends_only_the_fields_that_changed() {
+        let mut p = Panel::new();
+        let mut steps = p.pattern_303(0);
+        steps[3].note = 5;
+        steps[3].accent = true;
+        steps[7].rest = false;
+        p.events.clear();
+        p.set_pattern_303(0, steps);
+        assert_eq!(p.pattern_303(0), steps);
+        assert_eq!(
+            p.events,
+            vec![
+                Event::Step303 {
+                    synth: 0,
+                    pattern: 0,
+                    step: 3,
+                    field: 0,
+                    value: 5
+                },
+                Event::Step303 {
+                    synth: 0,
+                    pattern: 0,
+                    step: 3,
+                    field: 2,
+                    value: 1
+                },
+                Event::Step303 {
+                    synth: 0,
+                    pattern: 0,
+                    step: 7,
+                    field: 5,
+                    value: 0
+                },
+            ]
+        );
+        // nothing changed: no events
+        p.events.clear();
+        p.set_pattern_303(0, steps);
+        assert!(p.events.is_empty());
+        // a pattern that is not selected: the same events, with its number
+        let mut other = [Step303::default(); 16];
+        other[0].up = true;
+        p.events.clear();
+        p.set_pattern_303_at(1, 5, other);
+        assert_eq!(p.synth[1].patterns[5], other);
+        assert_eq!(p.pattern_303(1), [Step303::default(); 16]);
+        assert_eq!(
+            p.events,
+            vec![Event::Step303 {
+                synth: 1,
+                pattern: 5,
+                step: 0,
+                field: 3,
+                value: 1
+            }]
+        );
     }
 
     #[test]

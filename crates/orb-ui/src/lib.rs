@@ -25,6 +25,7 @@ pub mod drum_editor;
 pub mod editor_frame;
 pub mod embed;
 pub mod error_box;
+pub mod generate;
 pub mod info;
 pub mod key_help;
 pub mod keys;
@@ -42,6 +43,9 @@ pub mod pattern_editor;
 pub mod pattern_json;
 pub mod plugin_usage;
 pub mod portable;
+pub mod random;
+pub mod rgen;
+pub mod rng;
 /// The modular rack's runtime layout (Module 5, Passo 1). Ungated on purpose:
 /// `document.rs` needs `rack_layout::Owner` for the dedicated-FX chunks in both
 /// configurations; every caller that builds bands or menus stays behind
@@ -52,6 +56,7 @@ pub mod rack_menu;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod radio;
 pub mod routing_window;
+pub mod scale;
 pub mod session;
 pub mod settings;
 pub mod shortcuts;

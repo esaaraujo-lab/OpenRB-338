@@ -795,6 +795,16 @@ impl App {
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
         self.settle(path, opened.source, opened.facts_1x, mod_name, kit);
+        // the GENERATE menu comes with the song (its RGEN chunk); a song without one
+        // starts with the menu empty
+        let gen = self
+            .doc
+            .source
+            .rgen
+            .as_ref()
+            .map(|r| crate::rgen::decode(&r.lines))
+            .unwrap_or_default();
+        self.set_gen_state(gen);
         self.studio_start();
     }
 
@@ -917,6 +927,9 @@ impl App {
     /// panel and the document are made new.
     fn fresh(&mut self) {
         self.modules = Vec::new();
+        // a new song starts with the GENERATE menu empty (its UNDO steps were the old
+        // song's)
+        self.set_gen_state(crate::rgen::GenState::default());
         #[cfg(feature = "rack-modular")]
         self.reset_next_module_id();
         if self.is_plugin() {
@@ -1010,6 +1023,7 @@ impl App {
             &self.doc.mod_name,
             &self.modules,
             &dedicated,
+            document::rgen_of(&self.gen_state()),
         ))
     }
 

@@ -1535,4 +1535,19 @@ implementing:
   `rbs/src/lib.rs` (tag 4 bytes, `u16` de versão, direto sob `RB40`). `gen_undo`/`gen_redo`
   e o estado do `Runner` ficam só em sessão. Detalhes em `memory/orb-338x-features-plano.md`
   §1.5/§2.5. Registrado pelo coordenador conforme o briefing da tarefa (fora do escopo:
-  `.rbsx`, SOLO/MUTE, volumes, settings unificados, Inter/logo).
+  `.rbsx`).
+- **Expansão de escopo (Elton, 04/12/2026 21:00): TODAS as funções do ORB-338X** — o que era
+  fora do escopo (SOLO/MUTE, volumes, settings unificados, Inter) entra agora, com adaptações
+  (abaixo); só `.rbsx` continua fora (substituído pelo `RGEN`).
+
+## Decide — expansão ORB-338X: persistência, volumes, Inter (04/12/2026)
+
+- **(6) Persistência GENERATE/LFO/FLIP/efeitos:** sem `.rbsx`; o estado vai no chunk `.rbse`
+  `RGEN` (estendido do Decide anterior para cobrir FLIP e efeitos), mantendo `.rbs`/`.rbse` e
+  a compatibilidade com o ReBirth original.
+- **(8) Volumes das baterias (808 +5 dB, 909 +3,2 dB):** só em músicas NOVAS (defaults de
+  música nova); músicas antigas continuam byte-idênticas.
+- **(7) Fonte Inter:** já é a fonte da skin; este porte coordena com a frente da skin e NÃO
+  duplica o trabalho de carregar a fonte.
+- **Ordem:** GENERATE e LFO primeiro, depois LEDs/waveform/pitch preview, depois SOLO/MUTE,
+  volumes e settings unificados.

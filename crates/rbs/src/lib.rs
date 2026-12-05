@@ -1328,6 +1328,49 @@ impl Rfxd {
     }
 }
 
+/// The fork's `RGEN` chunk (the GENERATE menu, memory/orb-338x-features-plano.md 1.5):
+/// the menu's settings as text lines, one `name=value` each (the ORB-338X fork's
+/// `rbsx::encode` format, restricted to the GENERATE subset; the lines are parsed by
+/// `orb-ui`'s `rgen`, which owns the scale and button names). Absent, the menu starts
+/// empty, as a song without one loads. The chunk is extensible: later stages add new line
+/// keys to the same chunk (LFO, FLIP, effects, SOLO/MUTE) without a version change — the
+/// reader skips lines it does not know; the version only changes if the wire format
+/// itself changes. Like the other fork chunks it sits directly under `RB40`,
+/// after `TRKL`, and a song without it loads with the defaults and writes back unchanged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Rgen {
+    /// The chunk's body after its `u16` version: the text lines.
+    pub lines: Vec<u8>,
+}
+
+impl Rgen {
+    /// The only version written and read so far.
+    pub const VERSION: u16 = 1;
+
+    fn parse(c: &RawChunk) -> Result<Self, Error> {
+        let body = c.body;
+        if body.len() < 2 {
+            return err("RGEN", c.start - 8, "chunk too short for a version");
+        }
+        if u16::from_le_bytes(body[..2].try_into().unwrap()) != Self::VERSION {
+            return err("RGEN", c.start - 8, "unsupported version");
+        }
+        if std::str::from_utf8(&body[2..]).is_err() {
+            return err("RGEN", c.start - 8, "body is not text");
+        }
+        Ok(Rgen {
+            lines: body[2..].to_vec(),
+        })
+    }
+
+    fn build(&self) -> Result<Vec<u8>, Error> {
+        let mut out = Vec::with_capacity(2 + self.lines.len());
+        out.extend_from_slice(&Self::VERSION.to_le_bytes());
+        out.extend_from_slice(&self.lines);
+        Ok(out)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Song {
     pub head: Head,
@@ -1350,6 +1393,8 @@ pub struct Song {
     /// The fork's `RFXD` chunk when present (Module 5, Passo 5): the fixed
     /// machines' dedicated FX racks.
     pub rfxd: Option<Rfxd>,
+    /// The fork's `RGEN` chunk when present: the GENERATE menu's settings.
+    pub rgen: Option<Rgen>,
     pub unknown: Vec<Unknown>,
 }
 
@@ -1449,6 +1494,7 @@ impl Song {
             rkit: None,
             rack: None,
             rfxd: None,
+            rgen: None,
             unknown: Vec::new(),
         }
     }
@@ -1461,7 +1507,7 @@ impl Song {
         let (start, size) = (top[0].start, top[0].body.len());
         let items = read_chunks(data, start + 4, start + size, "RB40")?;
         let (mut head, mut glob, mut usri, mut devl, mut trkl) = (None, None, None, None, None);
-        let (mut rkit, mut rack, mut rfxd) = (None, None, None);
+        let (mut rkit, mut rack, mut rfxd, mut rgen) = (None, None, None, None);
         let mut unknown = Vec::new();
         for (index, c) in items.iter().enumerate() {
             let dup = || err(&tag_str(&c.tag), c.start - 8, "duplicate chunk");
@@ -1484,6 +1530,7 @@ impl Song {
                 b"RKIT" if rkit.is_some() => dup()?,
                 b"RACK" if rack.is_some() => dup()?,
                 b"RFXD" if rfxd.is_some() => dup()?,
+                b"RGEN" if rgen.is_some() => dup()?,
                 b"RKIT" => match Rkit::parse(c) {
                     Ok(r) => rkit = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
@@ -1494,6 +1541,10 @@ impl Song {
                 },
                 b"RFXD" => match Rfxd::parse(c) {
                     Ok(r) => rfxd = Some(r),
+                    Err(_) => keep_unknown(&mut unknown),
+                },
+                b"RGEN" => match Rgen::parse(c) {
+                    Ok(r) => rgen = Some(r),
                     Err(_) => keep_unknown(&mut unknown),
                 },
                 _ if is_cat(c, b"DEVL") && devl.is_some() => dup()?,
@@ -1560,6 +1611,7 @@ impl Song {
             rkit,
             rack,
             rfxd,
+            rgen,
             unknown,
         })
     }
@@ -1607,6 +1659,9 @@ impl Song {
         }
         if let Some(rfxd) = &self.rfxd {
             items.push(chunk(b"RFXD", &rfxd.build()?));
+        }
+        if let Some(rgen) = &self.rgen {
+            items.push(chunk(b"RGEN", &rgen.build()?));
         }
         Ok(cat(b"RB40", &items))
     }
@@ -1933,15 +1988,20 @@ mod tests {
 
     #[test]
     fn fork_chunks_round_trip_with_their_kits() {
-        let song = forked();
+        let mut song = forked();
+        song.rgen = Some(Rgen {
+            lines: b"baze1.scale=IONIAN\nbaze1.key=C\nbaze1.generated=1\n".to_vec(),
+        });
         let bytes = song.write().unwrap();
         // the fork's chunks are the last RB40 items, after TRKL
         let tags: Vec<[u8; 4]> = items(&bytes).into_iter().map(|(t, _)| t).collect();
-        assert_eq!(tags[tags.len() - 2], *b"RKIT");
-        assert_eq!(tags[tags.len() - 1], *b"RACK");
+        assert_eq!(tags[tags.len() - 3], *b"RKIT");
+        assert_eq!(tags[tags.len() - 2], *b"RACK");
+        assert_eq!(tags[tags.len() - 1], *b"RGEN");
         let back = Song::parse(&bytes).unwrap();
         assert_eq!(back.rkit, song.rkit);
         assert_eq!(back.rack, song.rack);
+        assert_eq!(back.rgen, song.rgen);
         assert_eq!(back.write().unwrap(), bytes);
         assert_eq!(
             back.rkit,
@@ -1975,7 +2035,28 @@ mod tests {
         let song = Song::parse(&data).unwrap();
         assert_eq!(song.rkit, None);
         assert_eq!(song.rack, None);
+        assert_eq!(song.rgen, None);
         assert_eq!(song.write().unwrap(), data);
+    }
+
+    #[test]
+    fn rgen_keeps_an_unparsable_version_byte_for_byte() {
+        let mut song = Song::empty();
+        song.rgen = Some(Rgen {
+            lines: b"baze1.scale=IONIAN\n".to_vec(),
+        });
+        let mut bytes = song.write().unwrap();
+        // corrupt the version (the first body byte after the RGEN tag + size): the
+        // loader keeps the chunk as unknown, and the save writes it back unchanged
+        let at = bytes
+            .windows(4)
+            .position(|w| w == b"RGEN")
+            .expect("an RGEN chunk")
+            + 8;
+        bytes[at] = 99;
+        let back = Song::parse(&bytes).unwrap();
+        assert_eq!(back.rgen, None);
+        assert_eq!(back.write().unwrap(), bytes);
     }
 
     #[test]
