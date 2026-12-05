@@ -51,6 +51,9 @@ pub struct SongView {
     pub patterns: [Vec<u8>; 4],
     /// The engine's values of the song (a snapshot of it).
     pub snapshot: Snapshot,
+    /// The four channels' dedicated FX racks, as the plugin keeps them (its state,
+    /// not the song's bytes): the MIX column shows what the engine plays.
+    pub dedicated: [orb_engine::studio::DedicatedFxSettings; 4],
 }
 
 /// The plugin's side of its editor (orb-plugin implements it): the song, the mod and the state
@@ -462,6 +465,13 @@ impl App {
         self.modules = crate::document::modules_of(&self.doc.source);
         #[cfg(feature = "rack-modular")]
         self.reset_next_module_id();
+        // the plugin's dedicated racks seed the panel (their state lives in the
+        // plugin, not in the song's bytes): the MIX column shows what the engine
+        // plays, before the first settings box goes out below
+        for (c, settings) in v.dedicated.iter().enumerate() {
+            self.panel
+                .apply_dedicated_settings(Self::DEDICATED_PREFIXES[c], settings);
+        }
         self.studio_start();
         self.events_seen = 0;
         if let Some(link) = &mut self.link {

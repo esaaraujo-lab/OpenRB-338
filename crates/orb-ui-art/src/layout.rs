@@ -563,7 +563,7 @@ fn mix303(b: &mut Builder, r: usize) {
         b.part(
             &format!("{id}_label"),
             "label",
-            &format!("mixlbl_{id}"),
+            &format!("mixlbl_{id}_off"),
             31.5,
             40.0 + 22.0 * k as f32,
         );

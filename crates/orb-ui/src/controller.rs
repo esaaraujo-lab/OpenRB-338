@@ -319,6 +319,13 @@ impl App {
                             }
                         }
                     }
+                    // A MIX column's FX label toggles its dedicated effect on or
+                    // off (the label lights green while it is on, like the C key).
+                    "label" => {
+                        if first_press(ui, p, &r) {
+                            self.panel.press(&c.id, now);
+                        }
+                    }
                     // The LFO mode button's left half toggles the tempo sync, the right
                     // half flips the wave (the ORB-338X fork's `lfo.rs`).
                     "lfomode" => {

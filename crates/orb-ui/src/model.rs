@@ -1188,6 +1188,66 @@ impl Panel {
         }
     }
 
+    /// A dedicated rack's engine settings as plate values (the reverse of
+    /// [`orb_engine::studio::DedicatedFxSettings::from`]): the plugin's saved
+    /// racks seed the panel when the editor opens, so the MIX column shows what
+    /// the engine plays. `prefix` as in [`apply_dedicated`].
+    pub fn apply_dedicated_settings(
+        &mut self,
+        prefix: &str,
+        s: &orb_engine::studio::DedicatedFxSettings,
+    ) {
+        let pcf = format!("{prefix}_pcf");
+        let delay = format!("{prefix}_delay");
+        let dist = format!("{prefix}_dist");
+        let comp = format!("{prefix}_comp");
+        let fader = |v: f64| (v * 999.0).round() as i32;
+        let knob = |v: f64| (v * 1000.0).round() as i32;
+        for (id, v) in [
+            (format!("{pcf}.freq"), fader(s.pcf.freq)),
+            (format!("{pcf}.q"), fader(s.pcf.q)),
+            (format!("{pcf}.amt"), fader(s.pcf.amt)),
+            (format!("{pcf}.dec"), fader(s.pcf.dec)),
+        ] {
+            self.faders.insert(id, v);
+        }
+        for (id, v) in [
+            (
+                format!("{delay}.pan"),
+                ((s.delay.pan + 1.0) * 500.0).round() as i32,
+            ),
+            (format!("{delay}.feedback"), knob(s.delay.feedback)),
+            (format!("{dist}.amount"), knob(s.dist.amount)),
+            (format!("{dist}.shape"), knob(s.dist.shape)),
+            (format!("{comp}.ratio"), knob(s.comp.ratio)),
+            (format!("{comp}.threshold"), knob(s.comp.threshold)),
+        ] {
+            self.knobs.insert(id, v);
+        }
+        for (id, v) in [
+            (format!("{pcf}.on"), s.pcf.enabled),
+            (format!("{delay}.on"), s.delay.enabled),
+            (format!("{dist}.on"), s.dist.enabled),
+            (format!("{comp}.on"), s.comp.enabled),
+        ] {
+            self.toggles.insert(id, v);
+        }
+        // the plate's mode switch is the master's semantics (1 = low-pass); the
+        // engine's mode is inverted (0 = low-pass, 1 = band-pass)
+        self.switches
+            .insert(format!("{pcf}.mode"), u8::from(s.pcf.mode == 0));
+        self.switches
+            .insert(format!("{delay}.triplet"), u8::from(s.delay.triplet));
+        self.numbers
+            .insert(format!("{pcf}.pattern"), i32::from(s.pcf.pattern));
+        self.numbers
+            .insert(format!("{delay}.steps"), i32::from(s.delay.steps));
+        if prefix == "s3m" {
+            self.s3m_pcf_pattern = s.pcf.pattern;
+            self.s3m_delay_steps = s.delay.steps;
+        }
+    }
+
     /// A lane's stored knob value: 500 where nothing was touched yet, except the region
     /// (the whole sample) and the trim the machine's voice defaults come from.
     pub fn sampler_lane_value(&self, lane: usize, name: &str) -> i32 {
@@ -1470,6 +1530,15 @@ impl Panel {
                         let v = !self.toggles.get(&id).copied().unwrap_or(false);
                         self.toggles.insert(id, v);
                         self.emit(Event::Studio(StudioUiEvent::Edit));
+                    }
+                    // an FX label toggles its dedicated effect on or off (the label
+                    // lights green while it is on, like the C key); the settings box
+                    // follows on the next frame, when the racks differ
+                    "delay_label" | "dist_label" | "pcf_label" | "comp_label" => {
+                        let plate = name.strip_suffix("_label").unwrap_or(name);
+                        let id = format!("fx_tb303_{}_{plate}.on", r + 1);
+                        let v = !self.toggles.get(&id).copied().unwrap_or(false);
+                        self.toggles.insert(id, v);
                     }
                     "activity" => {
                         self.mute[r] = !self.mute[r];
@@ -2235,6 +2304,26 @@ impl Panel {
             "chanled" => Look::OnOff(mix303_channel(sec).is_some_and(|r| self.channel_active(r))),
             // The C key: lit while the channel's dedicated compressor is on.
             "ccompkey" => Look::OnOff(self.toggle_on(&c.id)),
+            // A MIX column's FX label: lit green while its dedicated effect is on
+            // (the other labels are plain; the skin names it `mixlbl_<fx>_on/off`).
+            "label" if sec.starts_with("mix303_") => {
+                let plate = match name {
+                    "delay_label" => Some("delay"),
+                    "dist_label" => Some("dist"),
+                    "pcf_label" => Some("pcf"),
+                    "comp_label" => Some("comp"),
+                    _ => None,
+                };
+                match plate {
+                    Some(plate) => Look::OnOff(mix303_channel(sec).is_some_and(|r| {
+                        self.toggles
+                            .get(&format!("fx_tb303_{}_{plate}.on", r + 1))
+                            .copied()
+                            .unwrap_or(false)
+                    })),
+                    None => Look::Plain,
+                }
+            }
             // the gain-reduction LEDs: a bar from the left. A dedicated rack's
             // comp has no meter source in the protocol, so its LEDs stay dark
             // (Module 5, Passo 5, D8).
@@ -3105,5 +3194,52 @@ mod tests {
         assert_eq!(p.mute, [false, false, true, false]);
         assert!(!p.toggle_on("mixer3.mute"));
         assert!(sets(&mut p).is_empty(), "the lamps already showed it");
+    }
+
+    /// An FX label toggles its dedicated effect and lights green while it is on
+    /// (like the C key); the second-instance labels do not toggle.
+    #[test]
+    fn an_fx_label_toggles_its_effect_and_lights() {
+        let mut p = Panel::new();
+        let c = crate::layout::controls()
+            .into_iter()
+            .find(|c| c.id == "mix303_1.pcf_label")
+            .unwrap();
+        assert_eq!(p.part_name(&c, false, 0.0), "mixlbl_pcf_off");
+        p.press("mix303_1.pcf_label", 0.0);
+        assert!(p.toggles.get("fx_tb303_1_pcf.on").copied().unwrap_or(false));
+        assert_eq!(p.part_name(&c, false, 0.0), "mixlbl_pcf_on");
+        p.press("mix303_1.pcf_b_label", 0.0);
+        assert!(
+            p.toggles.get("fx_tb303_1_pcf.on").copied().unwrap_or(false),
+            "the second-instance label does not toggle"
+        );
+        p.press("mix303_1.pcf_label", 0.0);
+        assert!(!p.toggles.get("fx_tb303_1_pcf.on").copied().unwrap_or(false));
+        assert_eq!(p.part_name(&c, false, 0.0), "mixlbl_pcf_off");
+    }
+
+    /// The engine's dedicated settings round-trip through the panel's plates
+    /// (the plugin's saved racks seed the MIX column on editor open).
+    #[test]
+    fn dedicated_settings_round_trip_through_the_panel() {
+        let mut p = Panel::new();
+        let mut s = orb_engine::studio::DedicatedFxSettings::default();
+        s.pcf.enabled = true;
+        s.pcf.mode = 1;
+        s.pcf.freq = 1.0;
+        s.pcf.amt = 1.0;
+        s.pcf.pattern = 30;
+        s.delay.steps = 7;
+        s.delay.triplet = true;
+        s.delay.feedback = 0.5;
+        s.dist.enabled = true;
+        s.dist.amount = 0.25;
+        s.dist.shape = 0.75;
+        s.comp.ratio = 0.5;
+        s.comp.threshold = 0.75;
+        p.apply_dedicated_settings("fx_tb303_2", &s);
+        let back = orb_engine::studio::DedicatedFxSettings::from(&p.dedicated_fx("fx_tb303_2"));
+        assert_eq!(back, s);
     }
 }

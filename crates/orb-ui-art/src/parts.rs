@@ -3294,6 +3294,25 @@ fn mix303_parts(out: &mut Vec<Part>) {
             text(s, 10.0, 3.5, label_, 4.1, St::plain("#9aa7b8"), "");
         }));
     }
+    // the dedicated FX labels' on/off: the same text, green while the effect is on
+    // (like the C key), gray while it is off
+    for (kind, label_) in [
+        ("delay", "DELAY"),
+        ("dist", "DIST"),
+        ("pcf", "PCF"),
+        ("comp", "COMP"),
+    ] {
+        for (state, color) in [("off", "#9aa7b8"), ("on", "#53d86a")] {
+            out.push(Part::new(
+                format!("mixlbl_{kind}_{state}"),
+                20.0,
+                4.0,
+                |s| {
+                    text(s, 10.0, 3.5, label_, 4.1, St::plain(color), "");
+                },
+            ));
+        }
+    }
     // the C key under LO: opens the channel's COMP face, its letter green while the
     // channel's compressor is on
     for (state, color) in [("off", "#9aa7b8"), ("on", "#53d86a")] {

@@ -273,6 +273,10 @@ pub struct App {
     /// The tables a heard 303 note renders with (the ORB-338X fork's `audition.rs`):
     /// made once, lazily, and kept.
     pub(crate) audition_tables: Option<std::sync::Arc<orb_engine::tables::Tables>>,
+    /// The dedicated racks of the last settings box sent (the MIX column's band):
+    /// the next frame sends a new box when they differ, so a knob turn or a label
+    /// click reaches the engine without waiting for a sampler edit.
+    pub(crate) last_dedicated: Vec<orb_engine::studio::DedicatedFxSpec>,
     /// The `.rbsx` settings the Reborn does not own yet (LFO, sub, limit, the effects
     /// slots, SOLO/MUTE, FLIP, lanes): the `OGEN` chunk's version and its lines, kept
     /// verbatim for the round-trip back to ORB-338X. `None` for a song that had no
@@ -506,6 +510,7 @@ impl App {
             lfo_time: None,
             lfo_stamp: None,
             audition_tables: None,
+            last_dedicated: Vec::new(),
             ogen: None,
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
@@ -875,6 +880,50 @@ impl App {
         pairs
     }
 
+    /// The fixed machines' panel prefixes of their dedicated racks (the MIX column's
+    /// band): 303-1, 303-2, the 808, the 909. The sampler's own rack is not here: its
+    /// `own_*` ride in `sampler_settings` with its plates.
+    pub(crate) const DEDICATED_PREFIXES: [&'static str; 4] =
+        ["fx_tb303_1", "fx_tb303_2", "fx_tr808", "fx_tr909"];
+
+    /// The fixed machines' dedicated racks of the session (no modular rack: the
+    /// plugin's editor, and the standalone without `rack-modular`): one spec per
+    /// fixed channel with a plate on, read from the panel — the MIX column's knobs
+    /// are the rack's amount knobs, its labels its on/off. A channel with every
+    /// plate off has no rack, so its render is byte-identical to a song without one.
+    pub(crate) fn dedicated_specs_fixed(&self) -> Vec<orb_engine::studio::DedicatedFxSpec> {
+        use orb_engine::studio::{DedicatedFxSpec, DedicatedOwner};
+        Self::DEDICATED_PREFIXES
+            .iter()
+            .enumerate()
+            .filter_map(|(c, prefix)| {
+                let settings =
+                    orb_engine::studio::DedicatedFxSettings::from(&self.panel.dedicated_fx(prefix));
+                (settings.pcf.enabled
+                    || settings.delay.enabled
+                    || settings.dist.enabled
+                    || settings.comp.enabled)
+                    .then_some(DedicatedFxSpec {
+                        owner: DedicatedOwner::Fixed(c as u8),
+                        settings,
+                    })
+            })
+            .collect()
+    }
+
+    /// The dedicated racks the settings box carries in this build: the modular
+    /// rack's when it is on, else the fixed machines' (the MIX column's band).
+    pub(crate) fn dedicated_specs_now(&self) -> Vec<orb_engine::studio::DedicatedFxSpec> {
+        #[cfg(feature = "rack-modular")]
+        {
+            self.dedicated_specs()
+        }
+        #[cfg(not(feature = "rack-modular"))]
+        {
+            self.dedicated_specs_fixed()
+        }
+    }
+
     /// The next module id after the rack changed (Module 5, Passo 2): one past the
     /// highest id in the rack.
     #[cfg(feature = "rack-modular")]
@@ -1181,6 +1230,7 @@ impl App {
     /// Sends the settings box once, so the audio side's Studio exists from the start.
     pub fn studio_start(&mut self) {
         let settings = self.sampler_settings();
+        self.last_dedicated = settings.dedicated.clone();
         if let Some(link) = &mut self.link {
             link.send_extension(orb_player::Command::StudioSettings(Box::new(settings)));
         }
@@ -1207,7 +1257,10 @@ impl App {
             }
         }
         self.panel.events = rest;
-        let settings = edits.then(|| self.sampler_settings());
+        // the dedicated racks changed (a MIX column knob or label, the C key): the
+        // box goes out even without a sampler edit
+        let dedicated = self.dedicated_specs_now();
+        let settings = (edits || dedicated != self.last_dedicated).then(|| self.sampler_settings());
         if let Some(link) = &mut self.link {
             for (lane, step) in auditions {
                 link.send_extension(orb_player::Command::StudioAudition {
@@ -1216,6 +1269,7 @@ impl App {
                 });
             }
             if let Some(settings) = settings {
+                self.last_dedicated = settings.dedicated.clone();
                 link.send_extension(orb_player::Command::StudioSettings(Box::new(settings)));
             }
         }
@@ -1391,8 +1445,7 @@ impl App {
             },
             lanes,
             modules: self.modules.clone(),
-            #[cfg(feature = "rack-modular")]
-            dedicated: self.dedicated_specs(),
+            dedicated: self.dedicated_specs_now(),
             // the new-song drum gain: a song created after the gain was added
             // plays its 808 and 909 louder; every old song keeps 0 dB
             drum_gain_db: if self.gen_state().drum_gain {
@@ -2588,4 +2641,41 @@ fn envelope_of(frames: &[[f32; 2]]) -> Vec<f32> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::Panel;
+
+    /// A channel with no plate on has no dedicated rack, and turning an amount
+    /// knob alone does not make one: the plate is off.
+    #[test]
+    fn a_channel_with_no_plate_on_has_no_rack() {
+        let mut app = App::new(Panel::new(), None);
+        assert!(app.dedicated_specs_fixed().is_empty());
+        app.panel.set_fader("fx_tb303_1_pcf.amt", 500);
+        app.panel.set_knob("fx_tb303_1_dist.amount", 800);
+        assert!(app.dedicated_specs_fixed().is_empty());
+    }
+
+    /// A label click puts its channel's rack in the settings box, with the MIX
+    /// knob's amount; the other channel has no rack, and a second click takes
+    /// the rack away.
+    #[test]
+    fn a_label_click_puts_its_channel_rack_in_the_box() {
+        let mut app = App::new(Panel::new(), None);
+        app.panel.press("mix303_1.pcf_label", 0.0);
+        let specs = app.dedicated_specs_fixed();
+        assert_eq!(specs.len(), 1);
+        assert_eq!(specs[0].owner, orb_engine::studio::DedicatedOwner::Fixed(0));
+        assert!(specs[0].settings.pcf.enabled);
+        assert!(!specs[0].settings.delay.enabled);
+        assert!(!specs[0].settings.dist.enabled);
+        assert!(!specs[0].settings.comp.enabled);
+        // the amount comes from the MIX knob (the demo's full amount)
+        assert_eq!(specs[0].settings.pcf.amt, 1.0);
+        app.panel.press("mix303_1.pcf_label", 0.0);
+        assert!(app.dedicated_specs_fixed().is_empty());
+    }
 }

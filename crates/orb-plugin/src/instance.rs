@@ -536,6 +536,41 @@ fn apply_to(e: &mut Engine, c: Command) {
     }
 }
 
+/// The dedicated racks of a settings box as the document's four channels: a
+/// channel the box leaves out has no rack.
+fn dedicated_from_specs(
+    specs: &[orb_engine::studio::DedicatedFxSpec],
+) -> [orb_engine::studio::DedicatedFxSettings; 4] {
+    let mut dedicated = [orb_engine::studio::DedicatedFxSettings::default(); 4];
+    for spec in specs {
+        if let orb_engine::studio::DedicatedOwner::Fixed(n) = spec.owner
+            && (n as usize) < 4
+        {
+            dedicated[n as usize] = spec.settings;
+        }
+    }
+    dedicated
+}
+
+/// A song file's dedicated racks (its RFXD chunk) as the document's four
+/// channels: a song without the chunk has none, and a ReBirth 1.x song has
+/// none (the chunk is the fork's).
+fn dedicated_of_song(bytes: &[u8]) -> Result<[orb_engine::studio::DedicatedFxSettings; 4], String> {
+    if rbs::rb1x::is_1x(bytes) {
+        return Ok([orb_engine::studio::DedicatedFxSettings::default(); 4]);
+    }
+    let parsed = rbs::Song::parse(bytes).map_err(|e| format!("not a valid .rbs song: {e}"))?;
+    let mut dedicated = [orb_engine::studio::DedicatedFxSettings::default(); 4];
+    for (owner, fx) in orb_ui::document::dedicated_fx_of(&parsed) {
+        if let orb_ui::rack_layout::Owner::Fixed(n) = owner
+            && n < 4
+        {
+            dedicated[n] = orb_engine::studio::DedicatedFxSettings::from(&fx);
+        }
+    }
+    Ok(dedicated)
+}
+
 /// The Studio settings box of `doc`'s dedicated racks and drum gain, as the
 /// player's `Command::StudioSettings` carries it ([`crate::studio::Settings`]):
 /// one spec per channel whose settings differ from the default, and the
@@ -725,9 +760,14 @@ impl Main {
             mode: self.doc.mode,
             preview: None,
             routing: self.doc.routing,
-            dedicated: self.doc.dedicated,
+            dedicated: Default::default(),
             drum_gain: self.doc.drum_gain,
         };
+        // a loaded song's dedicated racks (its RFXD chunk) replace the session's,
+        // as the desktop's open seeds the panel from them; a new song has none
+        if let Some(bytes) = &doc.song {
+            doc.dedicated = dedicated_of_song(bytes)?;
+        }
         let samples = self.samples();
         let e = match &self.player {
             Some(p) => build(p, &mut doc, &samples, None)?,
@@ -984,6 +1024,29 @@ impl OrbParams {
     /// Options > Output Routing (task-300), kept in the state.
     pub fn routing(&self) -> OutputRouting {
         self.main().doc.routing
+    }
+
+    /// The four channels' dedicated FX racks, as the state keeps them (the MIX
+    /// column's band edits them through [`OrbParams::set_studio_settings`]).
+    pub fn dedicated(&self) -> [orb_engine::studio::DedicatedFxSettings; 4] {
+        self.main().doc.dedicated
+    }
+
+    /// The editor's settings box (the MIX column's dedicated band): the dedicated
+    /// racks become the document's (a channel the box leaves out has no rack),
+    /// and the box goes to the engine; the state keeps the racks, so a reopened
+    /// project plays them. The process side takes it at its next engine block.
+    /// A full queue drops the box: the panel still shows the racks, and the next
+    /// dedicated change sends them again.
+    pub fn set_studio_settings(
+        &self,
+        settings: Box<orb_engine::studio::Settings>,
+    ) -> Result<(), String> {
+        let dedicated = dedicated_from_specs(&settings.dedicated);
+        let mut m = self.main();
+        m.send(Command::StudioSettings(settings))?;
+        m.doc.dedicated = dedicated;
+        Ok(())
     }
 
     /// Sets the output routing (File > Open and File > New keep it); the process side takes it
@@ -1394,5 +1457,80 @@ mod tests {
         value.as_object_mut().unwrap().remove("drum_gain");
         let back = Doc::from_json(&value.to_string()).expect("an old state parses");
         assert!(!back.drum_gain);
+    }
+
+    #[test]
+    fn a_settings_box_keeps_only_the_fixed_channels() {
+        use orb_engine::studio::{DedicatedFxSettings, DedicatedFxSpec, DedicatedOwner};
+        let mut on = DedicatedFxSettings::default();
+        on.pcf.enabled = true;
+        let specs = vec![
+            DedicatedFxSpec {
+                owner: DedicatedOwner::Fixed(0),
+                settings: on,
+            },
+            DedicatedFxSpec {
+                owner: DedicatedOwner::Fixed(4),
+                settings: on,
+            },
+            DedicatedFxSpec {
+                owner: DedicatedOwner::Module(1),
+                settings: on,
+            },
+        ];
+        let dedicated = dedicated_from_specs(&specs);
+        assert!(dedicated[0].pcf.enabled);
+        assert_eq!(dedicated[1], DedicatedFxSettings::default());
+        assert_eq!(dedicated[2], DedicatedFxSettings::default());
+        assert_eq!(dedicated[3], DedicatedFxSettings::default());
+        // a channel the box leaves out has no rack
+        assert_eq!(
+            dedicated_from_specs(&[]),
+            [DedicatedFxSettings::default(); 4]
+        );
+    }
+
+    #[test]
+    fn a_song_rfxd_becomes_the_document_dedicated() {
+        let mut song = rbs::Song::empty();
+        song.rfxd = Some(rbs::Rfxd {
+            entries: vec![
+                rbs::RfxdEntry {
+                    owner: 0,
+                    fx: rbs::DedicatedFx {
+                        pcf_enabled: true,
+                        ..rbs::DedicatedFx::default()
+                    },
+                },
+                rbs::RfxdEntry {
+                    owner: 2,
+                    fx: rbs::DedicatedFx {
+                        dist_enabled: true,
+                        dist_amount: 250,
+                        ..rbs::DedicatedFx::default()
+                    },
+                },
+            ],
+        });
+        let bytes = song.write().expect("the song writes");
+        let dedicated = dedicated_of_song(&bytes).expect("the song parses");
+        assert!(dedicated[0].pcf.enabled);
+        assert!(!dedicated[0].dist.enabled);
+        assert_eq!(
+            dedicated[1],
+            orb_engine::studio::DedicatedFxSettings::default()
+        );
+        assert!(dedicated[2].dist.enabled);
+        assert_eq!(dedicated[2].dist.amount, 0.25);
+        assert_eq!(
+            dedicated[3],
+            orb_engine::studio::DedicatedFxSettings::default()
+        );
+        // a song without the chunk has no rack anywhere
+        let bytes = rbs::Song::empty().write().expect("the song writes");
+        assert_eq!(
+            dedicated_of_song(&bytes).expect("the song parses"),
+            [orb_engine::studio::DedicatedFxSettings::default(); 4]
+        );
     }
 }

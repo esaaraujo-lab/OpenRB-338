@@ -780,15 +780,40 @@ impl App {
         #[cfg(feature = "rack-modular")]
         self.reset_next_module_id();
         // the dedicated racks come with the song too (its RACK/RFXD chunks): the
-        // panel carries their settings, the settings box their sound
+        // panel carries their settings, the settings box their sound. The panel
+        // seeding is every build's (the MIX column shows the song's racks); only
+        // the rack membership is the modular rack's. A channel the song carries
+        // no rack for has its plates off, so no stale rack survives the load.
         #[cfg(feature = "rack-modular")]
-        {
-            self.dedicated_fx.clear();
-            for (owner, fx) in document::dedicated_fx_of(&opened.source) {
-                if let Some(prefix) = self.dedicated_prefix(owner) {
-                    self.panel.apply_dedicated(&prefix, &fx);
-                    self.dedicated_fx.insert(owner);
+        self.dedicated_fx.clear();
+        let mut seen = [false; 4];
+        for (owner, fx) in document::dedicated_fx_of(&opened.source) {
+            #[cfg(feature = "rack-modular")]
+            let prefix = self.dedicated_prefix(owner);
+            #[cfg(not(feature = "rack-modular"))]
+            let prefix = match owner {
+                crate::rack_layout::Owner::Fixed(n) => Self::DEDICATED_PREFIXES.get(n).copied(),
+                crate::rack_layout::Owner::Module(_) => None,
+            };
+            if let Some(prefix) = prefix {
+                self.panel.apply_dedicated(&prefix, &fx);
+                if let crate::rack_layout::Owner::Fixed(n) = owner
+                    && n < 4
+                {
+                    seen[n] = true;
                 }
+                #[cfg(feature = "rack-modular")]
+                self.dedicated_fx.insert(owner);
+            }
+        }
+        for (c, prefix) in Self::DEDICATED_PREFIXES.iter().enumerate() {
+            if !seen[c] {
+                let mut fx = self.panel.dedicated_fx(prefix);
+                fx.pcf_enabled = false;
+                fx.delay_enabled = false;
+                fx.dist_enabled = false;
+                fx.comp_enabled = false;
+                self.panel.apply_dedicated(prefix, &fx);
             }
         }
         // the song document's constructor `sub_425C4D` opens the mod, then `sub_426C67`

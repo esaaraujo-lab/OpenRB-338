@@ -1075,6 +1075,9 @@ impl Port for PluginPort {
             | Command::Step { .. } => p.edit(c),
             Command::Vintage(on) => p.set_vintage(on),
             Command::Preview(_) | Command::PreviewStop => p.preview(c),
+            // the editor's settings box (the MIX column's dedicated band): the
+            // racks become the document's and go to the engine
+            Command::StudioSettings(settings) => p.set_studio_settings(settings),
             c => match params::of_command(&c) {
                 // in the preview a control goes to the preview set, not to the host
                 Some((i, v)) if p.previewing() => p.set_preview_value(i, v),
@@ -1260,6 +1263,7 @@ impl Embed for EditorEmbed {
             kit: self.kit_file(),
             patterns,
             snapshot,
+            dedicated: self.params.dedicated(),
         }
     }
 
