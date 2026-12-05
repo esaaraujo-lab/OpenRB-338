@@ -335,7 +335,6 @@ mod tests {
                 enabled: true,
                 amount: 0.8,
                 shape: 0.25,
-                ..OwnDistSettings::default()
             },
             ..DedicatedFxSettings::default()
         };

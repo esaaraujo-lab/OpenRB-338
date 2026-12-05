@@ -1509,6 +1509,30 @@ mod tests {
     }
 
     #[test]
+    fn the_next_empty_pattern_skips_used_ones_and_wraps() {
+        for row in [0, 2, 3] {
+            // the next one, crossing from bank A to bank B
+            assert_eq!(next_empty_pattern(row, &row_with(row, &[0, 8]), 7), Some(9));
+            assert_eq!(next_empty_pattern(row, &row_with(row, &[]), 7), Some(8));
+            // from D8 on to A1, and past the used A1
+            assert_eq!(next_empty_pattern(row, &row_with(row, &[31]), 31), Some(0));
+            assert_eq!(
+                next_empty_pattern(row, &row_with(row, &[0, 31]), 31),
+                Some(1)
+            );
+            // the pattern it starts from does not count
+            let all_but_5: Vec<u8> = (0..32).filter(|&p| p != 5).collect();
+            assert_eq!(next_empty_pattern(row, &row_with(row, &all_but_5), 5), None);
+            let all: Vec<u8> = (0..32).collect();
+            assert_eq!(next_empty_pattern(row, &row_with(row, &all), 12), None);
+            assert_eq!(
+                next_empty_pattern(row, &row_with(row, &all_but_5), 30),
+                Some(5)
+            );
+        }
+    }
+
+    #[test]
     fn the_tempo_lock_drops_only_tempo_messages() {
         let (mut link, _audio) = Link::new(Arc::new(Tables::new()), None);
         let tempo = Msg::Global {

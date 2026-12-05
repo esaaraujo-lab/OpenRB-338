@@ -272,14 +272,16 @@ impl LearnedSettings {
 
     /// The player's map of these settings (malformed CC entries are skipped).
     pub fn to_map(&self) -> LearnedMap {
-        let mut map = LearnedMap::default();
-        map.anchors = [
-            self.anchor_303_1,
-            self.anchor_303_2,
-            self.anchor_808,
-            self.anchor_909,
-            self.anchor_sampler,
-        ];
+        let mut map = LearnedMap {
+            anchors: [
+                self.anchor_303_1,
+                self.anchor_303_2,
+                self.anchor_808,
+                self.anchor_909,
+                self.anchor_sampler,
+            ],
+            ..Default::default()
+        };
         for entry in &self.cc {
             let mut parts = entry.split(':');
             let (Some(cc), Some(device), Some(ctrl), Some(kind)) = (
