@@ -52,6 +52,20 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   caixa AC no topo e FLAM abaixo do FLIP na 909, STEP SEQUENCER laranja na
   808. (O `+` não aparece no preview — a seção `rack` não é pintada nele; o
   `layout.tsv` o tem em 481,436.)
+- **Testes (correção, `55620ee`):** a suíte completa mostrou 14 falhas contra
+  o baseline 9; as 5 novas eram expectativas que o clone moveu, não
+  regressões: `layout_has_every_control` (564→692), `backgrounds_match_the_
+  art_generator` (o escritor do tsv não emitia `mix808.bg`/`mix909.bg` — a
+  ordem de seções em `tsv()` ganhou-as), `a_modules_dedicated_rack_adds_a_
+  band_below_its_band` (x do `+` 551→481), `the_classic_skin_has_the_modern_
+  controls` (flip/mute/solo/MIX do clone são modern-only, como os da 303),
+  `a_frame_of_the_panel` (975 shapes / 885–920 meshes; orçamentos 680/650→
+  1000/950). Re-run completo: **exatamente as 9 pré-existentes** (1
+  `part_textures` + 2 `skin` + 6 `wired`). `cargo +nightly-2026-10-18 fmt
+  --all --check` limpo; `cargo test -p orb-ui-art` verde (6 passed, 1
+  ignored + 3 passed). `scripts/qc.sh --ui` NÃO roda nesta VM (sem headers
+  ALSA — pré-existente); clippy wasm NÃO roda (sem clang — pré-existente);
+  o CI confirma.
 - **Gaps registados (não desta frente):** FLIP é só botão — as faces
   `tr808f`/`tr909f` (KIT + PAN + 4 lamps de FX por som, 88 entradas cada) e
   a troca de face são follow-up; fiação — kind novo `sololed`, `mix808`/
