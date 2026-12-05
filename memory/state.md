@@ -3,6 +3,52 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (3-M4T1C como 909 — Passos 0 e 1; branch sampler-909-engine)
+
+- **Passo 0 — rebase do `sampler-formats`:** cherry-pick de `72c4c99` sobre o
+  branch (`2787e38`, só conflito em `memory/state.md`, resolvido mantendo as
+  duas entradas). Carregador FLAC/OGG/AIFF-C + WAV/AIFF/MP3 integrado;
+  `sampler_formats` 2/2 verde.
+- **Passo 1 — motor novo** (`c57086a` + `d63620c`): `studio/sampler.rs`
+  reescrito — 11 lanes (BD..RC) + AC, banco 32×194 bytes e params de 33 bytes
+  reutilizando `tr909.rs` (`PATTERN_LEN`, `PATTERNS`, colunas `AC..RC`,
+  `DEFAULT_PARAMS`); step engine espelhando `Tr909::step` (accent 0.8/2.0,
+  colunas em ordem decrescente, flam a re-disparar valores > 2 a 1.5, tick do
+  flam `(FLAM*tempo)/700000+1`); 1 `Wave` por coluna, 4 vozes por coluna;
+  LEVEL→ganho quadrático (100 = unidade), TUNE→pitch (64 = unidade),
+  DECAY→envelope (127 = sem decay); lane sem sample = silêncio, nunca
+  síntese. `Mode`/`slices`/`warp`/`gater`/sidechain por lane mortos
+  (`markers.rs` e `warp.rs` apagados); `Settings` carrega `sampler_patterns`,
+  `sampler_params` e `sampler_pattern` (serde como array de bytes, JSON antigo
+  carrega os defaults); caminho de áudio do `Studio` intacto (`sampler_bus`,
+  sends, meters, dedicated FX, `replace_settings`); sidechain global do
+  `Studio` fica, aplicado à fileira inteira. `app.rs sampler_settings` é só o
+  mínimo para compilar (pan do painel antigo; os steps do painel antigo NÃO
+  chegam ao motor até o Passo 2).
+- **Testes:** 10 testes novos em `studio/sampler/tests.rs`, incluindo a
+  igualdade accent/flam contra um `Tr909` vivo (8 casos AC×valor×coluna) e
+  lane sem sample = silêncio; `studio` 43/43; engine lib 313; `corpus_golden`
+  4/4 (músicas antigas byte-idênticas); `orb-player` verde (inclui o
+  round-trip do `Settings` no wire). `cargo clippy -p orb-engine
+  --all-targets -D warnings` verde (inclui 1 lint pré-existente corrigido em
+  `dedicated.rs`, de `1d0cfc5`); fmt `nightly-2026-10-18` verde.
+- **orb-ui:** 37 suites ok, 10 falhas — as 9 conhecidas (1 `part_textures`,
+  2 `skin`, 6 `wired`) + `frame_cost::a_frame_of_the_panel` (805 shapes, teto
+  680, comentário de 2026-10-30 com 559 shapes): pré-existente na base — o
+  único ficheiro de UI que mudou foi `app.rs:sampler_settings`, que o teste
+  nem chama (`App::new(Panel::demo())` + `show`); o painel cresceu com o
+  clone da 303 (`0d7d8ea`). O teto de 680 shapes está desatualizado; cabe a
+  quem tocar no painel rever o teto, não a este passo.
+- **Limites conhecidos deste passo:** o shuffle do pattern lê o tick cru
+  (o `Studio` não recebe o tick embaralhado — fica para o Passo 2 ou
+  follow-up); o painel antigo está mudo até o Passo 2 (patterns vazios por
+  defeito); `scripts/qc.sh --ui` completo e o clippy wasm não correram nesta
+  VM carregada (gates direccionados acima + relatório honesto). `cargo clippy
+  -p orb-ui --all-targets -D warnings` verde.
+- **Takeaway para o Passo 2:** o dono do estado (patterns + mapa lane→sample)
+  tem de migrar para o documento/modelo; o painel novo é 366×115 com a língua
+  do sampler (escuro + onda verde), nunca o gunmetal+laranja da 909.
+
 ## 2026-12-04 (Clone ORB-303 — Worker 2, fiação da UI; branch orb-303-clone)
 
 - **O que é:** a fiação dos controles da TB-303 clonada do ORB-338X (Worker 1
