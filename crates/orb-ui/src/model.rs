@@ -352,6 +352,12 @@ pub struct Panel {
     /// The MIX columns' SOLO (one per mixer channel 1..=4; the engine has no solo,
     /// so this is UI state only — the activity LED follows it).
     pub solo: [bool; 4],
+    /// Each drum machine's sounds' MUTE and SOLO lamps (the ORB-338X fork's), by
+    /// machine then sound 0..=11 (0, the accent, has no lamp and stays false).
+    /// The engine has no per-sound mute, so this is UI state only — like the MIX
+    /// columns' SOLO — and the `.rbsx` front owns its persistence.
+    pub drum_mute: [[bool; 12]; 2],
+    pub drum_solo: [[bool; 12]; 2],
     /// The selected instruments (0 = AC) of the two drum machines.
     pub inst808: usize,
     pub inst909: usize,
@@ -521,32 +527,100 @@ fn fx_plate(section: &str) -> Option<&str> {
         .map(|(_, plate)| plate)
 }
 
-/// The fixed mixer channel (0 or 1) of a MIX column section (`mix303_1`, `mix303_2`).
-fn mix303_channel(section: &str) -> Option<usize> {
-    index_of(section, "mix303_").filter(|&r| r < 2)
+/// The fixed mixer channel (0..=3) of a MIX column section (`mix303_1`,
+/// `mix303_2`, `mix808`, `mix909`): the 303s' channels 1 and 2, the 808's 3,
+/// the 909's 4.
+fn mix_channel(section: &str) -> Option<usize> {
+    match section {
+        "mix808" => Some(2),
+        "mix909" => Some(3),
+        s => index_of(s, "mix303_").filter(|&r| r < 2),
+    }
 }
 
-/// The canonical id of a MIX column control (`mix303_N.*`): the MIX column is the
-/// mixer's channel at the row's right end, so its PAN and level are the channel's,
-/// and its effect knobs are the channel's dedicated rack's (Module 5, Passo 5) —
-/// the delay's feedback, the distortion's amount, the PCF's amount, the
-/// compressor's ratio. The EQ and the shared-FX sends have no engine parameter
-/// (the original has no channel EQ; the second-instance sends are not routed),
-/// so they keep their own id and store UI state only.
-pub(crate) fn mix303_target(id: &str) -> Option<String> {
+/// Whether `section` is a MIX column (`mix303_N`, `mix808`, `mix909`).
+fn is_mix_section(section: &str) -> bool {
+    mix_channel(section).is_some()
+}
+
+/// The dedicated rack's section prefix of mixer channel `r` (`fx_tb303_1` for a
+/// 303's, `fx_tr808` for the 808's, `fx_tr909` for the 909's).
+fn mix_fx(r: usize) -> String {
+    match r {
+        2 => "fx_tr808".into(),
+        3 => "fx_tr909".into(),
+        _ => format!("fx_tb303_{}", r + 1),
+    }
+}
+
+/// The canonical id of a MIX column control (`mix303_N.*`, `mix808.*`,
+/// `mix909.*`): the MIX column is the mixer's channel at the row's right end, so
+/// its PAN and level are the channel's, and its effect knobs are the channel's
+/// dedicated rack's (Module 5, Passo 5) — the delay's feedback, the distortion's
+/// amount, the PCF's amount, the compressor's ratio. The EQ and the shared-FX
+/// sends have no engine parameter (the original has no channel EQ; the
+/// second-instance sends are not routed), so they keep their own id and store UI
+/// state only.
+pub(crate) fn mix_target(id: &str) -> Option<String> {
     let (sec, name) = id.split_once('.')?;
-    let r = mix303_channel(sec)?;
+    let r = mix_channel(sec)?;
     let n = r + 1;
+    let fx = mix_fx(r);
     let target = match name {
         "pan" => format!("mixer{n}.pan"),
         "level" => format!("mixer{n}.level"),
-        "delay" => format!("fx_tb303_{n}_delay.feedback"),
-        "dist" => format!("fx_tb303_{n}_dist.amount"),
-        "pcf" => format!("fx_tb303_{n}_pcf.amt"),
-        "comp" => format!("fx_tb303_{n}_comp.ratio"),
+        "delay" => format!("{fx}_delay.feedback"),
+        "dist" => format!("{fx}_dist.amount"),
+        "pcf" => format!("{fx}_pcf.amt"),
+        "comp" => format!("{fx}_comp.ratio"),
         _ => return None,
     };
     Some(target)
+}
+
+/// The drum machines' FLIP faces, by machine (0 the 808, 1 the 909).
+pub const FLIP_FACES: [&str; 2] = ["tr808f", "tr909f"];
+
+/// A drum machine sound's SOLO or MUTE lamp (the ORB-338X fork's): `tr808.mute3`
+/// is (0, 3, false), `tr909.solo11` is (1, 11, true). The accent (0) has no lamp.
+pub fn drum_lamp(id: &str) -> Option<(usize, usize, bool)> {
+    let (sec, name) = id.split_once('.')?;
+    let k = match sec {
+        "tr808" => 0,
+        "tr909" => 1,
+        _ => return None,
+    };
+    let (solo, n) = name
+        .strip_prefix("mute")
+        .map(|n| (false, n))
+        .or_else(|| name.strip_prefix("solo").map(|n| (true, n)))?;
+    let inst: usize = n.parse().ok()?;
+    ((1..12).contains(&inst)).then_some((k, inst, solo))
+}
+
+/// A FLIP face's effects lamp's sound (1..=11) and slot (0..=3) by its name
+/// (`fx3_1`).
+pub fn flip_lamp(name: &str) -> Option<(usize, usize)> {
+    let (k, s) = name.strip_prefix("fx")?.split_once('_')?;
+    let (k, s) = (k.parse().ok()?, s.parse().ok()?);
+    ((1..12).contains(&k) && s < 4).then_some((k, s))
+}
+
+/// Whether `id` is a FLIP face's PAN knob (`tr808f.pan1`, `tr909f.pan11`).
+pub fn is_flip_pan(id: &str) -> bool {
+    let Some((sec, name)) = id.split_once('.') else {
+        return false;
+    };
+    (sec == "tr808f" || sec == "tr909f")
+        && name
+            .strip_prefix("pan")
+            .is_some_and(|n| n.parse::<usize>().is_ok_and(|i| (1..12).contains(&i)))
+}
+
+/// The value a double click sets on a FLIP face's PAN knob: centered (64), the
+/// ORB-338X fork's default.
+pub fn flip_pan_default(id: &str) -> Option<u8> {
+    is_flip_pan(id).then_some(64)
 }
 
 impl Panel {
@@ -564,14 +638,14 @@ impl Panel {
                 ("s3m_delay", "feedback") => 420,
                 (s, "feedback") if is_fx_section(s) && fx_plate(s) == Some("delay") => 420,
                 // the MIX column's effect knobs are the dedicated rack's (their defaults)
-                (s, "delay") if s.starts_with("mix303_") => 420,
-                (s, "dist") if s.starts_with("mix303_") => 500,
-                (s, "pcf") if s.starts_with("mix303_") => 999,
-                (s, "comp") if s.starts_with("mix303_") => 500,
+                (s, "delay") if is_mix_section(s) => 420,
+                (s, "dist") if is_mix_section(s) => 500,
+                (s, "pcf") if is_mix_section(s) => 999,
+                (s, "comp") if is_mix_section(s) => 500,
                 // the MIX column's PAN and EQ: centered, 0 dB
-                (s, "pan" | "eq_hi" | "eq_mid" | "eq_lo") if s.starts_with("mix303_") => 500,
+                (s, "pan" | "eq_hi" | "eq_mid" | "eq_lo") if is_mix_section(s) => 500,
                 // the MIX column's second-instance and shared-FX sends: off
-                (s, _) if s.starts_with("mix303_") => 0,
+                (s, _) if is_mix_section(s) => 0,
                 // the sub-oscillator's level: off (no engine controller for it)
                 (s, "sub") if s.starts_with("tb303_") => 0,
                 (_, "shuffle" | "delay") => 0,
@@ -597,7 +671,7 @@ impl Panel {
                     (s, "amt") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 999,
                     (s, "dec") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 300,
                     // the MIX column's level is the mixer's channel fader
-                    (s, "level") if s.starts_with("mix303_") => 750,
+                    (s, "level") if is_mix_section(s) => 750,
                     _ if c.section.starts_with("mixer") || c.section == "master" => 750,
                     _ => 500,
                 },
@@ -605,9 +679,13 @@ impl Panel {
             "toggle" => {
                 // Pattern sections and mixer channels start on, the effects off. (Every
                 // toggle has an entry, so that the engine's value is taken: the mixer
-                // channel's distortion insert, the 303's and 909's flags.)
+                // channel's distortion insert, the 303's and 909's flags.) A FLIP
+                // face's effects lamps start on: every step goes by them (the ORB-338X
+                // fork's `fx_lamp`, which defaults to on).
                 let on = (c.name() == "on" || c.name() == "mute")
-                    && (c.section.starts_with("pattern") || c.section.starts_with("mixer"));
+                    && (c.section.starts_with("pattern") || c.section.starts_with("mixer"))
+                    || (c.section == "tr808f" || c.section == "tr909f")
+                        && c.name().starts_with("fx");
                 Some(ControlDefault::Toggle(on))
             }
             "hswitch" | "vswitch" => Some(ControlDefault::Switch(
@@ -646,6 +724,8 @@ impl Panel {
             synth: Default::default(),
             lfo_mode: Default::default(),
             solo: [false; 4],
+            drum_mute: Default::default(),
+            drum_solo: Default::default(),
             inst808: 1,
             inst909: 1,
             steps808: [[false; 16]; 12],
@@ -681,7 +761,7 @@ impl Panel {
         for c in crate::layout::controls() {
             // a MIX column control seeds its canonical id (the mixer's channel, the
             // dedicated rack's), so the column and the channel read one state
-            let id = mix303_target(&c.id).unwrap_or_else(|| c.id.clone());
+            let id = mix_target(&c.id).unwrap_or_else(|| c.id.clone());
             match Self::control_default(&c) {
                 Some(ControlDefault::Knob(v)) => {
                     p.knobs.insert(id, v);
@@ -710,7 +790,7 @@ impl Panel {
     pub fn ensure_controls(&mut self, controls: &[crate::skin::Ctl]) {
         for c in controls {
             // a MIX column control seeds its canonical id (see `Panel::new`)
-            let id = mix303_target(&c.id).unwrap_or_else(|| c.id.clone());
+            let id = mix_target(&c.id).unwrap_or_else(|| c.id.clone());
             match Self::control_default(c) {
                 Some(ControlDefault::Knob(v)) => {
                     self.knobs.entry(id).or_insert(v);
@@ -828,13 +908,13 @@ impl Panel {
     /// a toggle 0 or 1): what a saved song stores. `None` for an id that is not a controller.
     pub fn value(&self, id: &str) -> Option<u8> {
         // a MIX column control reads its canonical id
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             return self.value(&target);
         }
         // the MIX column's SOLO is the solo array, not a toggle
         if let Some((sec, "solo")) = id.split_once('.')
-            && let Some(r) = mix303_channel(sec)
+            && let Some(r) = mix_channel(sec)
         {
             return Some(self.solo[r] as u8);
         }
@@ -860,7 +940,7 @@ impl Panel {
 
     pub fn knob(&self, id: &str) -> i32 {
         // a MIX column knob reads its canonical id
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             return self.knob(&target);
         }
@@ -885,21 +965,24 @@ impl Panel {
     pub fn set_knob(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, KNOB_MAX);
         // a MIX column knob is the mixer's channel or the dedicated rack's
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             self.set_knob(&target, p);
             return;
         }
-        // an LFO knob and the sub-oscillator's level have no engine value: they
-        // store UI state only (the modulation is the other front's; the original
-        // has no sub-oscillator)
-        if is_lfo_knob(id) || id.starts_with("tb303_") && id.ends_with(".sub") {
+        // an LFO knob, a FLIP face's PAN knob and the sub-oscillator's level have
+        // no engine value: they store UI state only (the modulation is the other
+        // front's; the original has no sub-oscillator and no per-sound pan)
+        if is_lfo_knob(id) || is_flip_pan(id) || id.starts_with("tb303_") && id.ends_with(".sub") {
             self.knobs.insert(id.into(), p);
             return;
         }
         // a MIX column knob with no engine parameter (the EQ, the shared-FX
         // sends): UI state only
-        if id.starts_with("mix303_") {
+        if id
+            .split_once('.')
+            .is_some_and(|(sec, _)| is_mix_section(sec))
+        {
             self.knobs.insert(id.into(), p);
             return;
         }
@@ -959,7 +1042,7 @@ impl Panel {
 
     pub fn fader(&self, id: &str) -> i32 {
         // a MIX column fader is the mixer's channel fader
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             return self.fader(&target);
         }
@@ -994,7 +1077,7 @@ impl Panel {
     pub fn set_fader(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, behavior::FADER_MAX);
         // a MIX column fader is the mixer's channel fader
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             self.set_fader(&target, p);
             return;
@@ -1289,7 +1372,7 @@ impl Panel {
     /// position. Unknown ids are ignored.
     pub fn adopt(&mut self, id: &str, v: i32) {
         // a MIX column id adopts its canonical id
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             self.adopt(&target, v);
             return;
@@ -1371,14 +1454,12 @@ impl Panel {
             // shared PCF/COMP routing (which one channel owns).
             ("mixer5", _) => self.toggles.get(id).copied().unwrap_or(false),
             // The MIX column's SOLO is the solo array, not a toggle.
-            (sec, "solo") if sec.starts_with("mix303_") => {
-                mix303_channel(sec).is_some_and(|r| self.solo[r])
-            }
-            (sec, "c") if sec.starts_with("mix303_") => {
+            (sec, "solo") if is_mix_section(sec) => mix_channel(sec).is_some_and(|r| self.solo[r]),
+            (sec, "c") if is_mix_section(sec) => {
                 // The C key is lit while the channel's dedicated compressor is on.
-                mix303_channel(sec).is_some_and(|r| {
+                mix_channel(sec).is_some_and(|r| {
                     self.toggles
-                        .get(&format!("fx_tb303_{}_comp.on", r + 1))
+                        .get(&format!("{}_comp.on", mix_fx(r)))
                         .copied()
                         .unwrap_or(false)
                 })
@@ -1440,18 +1521,41 @@ impl Panel {
                 let k = index_of(s, "tb303_").unwrap_or(0).min(1);
                 self.press_303(k, name, now);
             }
+            // A sound's SOLO or MUTE lamp (the ORB-338X fork's): the panel's state
+            // — the engine has no per-sound mute, so nothing is sent.
+            "tr808" | "tr909" if drum_lamp(id).is_some() => {
+                let (k, inst, solo) = drum_lamp(id).unwrap_or_default();
+                let lit = if solo {
+                    &mut self.drum_solo[k][inst]
+                } else {
+                    &mut self.drum_mute[k][inst]
+                };
+                *lit = !*lit;
+            }
+            // FLIP (the ORB-338X fork's): the toggle flips, and the engine hears
+            // it — though this engine has no FLIP parameter, so it sends no message.
+            "tr808" | "tr909" if name == "flip" => self.flip(id),
+            // A FLIP face's effects lamp (the ORB-338X fork's): the lamp flips;
+            // every step goes by it, but the engine has no per-step lamp, so
+            // nothing is sent.
+            "tr808f" | "tr909f" if name.starts_with("fx") => {
+                if let Some((inst, slot)) = flip_lamp(name) {
+                    let k = usize::from(sec == "tr909f");
+                    self.set_fx(k, inst, slot, !self.fx_lamp(k, inst, slot));
+                }
+            }
             // The MIX column (the mixer's channel at the row's right end): SOLO is
             // UI state only (the engine has no solo); the C key flips the channel's
             // dedicated compressor (there is no COMP face to open); the activity
             // LED mutes the channel, like the ORB-338X fork's.
-            s if s.starts_with("mix303_") => {
-                let Some(r) = mix303_channel(s) else {
+            s if is_mix_section(s) => {
+                let Some(r) = mix_channel(s) else {
                     return;
                 };
                 match name {
                     "solo" => self.solo[r] = !self.solo[r],
                     "c" => {
-                        let id = format!("fx_tb303_{}_comp.on", r + 1);
+                        let id = format!("{}_comp.on", mix_fx(r));
                         let v = !self.toggles.get(&id).copied().unwrap_or(false);
                         self.toggles.insert(id, v);
                         self.emit(Event::Studio(StudioUiEvent::Edit));
@@ -1810,6 +1914,58 @@ impl Panel {
             && (self.solo.iter().all(|s| !s) || self.solo[c])
     }
 
+    // ---- the drum machines' FLIP faces (the ORB-338X fork's) ----------------------------
+
+    /// Whether drum machine `k` (0 the 808, 1 the 909) shows its FLIP face.
+    pub fn flipped(&self, k: usize) -> bool {
+        self.toggles
+            .get(["tr808.flip", "tr909.flip"][k.min(1)])
+            .copied()
+            .unwrap_or(false)
+    }
+
+    /// Sets drum machine `k`'s FLIP toggle without sending (a song load).
+    pub fn set_flip(&mut self, k: usize, on: bool) {
+        self.toggles
+            .insert(["tr808.flip", "tr909.flip"][k.min(1)].into(), on);
+    }
+
+    /// Whether control `c` is hidden by a FLIP state: a FLIP face's controls while
+    /// it is off; while it is on, the knobs it covers (every knob of the drum
+    /// machine but the 909's FLAM). A sound's SOLO and MUTE lamps show on both faces.
+    pub fn hidden(&self, c: &crate::skin::Ctl) -> bool {
+        match c.section.as_str() {
+            "tr808f" => !self.flipped(0),
+            "tr909f" => !self.flipped(1),
+            "tr808" => matches!(c.kind.as_str(), "knob" | "vswitch") && self.flipped(0),
+            "tr909" => c.kind == "knob" && c.name() != "flam" && self.flipped(1),
+            _ => false,
+        }
+    }
+
+    /// The background part drawn for `name`: a drum machine's FLIP face when it is on.
+    pub fn background<'a>(&self, name: &'a str) -> &'a str {
+        match name {
+            "bg_tr808" if self.flipped(0) => "bg_tr808_flip",
+            "bg_tr909" if self.flipped(1) => "bg_tr909_flip",
+            _ => name,
+        }
+    }
+
+    /// The lamp of drum machine `k`'s sound `inst` and slot `slot`: what the steps
+    /// without their own go by (the ORB-338X fork's `fx_lamp`, on by default).
+    pub fn fx_lamp(&self, k: usize, inst: usize, slot: usize) -> bool {
+        let id = format!("{}.fx{inst}_{slot}", FLIP_FACES[k.min(1)]);
+        self.toggles.get(&id).copied().unwrap_or(true)
+    }
+
+    /// Sets the lamp; every step goes by it. (The ORB fork also rewrites each
+    /// step's own lamp; this panel keeps no per-step lamp, so only the lamp flips.)
+    pub fn set_fx(&mut self, k: usize, inst: usize, slot: usize, on: bool) {
+        let id = format!("{}.fx{inst}_{slot}", FLIP_FACES[k.min(1)]);
+        self.toggles.insert(id, on);
+    }
+
     /// A click on a 303's LFO mode button (`tb303_N.<param>_lfo_mode`): the button's
     /// left half toggles the tempo sync, the right half flips the wave (the
     /// ORB-338X fork's `lfo.rs`).
@@ -2143,9 +2299,22 @@ impl Panel {
                     .unwrap_or(0),
             ),
             // The MIX column's activity LED: lit while the channel sounds.
-            "chanled" => Look::OnOff(mix303_channel(sec).is_some_and(|r| self.channel_active(r))),
+            "chanled" => Look::OnOff(mix_channel(sec).is_some_and(|r| self.channel_active(r))),
             // The C key: lit while the channel's dedicated compressor is on.
             "ccompkey" => Look::OnOff(self.toggle_on(&c.id)),
+            // A sound's SOLO or MUTE lamp (the ORB-338X fork's): lit while the
+            // sound is soloed or muted.
+            "sololed" => Look::OnOff(
+                drum_lamp(&c.id)
+                    .map(|(k, inst, solo)| {
+                        if solo {
+                            self.drum_solo[k][inst]
+                        } else {
+                            self.drum_mute[k][inst]
+                        }
+                    })
+                    .unwrap_or(false),
+            ),
             // the gain-reduction LEDs: a bar from the left. A dedicated rack's
             // comp has no meter source in the protocol, so its LEDs stay dark
             // (Module 5, Passo 5, D8).
@@ -2156,7 +2325,7 @@ impl Panel {
             "meter" if name.starts_with("gr") => Look::OnOff(false),
             // The MIX column's meter is the mixer's channel meter.
             "meter" => Look::Meter(
-                mix303_target(&c.id)
+                mix_target(&c.id)
                     .and_then(|t| self.meters.get(&t).copied())
                     .or_else(|| self.meters.get(&c.id).copied())
                     .unwrap_or(0),
@@ -2731,6 +2900,124 @@ mod tests {
     }
 
     #[test]
+    fn drum_lamps_flip_per_sound_and_show_their_part() {
+        let mut p = Panel::new();
+        let part = |p: &Panel, id: &str| {
+            let c = crate::layout::controls()
+                .into_iter()
+                .find(|c| c.id == id)
+                .unwrap();
+            p.part_name(&c, false, 0.0)
+        };
+        // off by default
+        assert!(!p.drum_mute[0][1] && !p.drum_solo[1][11]);
+        assert_eq!(part(&p, "tr808.mute1"), "drum808mute_off");
+        assert_eq!(part(&p, "tr909.solo11"), "drum909solo_off");
+        // a click flips the lamp and nothing is sent (the engine has no
+        // per-sound mute)
+        p.events.clear();
+        p.press("tr808.mute1", 0.0);
+        assert!(p.drum_mute[0][1]);
+        assert_eq!(part(&p, "tr808.mute1"), "drum808mute_on");
+        assert!(p.events.is_empty());
+        p.press("tr909.solo11", 0.0);
+        assert!(p.drum_solo[1][11]);
+        assert_eq!(part(&p, "tr909.solo11"), "drum909solo_on");
+        assert!(p.events.is_empty());
+        // a second click flips it back; the accent has no lamp
+        p.press("tr808.mute1", 0.0);
+        assert!(!p.drum_mute[0][1]);
+        assert_eq!(drum_lamp("tr808.mute0"), None);
+        assert_eq!(drum_lamp("tr909.solo12"), None);
+    }
+
+    #[test]
+    fn flip_shows_the_pans_and_effects_lamps() {
+        let mut p = Panel::new();
+        let ctl = |id: &str| {
+            crate::layout::controls()
+                .into_iter()
+                .find(|c| c.id == id)
+                .unwrap()
+        };
+        // off: the face's controls are hidden, the knobs show
+        assert!(!p.flipped(0) && !p.hidden(&ctl("tr808.bd_level")));
+        assert!(p.hidden(&ctl("tr808f.pan1")));
+        assert_eq!(p.background("bg_tr808"), "bg_tr808");
+        // on: the knobs hide (the 909's FLAM stays), the face shows, the
+        // background swaps; the FLIP button and the lamps stay on both faces
+        p.press("tr808.flip", 0.0);
+        assert!(p.flipped(0));
+        assert!(p.hidden(&ctl("tr808.bd_level")));
+        assert!(!p.hidden(&ctl("tr808f.pan1")));
+        assert!(!p.hidden(&ctl("tr808.flip")));
+        assert!(!p.hidden(&ctl("tr808.mute1")));
+        assert_eq!(p.background("bg_tr808"), "bg_tr808_flip");
+        p.press("tr909.flip", 0.0);
+        assert!(p.flipped(1));
+        assert!(!p.hidden(&ctl("tr909.flam")));
+        assert!(p.hidden(&ctl("tr909.bd_level")));
+        assert!(!p.hidden(&ctl("tr909f.fx11_3")));
+        // a lamp flips, on by default; a PAN knob stores UI state only
+        assert!(p.fx_lamp(1, 11, 3));
+        p.press("tr909f.fx11_3", 0.0);
+        assert!(!p.fx_lamp(1, 11, 3));
+        p.events.clear();
+        p.set_knob("tr909f.pan11", 300);
+        assert_eq!(p.knob("tr909f.pan11"), 300);
+        assert!(p.events.is_empty());
+    }
+
+    #[test]
+    fn the_808_and_909_mix_columns_are_channels_3_and_4() {
+        let mut p = Panel::new();
+        // the columns alias the mixer's channels and the machines' dedicated racks
+        assert_eq!(mix_target("mix808.pan").as_deref(), Some("mixer3.pan"));
+        assert_eq!(mix_target("mix808.level").as_deref(), Some("mixer3.level"));
+        assert_eq!(
+            mix_target("mix808.delay").as_deref(),
+            Some("fx_tr808_delay.feedback")
+        );
+        assert_eq!(
+            mix_target("mix909.comp").as_deref(),
+            Some("fx_tr909_comp.ratio")
+        );
+        assert_eq!(
+            mix_target("mix909.dist").as_deref(),
+            Some("fx_tr909_dist.amount")
+        );
+        assert_eq!(
+            mix_target("mix909.pcf").as_deref(),
+            Some("fx_tr909_pcf.amt")
+        );
+        // and the 303s' columns still alias theirs
+        assert_eq!(mix_target("mix303_1.pan").as_deref(), Some("mixer1.pan"));
+        assert_eq!(
+            mix_target("mix303_2.delay").as_deref(),
+            Some("fx_tb303_2_delay.feedback")
+        );
+        // a column's knob writes the canonical id, so the column and the channel
+        // read one state
+        p.set_knob("mix808.pan", 700);
+        assert_eq!(p.knob("mixer3.pan"), 700);
+        assert_eq!(p.knob("mix808.pan"), 700);
+        p.set_fader("mix909.level", 800);
+        assert_eq!(p.fader("mixer4.level"), 800);
+        // SOLO is the solo array, the C key the dedicated compressor, the activity
+        // LED the channel's mute
+        p.press("mix808.solo", 0.0);
+        assert!(p.solo[2]);
+        assert!(p.toggle_on("mix808.solo"));
+        assert_eq!(p.value("mix808.solo"), Some(1));
+        p.press("mix909.c", 0.0);
+        assert!(p.toggle_on("fx_tr909_comp.on"));
+        assert!(p.toggle_on("mix909.c"));
+        p.events.clear();
+        p.press("mix808.activity", 0.0);
+        assert!(!p.toggle_on("mixer3.mute"));
+    }
+
+    #[test]
     fn set_pattern_303_sends_only_the_fields_that_changed() {
         let mut p = Panel::new();
         let mut steps = p.pattern_303(0);
@@ -2820,7 +3107,7 @@ mod tests {
 
     #[test]
     fn every_control_has_a_part_for_its_state() {
-        // No panic and a non-empty part name for all 564 controls in two states.
+        // No panic and a non-empty part name for all 804 controls in two states.
         let mut p = Panel::demo();
         for pressed in [false, true] {
             for c in crate::layout::controls() {

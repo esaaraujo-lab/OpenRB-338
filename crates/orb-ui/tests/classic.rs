@@ -79,11 +79,14 @@ fn the_classic_skin_has_the_modern_controls() {
     let key = |c: &Ctl| (c.id.clone(), c.kind.clone());
     // A 303 control the clone added: the sub-oscillator's level, an LFO knob, an LFO
     // amount knob, an LFO mode button or a step LED; and an 808/909 control the clone
-    // added: FLIP, a MUTE/SOLO LED, or a MIX column's control.
+    // added: FLIP, a MUTE/SOLO LED, a MIX column's control, or a FLIP face's
+    // control (KIT, PAN, an effects lamp).
     let clone_only = |id: &str| {
         id.starts_with("mix303_")
             || id.starts_with("mix808.")
             || id.starts_with("mix909.")
+            || id.starts_with("tr808f.")
+            || id.starts_with("tr909f.")
             || id.starts_with("tr808.flip")
             || id.starts_with("tr909.flip")
             || id.starts_with("tr808.mute")
