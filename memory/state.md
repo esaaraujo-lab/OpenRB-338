@@ -3,6 +3,109 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-04 (Clone ORB-303 — Worker 1, arte + layout; 4 fundos aprovados)
+
+- **O que é:** port da ARTE + LAYOUT da TB-303 do ORB-338X para o Reborn
+  (branch `orb-303-clone`, worktree `Reborn-338-orb-303-clone`), mais os 4
+  fundos de painel aprovados pelo Elton (303, 808, 909, moderno). Só
+  `crates/orb-ui-art` (parts/layout/svg) + `assets/ui` gerados + plano/state.
+  Sem `crates/orb-ui`, sem motor, sem lógica GENERATE/LFO, sem persistência
+  (a fiação é do Worker 2, depois; a persistência é da outra frente).
+- **Decisões do plano** (`memory/orb-303-clone-plano.md`): 11 vertical (fileiras
+  empilhadas, y 165/280, largura 518, MIX dentro de cada fileira); 12 painel
+  metálico com malha; 13 fundo da 303 aprovado
+  (`~/workspace/your_files/fundo-painel-303.svg`, 366×115, script
+  `~/workspace/tools/reborn-rack-pillow/fundo_painel_303.py`); 14 mais três
+  fundos aprovados (808 preto brilhante, 909 cores originais, moderno
+  624×740, script `fundos_808_909_moderno.py`). **Reversão (Elton 22:08, NÃO
+  desta frente):** a decisão 6 (só RGEN, nunca .rbsx) foi revertida — o sistema
+  também será compatível com .rbsx; isso é da frente de funções.
+- **303** (`bg_tb303`, 518×115): metal escovado (gradiente #e3e5e9→#c9cbd1→
+  #b3b6bc→#c6c9ce + sheen) + micro-malha 6×6 + grade perfurada meshBold 10×10
+  + ticks ao redor dos 6 knobs + parafusos; rótulos nos tamanhos do fundo
+  (knobs 6.5 bold, RATE 4.5, EDIT STEP 5.5 bold). Layout ORB re-derivado:
+  79 entradas por 303 (knobs passo 56, LFO RATE/AMT + modo, 16 stepled,
+  RNDM, pitch/clear, 13 teclas + 5 flags) + coluna MIX (`mix303_1/2`, 41
+  entradas, 70×115 em x 538) — `mix303`, não `mixer`, para não colidir com os
+  canais do mixer do topo. Novas partes: `knob_lfo` 12, `knob_22` 22,
+  `knob_small` 14, `lfo_mode_*`, `stepled_*`, `btn_rndm/clear/pitch/flag`,
+  `key_*_pressed/scale`, `mix303_parts`.
+- **808** (`bg_tr808`, 366→518×115): preto metálico brilhante (gradiente
+  #2a2c30→#0b0c0e→#1e2023→#101112 + gloss + micro-malha branca) + parafusos +
+  "STEP SEQUENCER" sobre os steps. Rótulos no esquema do ORB (LEVEL no topo,
+  TONE/TUNE/DECAY abaixo das fileiras) — ver desvios. Correção junto: o rótulo
+  da fileira 2 do SD dizia TUNE, o knob é `sd_tone` — agora TONE (ORB+fundo).
+- **909** (`bg_tr909`, 366→518×115): creme original (#ede9df→#dcd9d0→#c6c1b4
+  + sheen + micro-malha) + parafusos + grade à direita (487,28,28,40).
+  Rótulos escuros `#1b1c1e` (a tinta clara antiga era do fundo escuro).
+  Chips e rótulos dos knobs mantidos (esquema do ORB) — ver desvios.
+- **Moderno** (`bg_panel`, 624×740, parte nova): navy #262a31→#1d2127→#14171b
+  + micro-malha + faixa teal #3b8a8f com REBORN 338 + linha laranja #f08a24
+  + 4 faixas de grade nas fileiras (165/280/395/510) + parafusos. Seção nova
+  `panel_bg` (0,0,624,740), primeira na ordem — a skin pinta todo `bg` em
+  ordem (`skin/svg.rs:65`), então ela vai atrás de tudo. A fiação na skin
+  moderna (se ela já a consome) é do Worker 2 / frente de skin, não daqui.
+- **Adaptação (método):** os 4 fundos foram re-derivados no Rust a partir dos
+  parâmetros dos scripts (cores, patterns, posições) — NÃO esticados, e os
+  SVGs aprovados em `~/workspace/your_files/` NÃO foram reescritos (são o
+  registro aprovado). Todos os rótulos saem como outlines Inter (zero
+  `<text>` nos 4 fundos — o build exige; `text()` já converte).
+- **Desvios e gaps (decisões desta frente, para o Elton/parent julgar):**
+  (1) 303: a grade do fundo (70,62,165,24) cai onde vai o papel do piano —
+  portada sobre o papel, centrada nas nossas teclas (93.5,62,165,24), visível
+  nos vãos entre as teclas pretas; não há outro lugar visível na fileira.
+  (2) 303: os nomes das notas do fundo são espaçados uniformes (10.5) e erram
+  de F em diante (falta o vão E–F) — mantidos os nossos, nos centros reais
+  das teclas; os nomes das flags do fundo (y 96) cairiam sobre as teclas —
+  mantidos os nossos (y 109.2). (3) 303: a colisão EDIT STEP × 4º RATE do
+  fundo NÃO existe na nossa geometria (RATE em 38.8, EDIT STEP em 59.2).
+  (4) 808: os nomes creme no topo do fundo duplicariam as pills da legenda e
+  colidiriam com a fileira LEVEL — omitidos; o esquema de rótulos do ORB foi
+  mantido (o acabamento preto brilhante é o que o fundo traz). (5) 808: o
+  fundo traz o rótulo FLIP, mas a nossa 808 NÃO tem o controle `tr808.flip`
+  (o ORB tem, em (12,30.5) local) — rótulo omitido; o controle é gap da
+  frente de funções/Worker 2. (6) 909: o fundo traz 12 colunas uniformes
+  (21 px), mas a nossa 909 tem 11 canais de level (CH+OH partilham o `hh_level`)
+  em grupos de 42 px (chips) — mantidos chips + rótulos dos knobs; o título
+  laranja TR-909 e o "STEP SEQUENCER" do fundo não têm lugar livre (o topo
+  são os chips; a fileira dos nomes é y 74..82) — omitidos. A fileira de nomes
+  do fundo (um nome por coluna) também está errada contra o próprio ORB (dois
+  knobs por tambor). (7) Moderno: as 4 faixas do fundo (120/300/480/660) não
+  alinham com as nossas fileiras (165/280/395/510/625) — re-derivadas para os
+  topos das 4 fileiras de máquinas; na composição clássica as placas opacas
+  as cobrem (só aparecem onde não há placa — hoje, em nenhum lugar — ou com
+  fileiras recolhidas na skin moderna).
+- **Evidência:** `cargo check -p orb-ui-art` limpo; `gen` escreveu 387 arquivos
+  (era 386, +1 `bg_panel`); `layout.tsv`: `tb303_1/2.bg` 518×115 em (90,165/280),
+  `mix303_1/2.bg` 70×115 em (538,165/280), `tr808.bg`/`tr909.bg` 518×115 em
+  (90,395/510), `panel_bg.bg` 624×740 em (0,0); `cargo test -p orb-ui-art --lib`
+  1 passed; testes de integração `art` 5 passed (sem o de render); `cargo
+  +nightly-2026-10-18 fmt --all --check` limpo; `cargo run -p orb-ui-art --
+  check`: **385 parts × 3 escalas, 0 problemas, exit 0**. Preview conferido por
+  olho (`assets/ui/preview/panel_1x.png` + crops): 303 metálica com malha e
+  grade atrás do piano, 808 preta brilhante 518, 909 creme 518 com grade à
+  direita, sem colisão EDIT STEP × RATE.
+- **Commit:** `ui: clone the ORB-338X TB-303 art and layout` (a fazer — 1 commit,
+  push do branch, nunca main).
+- **Para o Worker 2 (fiação, não feito aqui):** `crates/orb-ui/src/art.rs` tem
+  seu próprio `KNOBS: [KnobDesign; 6]` e `knob_design(part)` dá panic em nome
+  desconhecido — adicionar `knob_lfo`, `knob_22`, `knob_small` e atualizar
+  `knob_303` 30×30 → 27×27 (cx 15 → 13.5). Id duplicado fiel ao ORB:
+  `tb303_1.accent` é o knob ACCENT e a flag ACCENT (idem `tb303_2`) — desambiguar
+  por kind/posição ou renomear um. Kinds novos sem handling em `controller.rs`/
+  `behavior.rs`: `lfoknob`, `lfomode`, `stepled`, `chanled`, `ccompkey`, `label`.
+  Sem arco de valor nos knobs (o ORB pinta o arco vermelho em runtime; nosso
+  `compose()`/skin não tem o conceito) — delta visual conhecido. Removidos do
+  layout da 303 mas referenciados em `model.rs`: `edit_step`, `back`, `step`,
+  `rest_led` (a lógica é por id, os testes de modelo devem passar; os testes
+  de skin/wired que clicam nessas coordenadas mudam — escopo do Worker 2).
+  `tr808.flip` não existe no nosso layout (ver gap 5). `bg_panel` precisa ser
+  consumida pela skin moderna (orb-ui) se ela ainda não pinta `bg` genérico.
+- **Caveats:** a suíte `orb-ui` NÃO roda nesta VM (sem headers ALSA — limitação
+  pré-existente); o baseline da QC é 9 falhas pré-existentes (1 `part_textures`
+  + 2 `skin` + 6 `wired`) e não pode crescer — o CI confirma. Músicas antigas
+  byte-idênticas (nada no motor foi tocado).
+
 ## 2026-12-04 (APK híbrido — retomada)
 
 - **Esqueleto commitado** (`android: hybrid APK skeleton`, `26de81f`): o

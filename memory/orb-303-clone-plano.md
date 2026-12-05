@@ -119,6 +119,33 @@ tr808 em 280, tr909 em 395. Coluna PATTERN à esquerda (x 16, `bg_pattern`).
     se o build exigir (o ORB faz assim); (3) DEFEITO no preview: o rótulo "EDIT
     STEP" colide com o 4º grupo "RATE SYN WF AMT" — corrigir a posição dele na
     portagem (acima do bloco de LEDs EDIT STEP, sem sobrepor os rótulos do LFO).
+14. **Mais três fundos aprovados (Elton, 04/12 22:11) — os quatro juntos são o
+    conjunto:** arquivos em `~/workspace/your_files/` (SVG + preview JPG de
+    cada) + script reprodutível
+    `~/workspace/tools/reborn-rack-pillow/fundos_808_909_moderno.py`:
+    (1) `fundo-painel-808.svg` (366×115) — 808 em PRETO METÁLICO BRILHANTE
+    (preto brilhante com gloss forte, rótulos claros #e9edf2, nomes creme
+    #f7f1c2); usa no lugar do `bg_tr808.svg` do ORB. (2)
+    `fundo-painel-909.svg` (366×115) — 909 com as CORES ORIGINAIS (creme
+    #dcd9d0, laranja #f08a24, texto escuro #1b1c1e, grade metálica à direita);
+    usa no lugar do `bg_tr909.svg` do ORB. (3) `fundo-painel-moderno.svg`
+    (624×740) — fundo do painel de instrumentos modernos, compatível com as
+    cores do ORB (azul-marinho #1d2127, faixa teal #3b8a8f com REBORN 338, linha
+    laranja #f08a24, faixas de grade metálica onde assentam as fileiras); é o
+    fundo do rack/painel moderno (já está em 624×740, tamanho cheio). Rótulos
+    como `<text>` em Inter — converter para caminhos se o build exigir. Knobs,
+    botões e teclas continuam peças separadas por cima. Os 808/909 (366×115)
+    adaptam para 518 via o script (não esticar), como o da 303. Conferir na
+    portagem (não inventar, adaptar via o script ou registrar o gap): (a) o
+    fundo da 909 traz 12 colunas de instrumentos no padrão do ORB (AC BD SD LT
+    MT HT RS CP CH OH CC RC) — conferir contra o layout da nossa 909 (a nossa
+    tem 11, com HC e CR/RD) e adaptar os rótulos via o script se preciso; (b)
+    as 4 faixas de grade do fundo moderno — conferir se alinham com as posições
+    das nossas fileiras e adaptar via o script se preciso.
+    **Reversão (Elton, 04/12 22:08, NÃO é desta frente):** a decisão 6
+    (persistência só via RGEN, nunca .rbsx) foi REVERTIDA — o sistema também
+    será compatível com .rbsx; isso é da frente de funções, não se define
+    persistência aqui.
 11. **Arranjo TODO NA VERTICAL (Elton, 21:42).** A única mudança no clone: as fileiras
     303 clonadas do ORB empilham na vertical como no nosso rack (uma acima da outra,
     tela de celular, fit-to-width), não no grid largo de desktop do ORB. O painel da
