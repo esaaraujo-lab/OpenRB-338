@@ -942,6 +942,34 @@ impl Link {
         self.flush();
     }
 
+    /// The preview player plays `audio` (mono int16, the note a 303 key plays in pitch
+    /// mode, `audition.rs`), in place of what it played.
+    pub fn preview(&mut self, audio: &[i16]) {
+        self.preview_sample(Arc::new(orb_engine::samples::Sample::from_audio(audio)));
+    }
+
+    /// The preview player plays `sample` (the startup sound's, above).
+    pub fn preview_sample(&mut self, sample: Arc<orb_engine::samples::Sample>) {
+        self.backlog
+            .push_back(Command::Preview(Box::new(Preview::new(sample))));
+        self.flush();
+    }
+
+    /// Sends the control `id` the value `value` (0..=127) the way the panel's change of it
+    /// would, but without the panel: an LFO moves a knob's value in the engine while the
+    /// panel keeps the user's (`lfo.rs`). With record on the engine records it as any change.
+    pub fn send_value(&mut self, id: &str, value: u8) {
+        for m in self.set_messages(id, i32::from(value)) {
+            if let Some(c) = Self::command(&m) {
+                self.backlog.push_back(c);
+            }
+            if let Some(log) = &mut self.log {
+                log.push(m);
+            }
+        }
+        self.flush();
+    }
+
     /// Fills the model's pattern views from the pattern arrays: the 303s' steps, the lengths and
     /// shuffle flags, and the drum step strips of a section whose selected pattern changed.
     fn fill_views(&mut self, panel: &mut Panel) {

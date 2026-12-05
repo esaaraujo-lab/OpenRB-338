@@ -225,6 +225,33 @@ impl SvgSkin {
         self.paint_part(ui, name, view, (c.x, c.y, c.w, c.h));
     }
 
+    /// The arc of the value an LFO sent last for a knob (lfo.rs): from the knob's start
+    /// (-135 degrees) to the sent value's angle, a thin green ring just inside the knob's
+    /// edge. Nothing when the arc is too short to see.
+    fn paint_lfo_arc(ui: &Ui, rect: Rect, sent: i32) {
+        let a0 = -135.0f32;
+        let a1 = behavior::knob_angle(sent);
+        if (a1 - a0).abs() < 0.5 {
+            return;
+        }
+        let center = rect.center();
+        let r = rect.width().min(rect.height()) / 2.0 - 1.5;
+        if r <= 0.0 {
+            return;
+        }
+        let steps = ((a1 - a0).abs() / 6.0).ceil().max(2.0) as usize;
+        let points: Vec<_> = (0..=steps)
+            .map(|i| {
+                let a = (a0 + (a1 - a0) * i as f32 / steps as f32).to_radians();
+                center + Vec2::new(a.sin(), -a.cos()) * r
+            })
+            .collect();
+        ui.painter().line(
+            points,
+            Stroke::new(2.0, Color32::from_rgb(0x53, 0xd8, 0x6a)),
+        );
+    }
+
     /// A control (not a step key): its parts in its state.
     fn paint_control(&self, ui: &Ui, view: &View, f: &Frame, c: &Ctl, pressed: bool) {
         match c.kind.as_str() {
@@ -258,6 +285,13 @@ impl SvgSkin {
                         Some((angle, pivot)),
                         Color32::WHITE,
                     );
+                }
+                // While an LFO runs on the knob, an arc shows the value it sent last
+                // (lfo.rs); the pointer keeps the user's value.
+                if let Some(sent) = (f.lfo_arc)(&c.id)
+                    && sent != p
+                {
+                    Self::paint_lfo_arc(ui, view.rect(c.x, c.y, c.w, c.h), sent);
                 }
             }
             "fader" => {

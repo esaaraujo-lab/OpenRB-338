@@ -13,6 +13,7 @@ pub mod app;
 pub mod art;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod audio_window;
+pub mod audition;
 pub mod backdrop;
 pub mod behavior;
 pub mod browser;
@@ -30,6 +31,7 @@ pub mod info;
 pub mod key_help;
 pub mod keys;
 pub mod layout;
+pub mod lfo;
 pub mod link;
 pub mod logo_anim;
 pub mod menu;

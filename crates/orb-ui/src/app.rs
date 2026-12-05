@@ -262,6 +262,17 @@ pub struct App {
     pub(crate) gen_redo: [Vec<(u8, [crate::model::Step303; 16])>; 2],
     /// The GENERATE menu's random numbers (the crate's `Rng`, shared, not a second one).
     pub(crate) rng: crate::rng::Rng,
+    /// The LFOs of both 303s' five knobs (the ORB-338X fork's `lfo.rs`): one runner per
+    /// knob, each with its own random heights. Session-only; the knobs and modes persist
+    /// in the `RGEN` chunk.
+    pub(crate) lfo_run: [[crate::lfo::Runner; 5]; 2],
+    /// The egui time of the last LFO step, and the clock time of it (the hidden window's
+    /// step, where egui's time stands still).
+    pub(crate) lfo_time: Option<f64>,
+    pub(crate) lfo_stamp: Option<crate::lfo::Clock>,
+    /// The tables a heard 303 note renders with (the ORB-338X fork's `audition.rs`):
+    /// made once, lazily, and kept.
+    pub(crate) audition_tables: Option<std::sync::Arc<orb_engine::tables::Tables>>,
     /// The `.rbsx` settings the Reborn does not own yet (LFO, sub, limit, the effects
     /// slots, SOLO/MUTE, FLIP, lanes): the `OGEN` chunk's version and its lines, kept
     /// verbatim for the round-trip back to ORB-338X. `None` for a song that had no
@@ -489,6 +500,12 @@ impl App {
             gen_undo: Default::default(),
             gen_redo: Default::default(),
             rng: crate::rng::Rng::new(),
+            lfo_run: std::array::from_fn(|k| {
+                std::array::from_fn(|p| crate::lfo::Runner::new(11 + 10 * k as u64 + p as u64))
+            }),
+            lfo_time: None,
+            lfo_stamp: None,
+            audition_tables: None,
             ogen: None,
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
@@ -1406,7 +1423,29 @@ impl App {
 }
 
 #[cfg(feature = "app")]
+impl App {
+    /// What goes on while the window is hidden (minimized, covered, or full screen on a Space
+    /// the user left): eframe draws no frames then, so `show` does not run, but the engine's
+    /// side of the panel (the song position) and the LFOs keep moving from here (the ORB-338X
+    /// fork's `lfo.rs`).
+    pub fn hidden_tick(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.viewport().visible()) != Some(false) {
+            return;
+        }
+        if let Some(link) = &mut self.link {
+            let before = link.recorded_revision();
+            link.sync(&mut self.panel);
+            self.doc.modified |= link.recorded_revision() != before;
+        }
+        self.lfo_step_hidden(ctx);
+    }
+}
+
 impl eframe::App for App {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.hidden_tick(ctx);
+    }
+
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         egui_extras::install_image_loaders(ui.ctx());
         #[cfg(target_arch = "wasm32")]
@@ -2248,6 +2287,7 @@ impl App {
             let hidden = |id: &str| self.hidden(id);
             let frame = Frame {
                 panel: &self.panel,
+                lfo_arc: &|id| self.lfo_arc(id),
                 pressed: &pressed,
                 now,
                 lit: &lit,
@@ -2310,6 +2350,8 @@ impl App {
 
         // Send what was done, take what the engine did (the panel follows playback).
         self.note_edits();
+        // a key pressed in pitch mode is heard while the song is stopped (audition.rs)
+        self.audition_step();
         #[cfg(not(target_arch = "wasm32"))]
         let mut midi_err: Option<String> = None;
         if let Some(link) = &mut self.link {
@@ -2352,6 +2394,9 @@ impl App {
                 ui.ctx().request_repaint_after(METER_FRAME);
             }
         }
+        // the LFOs move their knobs' values in the engine, after the panel took the
+        // engine's (the ORB-338X fork's `lfo.rs`)
+        self.lfo_step(ui.ctx(), now);
         // a MIDI port error from this frame's tick, shown once (deferred so it does not borrow
         // self while the link is held above)
         #[cfg(not(target_arch = "wasm32"))]

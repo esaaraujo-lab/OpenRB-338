@@ -241,7 +241,12 @@ impl App {
             // row the focus, as any press in a row does)
             "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" => false,
             "knob" | "lfoknob" => {
+                // a move of a knob the LFO runs on is the user's new value for it (lfo.rs)
+                let before = self.panel.knob(&c.id);
                 self.knob(ui, view, p);
+                if self.panel.knob(&c.id) != before {
+                    self.lfo_knob_moved(&c.id);
+                }
                 false
             }
             "fader" => {
@@ -347,6 +352,15 @@ impl App {
                                 self.toggle_generate(crate::model::index_of(&c.section, "tb303_"));
                             } else {
                                 self.panel.press(&c.id, now);
+                                // a 303 key with Shift held: its note is written but not
+                                // heard (the ORB-338X fork's `audition.rs`)
+                                if ui.input(|i| i.modifiers.shift)
+                                    && c.section.starts_with("tb303_")
+                                    && c.name().starts_with("key")
+                                    && self.panel.audition.is_some_and(|a| a.3)
+                                {
+                                    self.panel.audition = None;
+                                }
                             }
                         }
                         // a plugin's pattern drag-out (task-203); nothing in the standalone app

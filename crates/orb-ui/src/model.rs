@@ -352,6 +352,10 @@ pub struct Panel {
     /// The MIX columns' SOLO (one per mixer channel 1..=4; the engine has no solo,
     /// so this is UI state only — the activity LED follows it).
     pub solo: [bool; 4],
+    /// The 303 key pressed this frame, to hear once ([`crate::audition`]): the synth, the
+    /// pattern, the step, and whether to hear it at any time (out of pitch mode) or only
+    /// while the song is stopped (in pitch mode). Taken by [`crate::app::App::audition_step`].
+    pub audition: Option<(usize, u8, usize, bool)>,
     /// The selected instruments (0 = AC) of the two drum machines.
     pub inst808: usize,
     pub inst909: usize,
@@ -646,6 +650,7 @@ impl Panel {
             synth: Default::default(),
             lfo_mode: Default::default(),
             solo: [false; 4],
+            audition: None,
             inst808: 1,
             inst909: 1,
             steps808: [[false; 16]; 12],
@@ -1697,13 +1702,27 @@ impl Panel {
         let s = &mut self.synth[k];
         let edit = s.edit as usize;
         let mut sent: Option<(u8, u8)> = None;
+        let mut also: Option<(u8, u8)> = None;
         if let Some(n) = name.strip_prefix("key") {
             let note: u8 = n.parse().unwrap_or(0);
             s.patterns[pattern as usize][edit].note = note;
             s.flash_until = now + NOTE_FLASH;
             sent = Some((0, note));
+            // out of pitch mode the key's note is heard, the song playing or not
+            // (a Shift click is not: `App` drops it); in pitch mode the key's step
+            // plays, a rest becomes a note, and the note is heard only while the
+            // song is stopped (the ORB-338X fork's `audition.rs`)
+            if !s.pitch_mode {
+                self.audition = Some((k, pattern, edit, true));
+            }
             if s.pitch_mode {
+                let st = &mut s.patterns[pattern as usize][edit];
+                if st.rest {
+                    st.rest = false;
+                    also = Some((5, 0));
+                }
                 s.move_edit(1);
+                self.audition = Some((k, pattern, edit, false));
             }
         } else {
             let st = &mut s.patterns[pattern as usize][edit];
@@ -1740,7 +1759,7 @@ impl Panel {
                 _ => {}
             }
         }
-        if let Some((field, value)) = sent {
+        for (field, value) in sent.into_iter().chain(also) {
             self.emit(Event::Step303 {
                 synth: k,
                 pattern,

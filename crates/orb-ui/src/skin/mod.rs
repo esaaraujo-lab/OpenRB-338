@@ -173,6 +173,9 @@ pub(crate) fn grow_rows(rows: &mut [Ctl], row_h: f32, height: f32, base: f32) {
 /// The panel's state a renderer draws, for one frame.
 pub struct Frame<'a> {
     pub panel: &'a Panel,
+    /// The knob position of the value an LFO sent last, by control id (None: no LFO runs
+    /// on it): the skin draws the arc there, while the pointer keeps the user's value.
+    pub lfo_arc: &'a dyn Fn(&str) -> Option<i32>,
     /// Whether each control of the layout shows pressed (the mouse or a computer key holds
     /// it), by index in [`Layout::controls`].
     pub pressed: &'a [bool],

@@ -466,7 +466,9 @@ impl App {
         self.drum_gain = state.drum_gain;
         // the LFOs and the mixer SOLO come with the song too: the panel holds them as
         // UI state, so the song's values go back onto its knobs and mode buttons and
-        // its solo array (an LFO knob stores UI state only and sends nothing).
+        // its solo array (an LFO knob stores UI state only and sends nothing). The
+        // runners stop first, so no stale base survives a song change.
+        self.lfo_reset_knobs();
         for k in 0..2 {
             for p in 0..5 {
                 let l = state.lfo[k][p];
