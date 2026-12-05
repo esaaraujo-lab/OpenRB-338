@@ -3,6 +3,34 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (Plano VST 4 canais — levantamento, branch `vst-plugin-4-canais`)
+
+- **Plano:** `memory/vst-4canais-plano.md` — levantamento + plano da ordem do
+  Elton (05/12 01:08): plugin VST com QUATRO CANAIS INDEPENDENTES ao abrir,
+  cada canal com seus próprios efeitos, funções do ORB, sampler 3-M4T1C como
+  5º canal opcional. Só leitura, nenhum `cargo` rodado (VM compartilhada com
+  o agente que junta o clone da 303 no main). Para cada item (1-8): estado
+  atual com evidência (arquivo:linha), o que muda, critério de aceite, e o
+  que depende do merge do clone vs o que é independente.
+- **Achados que mudam o plano:** o FX dedicado por canal JÁ existe no engine
+  (`studio/dedicated.rs`, `Frame::set_dedicated`, chunk `RFXD`) e o ganho de
+  bateria JÁ tem mecanismo (`studio/mod.rs:56` `drum_gain_db` +
+  `trim_drum`) — nos dois casos falta só o fio até o plugin (nenhum
+  `Command::StudioSettings` sai de `orb-plugin`). SOLO não existe em lugar
+  nenhum do main; LFO-UI, LEDs de step, waveform e coluna MIX só existem no
+  clone; Inter no egui não existe (só nos outlines do painel, task-179).
+- **Perigo do merge do clone:** o `HEAD` de `orb-303-clone` não tem
+  `generate/rgen/rbsx/scale/random/rng.rs` nem `tests/rbsx.rs` — um merge
+  simples apagaria o GENERATE e o `.rbsx` do main (`f2315ee`); manter a
+  versão do main nesses caminhos.
+- **§0 de `memory/vst-plugin-suite-plano.md` atualizado** para o que é
+  verdade agora (GENERATE + `.rbsx` no main `f2315ee`; clone aguardando
+  merge; escopo deste branch) — edição mínima, plano intacto.
+- **Ordem:** merge do clone primeiro (com a resolução acima); em paralelo,
+  sem esperar: Inter, drum gain, settings unificados, `.rbsx` no plugin,
+  sampler; depois do merge: runner do LFO + `audition`, SOLO/MUTE, UI do FX
+  dedicado.
+
 ## 2026-12-04 (APK híbrido — retomada)
 
 - **Esqueleto commitado** (`android: hybrid APK skeleton`, `26de81f`): o

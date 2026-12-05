@@ -1,8 +1,29 @@
 # Plano — suíte de plugins VST3: rack completo + instrumentos separados (T11)
 
-Data: 2026-12-03. Estado: **plano, nada implementado**. Branch main. Regra deste plano:
+Data: 2026-12-03. Estado: **plano, nada implementado — exceto o que o §0.1
+abaixo registra como já existente**. Branch main. Regra deste plano:
 ler código e documentos apenas; nenhum `cargo` foi rodado aqui; nenhum
 arquivo-fonte foi editado; só este plano + a seção T11 no ROADMAP.
+
+## 0.1 Estado em 2026-12-05 (atualização, sem reescrever o plano)
+
+- **GENERATE + `.rbsx` já estão no main (`f2315ee`, 04/12):** GENERATE (RNDM)
+  portado do ORB-338X (commits `098de50` + `49e1727`, chunk `RGEN` no
+  `.rbse`) e compatibilidade `.rbsx` (chunk `OGEN`, round-trip das linhas
+  só-ORB em `extra`, `crates/orb-ui/src/rbsx.rs`). O que o plano previa
+  como futuro em §§2-4 para GENERATE/`.rbsx` vale agora como existente.
+- **Clone da 303 do ORB (`orb-303-clone`) aguardando merge no main:** traz
+  arte/layout da 303, estado de UI do LFO, LEDs de step, waveform clicável,
+  gancho `App::generate_open` e coluna MIX — mas o `HEAD` dele não tem
+  `generate/rgen/rbsx/scale/random/rng.rs` nem `tests/rbsx.rs`; o merge tem
+  que manter a versão do main nesses caminhos (ver
+  `memory/vst-4canais-plano.md` §1).
+- **Escopo deste branch (`vst-plugin-4-canais`):** a ordem do Elton de
+  05/12 01:08 — plugin VST com QUATRO CANAIS INDEPENDENTES ao abrir, cada
+  canal com seus próprios efeitos (rack dedicado PCF/Delay/Dist/Comp por
+  instrumento), funções do ORB e sampler 3-M4T1C como 5º canal opcional.
+  Plano de implementação em `memory/vst-4canais-plano.md` (itens 1-8, com
+  estado atual, mudança, aceite e dependência do merge do clone).
 
 ## 0. Decisões fechadas (o pedido do Elton, 2026-12-03 18:55)
 
