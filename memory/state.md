@@ -3,6 +3,67 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (MIDI -> patterns de fábrica nos 4 dispositivos; branch midi-to-303-patterns)
+
+- **O que é:** converter TODOS os .mid/.midi da pasta "Hard Techno" do Elton
+  (drive compartilhado 0AMlIkoHvpDuWUk9PVA, 69 packs) em patterns prontos
+  embutidos nos 4 dispositivos. Ordem do Elton 15:38 (só 303, 13 MIDIs do
+  Purgatory) ampliada 15:39 (toda a Hard Techno) e 15:41 (bateria também:
+  808/909/sampler). Base main `197b566`. A frente do EDITOR de pattern MIDI
+  (branch midi-pattern-editor, 15:42: importar/exportar .mid na UI, importação
+  inteligente 15:45, detecção de partes 15:46, dry loops 15:47) é SEPARADA —
+  esta frente faz só inventário + conversão + banco de fábrica + demo, sem UI.
+- **Inventário:** busca por mimeType 'midi' no Drive retorna ZERO (o Drive não
+  marca o mime); busca por nome é frouxa (casa "Midnight"/"Middle") — coleta
+  por extensão .mid/.midi percorrendo a árvore (travessia paralela a partir
+  da pasta Hard Techno, supportsAllDrives=true). Em andamento (05/12 ~15:55):
+  1576+ pastas, 667+ MIDIs achados.
+- **Conversão** (`tools/midi_to_patterns.py`, mido num venv): por faixa, não
+  por arquivo. Classificação: canal 10 primeiro; depois palavras do caminho
+  (synth/melodia/lead/bass/chord vencem; drum/beat/kick/... vencem); um só
+  pitch só é bateria no core kit (35/36/37/38/39/40/42/44/46) — um 51/52
+  sozinho é nota de synth, não prato. Papéis melódicos por mediana de pitch:
+  lead (mais agudo) -> 303-1, bass (mais grave) -> 303-2, extras preenchem
+  os slots que sobram. Regras: 16 steps/compasso (só 4/4), quantize ao 16avo
+  mais próximo, colisão no mesmo step fica com a mais forte; 303 transpõe
+  SÓ oitavas (o modo é preservado) — o shift por arquivo minimiza notas
+  fora do alcance [-12,+24] semitons (MIDI_C=36, tb303.rs); accent vel>=100
+  (ACCENT_VELOCITY); slide no último step da nota quando ela sobrepõe o
+  próximo onset (legato). Bateria: mapa GM por máquina (808: CB/CY; 909/
+  sampler: CC/RC; resto no state da ferramenta); 909/sampler 'X' vel>=100,
+  'x' abaixo, flam ('f'/'F') num segundo onset a 32avos dentro do mesmo
+  step; 808 sem flam ('x') e AC marca steps com hit >=100 (909 AC 'X').
+- **Mecanismo de embutir (decidido):** o banco de fábrica é o template de
+  música nova (`crates/orb-ui/src/template.rs`, que já embute
+  `assets/patterns/*.json` e aplica em A1): passa a ler
+  `assets/patterns/factory-bank.json` (32 patterns por dispositivo, slots
+  A1..D8) e aplicar em todos os slots — os 4 arquivos task-288 saem (o
+  teste que fixa os SHA-256 de A1 é atualizado). O banco COMPLETO (todos os
+  patterns convertidos, com nome e origem) fica em
+  `assets/patterns/factory-bank-full.json` (dado, não embutido no app).
+  A demo é uma música .rbse em modo song (32 compassos, um pattern por
+  compasso, tempo 160) gerada de `assets/demo-hard-techno.json` via
+  `orb from-json` + `crates/rbs/examples/build_demo.rs` (anexa o chunk SMPL
+  com os patterns do sampler e os 7 WAVs do kit inicial) — `Song::write`
+  já emite o chunk SMPL quando `song.smpl` está presente.
+- **Teste no Purgatory (13 arquivos):** todos melódicos (o classificador
+  inicial errava 3 pulsos de uma nota como bateria — corrigido pela regra
+  do core kit + palavra "synth"); 52 patterns 303 (13 arquivos x 4
+  compassos); 0 slides — os dados não têm legato (375 pares adjacentes, 0
+  sobreposições, 50 com fim == início da próxima); 8 notas com clamp no
+  arquivo 12 (alcance 39..76 = 37 semitons, maior que o alcance 36 do
+  pattern — o shift ótimo deixa só as notas 76 fora). Tempo meta dos
+  arquivos diz 120, o nome diz 160 — a demo usa 160 (ordem do Elton).
+- **Decide (para o Elton):** (1) banco de fábrica do SAMPLER em música nova
+  — o template não tem linha de sampler e música nova não tem chunk SMPL;
+  nesta frente os patterns do sampler vão só na demo .rbse + no banco JSON.
+  (2) Onde a demo .rbse mora no site (assets/ no repo; a colocação no site
+  para o Elton ouvir fica com o parent).
+- **Próximo:** terminar o inventário, baixar todos os MIDIs, rodar a
+  conversão completa, curadoria (32/dispositivo, round-robin por pack),
+  estender o template.rs, gerar a demo .rbse, verificar (to-json + render),
+  gates + QC.
+
 ## 2026-12-05 (Merge do clone ORB-808/909 no main)
 
 - Merge `--no-ff` de `origin/orb-808-909-clone` (`a890dfc`, 12 commits) no main
