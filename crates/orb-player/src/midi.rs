@@ -28,8 +28,10 @@
 //!
 //! Only the Standard Mapping, on one channel ([`StandardMapping::channel`], default channel 1
 //! as the original's preferences). Quick Mapping, ports, the MIDI LED and recording by MIDI in
-//! the app are task-188's; MIDI clock is task-184's. No note sounds a device: the original has no
-//! live play (`docs/midi.md` section 4; adding it is task-194's decision). The notes
+//! the app are task-188's; MIDI clock is task-184's. A note on a device channel (1..5, the
+//! plugin's channels plus the sampler) plays that device live instead ([`LiveNote`], D2/D3 of
+//! the MIDI standalone plan): the router keeps it out of the Standard Mapping, and the caller
+//! turns it into the player's [`Command`] ([`LiveNote::command`]). The notes
 //! below 64 in "Program Synth from Keyboard" mode (the original's step programming by MIDI) are
 //! not mapped (`docs/standard_midi_mapping.md` section 7; task-189).
 
@@ -213,6 +215,89 @@ impl Parser {
                     data: [d0, d1],
                 }
             }
+        })
+    }
+}
+
+/// The five devices a MIDI channel can play live (D2, `docs/midi.md` section 5.1): the
+/// plugin's device channels 1..4 plus the sampler on channel 5.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LiveDevice {
+    Tb303_1,
+    Tb303_2,
+    Tr808,
+    Tr909,
+    Sampler,
+}
+
+impl LiveDevice {
+    /// The device of MIDI channel `ch` (0-based), if it is a device channel.
+    pub fn of_channel(ch: u8) -> Option<Self> {
+        Some(match ch {
+            0 => Self::Tb303_1,
+            1 => Self::Tb303_2,
+            2 => Self::Tr808,
+            3 => Self::Tr909,
+            4 => Self::Sampler,
+            _ => return None,
+        })
+    }
+
+    /// The fixed rack's device, if this is one: the four the plugin's note mode plays
+    /// ([`Command::Note`]). The sampler has none — it is a module.
+    pub fn fixed_device(self) -> Option<Device> {
+        Some(match self {
+            Self::Tb303_1 => Device::Tb303_1,
+            Self::Tb303_2 => Device::Tb303_2,
+            Self::Tr808 => Device::Tr808,
+            Self::Tr909 => Device::Tr909,
+            Self::Sampler => return None,
+        })
+    }
+}
+
+/// A NoteOn/NoteOff on a device channel: the note plays the device live (D3), by the
+/// note-mode conventions of `docs/midi.md` section 5. `velocity` 0 is a note-off, as
+/// [`Command::Note`] reads it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LiveNote {
+    pub device: LiveDevice,
+    pub note: u8,
+    pub velocity: u8,
+    /// True NoteOn, false NoteOff (a velocity-0 NoteOn is a note-off).
+    pub on: bool,
+}
+
+impl LiveNote {
+    /// The player's command for the note: [`Command::Note`] for the fixed devices,
+    /// [`Command::ModuleMidi`] for the sampler when its module `id` is known (`None`:
+    /// the sampler has no module yet — the sampler-909 front's job — and the note is
+    /// dropped).
+    pub fn command(self, sampler_module: Option<u32>) -> Option<Command> {
+        if let Some(device) = self.device.fixed_device() {
+            return Some(Command::Note {
+                device,
+                note: self.note,
+                velocity: if self.on { self.velocity } else { 0 },
+            });
+        }
+        let module = sampler_module?;
+        let message = if self.on {
+            Message::NoteOn {
+                channel: 4,
+                note: self.note,
+                velocity: self.velocity,
+            }
+        } else {
+            Message::NoteOff {
+                channel: 4,
+                note: self.note,
+                velocity: self.velocity,
+            }
+        };
+        Some(Command::ModuleMidi {
+            module,
+            events: vec![crate::TimedMidi { frame: 0, message }],
         })
     }
 }
@@ -1538,11 +1623,14 @@ mod clock_tests {
 /// packets and reads the [`Snapshot`] back.
 ///
 /// [`MidiRouter::feed`] parses each packet's bytes once and routes them: real-time messages and
-/// the Song Position Pointer go to [`ClockSync`]; channel-voice messages (notes, control changes)
-/// go to [`StandardMapping`] when remote control is on. [`MidiRouter::tick`] then emits the
-/// [`Command`]s the engine needs — the clock's transport, tempo and position, and the mapping's
-/// knob/switch/mixer commands — and leaves the mapping's *view* [`Action`]s (bank, focus,
-/// instrument, keyboard mode) in [`MidiRouter::take_actions`] for the panel.
+/// the Song Position Pointer go to [`ClockSync`]; a note on a device channel (1..5) becomes a
+/// [`LiveNote`] — it plays the device live and never reaches the Standard Mapping; other
+/// channel-voice messages (notes, control changes) go to [`StandardMapping`] when remote control
+/// is on. [`MidiRouter::tick`] then emits the [`Command`]s the engine needs — the clock's
+/// transport, tempo and position, and the mapping's knob/switch/mixer commands — and leaves the
+/// mapping's *view* [`Action`]s (bank, focus, instrument, keyboard mode) in
+/// [`MidiRouter::take_actions`] for the panel and the live notes in
+/// [`MidiRouter::take_live_notes`] for the caller to turn into commands.
 ///
 /// When sync is on, the clock owns the transport, so the mapping's transport actions (Play, Stop,
 /// Record, Locate, sent by the Standard Mapping's transport notes 69–73) are dropped — mirroring
@@ -1556,6 +1644,8 @@ pub struct MidiRouter {
     pub mapping: StandardMapping,
     messages: Vec<Timed<Message>>,
     actions: Vec<Timed<Action>>,
+    /// The live notes [`MidiRouter::feed`] kept, drained by [`MidiRouter::take_live_notes`].
+    live: Vec<Timed<LiveNote>>,
     /// Whether the engine follows a MIDI Clock (the clock owns the transport).
     sync: bool,
     /// Whether the Standard Mapping is on (channel-voice messages move the panel).
@@ -1570,6 +1660,7 @@ impl Default for MidiRouter {
             mapping: StandardMapping::new(),
             messages: Vec::new(),
             actions: Vec::new(),
+            live: Vec::new(),
             sync: false,
             remote: false,
         }
@@ -1607,14 +1698,45 @@ impl MidiRouter {
     }
 
     /// Feed one received packet: `time` in microseconds, `bytes` the raw MIDI. Routes real-time
-    /// and SPP to the clock (always, so a Start begins a run even before the first knob move) and
-    /// channel-voice to the mapping when remote is on. The [`Parser`] keeps running status across
-    /// calls, as MIDI requires.
+    /// and SPP to the clock (always, so a Start begins a run even before the first knob move), a
+    /// note on a device channel to the live notes (always, so a keyboard plays without setup —
+    /// the mapping's channel is outside 1..5), and other channel-voice to the mapping when
+    /// remote is on. The [`Parser`] keeps running status across calls, as MIDI requires.
     pub fn feed(&mut self, time: u64, bytes: &[u8]) {
         self.messages.clear();
         self.parser.feed(time, bytes, &mut self.messages);
         for m in &self.messages {
             self.clock.message(m.time, &m.event);
+            let live = match m.event {
+                Message::NoteOn {
+                    channel,
+                    note,
+                    velocity,
+                } => LiveDevice::of_channel(channel).map(|device| LiveNote {
+                    device,
+                    note,
+                    velocity,
+                    on: velocity > 0,
+                }),
+                Message::NoteOff {
+                    channel,
+                    note,
+                    velocity,
+                } => LiveDevice::of_channel(channel).map(|device| LiveNote {
+                    device,
+                    note,
+                    velocity,
+                    on: false,
+                }),
+                _ => None,
+            };
+            if let Some(note) = live {
+                self.live.push(Timed {
+                    time: m.time,
+                    event: note,
+                });
+                continue;
+            }
             if self.remote {
                 self.mapping.message(m.time, &m.event, &mut self.actions);
             }
@@ -1653,6 +1775,12 @@ impl MidiRouter {
     /// applies itself — none carries a [`Command`]. Cleared by the caller after it applies them.
     pub fn take_actions(&mut self) -> Vec<Timed<Action>> {
         std::mem::take(&mut self.actions)
+    }
+
+    /// The live notes [`MidiRouter::feed`] kept, in input order. Cleared by the caller after it
+    /// turns them into commands ([`LiveNote::command`]).
+    pub fn take_live_notes(&mut self) -> Vec<Timed<LiveNote>> {
+        std::mem::take(&mut self.live)
     }
 }
 
@@ -1781,8 +1909,9 @@ mod router_tests {
     #[test]
     fn sync_on_drops_mapping_transport_actions() {
         let mut r = router(true, true);
-        // note 69 (Play) on channel 1, then a Start from the clock
-        r.feed(0, &[0x90, 69, 100, 0xFA]);
+        // note 69 (Play) on the mapping's channel 16, then a Start from the clock
+        r.configure(true, true, 15);
+        r.feed(0, &[0x9F, 69, 100, 0xFA]);
         let mut out = Vec::new();
         r.tick(&Snapshot::default(), &mut out);
         // the clock's Play is there, the mapping's Play (note 69) is not (no double Play)
@@ -1793,7 +1922,9 @@ mod router_tests {
     #[test]
     fn sync_off_keeps_mapping_transport_actions() {
         let mut r = router(false, true);
-        r.feed(0, &[0x90, 69, 100]); // note 69 = Play
+        // the mapping's channel is outside 1..5 (D2): note 69 (Play) on channel 16
+        r.configure(false, true, 15);
+        r.feed(0, &[0x9F, 69, 100]);
         let mut out = Vec::new();
         r.tick(&Snapshot::default(), &mut out);
         assert!(out.iter().any(|c| matches!(c, Command::Play)));
@@ -1802,12 +1933,134 @@ mod router_tests {
     #[test]
     fn view_actions_are_kept_for_the_panel() {
         let mut r = router(false, true);
-        // note 65 on channel 1 -> Focus(0) (no command, a view action)
-        r.feed(0, &[0x90, 65, 100]);
+        // the mapping's channel is outside 1..5 (D2): note 65 on channel 16 -> Focus(0)
+        r.configure(false, true, 15);
+        r.feed(0, &[0x9F, 65, 100]);
         r.tick(&Snapshot::default(), &mut Vec::new());
         let acts = r.take_actions();
         assert!(acts.iter().any(|a| matches!(a.event, Action::Focus(0))));
         assert!(acts.iter().all(|a| a.event.command().is_none()));
+    }
+
+    /// A device-channel note is a live note, never a mapping action: note 69 on channel 1
+    /// would be Play in the mapping, but here it plays 303-1.
+    #[test]
+    fn device_channel_note_is_a_live_note_not_a_mapping_action() {
+        let mut r = router(false, true);
+        r.feed(0, &[0x90, 69, 100]);
+        let live = r.take_live_notes();
+        assert_eq!(
+            live.iter().map(|t| t.event).collect::<Vec<_>>(),
+            [LiveNote {
+                device: LiveDevice::Tb303_1,
+                note: 69,
+                velocity: 100,
+                on: true,
+            }]
+        );
+        let mut out = Vec::new();
+        r.tick(&Snapshot::default(), &mut out);
+        assert!(!out.iter().any(|c| matches!(c, Command::Play)));
+        assert!(r.take_actions().is_empty());
+    }
+
+    #[test]
+    fn channels_map_to_the_five_devices() {
+        let mut r = router(false, false);
+        r.feed(0, &[0x91, 60, 90, 0x92, 36, 80, 0x93, 38, 70, 0x94, 40, 60]);
+        let live: Vec<_> = r.take_live_notes().into_iter().map(|t| t.event).collect();
+        assert_eq!(
+            live.iter().map(|n| n.device).collect::<Vec<_>>(),
+            [
+                LiveDevice::Tb303_2,
+                LiveDevice::Tr808,
+                LiveDevice::Tr909,
+                LiveDevice::Sampler,
+            ]
+        );
+        assert_eq!(live[1].note, 36);
+    }
+
+    #[test]
+    fn velocity_zero_note_on_and_note_off_are_note_offs() {
+        let mut r = router(false, false);
+        r.feed(0, &[0x90, 60, 0, 0x80, 61, 64]);
+        let live: Vec<_> = r.take_live_notes().into_iter().map(|t| t.event).collect();
+        assert_eq!(
+            live,
+            [
+                LiveNote {
+                    device: LiveDevice::Tb303_1,
+                    note: 60,
+                    velocity: 0,
+                    on: false,
+                },
+                LiveNote {
+                    device: LiveDevice::Tb303_1,
+                    note: 61,
+                    velocity: 64,
+                    on: false,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn device_notes_play_with_remote_off() {
+        let mut r = router(false, false);
+        r.feed(0, &[0x90, 60, 100]);
+        assert_eq!(r.take_live_notes().len(), 1);
+    }
+
+    #[test]
+    fn mapping_channel_note_still_maps() {
+        let mut r = router(false, true);
+        r.configure(false, true, 15);
+        // note 69 (Play) on channel 16: the mapping's, not a live note
+        r.feed(0, &[0x9F, 69, 100]);
+        assert!(r.take_live_notes().is_empty());
+        let mut out = Vec::new();
+        r.tick(&Snapshot::default(), &mut out);
+        assert!(out.iter().any(|c| matches!(c, Command::Play)));
+    }
+
+    #[test]
+    fn live_note_commands() {
+        let on = LiveNote {
+            device: LiveDevice::Tb303_1,
+            note: 60,
+            velocity: 100,
+            on: true,
+        };
+        assert!(matches!(
+            on.command(None),
+            Some(Command::Note {
+                device: Device::Tb303_1,
+                note: 60,
+                velocity: 100,
+            })
+        ));
+        let off = LiveNote { on: false, ..on };
+        assert!(matches!(
+            off.command(None),
+            Some(Command::Note {
+                device: Device::Tb303_1,
+                note: 60,
+                velocity: 0,
+            })
+        ));
+        let sampler = LiveNote {
+            device: LiveDevice::Sampler,
+            note: 36,
+            velocity: 90,
+            on: true,
+        };
+        // no sampler module yet: dropped
+        assert!(sampler.command(None).is_none());
+        assert!(matches!(
+            sampler.command(Some(7)),
+            Some(Command::ModuleMidi { module: 7, .. })
+        ));
     }
 }
 

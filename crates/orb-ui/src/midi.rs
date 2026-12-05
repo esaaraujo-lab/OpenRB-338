@@ -42,6 +42,10 @@ pub struct MidiRuntime {
     pub error: Option<String>,
     /// Whether the master output is on (Send MIDI Clock).
     send_clock: bool,
+    /// The sampler module's id in the rack, if the session has one: the sampler's live
+    /// notes go to it as [`Command::ModuleMidi`]. `None` until the sampler-909 front
+    /// gives the sampler a module (its notes are dropped until then).
+    sampler_module: Option<u32>,
 }
 
 impl Default for MidiRuntime {
@@ -55,6 +59,7 @@ impl Default for MidiRuntime {
             led: 0,
             error: None,
             send_clock: false,
+            sampler_module: None,
         }
     }
 }
@@ -82,6 +87,18 @@ impl MidiRuntime {
     /// Whether the Standard Mapping is on.
     pub fn remote(&self) -> bool {
         self.router.remote()
+    }
+
+    /// The sampler module's id the runtime routes channel-5 notes to (`None`: dropped).
+    /// The App sets it from the rack whenever the module list changes.
+    pub fn set_sampler_module(&mut self, id: Option<u32>) {
+        self.sampler_module = id;
+    }
+
+    /// Feed raw MIDI bytes to the router (the input port's drain calls this; tests feed
+    /// bytes directly).
+    pub fn feed(&mut self, time: u64, bytes: &[u8]) {
+        self.router.feed(time, bytes);
     }
 
     /// Apply the user's MIDI settings: open or close the input and output ports and reconfigure
@@ -131,12 +148,18 @@ impl MidiRuntime {
             let mut packets = Vec::new();
             input.drain(&mut packets);
             for p in &packets {
-                self.router.feed(p.time, &p.bytes);
+                self.feed(p.time, &p.bytes);
             }
             self.led = self.led.wrapping_add(packets.len() as u64);
         }
         let mut commands = Vec::new();
         self.router.tick(snap, &mut commands);
+        // the live notes: the fixed devices play by Command::Note, the sampler by its module
+        for n in self.router.take_live_notes() {
+            if let Some(c) = n.event.command(self.sampler_module) {
+                commands.push(c);
+            }
+        }
         // the master side: emit clock pulses and transport at the engine's own tempo
         if self.send_clock
             && let Some(out) = &mut self.output

@@ -219,6 +219,8 @@ pub struct MidiSettings {
     /// Whether the Standard Mapping is on (channel-voice messages move the panel).
     pub remote_control: bool,
     /// The Standard Mapping's channel, 1..=16 (the mapping uses 0..=15 internally).
+    /// 16 by default: channels 1..5 are the devices' live-play channels (D2) and the
+    /// mapping listens outside them, as the plugin does (`docs/plugin.md` section 8).
     pub channel: u8,
     /// Whether the app emits MIDI Clock (the master): other instances follow this one's tempo.
     pub send_clock: bool,
@@ -234,7 +236,7 @@ impl Default for MidiSettings {
             input_port: None,
             sync_to_clock: false,
             remote_control: false,
-            channel: 1,
+            channel: 16,
             send_clock: false,
             output_port: None,
         }
@@ -687,7 +689,7 @@ impl Settings {
                 .and_then(|v| v.as_integer())
                 .filter(|n| (1..=16).contains(n))
                 .map(|n| n as u8)
-                .unwrap_or(1);
+                .unwrap_or(16);
         }
         Ok(Some(s))
     }

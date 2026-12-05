@@ -90,3 +90,71 @@ fn midi_pattern_selection_shows_on_the_panel() {
     h.midi(&[0x90, 51, 100]);
     assert_eq!(h.panel.rows[3].enabled, !on);
 }
+
+/// MIDI standalone R1, step 2: the runtime turns device-channel notes into the player's
+/// live-note commands — `Command::Note` for the fixed devices, `Command::ModuleMidi` for
+/// the sampler when its module id is known — and drops the sampler's notes without one.
+#[test]
+fn midi_runtime_translates_live_notes_to_commands() {
+    use orb_engine::song::Device;
+    use orb_player::Command;
+    use orb_ui::midi::MidiRuntime;
+    use orb_ui::settings::MidiSettings;
+
+    let mut h = Harness::new();
+    let mut runtime = MidiRuntime::new();
+    runtime.configure(&MidiSettings::default());
+    runtime.set_sampler_module(Some(7));
+    runtime.feed(0, &[0x90, 60, 100, 0x94, 36, 90, 0x80, 60, 0]);
+    let snap = *h.link.player().snapshot();
+    let cmds = runtime.tick(&snap);
+    assert!(
+        cmds.iter().any(|c| matches!(
+            c,
+            Command::Note {
+                device: Device::Tb303_1,
+                note: 60,
+                velocity: 100,
+            }
+        )),
+        "channel 1 note-on plays 303-1"
+    );
+    assert!(
+        cmds.iter().any(|c| matches!(
+            c,
+            Command::Note {
+                device: Device::Tb303_1,
+                note: 60,
+                velocity: 0,
+            }
+        )),
+        "the note-off is a velocity-0 note"
+    );
+    assert!(
+        cmds.iter()
+            .any(|c| matches!(c, Command::ModuleMidi { module: 7, .. })),
+        "channel 5 goes to the sampler module"
+    );
+
+    // without a sampler module the sampler's notes are dropped, the fixed ones still play
+    let mut runtime = MidiRuntime::new();
+    runtime.configure(&MidiSettings::default());
+    runtime.feed(0, &[0x94, 36, 90, 0x90, 60, 100]);
+    let snap = *h.link.player().snapshot();
+    let cmds = runtime.tick(&snap);
+    assert!(
+        cmds.iter()
+            .all(|c| !matches!(c, Command::ModuleMidi { .. })),
+        "no sampler module, no ModuleMidi"
+    );
+    assert!(
+        cmds.iter().any(|c| matches!(
+            c,
+            Command::Note {
+                device: Device::Tb303_1,
+                ..
+            }
+        )),
+        "303-1 still plays"
+    );
+}
