@@ -34,7 +34,7 @@
 //! `edit_step` display's rectangle, right edges aligned. The trigger is `toggle_generate`,
 //! wired to the same id in the controller, so the menu works as soon as the button exists.
 
-use eframe::egui::{
+use egui::{
     self, Align2, Color32, CornerRadius, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui,
     Vec2,
 };

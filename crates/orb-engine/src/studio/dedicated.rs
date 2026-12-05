@@ -204,6 +204,22 @@ pub(crate) fn param(value: f64) -> u8 {
     (value.clamp(0.0, 1.0) * 127.0).round() as u8
 }
 
+/// The fixed machines' dedicated racks of a four-channel settings array (the
+/// plugin document's `dedicated`, the panel's four racks): one spec per channel
+/// whose settings differ from the default. A channel at the default has every
+/// effect off, so no rack there sounds exactly like one, and none is carried.
+pub fn fixed_specs(settings: &[DedicatedFxSettings; 4]) -> Vec<DedicatedFxSpec> {
+    settings
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| **s != DedicatedFxSettings::default())
+        .map(|(c, s)| DedicatedFxSpec {
+            owner: DedicatedOwner::Fixed(c as u8),
+            settings: *s,
+        })
+        .collect()
+}
+
 /// Validate a dedicated-rack list from a settings box or a chunk (the sampler's
 /// dedicated is the bus's own inserts, not a rack here): dedupe by owner (the
 /// first wins), drop Fixed(4+) and Module(0), cap at 12 (4 fixed + 8 modules).
@@ -335,7 +351,6 @@ mod tests {
                 enabled: true,
                 amount: 0.8,
                 shape: 0.25,
-                ..OwnDistSettings::default()
             },
             ..DedicatedFxSettings::default()
         };

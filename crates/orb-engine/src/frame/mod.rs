@@ -1260,6 +1260,47 @@ impl Frame {
         self.dedicated = specs;
     }
 
+    /// Installs a Studio settings box on the frame (the player's
+    /// `Command::StudioSettings` arm, the plugin's build and the CLI's render share
+    /// this): a frame without a Studio gets one on a synthetic small room (the
+    /// player's one-time work), one with a Studio keeps it and swaps the box. The
+    /// rack's modules and dedicated racks ride the box and are rebuilt from it (both
+    /// no-ops when unchanged, and empty for every old session). Returns the box the
+    /// frame held, so a caller on the audio thread can retire it.
+    pub fn set_studio_settings(
+        &mut self,
+        settings: Box<crate::studio::Settings>,
+    ) -> Box<crate::studio::Settings> {
+        let old = match &mut self.studio {
+            Some(studio) => studio.replace_settings(settings),
+            None => {
+                let room = crate::studio::convolution::synthetic(0, 2.0);
+                let convolver =
+                    crate::studio::convolution::Convolver::new(&room).unwrap_or_else(|_| {
+                        crate::studio::convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
+                    });
+                let mut studio = crate::studio::Studio::new(Box::new(convolver));
+                let old = studio.replace_settings(settings);
+                self.studio = Some(Box::new(studio));
+                old
+            }
+        };
+        self.sync_studio_drum_banks();
+        let modules = self
+            .studio
+            .as_ref()
+            .map(|studio| studio.settings.modules.clone())
+            .unwrap_or_default();
+        self.set_modules(&modules, None, &|_| None);
+        let dedicated = self
+            .studio
+            .as_ref()
+            .map(|studio| studio.settings.dedicated.clone())
+            .unwrap_or_default();
+        self.set_dedicated(&dedicated);
+        old
+    }
+
     /// Enqueue one note for a module by id (the player's `Command::ModuleMidi`
     /// arm). False when there is no such module; a full queue drops the event
     /// and counts it, never blocks.

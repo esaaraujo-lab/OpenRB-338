@@ -3,6 +3,44 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (VST 4 canais, item 1 — FX dedicado por canal, fio DSP/estado)
+
+- **O que:** `Doc` + estado `orb` ganham `dedicated: [DedicatedFxSettings; 4]`
+  (chave de estado, como `routing`, sem parâmetro novo do host); `build` aplica
+  a caixa de Studio com o dedicado (o mesmo código do braço
+  `Command::StudioSettings` do player, extraído para
+  `Frame::set_studio_settings` em `frame/mod.rs`); sem rack em nenhum canal o
+  engine continua sem Studio, exatamente como antes. `docs/plugin.md` §5
+  documenta a chave. O editor do plugin ainda não tem UI de rack dedicado (vem
+  com o merge do clone, plano §2(1)); o fio DSP/estado é o que este item entrega.
+- **Aceite:** PCF on só na 303-1 muda só a 303-1 (teste
+  `frame::tests::a_dedicated_rack_changes_only_its_own_channel`: taps 1..3
+  byte-idênticos); fechar/reabrir o projeto restaura (round-trip
+  `Doc::to_json`/`from_json`, estado sem a chave carrega sem rack).
+  `cargo test -p orb-plugin --no-fail-fast`: lib 27 ok, resto ok, exceto 3
+  falhas pré-existentes na base (ver abaixo); `corpus_golden` 4 ok; clippy
+  `-D warnings` verde; fmt nightly verde.
+- **Pré-existentes na base `f2315ee` (não são deste item):** (a) `cargo test
+  -p orb-plugin` nem compilava — `generate.rs:37` usava `eframe::egui` sem a
+  feature `app` (o plugin compila o orb-ui sem eframe); corrigido com 1 linha
+  (`use egui::{...}`, o mesmo crate reexportado); (b) 2 testes de geometria do
+  editor (`the_panel_is_letterboxed…`, `the_size_is_kept…`) falham com só
+  essa correção aplicada — `PANEL_H=740` vs o 647 esperado; (c)
+  `the_vst3_factory_has_the_identity` espera vendor/nome "OpenRB-338", mas o
+  rebrand mudou para "Reborn 338". (d) `the_fixtures_are_current` ficou stale
+  pela chave nova no estado — fixtures regenerados com
+  `cargo run -p orb-plugin --example reaper_fixtures` (14 `.RPP`, que já
+  traziam também o rebrand pendente) e o teste passa. (e) clippy apontou um
+  `needless_update` pré-existente num teste de `dedicated.rs`, removido.
+- **Detalhe:** `Frame::set_studio_settings` é o único lugar que cria o Studio
+  (sala sintética) e reconstrói módulos + racks dedicados; o braço do player
+  agora só o chama. Um canal com settings no default não vira spec
+  (`dedicated::fixed_specs`): é sonicamente idêntico a não ter rack.
+- **Contexto externo:** o merge do clone caiu no main em 05/12 01:26 (merge
+  0d7d8ea, GENERATE unificado, OGEN persiste LFO + solo; deploy Pages
+  disparado) — este branch continua na base `f2315ee`; o rebase fica com o
+  parent.
+
 ## 2026-12-05 (Plano VST 4 canais — levantamento, branch `vst-plugin-4-canais`)
 
 - **Plano:** `memory/vst-4canais-plano.md` — levantamento + plano da ordem do

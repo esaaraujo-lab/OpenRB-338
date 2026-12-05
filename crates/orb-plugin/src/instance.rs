@@ -137,6 +137,10 @@ pub struct Doc {
     /// Options > Output Routing (task-300): what goes to Mix-L/R and to the drum machines'
     /// buses; everything by default.
     pub routing: OutputRouting,
+    /// The four channels' dedicated FX racks (303-1, 303-2, 808, 909), as the state
+    /// key `dedicated`: a channel at the default has every effect off and no rack,
+    /// so an old state loads with no dedicated rack anywhere.
+    pub dedicated: [orb_engine::studio::DedicatedFxSettings; 4],
 }
 
 impl Default for Doc {
@@ -152,6 +156,7 @@ impl Default for Doc {
             mode: Mode::default(),
             preview: None,
             routing: OutputRouting::default(),
+            dedicated: Default::default(),
         }
     }
 }
@@ -319,6 +324,10 @@ struct Saved {
     /// absent: checked.
     #[serde(default)]
     routing: BTreeMap<String, bool>,
+    /// The four channels' dedicated FX racks, one settings set per channel
+    /// (303-1, 303-2, 808, 909); absent: every effect off, no rack anywhere.
+    #[serde(default)]
+    dedicated: [orb_engine::studio::DedicatedFxSettings; 4],
 }
 
 impl Doc {
@@ -357,6 +366,7 @@ impl Doc {
             mode: self.mode,
             preview: self.preview.clone(),
             routing: routing::to_saved(&self.routing),
+            dedicated: self.dedicated,
         };
         serde_json::to_string(&s).expect("the document serializes")
     }
@@ -409,6 +419,7 @@ impl Doc {
             mode: s.mode,
             preview: s.preview,
             routing: routing::from_saved(&s.routing),
+            dedicated: s.dedicated,
         })
     }
 }
@@ -512,6 +523,23 @@ fn apply_to(e: &mut Engine, c: Command) {
     }
 }
 
+/// The Studio settings box of `doc`'s dedicated racks, as the player's
+/// `Command::StudioSettings` carries it ([`crate::studio::Settings`]): one spec per
+/// channel whose settings differ from the default. None when no channel has a
+/// rack: the engine keeps no Studio then, exactly as before.
+fn studio_settings(
+    dedicated: &[orb_engine::studio::DedicatedFxSettings; 4],
+) -> Option<Box<orb_engine::studio::Settings>> {
+    let dedicated = orb_engine::studio::dedicated::fixed_specs(dedicated);
+    if dedicated.is_empty() {
+        return None;
+    }
+    let mut settings = Box::new(orb_engine::studio::Settings::default());
+    settings.dedicated = dedicated;
+    settings.sanitize();
+    Some(settings)
+}
+
 /// Builds the engine of `doc`: its song (or a new one) on `player`'s process globals with
 /// `samples`, in pattern mode and stopped, with the document's patterns (when it has them) and
 /// sound model, then `values` where the engine does not already hold them. The document's
@@ -552,6 +580,11 @@ pub fn build(
         for (s, &v) in SPECS.iter().zip(values) {
             set_value(&mut e, s, v);
         }
+    }
+    if let Some(settings) = studio_settings(&doc.dedicated) {
+        // the same box the player's `Command::StudioSettings` arm installs, applied
+        // here so the engine the `Load` carries already has its dedicated racks
+        let _old = e.frame.set_studio_settings(settings);
     }
     doc.patterns = read_patterns(&mut e);
     doc.vintage = Some(e.frame.vintage);
@@ -667,6 +700,7 @@ impl Main {
             mode: self.doc.mode,
             preview: None,
             routing: self.doc.routing,
+            dedicated: self.doc.dedicated,
         };
         let samples = self.samples();
         let e = match &self.player {
@@ -1298,5 +1332,27 @@ pub fn migrate_state(state: &mut PluginState) {
         {
             *v = ParamValue::F32(i as f32);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dedicated_round_trips_through_the_state() {
+        let mut doc = Doc::new_song();
+        doc.dedicated[0].pcf.enabled = true;
+        doc.dedicated[0].pcf.freq = 0.5;
+        doc.dedicated[2].dist.enabled = true;
+        doc.dedicated[2].dist.amount = 0.25;
+        let back = Doc::from_json(&doc.to_json()).expect("the state parses");
+        assert_eq!(back, doc);
+        // an old state without the key loads with no rack anywhere
+        let mut value: serde_json::Value =
+            serde_json::from_str(&doc.to_json()).expect("the state is JSON");
+        value.as_object_mut().unwrap().remove("dedicated");
+        let back = Doc::from_json(&value.to_string()).expect("an old state parses");
+        assert_eq!(back.dedicated, [Default::default(); 4]);
     }
 }

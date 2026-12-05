@@ -317,6 +317,7 @@ field, `orb`, a JSON object (version 1):
 | `mode` | `"latch"`, `"gate"` or `"note"` (section 4; a new instance: note; task-217's `"pattern"` is no longer read) |
 | `preview` | the preview set (section 4.2): an object of parameter id to value, or null before the first preview; an id it lacks takes the parameter's value |
 | `routing` | Options > Output Routing (section 13.1, task-300): an object of a box's stable key ("mix.303-1" .. "mix.909", "808.bd" .. "909.rc") to whether it is checked; absent (a state of the released build) or a key absent: checked |
+| `dedicated` | The four channels' dedicated FX racks (303-1, 303-2, 808, 909), one settings set per channel: each effect's `enabled` and its knobs as 0..1 values (PCF, delay, distortion, compressor, in that order in the rack). A channel at the default has every effect off and no rack; absent: no rack anywhere. A state key, not host parameters: the racks are not automatable, like the routing. |
 
 Until the first release (v2026.1118.0919) no state of an earlier build was migrated,
 recognized or tested (the user, 2026-11-16: no compatibility work with old plugin states until
@@ -341,7 +342,10 @@ activation builds it. The build (`instance::build`): the song (or a new song) wi
 document's mod, in pattern mode (slot 9 makes the pattern-mode copies live, as the original's
 switch does) and stopped; each of the 32 patterns of the four sections as the panel's whole
 pattern message (sub 44, 61, 78); the sound model; then every parameter whose value the engine
-does not already play, through its message. A state that does not parse, or a song or mod that
+does not already play, through its message; then the document's dedicated racks, as the same
+Studio settings box the player's `Command::StudioSettings` installs (a channel whose
+settings are all default gets no rack, and with no rack anywhere the engine keeps no Studio
+at all, exactly as before). A state that does not parse, or a song or mod that
 does not load, gives a new song or the built-in kit, and `Main::last_error` says why. A mod's
 SHA-256 is checked on restore. Instances share nothing but constant data (the tables and the
 built-in samples): each has its own player and process globals.

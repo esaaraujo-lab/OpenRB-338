@@ -723,6 +723,51 @@ fn render_taps_outputs_the_same_int16_and_frame_interleaved_taps() {
     assert!(ch(1).chain(ch(2)).all(|x| x == 0.0));
 }
 
+/// A dedicated rack on one channel only: its bus changes, the other channels' buses are
+/// byte-identical, and a rack at the default settings is no rack at all.
+#[test]
+fn a_dedicated_rack_changes_only_its_own_channel() {
+    use crate::studio::dedicated::fixed_specs;
+    use crate::studio::{DedicatedFxSettings, OwnPcfSettings, Settings};
+    let pcf_on = DedicatedFxSettings {
+        pcf: OwnPcfSettings {
+            enabled: true,
+            freq: 0.2,
+            q: 0.5,
+            ..Default::default()
+        },
+        ..DedicatedFxSettings::default()
+    };
+    assert!(fixed_specs(&[DedicatedFxSettings::default(); 4]).is_empty());
+    let one = [
+        pcf_on,
+        DedicatedFxSettings::default(),
+        DedicatedFxSettings::default(),
+        DedicatedFxSettings::default(),
+    ];
+    assert_eq!(fixed_specs(&one).len(), 1);
+    let mut plain = loud_engine();
+    let mut racked = loud_engine();
+    let mut settings = Box::new(Settings::default());
+    settings.dedicated = fixed_specs(&one);
+    let _old = racked.frame.set_studio_settings(settings);
+    let mut a = vec![0i16; 2 * 600];
+    let mut b = a.clone();
+    let mut ta = vec![0.0f32; TAP_WIDTH * 600];
+    let mut tb = ta.clone();
+    plain.render_taps(&mut a, 600, &mut ta);
+    racked.render_taps(&mut b, 600, &mut tb);
+    // the 303-1 bus went through its PCF; the other three buses did not move
+    assert_ne!(&ta[..], &tb[..]);
+    for c in 1..4 {
+        assert!(
+            (0..600).all(|i| ta[TAP_WIDTH * i + c].to_bits() == tb[TAP_WIDTH * i + c].to_bits()),
+            "channel {c} moved"
+        );
+    }
+    assert_ne!(a, b, "the mix carries the racked channel");
+}
+
 /// An insert that faults on every call from its `from`-th on (counted from 0), as the PCF with
 /// a zero pattern length does on every call.
 struct Faulty {

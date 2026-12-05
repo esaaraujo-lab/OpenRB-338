@@ -1042,47 +1042,12 @@ impl Audio {
                 self.throw(Garbage::Mod(m));
             }
             Command::StudioSettings(settings) => {
-                let old = {
-                    let engine = self.target();
-                    let old = match &mut engine.frame.studio {
-                        None => {
-                            // A synthetic small room; the UI sends a real impulse response
-                            // later. One-time work of about a millisecond on this thread.
-                            let room = convolution::synthetic(0, 2.0);
-                            let convolver =
-                                convolution::Convolver::new(&room).unwrap_or_else(|_| {
-                                    convolution::Convolver::new(&[[0.0; 2]; 64]).unwrap()
-                                });
-                            let mut studio = studio::Studio::new(Box::new(convolver));
-                            let old = studio.replace_settings(settings);
-                            engine.frame.studio = Some(Box::new(studio));
-                            old
-                        }
-                        Some(studio) => studio.replace_settings(settings),
-                    };
-                    engine.frame.sync_studio_drum_banks();
-                    // Fase 1 / T9.1 + Passo 4: the rack's modules ride the settings box;
-                    // rebuild the frame's slots from them (a no-op when the list is
-                    // unchanged, and empty for every old session, so nothing sounds).
-                    let modules = engine
-                        .frame
-                        .studio
-                        .as_ref()
-                        .map(|studio| studio.settings.modules.clone())
-                        .unwrap_or_default();
-                    engine.frame.set_modules(&modules, None, &|_| None);
-                    // Module 5, Passo 5: the dedicated racks ride the same box, after the
-                    // modules (a removed module's rack state is pruned with it); a no-op
-                    // when the list is unchanged, and empty for every old session.
-                    let dedicated = engine
-                        .frame
-                        .studio
-                        .as_ref()
-                        .map(|studio| studio.settings.dedicated.clone())
-                        .unwrap_or_default();
-                    engine.frame.set_dedicated(&dedicated);
-                    old
-                };
+                // the frame's own install: a Studio is built on a synthetic small room
+                // when there is none (the UI sends a real impulse response later;
+                // one-time work of about a millisecond on this thread), the rack's
+                // modules and dedicated racks ride the box (a no-op when unchanged,
+                // and empty for every old session, so nothing sounds)
+                let old = self.target().frame.set_studio_settings(settings);
                 self.throw(Garbage::Settings(old));
             }
             Command::ModuleMidi { module, events } => {
