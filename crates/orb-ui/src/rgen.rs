@@ -46,8 +46,8 @@ pub struct GenState {
     pub generated: [bool; 2],
     /// Each 303's five knobs' LFOs, indexed by synth then [`LFO_PARAMS`].
     pub lfo: [[LfoState; 5]; 2],
-    /// The MIX columns' SOLO, one per mixer channel 1..=4.
-    pub solo: [bool; 4],
+    /// The MIX columns' SOLO, one per mixer channel 1..=5.
+    pub solo: [bool; 5],
 }
 
 impl GenState {
@@ -102,7 +102,7 @@ pub fn encode(state: &GenState) -> Vec<u8> {
             lines.push(format!("baze{n}.{name}.shape={shape}"));
         }
     }
-    for c in 0..4 {
+    for c in 0..5 {
         lines.push(format!("mixer{}.solo={}", c + 1, state.solo[c] as u8));
     }
     let mut body = lines.join("\n").into_bytes();
@@ -170,7 +170,7 @@ pub fn decode(body: &[u8]) -> GenState {
             };
         }
     }
-    for c in 0..4 {
+    for c in 0..5 {
         state.solo[c] = get(&format!("mixer{}.solo", c + 1)) == Some("1");
     }
     state
@@ -248,7 +248,7 @@ mod tests {
             },
         };
         state.lfo[1][4].amount = 127;
-        state.solo = [false, true, false, false];
+        state.solo = [false, true, false, false, false];
         let back = decode(&encode(&state));
         assert_eq!(back, state);
         let text = String::from_utf8(encode(&state)).unwrap();
@@ -266,7 +266,7 @@ mod tests {
         // for a song that never touched them
         let back = decode(b"baze1.scale=IONIAN\nbaze1.key=C\n");
         assert_eq!(back.lfo, GenState::default().lfo);
-        assert_eq!(back.solo, [false; 4]);
+        assert_eq!(back.solo, [false; 5]);
         assert!(GenState::default().is_empty());
     }
 }

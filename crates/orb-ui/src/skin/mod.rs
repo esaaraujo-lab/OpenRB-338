@@ -141,7 +141,8 @@ pub(crate) fn row_of_section(section: &str) -> Option<usize> {
         "pattern2" | "focus2" | "tb303_2" | "mix303_2" => Some(1),
         "pattern3" | "focus3" | "tr808" => Some(2),
         "pattern4" | "focus4" | "tr909" => Some(3),
-        "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" => Some(4),
+        "pattern_s3m" | "focus_s3m" | "ondamoler" | "mixs3m" | "mixer5" | "s3m_pcf"
+        | "s3m_delay" => Some(4),
         _ => None,
     }
 }

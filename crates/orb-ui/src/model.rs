@@ -402,9 +402,9 @@ pub struct Panel {
     /// clone's UI state; the modulation itself is the other front's, and no
     /// persistence is defined here — the `.rbsx` front owns it).
     pub lfo_mode: [[LfoMode; 5]; 2],
-    /// The MIX columns' SOLO (one per mixer channel 1..=4; the engine has no solo,
+    /// The MIX columns' SOLO (one per mixer channel 1..=5; the engine has no solo,
     /// so this is UI state only — the activity LED follows it).
-    pub solo: [bool; 4],
+    pub solo: [bool; 5],
     /// The selected instruments (0 = AC) of the two drum machines.
     pub inst808: usize,
     pub inst909: usize,
@@ -428,6 +428,9 @@ pub struct Panel {
     /// The selected pattern 0..=31 and the shown bank 0..=3.
     pub sampler_pattern: u8,
     pub sampler_bank: u8,
+    /// The sampler's pattern column's on switch (the 909's row enabled): off and the
+    /// sampler's patterns play nothing (its bus is off too).
+    pub sampler_enabled: bool,
     /// The pattern bank, 32 patterns of 194 bytes in the 909's form — the document's
     /// source of truth for the row, with the lane→sample map below; the Settings box
     /// the audio side gets is built from these on every edit.
@@ -569,29 +572,49 @@ fn fx_plate(section: &str) -> Option<&str> {
 }
 
 /// The fixed mixer channel (0 or 1) of a MIX column section (`mix303_1`, `mix303_2`).
-fn mix303_channel(section: &str) -> Option<usize> {
+/// The mixer channel of a MIX column's section (`mix303_1` and `mix303_2` are
+/// channels 0 and 1, `mixs3m` the sampler's channel 4): the index the solo array
+/// and `channel_active` take.
+fn mix_channel(section: &str) -> Option<usize> {
+    if section == "mixs3m" {
+        return Some(4);
+    }
     index_of(section, "mix303_").filter(|&r| r < 2)
 }
 
-/// The canonical id of a MIX column control (`mix303_N.*`): the MIX column is the
-/// mixer's channel at the row's right end, so its PAN and level are the channel's,
-/// and its effect knobs are the channel's dedicated rack's (Module 5, Passo 5) —
-/// the delay's feedback, the distortion's amount, the PCF's amount, the
-/// compressor's ratio. The EQ and the shared-FX sends have no engine parameter
-/// (the original has no channel EQ; the second-instance sends are not routed),
-/// so they keep their own id and store UI state only.
-pub(crate) fn mix303_target(id: &str) -> Option<String> {
+/// The canonical id of a MIX column control (`mix303_N.*`, `mixs3m.*`): the MIX
+/// column is the mixer's channel at the row's right end, so its PAN and level are
+/// the channel's, and its effect knobs are the channel's dedicated rack's
+/// (Module 5, Passo 5) — the delay's feedback, the distortion's amount, the
+/// PCF's amount, the compressor's ratio. The sampler's are its own plates
+/// (`s3m_delay`, `s3m_dist`, `s3m_pcf`, `s3m_comp`). The EQ and the shared-FX
+/// sends have no engine parameter (the original has no channel EQ; the
+/// second-instance sends are not routed), so they keep their own id and store UI
+/// state only.
+pub(crate) fn mix_target(id: &str) -> Option<String> {
     let (sec, name) = id.split_once('.')?;
-    let r = mix303_channel(sec)?;
+    let r = mix_channel(sec)?;
     let n = r + 1;
-    let target = match name {
-        "pan" => format!("mixer{n}.pan"),
-        "level" => format!("mixer{n}.level"),
-        "delay" => format!("fx_tb303_{n}_delay.feedback"),
-        "dist" => format!("fx_tb303_{n}_dist.amount"),
-        "pcf" => format!("fx_tb303_{n}_pcf.amt"),
-        "comp" => format!("fx_tb303_{n}_comp.ratio"),
-        _ => return None,
+    let target = if sec == "mixs3m" {
+        // the sampler's MIX column has no DELAY or PCF (the sampler has neither:
+        // the 909's pattern, Elton 05/12 13:39) — PAN, level, DIST and COMP only
+        match name {
+            "pan" => "mixer5.pan".to_string(),
+            "level" => "mixer5.level".to_string(),
+            "dist" => "s3m_dist.amount".to_string(),
+            "comp" => "s3m_comp.ratio".to_string(),
+            _ => return None,
+        }
+    } else {
+        match name {
+            "pan" => format!("mixer{n}.pan"),
+            "level" => format!("mixer{n}.level"),
+            "delay" => format!("fx_tb303_{n}_delay.feedback"),
+            "dist" => format!("fx_tb303_{n}_dist.amount"),
+            "pcf" => format!("fx_tb303_{n}_pcf.amt"),
+            "comp" => format!("fx_tb303_{n}_comp.ratio"),
+            _ => return None,
+        }
     };
     Some(target)
 }
@@ -614,15 +637,20 @@ impl Panel {
                     .map(sampler_knob_default)
                     .unwrap_or(500),
                 (s, "feedback") if is_fx_section(s) && fx_plate(s) == Some("delay") => 420,
-                // the MIX column's effect knobs are the dedicated rack's (their defaults)
+                // the MIX column's effect knobs are the dedicated rack's (their defaults);
+                // the sampler's has DIST and COMP only — no DELAY or PCF (Elton 05/12 13:39)
                 (s, "delay") if s.starts_with("mix303_") => 420,
-                (s, "dist") if s.starts_with("mix303_") => 500,
+                (s, "dist") if s.starts_with("mix303_") || s == "mixs3m" => 500,
                 (s, "pcf") if s.starts_with("mix303_") => 999,
-                (s, "comp") if s.starts_with("mix303_") => 500,
+                (s, "comp") if s.starts_with("mix303_") || s == "mixs3m" => 500,
                 // the MIX column's PAN and EQ: centered, 0 dB
-                (s, "pan" | "eq_hi" | "eq_mid" | "eq_lo") if s.starts_with("mix303_") => 500,
+                (s, "pan" | "eq_hi" | "eq_mid" | "eq_lo")
+                    if s.starts_with("mix303_") || s == "mixs3m" =>
+                {
+                    500
+                }
                 // the MIX column's second-instance and shared-FX sends: off
-                (s, _) if s.starts_with("mix303_") => 0,
+                (s, _) if s.starts_with("mix303_") || s == "mixs3m" => 0,
                 // the sub-oscillator's level: off (no engine controller for it)
                 (s, "sub") if s.starts_with("tb303_") => 0,
                 (_, "shuffle" | "delay") => 0,
@@ -648,7 +676,7 @@ impl Panel {
                     (s, "amt") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 999,
                     (s, "dec") if is_fx_section(s) && fx_plate(s) == Some("pcf") => 300,
                     // the MIX column's level is the mixer's channel fader
-                    (s, "level") if s.starts_with("mix303_") => 750,
+                    (s, "level") if s.starts_with("mix303_") || s == "mixs3m" => 750,
                     _ if c.section.starts_with("mixer") || c.section == "master" => 750,
                     _ => 500,
                 },
@@ -696,7 +724,7 @@ impl Panel {
             focus: 0,
             synth: Default::default(),
             lfo_mode: Default::default(),
-            solo: [false; 4],
+            solo: [false; 5],
             inst808: 1,
             inst909: 1,
             steps808: [[false; 16]; 12],
@@ -710,6 +738,7 @@ impl Panel {
             sampler_inst: 1,
             sampler_pattern: 0,
             sampler_bank: 0,
+            sampler_enabled: true,
             sampler_patterns: orb_engine::studio::sampler::default_patterns(),
             sampler_samples: std::array::from_fn(|_| None),
             s3m_pcf_pattern: 25,
@@ -729,7 +758,7 @@ impl Panel {
         for c in crate::layout::controls() {
             // a MIX column control seeds its canonical id (the mixer's channel, the
             // dedicated rack's), so the column and the channel read one state
-            let id = mix303_target(&c.id).unwrap_or_else(|| c.id.clone());
+            let id = mix_target(&c.id).unwrap_or_else(|| c.id.clone());
             match Self::control_default(&c) {
                 Some(ControlDefault::Knob(v)) => {
                     p.knobs.insert(id, v);
@@ -758,7 +787,7 @@ impl Panel {
     pub fn ensure_controls(&mut self, controls: &[crate::skin::Ctl]) {
         for c in controls {
             // a MIX column control seeds its canonical id (see `Panel::new`)
-            let id = mix303_target(&c.id).unwrap_or_else(|| c.id.clone());
+            let id = mix_target(&c.id).unwrap_or_else(|| c.id.clone());
             match Self::control_default(c) {
                 Some(ControlDefault::Knob(v)) => {
                     self.knobs.entry(id).or_insert(v);
@@ -883,13 +912,13 @@ impl Panel {
     /// a toggle 0 or 1): what a saved song stores. `None` for an id that is not a controller.
     pub fn value(&self, id: &str) -> Option<u8> {
         // a MIX column control reads its canonical id
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             return self.value(&target);
         }
         // the MIX column's SOLO is the solo array, not a toggle
         if let Some((sec, "solo")) = id.split_once('.')
-            && let Some(r) = mix303_channel(sec)
+            && let Some(r) = mix_channel(sec)
         {
             return Some(self.solo[r] as u8);
         }
@@ -915,7 +944,7 @@ impl Panel {
 
     pub fn knob(&self, id: &str) -> i32 {
         // a MIX column knob reads its canonical id
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             return self.knob(&target);
         }
@@ -933,7 +962,7 @@ impl Panel {
     pub fn set_knob(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, KNOB_MAX);
         // a MIX column knob is the mixer's channel or the dedicated rack's
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             self.set_knob(&target, p);
             return;
@@ -947,7 +976,7 @@ impl Panel {
         }
         // a MIX column knob with no engine parameter (the EQ, the shared-FX
         // sends): UI state only
-        if id.starts_with("mix303_") {
+        if id.starts_with("mix303_") || id.starts_with("mixs3m.") {
             self.knobs.insert(id.into(), p);
             return;
         }
@@ -1008,7 +1037,7 @@ impl Panel {
 
     pub fn fader(&self, id: &str) -> i32 {
         // a MIX column fader is the mixer's channel fader
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             return self.fader(&target);
         }
@@ -1118,7 +1147,7 @@ impl Panel {
     pub fn set_fader(&mut self, id: &str, p: i32) {
         let p = p.clamp(0, behavior::FADER_MAX);
         // a MIX column fader is the mixer's channel fader
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             self.set_fader(&target, p);
             return;
@@ -1364,7 +1393,7 @@ impl Panel {
     /// position. Unknown ids are ignored.
     pub fn adopt(&mut self, id: &str, v: i32) {
         // a MIX column id adopts its canonical id
-        if let Some(target) = mix303_target(id) {
+        if let Some(target) = mix_target(id) {
             let target = target.clone();
             self.adopt(&target, v);
             return;
@@ -1419,22 +1448,25 @@ impl Panel {
                 let i: usize = n["lane".len()..].parse().unwrap_or(1);
                 self.sampler_inst == (i - 1).clamp(0, 11)
             }
-            ("ondamoler", "shuffle") => self.sampler_pattern_shuffle(),
+            // the sampler's pattern column: its own on switch and shuffle
+            ("pattern_s3m", "on") => self.sampler_enabled,
+            ("pattern_s3m", "shuffle") => self.sampler_pattern_shuffle(),
             // The sampler bus's routing buttons are its own flags, not the machines'
             // shared PCF/COMP routing (which one channel owns).
             ("mixer5", _) => self.toggles.get(id).copied().unwrap_or(false),
             // The MIX column's SOLO is the solo array, not a toggle.
-            (sec, "solo") if sec.starts_with("mix303_") => {
-                mix303_channel(sec).is_some_and(|r| self.solo[r])
+            (sec, "solo") if sec.starts_with("mix303_") || sec == "mixs3m" => {
+                mix_channel(sec).is_some_and(|r| self.solo[r])
             }
-            (sec, "c") if sec.starts_with("mix303_") => {
-                // The C key is lit while the channel's dedicated compressor is on.
-                mix303_channel(sec).is_some_and(|r| {
-                    self.toggles
-                        .get(&format!("fx_tb303_{}_comp.on", r + 1))
-                        .copied()
-                        .unwrap_or(false)
-                })
+            (sec, "c") if sec.starts_with("mix303_") || sec == "mixs3m" => {
+                // The C key is lit while the channel's dedicated compressor is on:
+                // the sampler's is its own plate, the 303s' their dedicated rack's.
+                let id = if sec == "mixs3m" {
+                    "s3m_comp.on".to_string()
+                } else {
+                    format!("fx_tb303_{}_comp.on", mix_channel(sec).unwrap_or(0) + 1)
+                };
+                self.toggles.get(&id).copied().unwrap_or(false)
             }
             ("transport", "loop") => self.transport.looping,
             ("transport", "record") => self.transport.recording,
@@ -1485,6 +1517,9 @@ impl Panel {
         }
         match sec {
             "transport" => self.press_transport(name),
+            // the sampler's pattern column is its own (the guard above lets it
+            // through: `pattern_s3m` has no number, so it is not a module band's)
+            "pattern_s3m" => self.press_sampler_pattern(name),
             s if s.starts_with("pattern") => {
                 let r = index_of(s, "pattern").unwrap_or(0).min(3);
                 self.press_pattern(r, name);
@@ -1497,14 +1532,18 @@ impl Panel {
             // UI state only (the engine has no solo); the C key flips the channel's
             // dedicated compressor (there is no COMP face to open); the activity
             // LED mutes the channel, like the ORB-338X fork's.
-            s if s.starts_with("mix303_") => {
-                let Some(r) = mix303_channel(s) else {
+            s if s.starts_with("mix303_") || s == "mixs3m" => {
+                let Some(r) = mix_channel(s) else {
                     return;
                 };
                 match name {
                     "solo" => self.solo[r] = !self.solo[r],
                     "c" => {
-                        let id = format!("fx_tb303_{}_comp.on", r + 1);
+                        let id = if s == "mixs3m" {
+                            "s3m_comp.on".to_string()
+                        } else {
+                            format!("fx_tb303_{}_comp.on", r + 1)
+                        };
                         let v = !self.toggles.get(&id).copied().unwrap_or(false);
                         self.toggles.insert(id, v);
                         self.emit(Event::Studio(StudioUiEvent::Edit));
@@ -1531,20 +1570,6 @@ impl Panel {
                             step: 0,
                         }));
                     }
-                }
-                n if n.starts_with("pattern") => {
-                    let b: u8 = n["pattern".len()..].parse().unwrap_or(1);
-                    self.sampler_pattern = (b - 1) + 8 * self.sampler_bank;
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                }
-                n if n.starts_with("bank") => {
-                    self.sampler_bank = n.as_bytes()[4] - b'A';
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                }
-                "shuffle" => {
-                    let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
-                    self.sampler_patterns[at] = u8::from(!self.sampler_pattern_shuffle());
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 "load" => {
                     let Some(lane) = self.sampler_inst.checked_sub(1) else {
@@ -1718,6 +1743,26 @@ impl Panel {
             row.enabled = !row.enabled;
             let v = row.enabled as i32;
             self.set_event(&format!("pattern{}.on", r + 1), v);
+        }
+    }
+
+    /// The sampler's pattern column: the same controls as the 909's `pattern4`
+    /// (pattern 1–8, bank A–D, shuffle, steps, on), on the sampler's own state.
+    fn press_sampler_pattern(&mut self, name: &str) {
+        if let Some(n) = name.strip_prefix("pattern") {
+            let b: u8 = n.parse().unwrap_or(1);
+            self.sampler_pattern = (b - 1) + 8 * self.sampler_bank;
+            self.emit(Event::Studio(StudioUiEvent::Edit));
+        } else if let Some(letter) = name.strip_prefix("bank") {
+            self.sampler_bank = letter.as_bytes()[0] - b'A';
+            self.emit(Event::Studio(StudioUiEvent::Edit));
+        } else if name == "shuffle" {
+            let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+            self.sampler_patterns[at] = u8::from(!self.sampler_pattern_shuffle());
+            self.emit(Event::Studio(StudioUiEvent::Edit));
+        } else if name == "on" {
+            self.sampler_enabled = !self.sampler_enabled;
+            self.emit(Event::Studio(StudioUiEvent::Edit));
         }
     }
 
@@ -1917,14 +1962,9 @@ impl Panel {
                 self.transport.loop_length_step(d * BAR);
                 ("transport.loop_end".to_string(), self.transport.loop_end)
             }
-            (s, "steps") if s.starts_with("pattern") => {
-                let r = index_of(s, "pattern").unwrap_or(0).min(3);
-                let row = &mut self.rows[r];
-                let i = row.pattern as usize;
-                row.len[i] = (row.len[i] as i32 + d).clamp(1, 16) as u8;
-                (format!("{sec}.{stem}"), row.len[i] as i32)
-            }
-            ("ondamoler", "steps") => {
+            // the sampler's pattern column's steps arrows (before the generic
+            // pattern arm: `pattern_s3m` has no number, so it would fall on row 0)
+            ("pattern_s3m", "steps") => {
                 let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
                 self.sampler_patterns[at + 1] =
                     (i32::from(self.sampler_patterns[at + 1]) + d).clamp(1, 16) as u8;
@@ -1933,6 +1973,13 @@ impl Panel {
                     format!("{sec}.{stem}"),
                     i32::from(self.sampler_patterns[at + 1]),
                 )
+            }
+            (s, "steps") if s.starts_with("pattern") => {
+                let r = index_of(s, "pattern").unwrap_or(0).min(3);
+                let row = &mut self.rows[r];
+                let i = row.pattern as usize;
+                row.len[i] = (row.len[i] as i32 + d).clamp(1, 16) as u8;
+                (format!("{sec}.{stem}"), row.len[i] as i32)
             }
             ("delay", "steps") => {
                 let v = (self.numbers["delay.steps"] + d).clamp(1, 32);
@@ -2064,6 +2111,9 @@ impl Panel {
             ("transport", "bar") => t.song_mode.then(|| t.bar_display()),
             ("transport", "loop_start") => t.song_mode.then(|| t.loop_start_display()),
             ("transport", "loop_length") => t.song_mode.then(|| t.loop_length_display()),
+            // the sampler's pattern column's steps display (before the generic
+            // pattern arm: `pattern_s3m` has no number, so it would fall on row 0)
+            ("pattern_s3m", "steps") => Some(i32::from(self.sampler_pattern_len())),
             (s, "steps") if s.starts_with("pattern") => {
                 let r = &self.rows[index_of(s, "pattern")?.min(3)];
                 Some(r.len[r.pattern as usize] as i32)
@@ -2073,7 +2123,6 @@ impl Panel {
             }
             ("s3m_pcf", "pattern") => Some(self.s3m_pcf_pattern as i32),
             ("s3m_delay", "steps") => Some(self.s3m_delay_steps as i32),
-            ("ondamoler", "steps") => Some(i32::from(self.sampler_pattern_len())),
             // A collapsed bar's level display (Module 5, Passo 3): the row's mixer
             // fader value; the sampler's is the mixer's fifth channel.
             (s, "level") => match s {
@@ -2128,7 +2177,7 @@ impl Panel {
             }
             "trigger" | "wind" | "repeat" => Look::Push,
             "led" => Look::OnOff(self.led_lit(&c.id, now)),
-            "grid" if sec == "ondamoler" => {
+            "grid" if sec == "pattern_s3m" => {
                 if let Some(n) = name.strip_prefix("pattern") {
                     let n: u8 = n.parse().unwrap_or(1);
                     Look::OnOff(
@@ -2182,7 +2231,7 @@ impl Panel {
                     .unwrap_or(0),
             ),
             // The MIX column's activity LED: lit while the channel sounds.
-            "chanled" => Look::OnOff(mix303_channel(sec).is_some_and(|r| self.channel_active(r))),
+            "chanled" => Look::OnOff(mix_channel(sec).is_some_and(|r| self.channel_active(r))),
             // The C key: lit while the channel's dedicated compressor is on.
             "ccompkey" => Look::OnOff(self.toggle_on(&c.id)),
             // the gain-reduction LEDs: a bar from the left. A dedicated rack's
@@ -2195,7 +2244,7 @@ impl Panel {
             "meter" if name.starts_with("gr") => Look::OnOff(false),
             // The MIX column's meter is the mixer's channel meter.
             "meter" => Look::Meter(
-                mix303_target(&c.id)
+                mix_target(&c.id)
                     .and_then(|t| self.meters.get(&t).copied())
                     .or_else(|| self.meters.get(&c.id).copied())
                     .unwrap_or(0),

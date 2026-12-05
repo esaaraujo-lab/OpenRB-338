@@ -20,29 +20,36 @@ deploy ficam com o agente principal; esta frente NÃO empurra para o main nem de
   para em `end`. O trim chega ao motor pela caixa de Settings (re-enviada a cada
   `StudioUiEvent::Edit`, como os outros parâmetros do sampler) — nenhum comando novo.
 - **D3 — SMPL v2.** O trim persiste no chunk `SMPL` (versão 2: após as lanes,
-  11 × (u32 start + u32 end)). Leitor v2 lê v1 (trim = faixa total). Arquivos v1
-  nunca foram lançados (o chunk nasceu no rework, mergeado há horas), então a
-  quebra de leitura por leitores v1 é aceitável — registrada aqui.
+  11 × (u32 start + u32 end)) e mais 1 byte com o on da coluna de pattern (o
+  sampler ligado/desligado). Leitor v2 lê v1 (trim = faixa total, on = ligado).
+  Arquivos v1 nunca foram lançados (o chunk nasceu no rework, mergeado há horas),
+  então a quebra de leitura por leitores v1 é aceitável — registrada aqui.
 - **D4 — pattern igual ao da 909 padrão.** O controle de pattern sai de dentro do
-  painel e vira a coluna `pattern5` à esquerda da fileira (70×115, igual à
+  painel e vira a coluna `pattern_s3m` à esquerda da fileira (70×115, igual à
   `pattern4` da 909: 1–8, BANK A–D, SHUFFLE, STEPS com ▲▼). Os controles in-panel
   (pattern1-8, bankA-D, shuffle, steps) saem do `ondamoler`. O estado é o mesmo
   (`sampler_pattern` 0–31, `sampler_bank`, `sampler_patterns` 32×194) — só muda o
-  lugar; o `press`/`look` do sampler passam para a seção `pattern5`.
+  lugar; o `press`/`look` do sampler passam para a seção `pattern_s3m`.
+  O nome é `pattern_s3m` e não `pattern5`: as bandas de módulo já usam
+  `pattern5` para a primeira barra extra, e `Panel::press` rejeita
+  `patternN` com N ≥ 4 por essa razão — a coluna fixa do sampler não pode
+  colidir com ela. O on da coluna (`pattern_s3m.on`) é o `sampler_enabled`
+  do painel (o equivalente ao row enabled da 909): desligado, o bus do
+  sampler fica mudo (`sampler_settings`); persiste no SMPL v2 (D3).
 - **D5 — LOAD por botão/lane.** Duplo-clique no pad da lane abre o picker para
   aquela lane (o pad já seleciona + audiciona com um clique). O pill LOAD (lane
   selecionada) continua; a janela de wave também tem LOAD/Clear para a lane
   selecionada.
 - **D6 — coluna MIX do sampler (`mixs3m`) só com o conjunto primário** (activity,
-  solo, meter, pan, level, delay/dist/pcf/comp + labels, eq_hi/mid/lo, `c`) — sem
-  as variantes `*_b`/`rvrb`/`cho`/`fla`/`pha` (o sampler não tem faces FLIP; as
-  variantes sobrepostas foram gap do clone da 909).
-- **D7 — fileira = pattern5 + ondamoler + mixs3m.** `mixer5` sai da fileira
+  solo, meter, pan, level, dist/comp + labels, eq_hi/mid/lo, `c`) — sem as
+  variantes `*_b`/`rvrb`/`cho`/`fla`/`pha` (o sampler não tem faces FLIP; as
+  variantes sobrepostas foram gap do clone da 909) e SEM delay nem PCF (o sampler
+  não tem nenhum dos dois: o padrão da 909, Elton 05/12 13:39).
+- **D7 — fileira = pattern_s3m + ondamoler + mixs3m.** `mixer5` sai da fileira
   (substituída pela `mixs3m`; os ids `mixer5.*` continuam como alvos canónicos via
   aliasing, `app.rs` não muda). `s3m_pcf` e `s3m_delay` saem da fileira (só na
-  banda de FX dedicado, como as placas da 909); o knob `delay` da MIX continua
-  controlando `s3m_delay.feedback`. Consequência: sem rack dedicado, os ajustes
-  finos do delay próprio (steps/triplet/pan) só existem na banda dedicada.
+  banda de FX dedicado, como as placas da 909). A MIX não tem knob de delay nem
+  de PCF (D6, Elton 05/12 13:39).
 - **D8 — solo do sampler.** `solo: [bool; 4]` → `[bool; 5]`; `channel_active(4)`
   usa `mixer5.mute` + `solo[4]` (o bus do sampler já é o canal 5 do mixer).
 - **D9 — medidor da MIX.** A coluna `mixs3m.meter` aponta para `mixer5.meter`
@@ -57,7 +64,7 @@ deploy ficam com o agente principal; esta frente NÃO empurra para o main nem de
 
 ## Geometria (fileira 4, y 625–740)
 
-- `pattern5.bg` (16, 625, 70, 115) + `ondamoler.bg` (90, 625, 518, 115)
+- `pattern_s3m.bg` (16, 625, 70, 115) + `ondamoler.bg` (90, 625, 518, 115)
   + `mixs3m.bg` (538, 625, 70, 115). Fileira 624 de largura, igual às outras.
 - Painel 518: nomes das lanes + LOAD pill no topo; fileiras LEVEL (y 28) e
   TUNE/DECAY (y 49) re-espalhadas nas colunas da 909 (x 9/30/50, 72/92, 114/134,
@@ -69,16 +76,16 @@ deploy ficam com o agente principal; esta frente NÃO empurra para o main nem de
 1. **Plano** (este arquivo + `state.md`). Commit.
 2. **Arte**: `bg_ondamoler` 366→518 (re-lay out, sem títulos de pattern);
    `bg_mixs3m` (na lista partilhada `mix_column_bg`); `bg_pattern_5`;
-   emissores `ondamoler` (re-espalhar, sem grade de pattern), `pattern5`
+   emissores `ondamoler` (re-espalhar, sem grade de pattern), `pattern_s3m`
    (espelho de `pattern4`), `mixs3m` (espelho de `mix303`, só o primário);
    `gen` + `check`.
 3. **Fiação MIX + fileira**: `mix_channel`/`mix_target`/`is_mix_section` para
-   `mixs3m` (pan/level → `mixer5.pan`/`mixer5.level`; delay/dist/pcf/comp →
-   `s3m_delay.feedback` / `s3m_dist.amount` / `s3m_pcf.amt` / `s3m_comp.ratio`);
-   `row_of_section` + `app.rs:673` (pattern5/mixs3m → fileira 4);
-   `rack_layout.rs` fileira 4 = `["pattern5", "ondamoler", "mixs3m"]`;
+   `mixs3m` (pan/level → `mixer5.pan`/`mixer5.level`; dist/comp →
+   `s3m_dist.amount` / `s3m_comp.ratio` — sem delay nem PCF, D6);
+   `row_of_section` + `app.rs:673` (pattern_s3m/mixs3m → fileira 4);
+   `rack_layout.rs` fileira 4 = `["pattern_s3m", "ondamoler", "mixs3m"]`;
    `solo` → 5 entradas.
-4. **Coluna de pattern**: `press`/`toggle_on`/`look` de `pattern5` no estado do
+4. **Coluna de pattern**: `press`/`toggle_on`/`look` de `pattern_s3m` no estado do
    sampler; remover a grade in-panel do `ondamoler` (emissor + `press` +
    `look` + `toggle_on`).
 5. **Janela de wave + trim**: módulo `wave_editor` (janela egui, padrão dos
@@ -91,12 +98,12 @@ deploy ficam com o agente principal; esta frente NÃO empurra para o main nem de
    (web `Pick::Sample` com a lane; nativo `rfd`).
 7. **Gates + QC**: `orb-ui-art check`, fmt pinado, `cargo check -p orb-ui`,
    `cargo test -p orb-ui --lib` (alvos: model/menu/interaction/rbsx), testes
-   novos (mixs3m, pattern5, trim, SMPL v2), skill de QC, push do branch.
+   novos (mixs3m, pattern_s3m, trim, SMPL v2), skill de QC, push do branch.
 
 ## Verificação
 
 - `cargo run -p orb-ui-art -- check` (partes × 3 escalas, 0 problemas).
-- Painel do sampler com 624 de largura, pattern5 à esquerda, MIX à direita,
+- Painel do sampler com 624 de largura, pattern_s3m à esquerda, MIX à direita,
   wave alargada; duplo-clique na wave abre o editor; trim corta o sample e
   persiste no `.rbse` (reabrir a música mantém o corte); duplo-clique num pad
   carrega sample naquela lane; `.rbs` padrão continua sem o sampler (Opção A).

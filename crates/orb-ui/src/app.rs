@@ -670,9 +670,8 @@ impl App {
             "tb303_2" => Some(Owner::Fixed(1)),
             "tr808" => Some(Owner::Fixed(2)),
             "tr909" => Some(Owner::Fixed(3)),
-            "ondamoler" | "mixer5" | "s3m_pcf" | "s3m_delay" | "s3m_dist" | "s3m_comp" => {
-                Some(Owner::Fixed(4))
-            }
+            "ondamoler" | "pattern_s3m" | "mixs3m" | "mixer5" | "s3m_pcf" | "s3m_delay"
+            | "s3m_dist" | "s3m_comp" => Some(Owner::Fixed(4)),
             _ if let Some(rest) = section.strip_prefix("fx_") => {
                 // `fx_tb303_3_pcf` belongs to the `tb303_3` band's owner: the
                 // plate is the last `_`-word of the section
@@ -1299,7 +1298,9 @@ impl App {
             sampler_params: p.sampler_params(),
             sampler_pattern: p.sampler_pattern,
             sampler_bus: orb_engine::studio::SamplerBusSettings {
-                enabled: !p.toggle_on("mixer5.mute"),
+                // the pattern column's on switch and the MIX column's activity LED
+                // both silence the sampler's bus
+                enabled: p.sampler_enabled && !p.toggle_on("mixer5.mute"),
                 // unset fader and pan keep the bus's unity defaults (800: 1.0, 500: center)
                 gain: p.stored_fader("mixer5.level", 800) as f64 / 1000.0 * 1.25,
                 pan: p.stored_knob("mixer5.pan", 500) as f64 / 500.0 - 1.0,

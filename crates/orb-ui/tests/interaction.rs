@@ -124,7 +124,7 @@ impl Harness {
             1 => &["pattern2", "focus2", "tb303_2", "mix303_2"],
             2 => &["pattern3", "focus3", "tr808"],
             3 => &["pattern4", "focus4", "tr909"],
-            _ => &["ondamoler", "mixer5", "s3m_pcf", "s3m_delay"],
+            _ => &["pattern_s3m", "focus_s3m", "ondamoler", "mixs3m"],
         }
     }
 

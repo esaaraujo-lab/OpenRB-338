@@ -377,8 +377,7 @@ impl App {
         if down {
             // A MIX column knob holds its canonical id, so the engine's adopts of it
             // (which carry the canonical id) do not fight the drag.
-            self.panel.held =
-                Some(crate::model::mix303_target(&c.id).unwrap_or_else(|| c.id.clone()));
+            self.panel.held = Some(crate::model::mix_target(&c.id).unwrap_or_else(|| c.id.clone()));
             if !g.down {
                 // Mouse down grabs the knob where it is (no jump); Shift now means fine.
                 g.p0 = self.panel.knob(&c.id);
@@ -412,8 +411,7 @@ impl App {
         let down = r.is_pointer_button_down_on();
         if down {
             // A MIX column fader holds its canonical id (see `knob`).
-            self.panel.held =
-                Some(crate::model::mix303_target(&c.id).unwrap_or_else(|| c.id.clone()));
+            self.panel.held = Some(crate::model::mix_target(&c.id).unwrap_or_else(|| c.id.clone()));
             if !g.down {
                 let y = press_origin(ui, view).map_or(0.0, |p| p.y) - c.y;
                 let p = self.panel.fader(&c.id);

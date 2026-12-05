@@ -2104,13 +2104,24 @@ o main nem deploya).
   909 → janela/painel próprio (duplo-clique no display de wave + Edit > 3-M4T1C
   Wave Editor...). D2: trim não-destrutivo no motor (`Settings.sampler_trim`,
   start/end em frames; a voz começa em `start` e para em `end`). D3: SMPL v2
-  persiste o trim; v1 continua lendo (trim = faixa total). D4: pattern sai de
-  dentro do painel e vira a coluna `pattern5` à esquerda (igual à `pattern4`
+  persiste o trim e o on da coluna; v1 continua lendo (trim = faixa total, on = ligado). D4: pattern sai de
+  dentro do painel e vira a coluna `pattern_s3m` à esquerda (igual à `pattern4`
   da 909). D5: LOAD por lane = duplo-clique no pad da lane. D6: `mixs3m` só com
   o conjunto primário (sem variantes `*_b`/`rvrb`/`cho`/`fla`/`pha` — o sampler
-  não tem faces FLIP). D7: fileira = `["pattern5", "ondamoler", "mixs3m"]`;
+  não tem faces FLIP) e SEM delay nem PCF (o sampler não tem nenhum dos dois: o padrão da 909, Elton 05/12 13:39 — a MIX tem só dist/comp). D7: fileira = `["pattern_s3m", "ondamoler", "mixs3m"]`;
   `mixer5`/`s3m_pcf`/`s3m_delay` saem da fileira (só na banda de FX dedicado).
   D8: `solo` → 5 entradas. D9: o medidor da MIX fica escuro (0) — o player só
   reporta 4 channel meters; estender para 5 é outra frente. D10: identidade do
   sampler mantida (dark + onda verde). D11: `frame_cost` fora de escopo (o Elton
   ainda não decidiu: subir o teto ou reduzir shapes).
+
+- **Progresso (passos 2–4).** Arte refeita e verificada: `ondamoler` 366→518×115
+  (wave 428 de largura, sem grade de pattern), `bg_mixs3m` e `bg_pattern_5`
+  novos; `orb-ui-art check` 386 parts × 3 scales, 0 problemas. Fiação: `mix_target`/
+  `mix_channel` generalizados (303s + `mixs3m`→canal 4, alvos `mixer5.*`/`s3m_*`);
+  `solo` → 5 entradas; fileira 4 = `["pattern_s3m", "ondamoler", "mixs3m"]`;
+  `press_sampler_pattern`/`sampler_enabled` (on da coluna) + `sampler_settings`
+  (bus mudo quando off); testes `interaction`/`classic` atualizados. `cargo check
+  -p orb-ui` em andamento (VM carregada — o parent roda os gates do main em
+  paralelo). Falta: janela de wave + trim no motor + SMPL v2 (passo 5), LOAD por
+  lane (passo 6), gates + QC (passo 7), revisor independente.
