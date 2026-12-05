@@ -11,11 +11,12 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime};
 
 use orb_cli::mods::Kit;
 
 use crate::collection::{self, Index};
+use crate::rng::Rng;
 
 /// The collection index, as the web page fetches it (scripts/build-web.sh --index
 /// copies it to the site as index.json; docs/web.md section 8).
@@ -134,41 +135,6 @@ fn download(file: &collection::File, dir: Option<&Path>) -> Result<Vec<u8>, Stri
         let _ = store_cached(d, file, &bytes);
     }
     Ok(bytes)
-}
-
-/// A small deterministic generator (xorshift64*): the random choice needs no
-/// cryptographic randomness, and no new dependency for one number in [0, 1).
-#[derive(Clone, Debug)]
-pub struct Rng(u64);
-
-impl Default for Rng {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl Rng {
-    pub fn new() -> Self {
-        let t = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_nanos() as u64);
-        Self::from_seed(t ^ (std::process::id() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
-    }
-
-    pub fn from_seed(seed: u64) -> Self {
-        Self(seed | 1)
-    }
-
-    /// A number in [0, 1).
-    pub fn next_f64(&mut self) -> f64 {
-        let mut x = self.0;
-        x ^= x >> 12;
-        x ^= x << 25;
-        x ^= x >> 27;
-        self.0 = x;
-        let v = x.wrapping_mul(0x2545_F491_4F6C_DD1D);
-        ((v >> 11) as f64) / ((1u64 << 53) as f64)
-    }
 }
 
 /// What a radio song is, once downloaded: the song's bytes and the file of its mod

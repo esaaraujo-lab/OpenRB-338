@@ -795,6 +795,24 @@ impl App {
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
         self.settle(path, opened.source, opened.facts_1x, mod_name, kit);
+        // the GENERATE menu comes with the song: an `.rbsx`'s OGEN chunk first (its
+        // settings win over the RGEN chunk), else the RGEN chunk; a song with neither
+        // starts with the menu empty. The OGEN chunk's other lines stay in `ogen` for
+        // the round-trip back to ORB-338X.
+        let ogen = crate::rbsx::split(&mut self.doc.source);
+        let gen_state = ogen
+            .as_ref()
+            .map(|(gen_state, _)| gen_state.clone())
+            .or_else(|| {
+                self.doc
+                    .source
+                    .rgen
+                    .as_ref()
+                    .map(|r| crate::rgen::decode(&r.lines))
+            })
+            .unwrap_or_default();
+        self.ogen = ogen.map(|(_, ogen)| ogen);
+        self.set_gen_state(gen_state);
         self.studio_start();
     }
 
@@ -917,6 +935,10 @@ impl App {
     /// panel and the document are made new.
     fn fresh(&mut self) {
         self.modules = Vec::new();
+        // a new song starts with the GENERATE menu empty (its UNDO steps were the old
+        // song's) and no `.rbsx` lines kept
+        self.set_gen_state(crate::rgen::GenState::default());
+        self.ogen = None;
         #[cfg(feature = "rack-modular")]
         self.reset_next_module_id();
         if self.is_plugin() {
@@ -985,12 +1007,15 @@ impl App {
 
     /// The song as the panel shows it, as an `.rbs` file's bytes.
     pub fn song_bytes(&mut self) -> Result<Vec<u8>, String> {
-        self.song_for_save()?
+        self.song_for_save(false)?
             .write()
             .map_err(|e| format!("cannot write the song: {e}"))
     }
 
-    pub(crate) fn song_for_save(&mut self) -> Result<rbs::Song, String> {
+    pub(crate) fn song_for_save(&mut self, rbsx: bool) -> Result<rbs::Song, String> {
+        // the GENERATE menu's settings first: `compose` takes `link` mutably below,
+        // and a method on `self` cannot borrow it again inside that call.
+        let gen_state = self.gen_state();
         // the dedicated racks first: they read the panel, before `link` borrows
         // the app mutably below
         #[cfg(feature = "rack-modular")]
@@ -1003,14 +1028,25 @@ impl App {
         let before = link.recorded_revision();
         link.refresh_tracks();
         self.doc.modified |= link.recorded_revision() != before;
-        Ok(document::compose(
+        let mut song = document::compose(
             &self.doc.source,
             &self.panel,
             link,
             &self.doc.mod_name,
             &self.modules,
             &dedicated,
-        ))
+            document::rgen_of(&gen_state),
+        );
+        // the `.rbsx`'s OGEN chunk: only an `.rbsx` carries it (its GENERATE settings
+        // and the lines the Reborn does not own yet); an `.rbs`/`.rbse` keeps the
+        // GENERATE settings in `RGEN` instead, and the chunk goes.
+        if rbsx {
+            song.rgen = None;
+            crate::rbsx::attach(&mut song, &gen_state, self.ogen.as_ref());
+        } else {
+            song.unknown.retain(|u| u.tag != crate::rbsx::TAG);
+        }
+        Ok(song)
     }
 
     /// Save: to the song's file, or Save As for a song that has none. On the web: to where the
@@ -1049,17 +1085,19 @@ impl App {
             .and_then(|s| s.target_for(self.doc_serial, path))
             .cloned()
             .ok_or_else(|| format!("{}: no place to save to", path.display()));
-        let result = self.song_for_save().and_then(|song| {
-            let bytes = song
-                .write()
-                .map_err(|e| format!("cannot write the song: {e}"))?;
-            session::write_file(path, &bytes)?;
-            // the page's files are its memory's: the song goes to the computer where Save As
-            // chose (`web_save_to`; task-172); `web_written` finishes the save
-            #[cfg(target_arch = "wasm32")]
-            crate::web::write_target(crate::web::SaveFor::Song, &target?, bytes);
-            Ok(song)
-        });
+        let result = self
+            .song_for_save(crate::rbsx::is_rbsx(path))
+            .and_then(|song| {
+                let bytes = song
+                    .write()
+                    .map_err(|e| format!("cannot write the song: {e}"))?;
+                session::write_file(path, &bytes)?;
+                // the page's files are its memory's: the song goes to the computer where Save As
+                // chose (`web_save_to`; task-172); `web_written` finishes the save
+                #[cfg(target_arch = "wasm32")]
+                crate::web::write_target(crate::web::SaveFor::Song, &target?, bytes);
+                Ok(song)
+            });
         match result {
             Ok(song) => {
                 self.doc.facts_1x = None;

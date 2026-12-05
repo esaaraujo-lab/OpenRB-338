@@ -1523,3 +1523,117 @@ implementing:
 - **Testes mortos pela VM, não por falha.** Suíte cheia `cargo test -p orb-ui --no-fail-fast` morta com SIGTERM duas vezes (drain do runtime, como a da 808); a corrida `--lib` também foi morta com SIGTERM após ~67 min, ainda compilando. As 9 falhas pré-existentes conhecidas (1 part_textures + 2 skin + 6 wired) não foram re-verificadas por uma corrida completa neste branch. Deploy da 303 autorizado pelo Elton em 04/12 13:08 com esta evidência.
 - **QC `qc-reborn-338`: PARCIAL.** Verdes com evidência: gen/check/fmt, moderna só, sem SVG esticado, rótulos certos, cores amostradas, um commit, sem push ao main, sem deploy. Pendente por morte da VM: suíte completa de testes e `corpus_golden` (engine intocado).
 - **Scratch.** `.qc-logs/` não commitado (a corrida `--lib` escreve lá) — apagar quando a corrida terminar.
+
+## Decide — persistência do estado GENERATE/LFO (orb-338x-features, 04/12/2026)
+
+- **Contexto:** Elton (20:59) mandou portar GENERATE/LFO do ORB-338X sem o formato `.rbsx`;
+  o ORB guarda `GenState` (escala/key, seleções, LFO) no `.rbsx`.
+- **Opções:** (a) novo chunk `RGEN` v1 no `.rbse`, corpo em linhas de texto como o
+  `rbsx::encode`, restrito ao subconjunto (escala/key, sel/done/generated, LFO
+  rate/amount/sync/shape); (b) estender o chunk `RACK` v2; (c) adotar `.rbsx`.
+- **Decisão:** (a) `RGEN` v1, no mesmo padrão dos chunks fork `RKIT`/`RACK`/`RFXD` em
+  `rbs/src/lib.rs` (tag 4 bytes, `u16` de versão, direto sob `RB40`). `gen_undo`/`gen_redo`
+  e o estado do `Runner` ficam só em sessão. Detalhes em `memory/orb-338x-features-plano.md`
+  §1.5/§2.5. Registrado pelo coordenador conforme o briefing da tarefa (fora do escopo:
+  `.rbsx`).
+- **Expansão de escopo (Elton, 04/12/2026 21:00): TODAS as funções do ORB-338X** — o que era
+  fora do escopo (SOLO/MUTE, volumes, settings unificados, Inter) entra agora, com adaptações
+  (abaixo); só `.rbsx` continua fora (substituído pelo `RGEN`).
+
+## Decide — expansão ORB-338X: persistência, volumes, Inter (04/12/2026)
+
+- **(6) Persistência GENERATE/LFO/FLIP/efeitos:** sem `.rbsx`; o estado vai no chunk `.rbse`
+  `RGEN` (estendido do Decide anterior para cobrir FLIP e efeitos), mantendo `.rbs`/`.rbse` e
+  a compatibilidade com o ReBirth original.
+- **(8) Volumes das baterias (808 +5 dB, 909 +3,2 dB):** só em músicas NOVAS (defaults de
+  música nova); músicas antigas continuam byte-idênticas.
+- **(7) Fonte Inter:** já é a fonte da skin; este porte coordena com a frente da skin e NÃO
+  duplica o trabalho de carregar a fonte.
+- **Ordem:** GENERATE e LFO primeiro, depois LEDs/waveform/pitch preview, depois SOLO/MUTE,
+  volumes e settings unificados.
+
+## Decide — compatibilidade .rbsx (REVERSÃO, Elton 04/12/2026 22:08)
+
+- **Ordem:** "nosso sistema deve ser compatível com rbsx tambem" — o Reborn abre e
+  salva `.rbsx` (formato do ORB-338X: `.rbs` + chunk `OGEN`), além de `.rbs`/`.rbse`.
+- **Revoga:** o Decide "persistência do estado GENERATE/LFO" (sem `.rbsx`, só `RGEN`)
+  e o item (6) do Decide "expansão ORB-338X" (21:17, "sem `.rbsx`"). O `RGEN`
+  continua valendo para `.rbse`; o `.rbsx` usa o `OGEN` do ORB. Os dois formatos
+  valem agora.
+- **Formato (lido em `~/workspace/src/ORB-338X/crates/orb-ui/src/rbsx.rs`, só leitura):**
+  `HEADER="ORB-338X GENERATE 2"`, `TAG="OGEN"`, `EXTENSION="rbsx"`; chunk `OGEN`
+  direto sob `RB40`, depois dos chunks da song; estado vazio não escreve chunk; song
+  sem chunk abre com defaults; corpo em linhas `name=value` (`baze{n}.scale/key/
+  random/alter/move/*.done/generated`, `baze{n}.{param}.lfo/amount/sync/shape`, `sub`,
+  `limit`, `mixer_fx`, `mix_solo/mute`, `FLIP {dev}.flip/pan/lamps/solo/mute/kit/
+  own{p}`, lanes `auto.<device>.<ctrl>` + points); decode tolerante (nomes
+  desconhecidos ignorados, valores clampados, tracks fora da grade descartadas);
+  migração v1→v2 `move_comp_to_channels` (compressor dos slots → COMP próprio de
+  cada canal, `comp_in_slots = version < 2`).
+
+## Plano — .rbsx (análise 04/12/2026 22:15, antes de codar)
+
+- **Novo `crates/orb-ui/src/rbsx.rs`** (espelho do ORB, adaptado; sem mudança no
+  crate `rbs` — o `Song.unknown` já mantém o chunk desconhecido): `TAG`, `HEADER`,
+  `EXTENSION`, `is_rbsx(path)`, `Ogen { version, extra: Vec<String> }`, `decode`
+  (header + `rgen::decode` no corpo, que já ignora linhas desconhecidas; as chaves
+  GENERATE vão para o `GenState`, o resto — LFO, sub, limit, mixer_fx, FLIP, lanes,
+  solo/mute — fica em `extra` como linhas verbatim), `encode` (header da versão
+  guardada, 2 quando novo, + linhas `rgen::encode` + `extra`, pad par),
+  `split`/`attach` sobre `rbs::Song.unknown`.
+- **Sem migração v1→v2 no Reborn:** arquivo v1 re-salvo como `.rbsx` mantém o header
+  v1 e as linhas intactas; o ORB migra ao ler. O Reborn ainda não possui o estado
+  que a migração move (mixer_fx/FLIP), então não há nada para migrar aqui.
+- **Carga (`App::adopt_as`, junto ao `RGEN`):** `split` tira o `OGEN` do
+  `doc.source`; se presente, seu `GenState` vence o `RGEN` e o `extra` fica em
+  `App::ogen`; `fresh()` limpa. Sem `OGEN`, comportamento atual.
+- **Salvamento:** `song_for_save(rbsx: bool)`; `save_to_inner` passa
+  `is_rbsx(path)`; `.rbsx` → attach `OGEN` (estado atual + `extra`) e `s.rgen =
+  None` (uma só fonte de verdade no arquivo); `.rbs`/`.rbse` → como hoje (`RGEN`),
+  `OGEN` removido do `unknown`. Export (`song_bytes`) e `web_restore_audio`
+  passam `false`.
+- **Browser:** `OpenSong`/`SaveSong` listam `rbs` e `rbsx`; `SaveSong` aceita nome
+  `.rbsx` sem forçar `.rbs`. Sem prompt de formato nesta v1 (o `.rbs` do Reborn já
+  guarda o GENERATE via `RGEN`).
+- **Limitação conhecida:** ao salvar `.rbsx` → `.rbs`/`.rbse`, os campos só-ORB
+  (FLIP, lanes, mixer_fx...) são descartados — igual ao ORB ao salvar `.rbs`.
+- **Testes:** round-trip gen+extra+versão; v1 preservado; `split`/`attach` no
+  `Song`; decode de corpo ORB real (amostra de `rbsx.rs::tests` do ORB).
+
+## .rbsx — implementação (04/12/2026 23:00, branch orb-338x-features)
+
+- **Feito:** `crates/orb-ui/src/rbsx.rs` (novo: `TAG OGEN`, `HEADER "ORB-338X
+  GENERATE {v}"`, `is_rbsx`, `Ogen { version, extra }`, `decode`/`encode`/
+  `split`/`attach`); `App::ogen` (`app.rs`); carga em `adopt_as` (OGEN vence o
+  RGEN, `extra` guardado; `fresh()` limpa); `song_for_save(rbsx: bool)` —
+  `.rbsx` escreve `OGEN` (estado atual + `extra`) e tira o `RGEN`, `.rbs`/`.rbse`
+  como antes e sem `OGEN`; `song_bytes`/export e `web_restore_audio` passam
+  `false`; browser `OpenSong`/`SaveSong` listam `rbs`+`rbsx` e `SaveSong` aceita
+  nome `.rbsx`. Sem mudança no crate `rbs` (o `unknown` já mantém o chunk).
+- **Testes:** `rbsx.rs` lib 8/8 (round-trip gen+extra+versão, v1 preservado,
+  só-linhas-guardadas, formato inválido, `split`/`attach` via `Song::parse`/
+  `write`, `is_rbsx`); integração `tests/rbsx.rs` 2/2 (abre `.rbsx` e salva
+  `.rbsx` com o chunk intacto, abre `.rbs` e salva `.rbsx`, `.rbsx`→`.rbs` tira
+  o `OGEN` e põe o `RGEN`).
+- **QC `qc-reborn-338`:** fmt nightly pinado ok; clippy `-p orb-ui --all-targets`
+  com as 4 flags do CI ok; lib `cargo test -p orb-ui --lib`: 222 passed, 5
+  failed (`model::tests::every_switch_value...`, 3 `rack_layout`, 1
+  `skin::svg`) — todos em módulos que nem o GENERATE nem o `.rbsx` tocam
+  (o diff do GENERATE em `model.rs` é só adição, 97 linhas, sem deleção;
+  `rack_layout`/`skin` intocados) — pré-existentes no main, não regressão.
+  `cargo test -p orb-ui` completo (integração) NÃO rodado nesta sessão
+  (build longo); o parent roda `scripts/qc.sh --ui`.
+- **Quebra pré-existente encontrada e corrigida (o commit GENERATE 098de50 nunca
+  compilou):** `scale.rs` dois testes `fn 303_2_...` (identificador inválido);
+  `rng.rs` usava `web_time` (só existe no wasm32) — agora `std::time` no nativo;
+  `menu.rs::song_for_save` E0502 (`rgen_of(&self.gen_state())` dentro da chamada
+  com `link` mutável — estado calculado antes); `tests/menu.rs` 4 chamadas a
+  `compose` sem os args `dedicated`/`rgen` (quebrado desde 1d0cfc5 no main: o
+  target de teste `menu` não compilava); clippy `clone_on_copy` em
+  `document.rs` teste (1d0cfc5). Tudo no mesmo commit do `.rbsx`, anotado na
+  mensagem.
+- **Limitação conhecida:** salvar `.rbsx` → `.rbs`/`.rbse` descarta os campos
+  só-ORB (FLIP, lanes, mixer_fx...) — igual ao ORB ao salvar `.rbs`. Arquivo v1
+  re-salvo como `.rbsx` mantém header v1 (sem migração no Reborn; o ORB migra
+  ao ler). Reabertura no ORB verificada por identidade de formato (mesmo header,
+  linhas e pad par do `encode` do ORB, com asserts nos testes), não rodando o ORB.

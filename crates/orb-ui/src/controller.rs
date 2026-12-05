@@ -297,7 +297,15 @@ impl App {
                     "repeat" | "wind" => self.repeat(ui, p, &r),
                     "switch" | "toggle" | "radio" | "trigger" | "grid" => {
                         if first_press(ui, p, &r) {
-                            self.panel.press(&c.id, now);
+                            // The RNDM button opens the GENERATE menu, not a panel control:
+                            // `Panel::press` has nothing for it. Works as soon as the button
+                            // exists in the layout (post-merge); until then the menu anchors
+                            // to the `edit_step` display.
+                            if let Some(k) = crate::generate::synth_of(&c.id) {
+                                self.toggle_generate(k);
+                            } else {
+                                self.panel.press(&c.id, now);
+                            }
                         }
                         // a plugin's pattern drag-out (task-203); nothing in the standalone app
                         if kind == "grid" {
