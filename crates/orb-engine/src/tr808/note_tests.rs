@@ -253,3 +253,36 @@ fn pattern_steps_set_the_mask_and_the_ac_flags_too() {
     assert_eq!(s.mask, 1 << sound::BD | 1 << sound::CL);
     assert_eq!(s.ac, s.mask);
 }
+
+#[test]
+fn midi_event_hits_a_voice_and_a_note_off_does_nothing() {
+    let mut d = device(44_100);
+    let before = voices(&d);
+    d.midi_event(&crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 36,
+        velocity: 64,
+        on: true,
+    });
+    assert_ne!(voices(&d), before);
+    assert_eq!(d.sounding().mask, 1 << sound::BD);
+    let hit = voices(&d);
+    d.midi_event(&crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 36,
+        velocity: 0,
+        on: false,
+    });
+    assert_eq!(voices(&d), hit);
+    // a velocity-0 note-on is a note-off: nothing new sounds
+    d.midi_event(&crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 38,
+        velocity: 0,
+        on: true,
+    });
+    assert_eq!(voices(&d), hit);
+}

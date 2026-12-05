@@ -333,8 +333,10 @@ pub trait ChannelDevice: SongDevice {
     fn live_notes_off(&mut self) {}
     /// Not in the original: one MIDI note for a rack module, from its slot's
     /// queue ([`crate::rack::MidiEvent`]). The default ignores it — only the
-    /// VSTi consumes the queue (the native kinds get their notes from the
-    /// sequencer in Fase 1, and from `live_note_*` while stopped).
+    /// VSTi and the native kinds ([`Tb303`](crate::tb303::Tb303),
+    /// [`Tr808`](crate::tr808::Tr808), [`Tr909`](crate::tr909::Tr909)) consume
+    /// the queue (the native kinds get their notes from the sequencer in Fase 1,
+    /// and from `live_note_*` while stopped).
     fn midi_event(&mut self, _event: &crate::rack::MidiEvent) {}
     /// Not in the original: which of the device's sounds are sounding after the last block and
     /// whether their last hit had accent (the plugin's note-mode lights, task-202). Empty for

@@ -885,6 +885,18 @@ impl ChannelDevice for Tb303 {
         self.key_all_off();
     }
 
+    /// Not in the original (MIDI standalone R1): a module slot's note (the
+    /// `Command::ModuleMidi` queue) plays the voice as [`ChannelDevice::live_note_on`]
+    /// does for the fixed rack — a note-on (velocity 1..127) presses the key, a
+    /// note-off or a velocity-0 note-on releases it.
+    fn midi_event(&mut self, event: &crate::rack::MidiEvent) {
+        if event.on && event.velocity > 0 {
+            self.live_note_on(event.note, event.velocity);
+        } else {
+            self.live_note_off(event.note);
+        }
+    }
+
     fn gate(&self) -> Gate {
         self.pattern_gate
     }

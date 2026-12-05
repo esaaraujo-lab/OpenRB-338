@@ -814,6 +814,16 @@ impl ChannelDevice for Tr808 {
         self.key_on(note, velocity);
     }
 
+    /// Not in the original (MIDI standalone R1): a module slot's note (the
+    /// `Command::ModuleMidi` queue) hits the voice as [`ChannelDevice::live_note_on`]
+    /// does for the fixed rack; a note-off does nothing (the voices run their own
+    /// decay).
+    fn midi_event(&mut self, event: &crate::rack::MidiEvent) {
+        if event.on && event.velocity > 0 {
+            self.live_note_on(event.note, event.velocity);
+        }
+    }
+
     fn sounding(&self) -> Sounding {
         Tr808::sounding(self)
     }

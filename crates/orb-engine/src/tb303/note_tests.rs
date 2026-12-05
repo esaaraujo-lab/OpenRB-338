@@ -314,3 +314,49 @@ fn play_and_silence_forget_the_held_notes() {
     d.key_on(40, 64);
     assert!(d.retrig);
 }
+
+#[test]
+fn midi_event_presses_and_releases_a_key() {
+    let mut d = Tb303::new();
+    let on = crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 48,
+        velocity: 100,
+        on: true,
+    };
+    d.midi_event(&on);
+    assert_eq!(d.held_len, 1);
+    assert_eq!(d.gate, 1.0);
+    // a velocity-0 note-on is a note-off
+    let off_vel0 = crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 48,
+        velocity: 0,
+        on: true,
+    };
+    d.midi_event(&off_vel0);
+    assert_eq!((d.gate, d.held_len), (0.0, 0));
+    // a true note-off releases too
+    d.midi_event(&on);
+    let off = crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 48,
+        velocity: 0,
+        on: false,
+    };
+    d.midi_event(&off);
+    assert_eq!(d.held_len, 0);
+    // a note outside the pitch table does nothing
+    let high = crate::rack::MidiEvent {
+        frame: 0,
+        channel: 0,
+        note: 127,
+        velocity: 100,
+        on: true,
+    };
+    d.midi_event(&high);
+    assert_eq!(d.held_len, 0);
+}

@@ -1882,6 +1882,45 @@ mod routing {
         assert!((l[63] - r[63]).abs() < 0.001);
     }
 
+    /// MIDI standalone R1, step 1: a real 303 module sounds from its queue — the
+    /// native kinds' `midi_event` is wired, not just the VSTi's — and renders
+    /// nothing with no note (the same block, bit for bit, as without the module:
+    /// old songs are byte-identical).
+    #[test]
+    fn a_303_module_sounds_from_its_midi_queue() {
+        let mut bare = Engine::new(tables(), Devices::placeholders());
+        let (l0, r0) = block_once(&mut bare);
+        let mut e = Engine::new(tables(), Devices::placeholders());
+        e.frame.set_modules(
+            &[crate::rack::ModuleSpec {
+                kind: crate::rack::ModuleKind::Tb303,
+                id: 1,
+                kit: crate::rack::KitSource::Standard,
+                plugin: None,
+            }],
+            None,
+            &|_| None,
+        );
+        let (l1, r1) = block_once(&mut e);
+        assert_eq!(l1, l0);
+        assert_eq!(r1, r0);
+        e.module_midi(
+            1,
+            crate::rack::MidiEvent {
+                frame: 0,
+                channel: 0,
+                note: 48,
+                velocity: 100,
+                on: true,
+            },
+        );
+        let (l, _) = block_once(&mut e);
+        assert!(
+            l.iter().any(|s| s.abs() > 0.001),
+            "the module 303 sounds from its queue"
+        );
+    }
+
     /// Passo 4: a silent module renders nothing new — the same block, bit for bit,
     /// with and without it (old songs are byte-identical), through the real install
     /// path (`set_modules` with a plugin-less VSTi, which builds silent).
