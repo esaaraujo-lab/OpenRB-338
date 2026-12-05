@@ -400,6 +400,7 @@ impl Sampler {
 
     /// tick is the start of the current audio block; `shuffled` is the same position
     /// after the song's shuffle; ticks_per_frame follows the engine tempo.
+    #[allow(clippy::too_many_arguments)]
     pub fn process(
         &mut self,
         settings: &super::Settings,

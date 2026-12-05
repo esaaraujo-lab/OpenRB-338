@@ -396,7 +396,11 @@ pub struct App {
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_nav: crate::web::WebNav,
     /// The 3-M4T1C lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
-    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 8],
+    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 11],
+    /// The sample an import is carrying (lane, file name, format, original bytes):
+    /// set when a LOAD starts, taken when its wave lands, so the panel's lane→sample
+    /// map (the SMPL chunk's source) keeps the original bytes.
+    pub(crate) sampler_import: Option<(usize, String, String, std::sync::Arc<Vec<u8>>)>,
     /// The lane a LOAD dialog is open for, and its decode worker's answer.
     pub(crate) sampler_decode: Option<(
         usize,
@@ -487,6 +491,7 @@ impl App {
             ogen: None,
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
+            sampler_import: None,
             sampler_decode: None,
             #[cfg(target_arch = "wasm32")]
             sampler_pick_lane: None,
@@ -1238,6 +1243,12 @@ impl App {
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
+                let format = path
+                    .extension()
+                    .map(|e| e.to_string_lossy().to_ascii_lowercase())
+                    .unwrap_or_default();
+                let bytes = std::sync::Arc::new(bytes);
+                self.sampler_import = Some((lane, name.clone(), format, bytes.clone()));
                 let (tx, rx) = std::sync::mpsc::channel();
                 self.sampler_decode = Some((lane, rx));
                 std::thread::spawn(move || {
@@ -1266,12 +1277,34 @@ impl App {
     }
 
     /// A decoded wave for the row, from the native decode worker or the web's picked or
-    /// dropped file: its envelope goes to the wave screen, the wave itself to the player.
+    /// dropped file: its envelope goes to the wave screen, the wave itself to the player,
+    /// and the import's original bytes to the panel's lane→sample map (the SMPL chunk's
+    /// source). A sample over the 16 MiB cap leaves the lane empty, with a warning.
     pub(crate) fn studio_wave_done(
         &mut self,
         lane: usize,
         wave: orb_engine::studio::audio_file::Wave,
     ) {
+        if lane >= orb_engine::studio::sampler::LANES {
+            return;
+        }
+        if let Some((ilane, name, format, bytes)) = self.sampler_import.take()
+            && ilane == lane
+        {
+            if self.panel.sampler_can_replace(lane, bytes.len()) {
+                self.panel.sampler_samples[lane] = Some(crate::model::SampleRef {
+                    name,
+                    format,
+                    bytes,
+                });
+            } else {
+                self.status = Some(format!(
+                    "{name}: the song's samples are over the 16 MiB cap; lane {} stays empty",
+                    lane + 1
+                ));
+                return;
+            }
+        }
         let envelope = envelope_of(&wave.frames);
         self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
         if let Some(link) = &mut self.link {
@@ -1282,19 +1315,16 @@ impl App {
         }
     }
 
-    /// The whole settings box the row's state builds.
+    /// The whole settings box the row's state builds: the pattern bank, the per-instrument
+    /// parameters and the selected pattern come from the panel (the document's source of
+    /// truth); the bus and the rack come from the panel as before.
     pub fn sampler_settings(&self) -> orb_engine::studio::Settings {
         use orb_engine::studio::sampler::Lane;
         let p = &self.panel;
-        // Passo 1 (sampler-909-engine): the engine is a 909 of samples now, but the panel
-        // is still the old 8-lane one — only its pan survives into the new Lane, and the
-        // pattern bank/params ride the Settings defaults until Passo 2 moves the state
-        // into the document and rewires the panel.
-        let lanes = std::array::from_fn(|i| Lane {
-            pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
-            ..Lane::default()
-        });
         orb_engine::studio::Settings {
+            sampler_patterns: p.sampler_patterns.clone(),
+            sampler_params: p.sampler_params(),
+            sampler_pattern: p.sampler_pattern,
             sampler_bus: orb_engine::studio::SamplerBusSettings {
                 enabled: !p.toggle_on("mixer5.mute"),
                 // unset fader and pan keep the bus's unity defaults (800: 1.0, 500: center)
@@ -1347,7 +1377,7 @@ impl App {
                 },
                 ..orb_engine::studio::SamplerBusSettings::default()
             },
-            lanes,
+            lanes: std::array::from_fn(|_| Lane::default()),
             modules: self.modules.clone(),
             #[cfg(feature = "rack-modular")]
             dedicated: self.dedicated_specs(),
@@ -1355,12 +1385,10 @@ impl App {
         }
     }
 
-    /// The selected lane's envelope, for the skin's wave screen.
+    /// The selected lane's envelope, for the skin's wave screen (the AC pad has no lane).
     fn wave_for_paint(&self) -> Option<&[f32]> {
-        let wave = self
-            .sampler_waves
-            .get(self.panel.sampler_lane)
-            .and_then(|w| w.as_deref())?;
+        let lane = self.panel.sampler_inst.checked_sub(1)?;
+        let wave = self.sampler_waves.get(lane).and_then(|w| w.as_deref())?;
         Some(wave.as_slice())
     }
 
@@ -2225,8 +2253,9 @@ impl App {
                 mod_name: &self.doc.mod_name,
                 splash: splash.as_ref(),
                 wave: self.wave_for_paint(),
-                wave_slices: self.panel.sampler_wave_slices(),
-                wave_region: self.panel.sampler_wave_region(),
+                // the wave screen shows the whole sample: no slices, no trim region
+                wave_slices: 0,
+                wave_region: (0.0, 1.0),
             };
             if self.focus.is_none()
                 && let Some((alpha, classic)) = &fading

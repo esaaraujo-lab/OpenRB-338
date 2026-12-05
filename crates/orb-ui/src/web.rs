@@ -1527,6 +1527,16 @@ impl crate::app::App {
             }
         };
         let name = file_name(path);
+        let format = path
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase().into_owned())
+            .unwrap_or_default();
+        self.sampler_import = Some((
+            lane,
+            name.clone(),
+            format,
+            std::sync::Arc::new(bytes.clone()),
+        ));
         match orb_engine::studio::audio_file::Wave::decode(&bytes) {
             Ok(wave) => {
                 self.studio_wave_done(lane, wave);
@@ -1564,7 +1574,16 @@ impl crate::app::App {
                 }
             }
             Some("wav" | "aiff" | "aif" | "aifc" | "mp3" | "flac" | "ogg" | "oga") => {
-                let lane = self.panel.sampler_lane;
+                let Some(lane) = self.panel.sampler_inst.checked_sub(1) else {
+                    self.status = Some("Select an instrument lane before dropping a sample".into());
+                    return;
+                };
+                self.sampler_import = Some((
+                    lane,
+                    name.to_string(),
+                    ext.as_deref().unwrap_or_default().to_string(),
+                    std::sync::Arc::new(bytes.to_vec()),
+                ));
                 match orb_engine::studio::audio_file::Wave::decode(bytes) {
                     Ok(wave) => {
                         self.studio_wave_done(lane, wave);
@@ -1583,7 +1602,16 @@ impl crate::app::App {
                 }
             }
             Some("m4a" | "aac" | "opus" | "webm" | "mp4" | "wma") => {
-                let lane = self.panel.sampler_lane;
+                let Some(lane) = self.panel.sampler_inst.checked_sub(1) else {
+                    self.status = Some("Select an instrument lane before dropping a sample".into());
+                    return;
+                };
+                self.sampler_import = Some((
+                    lane,
+                    name.to_string(),
+                    ext.as_deref().unwrap_or_default().to_string(),
+                    std::sync::Arc::new(bytes.to_vec()),
+                ));
                 let bytes = bytes.to_vec();
                 let name = name.to_string();
                 wasm_bindgen_futures::spawn_local(async move {

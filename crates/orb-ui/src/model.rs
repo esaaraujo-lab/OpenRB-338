@@ -59,12 +59,65 @@ pub enum StudioUiEvent {
     Edit,
     /// A lane's LOAD button: the app opens the file dialog and decodes.
     Load { lane: usize },
-    /// A lane's pad or step key: audition its `step` (the AutoCut's slice index, 0 the
-    /// whole region).
+    /// A lane's pad or step key: audition its `step` (0 the whole sample).
     Audition { lane: usize, step: usize },
 }
 
-/// The transport (ticks, 768 per bar).
+/// A loaded sample: the file name, the format (the extension, lower case) and the
+/// original bytes, as the SMPL chunk stores them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SampleRef {
+    pub name: String,
+    pub format: String,
+    pub bytes: std::sync::Arc<Vec<u8>>,
+}
+
+/// The cap on the samples a song embeds (the SMPL chunk's Decide, memory/
+/// sampler-909-plano.md section 9.2): above it a lane loads no sample.
+pub const SAMPLE_TOTAL_CAP: usize = 16 * 1024 * 1024;
+
+/// The sampler row's knobs (name, 909 parameter byte), in plate order: the knob's
+/// demo value and the settings box share this table.
+pub const SAMPLER_KNOB_BYTES: [(&str, usize); 25] = [
+    ("accent", orb_engine::tr909::ACCENT),
+    ("flam", orb_engine::tr909::FLAM),
+    ("bd_level", orb_engine::tr909::BD_LEVEL),
+    ("bd_tune", orb_engine::tr909::BD_TUNE),
+    ("bd_decay", orb_engine::tr909::BD_DECAY),
+    ("sd_level", orb_engine::tr909::SD_LEVEL),
+    ("sd_tune", orb_engine::tr909::SD_TUNE),
+    ("lt_level", orb_engine::tr909::LT_LEVEL),
+    ("lt_tune", orb_engine::tr909::LT_LEVEL + 1),
+    ("lt_decay", orb_engine::tr909::LT_LEVEL + 2),
+    ("mt_level", orb_engine::tr909::MT_LEVEL),
+    ("mt_tune", orb_engine::tr909::MT_LEVEL + 1),
+    ("mt_decay", orb_engine::tr909::MT_LEVEL + 2),
+    ("ht_level", orb_engine::tr909::HT_LEVEL),
+    ("ht_tune", orb_engine::tr909::HT_LEVEL + 1),
+    ("ht_decay", orb_engine::tr909::HT_LEVEL + 2),
+    ("rs_level", orb_engine::tr909::RS_LEVEL),
+    ("cp_level", orb_engine::tr909::CP_LEVEL),
+    ("hh_level", orb_engine::tr909::HH_LEVEL),
+    ("ch_decay", orb_engine::tr909::CH_DECAY),
+    ("oh_decay", orb_engine::tr909::OH_DECAY),
+    ("cc_level", orb_engine::tr909::CC_LEVEL),
+    ("cc_tune", orb_engine::tr909::CC_TUNE),
+    ("rc_level", orb_engine::tr909::RC_LEVEL),
+    ("rc_tune", orb_engine::tr909::RC_TUNE),
+];
+
+/// The 909 parameter byte a 3-M4T1C knob id sets (`ondamoler.bd_level` etc.).
+pub fn sampler_knob_byte(name: &str) -> Option<usize> {
+    SAMPLER_KNOB_BYTES
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map(|(_, b)| *b)
+}
+
+/// A knob's 0..=1000 position for a 909 parameter byte (its default).
+pub fn sampler_knob_default(byte: usize) -> i32 {
+    (i32::from(orb_engine::tr909::DEFAULT_PARAMS[byte]) * 1000) / 127
+}
 #[derive(Clone, Debug)]
 pub struct Transport {
     /// BPM * 1000.
@@ -360,37 +413,31 @@ pub struct Panel {
     /// The playing step (the running light), from the engine; `None` when stopped.
     pub playing_step808: Option<usize>,
     pub playing_step909: Option<usize>,
-    /// The sampler's playing sixteenth and bar, from the engine; `None` when stopped. The
-    /// step keys lamp it (the same running light the 909's show) and the edited bar chases
-    /// it while playing, bar by bar.
+    /// The sampler's playing sixteenth, from the engine; `None` when stopped. The
+    /// step keys lamp it (the same running light the 909's show).
     pub playing_step_sampler: Option<usize>,
-    pub playing_bar_sampler: Option<usize>,
     /// The playing step of each 303 (live byte 9); `None` when stopped. Tab and Shift+Tab
     /// edit it (docs/ui_spec.md section 10).
     pub playing_step303: [Option<usize>; 2],
     /// The global PCF and Comp routing ids: 0 none, PCF `c + 1`, Comp `c + 2` (master 1).
     pub pcf_id: u8,
     pub comp_id: u8,
-    /// The 3-M4T1C row's selected lane (0..=7).
-    pub sampler_lane: usize,
-    /// Per lane, the selected mode (0 One Shot, 1 Auto Cut, 2 Gate, 3 Loop).
-    pub sampler_modes: [u8; 8],
-    /// Per lane, the AutoCut chop (0 whole region, 8/16/32/64 slices).
-    pub sampler_slices: [u8; 8],
-    /// Per lane, the sixteen step keys of its one-bar sequence (0 off, else the velocity).
-    /// The lanes' sequences: 32 bars of sixteenth steps, the step keys edit the
-    /// selected bar's 16.
-    pub sampler_steps: [[u8; 512]; 8],
-    /// The bar the step keys edit, 0..32.
-    pub sampler_bar: usize,
+    /// The 3-M4T1C row's selected instrument column, 0 = AC, 1..=11 = BD..RC (the
+    /// 909's columns); the step keys show this column of the selected pattern.
+    pub sampler_inst: usize,
+    /// The selected pattern 0..=31 and the shown bank 0..=3.
+    pub sampler_pattern: u8,
+    pub sampler_bank: u8,
+    /// The pattern bank, 32 patterns of 194 bytes in the 909's form — the document's
+    /// source of truth for the row, with the lane→sample map below; the Settings box
+    /// the audio side gets is built from these on every edit.
+    pub sampler_patterns: Box<orb_engine::studio::sampler::Patterns>,
+    /// The loaded sample of each instrument lane, by lane 0..=10 (BD..RC).
+    pub sampler_samples: [Option<SampleRef>; 11],
     /// The row's own PCF's pattern step (1..=25), the S·PCF plate's display.
     pub s3m_pcf_pattern: u8,
     /// The row's own delay's length in sixteenth steps (1..=16), the S·DLY plate's display.
     pub s3m_delay_steps: u8,
-    /// The wave screen's held trim edge while a drag moves it (true: the region's entry).
-    pub wave_edge: Option<bool>,
-    /// The wave screen's move drag: the grab (the pointer, the region), trimming none.
-    pub wave_move: Option<(i32, i32, i32)>,
     pub meters: HashMap<String, u8>,
     /// The compressor's gain byte (its live byte 3, `trunc(min(G*18, 127))`, 18 at unity
     /// gain, 0 while the compressor gets no audio); [`gr_lit`] gives the LEDs it lights.
@@ -562,6 +609,10 @@ impl Panel {
             "knob" => Some(ControlDefault::Knob(match (c.section.as_str(), c.name()) {
                 // the row's own delay plate's feedback knob at the art's demo value
                 ("s3m_delay", "feedback") => 420,
+                // the 3-M4T1C's LEVEL/TUNE/DECAY knobs: the 909's parameter defaults
+                ("ondamoler", name) => sampler_knob_byte(name)
+                    .map(sampler_knob_default)
+                    .unwrap_or(500),
                 (s, "feedback") if is_fx_section(s) && fx_plate(s) == Some("delay") => 420,
                 // the MIX column's effect knobs are the dedicated rack's (their defaults)
                 (s, "delay") if s.starts_with("mix303_") => 420,
@@ -653,19 +704,16 @@ impl Panel {
             playing_step808: None,
             playing_step909: None,
             playing_step_sampler: None,
-            playing_bar_sampler: None,
             playing_step303: [None; 2],
             pcf_id: 0,
             comp_id: 0,
-            sampler_lane: 0,
-            sampler_modes: [0; 8],
-            sampler_slices: [0; 8],
-            sampler_steps: [[0; 512]; 8],
-            sampler_bar: 0,
+            sampler_inst: 1,
+            sampler_pattern: 0,
+            sampler_bank: 0,
+            sampler_patterns: orb_engine::studio::sampler::default_patterns(),
+            sampler_samples: std::array::from_fn(|_| None),
             s3m_pcf_pattern: 25,
             s3m_delay_steps: 3,
-            wave_edge: None,
-            wave_move: None,
             meters: HashMap::new(),
             gr_byte: 0,
             vintage: false,
@@ -771,6 +819,13 @@ impl Panel {
         {
             p.steps909[1][i] = v;
         }
+        // the 3-M4T1C's demo pattern: BD on the quarters, SD on 5 and 13
+        for i in [0, 4, 8, 12] {
+            p.sampler_patterns[2 + 12 * i + 1] = 2;
+        }
+        for i in [4, 12] {
+            p.sampler_patterns[2 + 12 * i + 2] = 1;
+        }
         p.pcf_id = 2;
         p.toggles.insert("pcf.on".into(), true);
         p.toggles.insert("comp.on".into(), true);
@@ -864,13 +919,6 @@ impl Panel {
             let target = target.clone();
             return self.knob(&target);
         }
-        if let Some(name) = id.strip_prefix("ondamoler.") {
-            return self
-                .knobs
-                .get(&format!("lane{}.{}", self.sampler_lane, name))
-                .copied()
-                .unwrap_or(500);
-        }
         if id == SELECTOR_808 {
             // the knob shows `(127 * i + 5) / 11` for the selected instrument i (`sub_441E79`)
             let v = (127 * self.inst808.min(11) as i32 + 5) / 11;
@@ -903,9 +951,10 @@ impl Panel {
             self.knobs.insert(id.into(), p);
             return;
         }
-        if let Some(name) = id.strip_prefix("ondamoler.") {
-            let key = format!("lane{}.{}", self.sampler_lane, name);
-            let old = self.knobs.insert(key, p).unwrap_or(-1);
+        if id.starts_with("ondamoler.") {
+            // the 3-M4T1C's knobs are per-instrument parameters, stored under their own
+            // id: the settings box carries them to the engine
+            let old = self.knobs.insert(id.into(), p).unwrap_or(-1);
             if old < 0 || old != p {
                 self.emit(Event::Studio(StudioUiEvent::Edit));
             }
@@ -981,14 +1030,89 @@ impl Panel {
         self.numbers.get(id).copied().unwrap_or(d)
     }
 
-    /// The sampler's bar chase: while playing, the edited bar follows the transport's bar
-    /// (the step keys and the bar display replete the bar that is running).
-    pub fn chase_bar(&mut self, bar: usize) {
-        let bar = bar.min(31);
-        if self.sampler_bar != bar {
-            self.sampler_bar = bar;
-            self.numbers.insert("ondamoler.bar".into(), bar as i32 + 1);
+    /// The selected pattern's length 1..=16 (its header's second byte).
+    pub fn sampler_pattern_len(&self) -> u8 {
+        let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+        self.sampler_patterns[at + 1].clamp(1, 16)
+    }
+
+    /// The selected pattern's shuffle flag (its header's first byte).
+    pub fn sampler_pattern_shuffle(&self) -> bool {
+        let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+        self.sampler_patterns[at] != 0
+    }
+
+    /// The step value of instrument column `inst` (0 = AC, 1..=11 = BD..RC) at `step`
+    /// of the selected pattern.
+    pub fn sampler_step(&self, inst: usize, step: usize) -> u8 {
+        let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+        self.sampler_patterns[at + 2 + 12 * step + inst]
+    }
+
+    /// Sets a 3-M4T1C step of the selected instrument; a hi-hat step clears the other
+    /// hi-hat (the 909's exclusion). Emits the settings edit.
+    pub fn set_step_sampler(&mut self, step: usize, value: u8) {
+        self.put_step_sampler(self.sampler_inst, step, value);
+    }
+
+    fn put_step_sampler(&mut self, i: usize, step: usize, value: u8) {
+        let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+        if self.sampler_patterns[at + 2 + 12 * step + i] == value {
+            return;
         }
+        self.sampler_patterns[at + 2 + 12 * step + i] = value;
+        self.emit(Event::Studio(StudioUiEvent::Edit));
+        // the hi-hats exclude each other, like the 909's
+        if i == 8 || i == 9 {
+            let other = if i == 8 { 9 } else { 8 };
+            if value != 0 && self.sampler_patterns[at + 2 + 12 * step + other] != 0 {
+                self.sampler_patterns[at + 2 + 12 * step + other] = 0;
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+            }
+        }
+    }
+
+    /// The new value a mouse down on a 3-M4T1C step gives, from the current step and
+    /// modifiers (the 909's cycling, with the AC row's accent value 2).
+    pub fn step_sampler_new_value(&self, step: usize, m: behavior::Mods) -> u8 {
+        behavior::tr909_step_value(
+            self.sampler_step(self.sampler_inst, step),
+            self.sampler_inst == 0,
+            false,
+            m,
+        )
+    }
+
+    /// The bytes of the samples the song embeds so far (for the 16 MiB cap).
+    pub fn sampler_total_bytes(&self) -> usize {
+        self.sampler_samples
+            .iter()
+            .filter_map(|s| s.as_ref().map(|s| s.bytes.len()))
+            .sum()
+    }
+
+    /// Whether a sample of `bytes` more still fits under the cap.
+    pub fn sampler_can_add(&self, bytes: usize) -> bool {
+        self.sampler_total_bytes() + bytes <= SAMPLE_TOTAL_CAP
+    }
+
+    /// Whether a sample of `bytes` fits in `lane`, replacing what the lane holds.
+    pub fn sampler_can_replace(&self, lane: usize, bytes: usize) -> bool {
+        let current = self.sampler_samples[lane]
+            .as_ref()
+            .map_or(0, |s| s.bytes.len());
+        self.sampler_total_bytes() - current + bytes <= SAMPLE_TOTAL_CAP
+    }
+
+    /// The 909's parameter bytes from the row's LEVEL/TUNE/DECAY knobs (0..1000 to
+    /// 0..127); a knob the plate does not have keeps the 909's default.
+    pub fn sampler_params(&self) -> [u8; 33] {
+        let mut params = orb_engine::tr909::DEFAULT_PARAMS;
+        for (name, byte) in SAMPLER_KNOB_BYTES {
+            let v = self.knob(&format!("ondamoler.{name}"));
+            params[byte] = ((v * 127 + 500) / 1000).clamp(0, 127) as u8;
+        }
+        params
     }
 
     pub fn set_fader(&mut self, id: &str, p: i32) {
@@ -1178,100 +1302,6 @@ impl Panel {
         }
     }
 
-    /// A lane's stored knob value: 500 where nothing was touched yet, except the region
-    /// (the whole sample) and the trim the machine's voice defaults come from.
-    pub fn sampler_lane_value(&self, lane: usize, name: &str) -> i32 {
-        let default = match name {
-            "start" => 0,
-            "end" => 1000,
-            "level" => 560,
-            "attack" => 900,
-            "release" => 14,
-            "gate" => 800,
-            "warp_bpm" => 430,
-            "warp_beats" => 200,
-            _ => 500,
-        };
-        self.knobs
-            .get(&format!("lane{lane}.{name}"))
-            .copied()
-            .unwrap_or(default)
-    }
-
-    /// A lane's stored flag.
-    pub fn sampler_lane_flag(&self, lane: usize, name: &str) -> bool {
-        self.knobs
-            .get(&format!("lane{lane}.{name}"))
-            .copied()
-            .unwrap_or(0)
-            != 0
-    }
-
-    /// The selected lane's chop for the wave screen.
-    pub fn sampler_wave_slices(&self) -> u8 {
-        self.sampler_slices[self.sampler_lane]
-    }
-
-    /// The selected lane's played region, as (start, end) fractions of the sample.
-    pub fn sampler_wave_region(&self) -> (f32, f32) {
-        (
-            self.sampler_lane_value(self.sampler_lane, "start") as f32 / 1000.0,
-            self.sampler_lane_value(self.sampler_lane, "end") as f32 / 1000.0,
-        )
-    }
-
-    /// A click or drag on the wave screen trims the selected lane's region: the edge the
-    /// pointer is nearer moves to `frac` (the acid's trim; the gap never closes). `fresh`
-    /// picks the edge again; a drag keeps the edge it started with.
-    pub fn wave_drag(&mut self, frac: f32, fresh: bool) {
-        let frac = (frac.clamp(0.0, 1.0) * 1000.0).round() as i32;
-        let lane = self.sampler_lane;
-        let start = self.sampler_lane_value(lane, "start");
-        let end = self.sampler_lane_value(lane, "end");
-        // near an edge trims it (the acid's trim); inside, the drag moves the region
-        // whole, keeping the length
-        const EDGE: i32 = 60;
-        if fresh {
-            if frac - start <= EDGE || end - frac <= EDGE {
-                self.wave_edge = Some(frac - start <= end - frac);
-                self.wave_move = None;
-            } else {
-                self.wave_edge = None;
-                self.wave_move = Some((frac, start, end));
-            }
-        }
-        if let Some((grab, s0, e0)) = self.wave_move {
-            let len = e0 - s0;
-            let new_start = (s0 + (frac - grab)).clamp(0, 1000 - len);
-            self.knobs.insert(format!("lane{lane}.start"), new_start);
-            self.knobs
-                .insert(format!("lane{lane}.end"), new_start + len);
-            self.emit(Event::Studio(StudioUiEvent::Edit));
-            return;
-        }
-        let entry = self.wave_edge.unwrap_or(true);
-        let (a, b) = if entry {
-            (frac.min(end - 1), end)
-        } else {
-            (start, frac.max(start + 1))
-        };
-        self.knobs
-            .insert(format!("lane{lane}.start"), a.clamp(0, 999));
-        self.knobs
-            .insert(format!("lane{lane}.end"), b.clamp(1, 1000));
-        self.emit(Event::Studio(StudioUiEvent::Edit));
-    }
-
-    /// A double click on the wave screen resets the selected lane's region to the sample.
-    pub fn wave_reset(&mut self) {
-        let lane = self.sampler_lane;
-        self.knobs.insert(format!("lane{lane}.start"), 0);
-        self.knobs.insert(format!("lane{lane}.end"), 1000);
-        self.wave_edge = None;
-        self.wave_move = None;
-        self.emit(Event::Studio(StudioUiEvent::Edit));
-    }
-
     /// Selects a TR-808 / TR-909 instrument from a legend click.
     pub fn select_instrument(&mut self, machine808: bool, i: usize) {
         if machine808 {
@@ -1342,31 +1372,9 @@ impl Panel {
         match (sec, name) {
             ("ondamoler", n) if n.starts_with("lane") => {
                 let i: usize = n["lane".len()..].parse().unwrap_or(1);
-                self.sampler_lane == (i - 1).clamp(0, 7)
+                self.sampler_inst == (i - 1).clamp(0, 11)
             }
-            ("ondamoler", "warp") => self
-                .toggles
-                .get(&format!("lane{}.warp", self.sampler_lane))
-                .copied()
-                .unwrap_or(false),
-            ("ondamoler", "reverse") => self
-                .toggles
-                .get(&format!("lane{}.reverse", self.sampler_lane))
-                .copied()
-                .unwrap_or(false),
-            ("ondamoler", n) if n.starts_with("slice_") => {
-                self.sampler_slices[self.sampler_lane]
-                    == n.trim_start_matches("slice_").parse().unwrap_or(0)
-            }
-            ("ondamoler", n) if n.starts_with("mode_") => {
-                self.sampler_modes[self.sampler_lane]
-                    == match n.trim_start_matches("mode_") {
-                        "autocut" => 1,
-                        "gate" => 2,
-                        "loop" => 3,
-                        _ => 0,
-                    }
-            }
+            ("ondamoler", "shuffle") => self.sampler_pattern_shuffle(),
             // The sampler bus's routing buttons are its own flags, not the machines'
             // shared PCF/COMP routing (which one channel owns).
             ("mixer5", _) => self.toggles.get(id).copied().unwrap_or(false),
@@ -1469,58 +1477,34 @@ impl Panel {
             "ondamoler" => match name {
                 n if n.starts_with("lane") => {
                     let i: usize = n["lane".len()..].parse().unwrap_or(1);
-                    let i = (i - 1).clamp(0, 7);
-                    self.sampler_lane = i;
-                    self.emit(Event::Studio(StudioUiEvent::Audition { lane: i, step: 0 }));
+                    let i = (i - 1).clamp(0, 11);
+                    self.sampler_inst = i;
+                    // a pad hit plays its sample at once (the AC pad has none)
+                    if i > 0 {
+                        self.emit(Event::Studio(StudioUiEvent::Audition {
+                            lane: i - 1,
+                            step: 0,
+                        }));
+                    }
                 }
-                n if n.starts_with("mode_") => {
-                    self.sampler_modes[self.sampler_lane] = match n.trim_start_matches("mode_") {
-                        "autocut" => 1,
-                        "gate" => 2,
-                        "loop" => 3,
-                        _ => 0,
-                    };
+                n if n.starts_with("pattern") => {
+                    let b: u8 = n["pattern".len()..].parse().unwrap_or(1);
+                    self.sampler_pattern = (b - 1) + 8 * self.sampler_bank;
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
-                "warp" => {
-                    let key = format!("lane{}.warp", self.sampler_lane);
-                    let v = !self.toggles.get(&key).copied().unwrap_or(false);
-                    self.toggles.insert(key, v);
+                n if n.starts_with("bank") => {
+                    self.sampler_bank = n.as_bytes()[4] - b'A';
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
-                "reverse" => {
-                    let key = format!("lane{}.reverse", self.sampler_lane);
-                    let v = !self.toggles.get(&key).copied().unwrap_or(false);
-                    self.toggles.insert(key, v);
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                }
-                n if n.starts_with("slice_") => {
-                    self.sampler_slices[self.sampler_lane] =
-                        n.trim_start_matches("slice_").parse().unwrap_or(0);
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                }
-                n if n.starts_with("step") => {
-                    let i: usize = n["step".len()..].parse().unwrap_or(1);
-                    let i = self.sampler_bar * 16 + (i - 1).clamp(0, 15);
-                    let step = &mut self.sampler_steps[self.sampler_lane][i];
-                    *step = if *step == 0 { 100 } else { 0 };
-                    self.emit(Event::Studio(StudioUiEvent::Edit));
-                    // the key hit plays its slice at once: the chop is cut by ear, with
-                    // the transport stopped as well as running
-                    self.emit(Event::Studio(StudioUiEvent::Audition {
-                        lane: self.sampler_lane,
-                        step: i,
-                    }));
-                }
-                "bar_up" | "bar_down" => {
-                    let d = if name.ends_with("up") { 1 } else { -1 };
-                    self.sampler_bar = (self.sampler_bar as i32 + d).clamp(0, 31) as usize;
-                    self.numbers
-                        .insert("ondamoler.bar".into(), self.sampler_bar as i32 + 1);
+                "shuffle" => {
+                    let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+                    self.sampler_patterns[at] = u8::from(!self.sampler_pattern_shuffle());
                     self.emit(Event::Studio(StudioUiEvent::Edit));
                 }
                 "load" => {
-                    let lane = self.sampler_lane;
+                    let Some(lane) = self.sampler_inst.checked_sub(1) else {
+                        return;
+                    };
                     self.emit(Event::Studio(StudioUiEvent::Load { lane }));
                 }
                 _ => {}
@@ -1895,6 +1879,16 @@ impl Panel {
                 row.len[i] = (row.len[i] as i32 + d).clamp(1, 16) as u8;
                 (format!("{sec}.{stem}"), row.len[i] as i32)
             }
+            ("ondamoler", "steps") => {
+                let at = usize::from(self.sampler_pattern) * orb_engine::tr909::PATTERN_LEN;
+                self.sampler_patterns[at + 1] =
+                    (i32::from(self.sampler_patterns[at + 1]) + d).clamp(1, 16) as u8;
+                self.emit(Event::Studio(StudioUiEvent::Edit));
+                (
+                    format!("{sec}.{stem}"),
+                    i32::from(self.sampler_patterns[at + 1]),
+                )
+            }
             ("delay", "steps") => {
                 let v = (self.numbers["delay.steps"] + d).clamp(1, 32);
                 self.numbers.insert("delay.steps".into(), v);
@@ -2034,6 +2028,7 @@ impl Panel {
             }
             ("s3m_pcf", "pattern") => Some(self.s3m_pcf_pattern as i32),
             ("s3m_delay", "steps") => Some(self.s3m_delay_steps as i32),
+            ("ondamoler", "steps") => Some(i32::from(self.sampler_pattern_len())),
             // A collapsed bar's level display (Module 5, Passo 3): the row's mixer
             // fader value; the sampler's is the mixer's fifth channel.
             (s, "level") => match s {
@@ -2089,18 +2084,17 @@ impl Panel {
             "trigger" | "wind" | "repeat" => Look::Push,
             "led" => Look::OnOff(self.led_lit(&c.id, now)),
             "grid" if sec == "ondamoler" => {
-                let i: usize = name["step".len()..].parse().unwrap_or(1);
-                {
-                    let on = self.sampler_steps[self.sampler_lane]
-                        [self.sampler_bar * 16 + (i - 1).clamp(0, 15)]
-                        != 0;
-                    // the running light, aligned with the 909's: the transport's
-                    // sixteenth lamps its key, on the bar that is running
-                    if self.playing_step_sampler == Some(i - 1) {
-                        Look::Lit
-                    } else {
-                        Look::OnOff(on)
-                    }
+                if let Some(n) = name.strip_prefix("pattern") {
+                    let n: u8 = n.parse().unwrap_or(1);
+                    Look::OnOff(
+                        self.sampler_pattern / 8 == self.sampler_bank
+                            && self.sampler_pattern % 8 == n.max(1) - 1,
+                    )
+                } else if let Some(letter) = name.strip_prefix("bank") {
+                    let letter = letter.as_bytes()[0] - b'A';
+                    Look::OnOff(self.sampler_bank == letter)
+                } else {
+                    Look::Plain
                 }
             }
             "grid" => {
@@ -2231,6 +2225,12 @@ impl Panel {
             // flam frame (0x444F0C..0x444F18, docs/ui_spec.md section 7), and that is what the
             // engine plays: the flam pass retriggers every value above 2 (tr909.rs, 0x1002B320),
             // so 4 is an accent with a flam and 5..=255 the flam hit alone.
+            Look::Value(v.min(3))
+        } else if c.section == "ondamoler" {
+            let mut v = self.sampler_step(self.sampler_inst, step);
+            if self.playing_step_sampler == Some(step) {
+                v = if v == 0 { 2 } else { 0 };
+            }
             Look::Value(v.min(3))
         } else if c.section.starts_with("tr808") {
             // a module 808's steps are off until its sequencer lands (the 808's steps are
@@ -2496,6 +2496,58 @@ mod tests {
         assert_eq!(p.steps909[9][3], 2);
         p.inst909 = 1;
         assert_eq!(p.step909_new_value(3, Mods::default()), 1);
+    }
+
+    #[test]
+    fn sampler_pattern_block_selects_shuffles_and_lengths() {
+        let mut p = Panel::new();
+        assert_eq!(p.sampler_pattern_len(), 16);
+        assert!(!p.sampler_pattern_shuffle());
+        p.press("ondamoler.bankB", 0.0);
+        p.press("ondamoler.pattern3", 0.0);
+        assert_eq!(p.sampler_pattern, 10);
+        p.press("ondamoler.shuffle", 0.0);
+        assert!(p.sampler_pattern_shuffle());
+        p.arrow("ondamoler.steps_down");
+        assert_eq!(p.sampler_pattern_len(), 15);
+        // the pattern's header bytes are the bank's: pattern 10's shuffle and length
+        let at = 10 * orb_engine::tr909::PATTERN_LEN;
+        assert_eq!(
+            (p.sampler_patterns[at], p.sampler_patterns[at + 1]),
+            (1, 15)
+        );
+        // the other patterns are untouched
+        assert_eq!((p.sampler_patterns[0], p.sampler_patterns[1]), (0, 16));
+    }
+
+    #[test]
+    fn sampler_steps_cycle_like_the_909_and_hihats_exclude_each_other() {
+        let mut p = Panel::new();
+        p.sampler_inst = 1;
+        assert_eq!(p.step_sampler_new_value(3, Mods::default()), 1);
+        p.set_step_sampler(3, 1);
+        assert_eq!(p.sampler_step(1, 3), 1);
+        assert_eq!(p.step_sampler_new_value(3, Mods::default()), 2);
+        p.sampler_inst = 8;
+        p.set_step_sampler(3, 1);
+        p.sampler_inst = 9;
+        p.set_step_sampler(3, 2);
+        assert_eq!(p.sampler_step(8, 3), 0);
+        assert_eq!(p.sampler_step(9, 3), 2);
+        // the AC row cycles the accent value 2, like the 909's
+        p.sampler_inst = 0;
+        assert_eq!(p.step_sampler_new_value(3, Mods::default()), 2);
+    }
+
+    #[test]
+    fn sampler_knobs_default_to_the_909_params() {
+        let p = Panel::new();
+        assert_eq!(p.knob("ondamoler.bd_level"), 787);
+        assert_eq!(p.knob("ondamoler.bd_tune"), 503);
+        assert_eq!(p.knob("ondamoler.bd_decay"), 1000);
+        assert_eq!(p.knob("ondamoler.accent"), 251);
+        assert_eq!(p.knob("ondamoler.flam"), 503);
+        assert_eq!(p.knob("ondamoler.ch_decay"), 251);
     }
 
     #[test]
@@ -2820,7 +2872,7 @@ mod tests {
 
     #[test]
     fn every_control_has_a_part_for_its_state() {
-        // No panic and a non-empty part name for all 564 controls in two states.
+        // No panic and a non-empty part name for all 588 controls in two states.
         let mut p = Panel::demo();
         for pressed in [false, true] {
             for c in crate::layout::controls() {

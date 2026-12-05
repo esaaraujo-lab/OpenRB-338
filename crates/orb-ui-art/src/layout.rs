@@ -774,63 +774,118 @@ fn rack_add(b: &mut Builder) {
     b.part("add", "rackadd", "plus", 551.0, 551.0);
 }
 
-/// The 3-M4T1C's step keys: their left edges are 6 + 27.5 i, their tops 95.5 — the row's
-/// sixteen keys span the plate's full left block, to the wave screen's width and stacks.
+/// The 3-M4T1C's step keys: their left edges are 6 + 21 i, their tops 98 — the row's
+/// sixteen keys span the plate under the two knob rows, the 909's keys at the
+/// machines' 21, in the sampler's own plate.
 pub const STEP_X0_S3M: f32 = 6.0;
-/// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21, spread wide here).
-pub const STEP_DX_S3M: f32 = 18.6;
-pub const STEP_Y_S3M: f32 = 95.5;
+/// The 3-M4T1C's step keys' spacing (the 909's keys at the machines' 21).
+pub const STEP_DX_S3M: f32 = 21.0;
+pub const STEP_Y_S3M: f32 = 98.0;
+
+/// The 3-M4T1C's lane pads: AC and the 11 instruments, 19 apart from x 66.
+pub const PAD_X0_S3M: f32 = 66.0;
+pub const PAD_DX_S3M: f32 = 19.0;
+pub const PAD_Y_S3M: f32 = 1.0;
+
+/// The 3-M4T1C's LEVEL row: (id, x, demo value) — one knob per lane, except the
+/// hi-hats, which share the 909's single `hh_level` between the CH and OH places.
+/// The values are the 909's parameter defaults (LEVEL 100, ACCENT 32) on 0..1.
+pub const LEVEL_S3M: [(&str, f32, f32); 11] = [
+    ("accent", 12.0, 0.25),
+    ("bd_level", 40.0, 0.79),
+    ("sd_level", 68.0, 0.79),
+    ("lt_level", 96.0, 0.79),
+    ("mt_level", 124.0, 0.79),
+    ("ht_level", 152.0, 0.79),
+    ("rs_level", 180.0, 0.79),
+    ("cp_level", 208.0, 0.79),
+    ("hh_level", 250.0, 0.79),
+    ("cc_level", 292.0, 0.79),
+    ("rc_level", 320.0, 0.79),
+];
+
+/// The 3-M4T1C's second knob row: (id, x, demo value) — TUNE and DECAY where the
+/// 909 gives the instrument one (a lane with both has its tune left and its decay
+/// right of its level knob's x), the flam at AC's place. The values are the 909's
+/// parameter defaults (TUNE 64, DECAY 127, CH's decay 32, FLAM 64) on 0..1.
+pub const TUNE_S3M: [(&str, f32, f32); 14] = [
+    ("flam", 12.0, 0.5),
+    ("bd_tune", 27.0, 0.5),
+    ("bd_decay", 41.0, 1.0),
+    ("sd_tune", 62.0, 0.5),
+    ("lt_tune", 83.0, 0.5),
+    ("lt_decay", 97.0, 1.0),
+    ("mt_tune", 111.0, 0.5),
+    ("mt_decay", 125.0, 1.0),
+    ("ht_tune", 139.0, 0.5),
+    ("ht_decay", 153.0, 1.0),
+    ("ch_decay", 230.0, 0.25),
+    ("oh_decay", 258.0, 1.0),
+    ("cc_tune", 286.0, 0.5),
+    ("rc_tune", 314.0, 0.5),
+];
 
 fn ondamoler(b: &mut Builder) {
-    // the machines' plate, under the TR-909: 358 x 115 at the column's x, inside the wood;
-    // the mixer5 strip's plate sits at the mixers' x (456) and the row's own FX plates at
-    // the effects' x (526)
-    b.section("ondamoler", "bg_ondamoler", 98.0, 625.0);
-    // the header: the eight lane pads and the load pill
-    for i in 0..8 {
+    // the machines' plate, under the TR-909: 366 x 115 at the column's x, inside the
+    // wood — the 909's plate width, so the row reads as its sibling; the mixer5
+    // strip's plate sits at the mixers' x (456) and the row's own FX plates at the
+    // effects' x (526)
+    b.section("ondamoler", "bg_ondamoler", 90.0, 625.0);
+    // the header: the twelve lane pads (AC and the 11 instruments) and the load pill
+    for i in 0..12 {
         b.part(
             &format!("lane{}", i + 1),
             "toggle",
             "step909_0",
-            64.0 + 18.0 * i as f32,
-            0.6,
+            PAD_X0_S3M + PAD_DX_S3M * i as f32,
+            PAD_Y_S3M,
         );
         b.params("on=step909_1 off=step909_0".to_string());
     }
-    b.part("load", "trigger", "btn_pill_17x10_rest", 207.5, 4.0);
-    b.display("bar", 296.0, 3.0, 19.0, 2, "01");
-    b.arrows("bar", "repeat", 316.0, 2.0);
-    // the wave screen is a band of its own (the app paints the lane's envelope into it);
-    // beside it the mode stack and the chop stack
-    b.part("mode_oneshot", "radio", "mixsw_on", 162.0, 27.0);
-    b.part("mode_autocut", "radio", "mixsw_off", 162.0, 39.5);
-    b.part("mode_gate", "radio", "mixsw_off", 162.0, 52.0);
-    b.part("mode_loop", "radio", "mixsw_off", 162.0, 64.5);
-    b.part("slice_8", "radio", "mixsw_off", 252.0, 27.0);
-    b.part("slice_16", "radio", "mixsw_off", 252.0, 39.5);
-    b.part("slice_32", "radio", "mixsw_off", 252.0, 52.0);
-    b.part("slice_64", "radio", "mixsw_off", 252.0, 64.5);
-    // the knob row, then reverse and warp
-    b.knob("level", KNOB_909, 6.0, 82.0, 0.56);
-    b.knob("pan", KNOB_909, 28.0, 82.0, 0.5);
-    b.knob("pitch", KNOB_909, 50.0, 82.0, 0.5);
-    b.knob("attack", KNOB_909, 72.0, 82.0, 0.2);
-    b.knob("release", KNOB_909, 94.0, 82.0, 0.2);
-    b.knob("gate", KNOB_909, 116.0, 82.0, 0.8);
-    b.knob("warp_bpm", KNOB_909, 138.0, 82.0, 0.43);
-    b.knob("warp_beats", KNOB_909, 160.0, 82.0, 0.2);
-    b.part("reverse", "toggle", "toggle_flam_on", 190.0, 80.6);
-    b.part("warp", "toggle", "toggle_flam_on", 222.0, 80.6);
-    // the sixteen step keys of the selected lane
+    b.part("load", "trigger", "btn_pill_17x10_rest", 306.0, 3.0);
+    // the wave screen's band is a row of its own in the table (see `tsv`): the app
+    // paints the selected lane's envelope into it. Beside it the pattern block:
+    // PATTERN 1..8, BANK A..D, the shuffle switch and the steps display
+    for i in 0..8 {
+        b.part(
+            &format!("pattern{}", i + 1),
+            "grid",
+            &format!("pat_btn_{}_off", i + 1),
+            146.0 + 19.0 * i as f32,
+            20.0,
+        );
+        b.params(format!("on=pat_btn_{}_on off=pat_btn_{}_off", i + 1, i + 1));
+    }
+    for (i, letter) in ["A", "B", "C", "D"].into_iter().enumerate() {
+        b.part(
+            &format!("bank{letter}"),
+            "grid",
+            &format!("bank_btn_{letter}_off"),
+            146.0 + 19.0 * i as f32,
+            38.0,
+        );
+        b.params(format!("on=bank_btn_{letter}_on off=bank_btn_{letter}_off"));
+    }
+    b.part("shuffle", "toggle", "toggle_shuffle_off", 232.0, 38.0);
+    b.params("on=toggle_shuffle_on off=toggle_shuffle_off".to_string());
+    b.display("steps", 258.0, 38.0, 19.0, 2, "16");
+    b.arrows("steps", "repeat", 278.0, 37.0);
+    // the knob rows: LEVEL for every lane (AC's is the accent), then TUNE and DECAY
+    for (id, x, v) in LEVEL_S3M {
+        b.knob(id, KNOB_909, x, 64.0, v);
+    }
+    for (id, x, v) in TUNE_S3M {
+        b.knob(id, KNOB_909, x, 84.0, v);
+    }
+    // the sixteen step keys of the selected lane, on the 909's strip geometry
     for i in 0..16 {
         b.part(
             &format!("step{}", i + 1),
-            "grid",
+            "steps",
             "step909_0",
             STEP_X0_S3M + STEP_DX_S3M * i as f32,
             STEP_Y_S3M,
         );
-        b.params("on=step909_1 off=step909_0".to_string());
     }
 }
 
@@ -1138,7 +1193,7 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "focus",
         "focus_off",
-        (98.0, 625.0, fw, fh),
+        (90.0, 625.0, fw, fh),
         "row=4 on=focus_on",
     );
     row(
@@ -1154,8 +1209,18 @@ pub fn tsv(parts: &[Part], l: &Layout) -> String {
         "ondamoler",
         "wave",
         "-",
-        (104.0, 645.0, 148.0, 54.0),
+        (99.0, 647.0, 128.0, 32.0),
         "",
+    );
+    // the 3-M4T1C's step strip, the hit area of its step keys' row: 16 cells of 21 px
+    // from x 6, the 909's strip geometry in the sampler's plate
+    row(
+        "ondamoler.strip",
+        "ondamoler",
+        "strip",
+        "-",
+        (90.0 + STEP_X0_S3M, 625.0 + STEP_Y_S3M, 336.0, 16.8),
+        "cells=16",
     );
     for c in &l.ctls {
         row(
