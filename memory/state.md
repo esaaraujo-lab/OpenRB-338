@@ -2088,3 +2088,29 @@ implementing:
   não cresceu. (O "wired 12/12" do relatório do clone era uma corrida filtrada;
   o alvo cheio falha os mesmos 6 no branch e no main.) Suíte completa do
   `orb-ui` não rodada (VM); `scripts/qc.sh --ui` fica para o parent.
+
+## Sampler MIX + clone da 909 com janela de wave (branch `sampler-mix-column`)
+
+Ordem do Elton 05/12 12:46 (sampler = clone da 909, toda a extensão do rack, Mixer
+na faixa) + refinamento 12:53 (sampler É a 909 com uma JANELA de wave para
+manipular o sample; clone COM MAIS FUNÇÕES que a 909; pattern igual ao da 909
+padrão; LOAD de sample por botão/lane, direto no botão do instrumento). Plano em
+`memory/sampler-mix-plano.md`. Deploy da correção pré-autorizado pelo Elton em
+12:54 ("Pode deployar") — quando integrar, deployar sem pedir de novo (a
+integração e o deploy ficam com o agente principal; esta frente NÃO empurra para
+o main nem deploya).
+
+- **Decisões.** D1: a janela de wave NÃO cabe no painel sem quebrar o layout da
+  909 → janela/painel próprio (duplo-clique no display de wave + Edit > 3-M4T1C
+  Wave Editor...). D2: trim não-destrutivo no motor (`Settings.sampler_trim`,
+  start/end em frames; a voz começa em `start` e para em `end`). D3: SMPL v2
+  persiste o trim; v1 continua lendo (trim = faixa total). D4: pattern sai de
+  dentro do painel e vira a coluna `pattern5` à esquerda (igual à `pattern4`
+  da 909). D5: LOAD por lane = duplo-clique no pad da lane. D6: `mixs3m` só com
+  o conjunto primário (sem variantes `*_b`/`rvrb`/`cho`/`fla`/`pha` — o sampler
+  não tem faces FLIP). D7: fileira = `["pattern5", "ondamoler", "mixs3m"]`;
+  `mixer5`/`s3m_pcf`/`s3m_delay` saem da fileira (só na banda de FX dedicado).
+  D8: `solo` → 5 entradas. D9: o medidor da MIX fica escuro (0) — o player só
+  reporta 4 channel meters; estender para 5 é outra frente. D10: identidade do
+  sampler mantida (dark + onda verde). D11: `frame_cost` fora de escopo (o Elton
+  ainda não decidiu: subir o teto ou reduzir shapes).
