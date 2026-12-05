@@ -426,6 +426,8 @@ impl NiceEguiApp for EditorApp {
             egui_ctx.add_font_provider(Arc::new(
                 egui_system_font_provider::SystemFontProvider::new(),
             ));
+            // Inter first for proportional text; the system provider stays behind it
+            orb_ui::fonts::install(&egui_ctx);
             egui_ctx.set_theme(egui::ThemePreference::Dark);
             debug_assert!(
                 has_fonts(),

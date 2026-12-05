@@ -1203,6 +1203,8 @@ pub async fn start(canvas: web_sys::HtmlCanvasElement, worklet_url: &str) -> Res
             Box::new(move |cc| {
                 // always dark (task-127), as natively
                 cc.egui_ctx.set_theme(egui::ThemePreference::Dark);
+                // Inter first for proportional text, as natively
+                crate::fonts::install(&cc.egui_ctx);
                 // the app's fonts only, as natively: eframe's fallback draws a glyph the fonts
                 // lack on a 2D canvas and reads it back (getImageData), which Chrome warns about
                 cc.egui_ctx.set_glyph_rasterizers(Vec::new());
