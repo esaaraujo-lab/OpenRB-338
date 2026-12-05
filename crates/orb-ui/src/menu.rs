@@ -936,8 +936,11 @@ impl App {
     fn fresh(&mut self) {
         self.modules = Vec::new();
         // a new song starts with the GENERATE menu empty (its UNDO steps were the old
-        // song's) and no `.rbsx` lines kept
-        self.set_gen_state(crate::rgen::GenState::default());
+        // song's) and no `.rbsx` lines kept — but with the new-song drum gain on
+        self.set_gen_state(crate::rgen::GenState {
+            drum_gain: true,
+            ..crate::rgen::GenState::default()
+        });
         self.ogen = None;
         #[cfg(feature = "rack-modular")]
         self.reset_next_module_id();

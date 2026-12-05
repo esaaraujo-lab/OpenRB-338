@@ -250,6 +250,10 @@ pub struct App {
     pub(crate) op_done: [[bool; 2]; 3],
     /// Whether GENERATE has run on each synth (ALTER and SHIFT wait for it).
     pub(crate) generated: [bool; 2],
+    /// The new-song drum gain: the 808 and 909 play at +5 dB and +3.2 dB. On for
+    /// a song created after the gain was added (File > New), off for a song
+    /// loaded without the `drum_gain=1` line. Persists in the `RGEN` chunk.
+    pub(crate) drum_gain: bool,
     /// The GENERATE menu's UNDO and REDO steps, per synth: the pattern number and its
     /// steps before the change. Session-only.
     pub(crate) gen_undo: [Vec<(u8, [crate::model::Step303; 16])>; 2],
@@ -479,6 +483,7 @@ impl App {
             op_sel: Default::default(),
             op_done: Default::default(),
             generated: [false; 2],
+            drum_gain: false,
             gen_undo: Default::default(),
             gen_redo: Default::default(),
             rng: crate::rng::Rng::new(),
@@ -1354,6 +1359,13 @@ impl App {
             modules: self.modules.clone(),
             #[cfg(feature = "rack-modular")]
             dedicated: self.dedicated_specs(),
+            // the new-song drum gain: a song created after the gain was added
+            // plays its 808 and 909 louder; every old song keeps 0 dB
+            drum_gain_db: if self.gen_state().drum_gain {
+                orb_engine::studio::DRUM_GAIN_DB
+            } else {
+                [0.0; 2]
+            },
             ..orb_engine::studio::Settings::default()
         }
     }

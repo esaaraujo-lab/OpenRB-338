@@ -3,6 +3,47 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (VST 4 canais, item 3 — volumes das baterias em músicas novas)
+
+- **O que:** flag por song `drum_gain=1` persistida no `RGEN` v2 (`GenState.drum_gain`,
+  linha escrita só quando on; `is_empty` inclui o campo, então uma song nova sem
+  escolha no GENERATE ainda escreve o chunk); `rbs::Rgen::drum_gain()` lê a linha;
+  engine `Song.drum_gain` preenchido no `load::convert` (1.x → false); `App.drum_gain`
+  via `gen_state`/`set_gen_state`; `fresh()` (File > New e startup sem song) cria com
+  a flag on; `sampler_settings()` passa `drum_gain_db = DRUM_GAIN_DB` ([5.0, 3.2] dB,
+  constante nova em `studio/mod.rs`) quando on, senão `[0.0; 2]`. No plugin:
+  `Doc.drum_gain` + chave de estado `drum_gain` (`#[serde(default)]`, estado antigo
+  carrega off); `Doc::new_song()` → on; `build()` sobrescreve com o `song.drum_gain`
+  do song parseado (os bytes são a fonte da verdade) e `studio_settings` (agora recebe
+  o `Doc`) inclui o ganho — sem rack e sem ganho o engine continua sem Studio.
+  CLI: `orb render --original` força off; `orb compare` sempre off (referenciais são
+  o original). `docs/plugin.md` §5 documenta a chave.
+- **Aceite:** teste `tests/drum_gain.rs` (`the_drum_gain_lifts_the_drums_and_nothing_else`):
+  pico do mix 1.78x na 808 e 1.45x na 909 (tolerância ±0.02), song só-303 byte-idêntica
+  com o ganho on/off. Teste CLI (`render::tests::original_renders_the_song_without_its_drum_gain`):
+  `--original` == song sem a flag, e difere do render com o ganho. `rgen` 6/6 (round-trip
+  do ganho, estado só-com-ganho não é vazio); plugin lib 28 ok (incl. o round-trip
+  `drum_gain_round_trips_through_the_state`); `corpus_golden` 4 ok; clippy `-D warnings`
+  verde; fmt nightly verde.
+- **Detalhe que custou um teste:** o ganho é a calibração do Studio aplicada ao bus do
+  canal DEPOIS do tap ser copiado e antes do mix — os taps 2/3 não carregam o ganho,
+  então o teste mede o pico do mix (não os taps). A primeira versão do teste media os
+  taps e dava 1.000x.
+- **Divergência registrada:** `rbs::Song::empty()` NÃO foi alterado (muitos testes o usam);
+  a flag "on na criação" vive na camada app/plugin (`fresh()` / `Doc::new_song()`) e
+  persiste via `RGEN` no primeiro save. `orb play` não está no escopo (só `render
+  --original`).
+- **Fixtures:** `the_fixtures_are_current` ficou stale pela chave nova no estado —
+  fixtures regenerados com `cargo run -p orb-plugin --example reaper_fixtures`
+  (14 `.RPP`) e o teste passa. As outras 3 falhas do `cargo test -p orb-plugin` são
+  as pré-existentes da base (2 de geometria do editor, 1 de identidade da factory).
+- **Decisão do Elton (05/12 03:23, aprovada 03:25) — sampler EM ESPERA no VST:** o sampler
+  3-M4T1C está sendo refeito em outra frente — vira uma bateria de samples com o motor da
+  909 (cada lane carrega um sample), o sampler atual por slices é descartado, e a adição
+  de novas máquinas (`rack.add`) será removida. No VST, o canal do sampler fica em espera
+  até o rework cair no main: não construir nada em cima do sampler antigo (o escopo desta
+  frente já não inclui o sampler). O plano (item 8) será atualizado na etapa do merge.
+
 ## 2026-12-05 (VST 4 canais, item 1 — FX dedicado por canal, fio DSP/estado)
 
 - **O que:** `Doc` + estado `orb` ganham `dedicated: [DedicatedFxSettings; 4]`

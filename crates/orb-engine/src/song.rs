@@ -473,6 +473,10 @@ pub struct Song {
     /// [`Song::tracks`] in these batches; events a batch does not cover (a song edited after
     /// the load, or a model built by hand with no batches) go as one more batch per track.
     pub batches: Vec<Batch>,
+    /// The new-song drum gain (`drum_gain=1` in the file's `RGEN` chunk): the 808
+    /// and 909 play at +5 dB and +3.2 dB. False for every old song and for a 1.x
+    /// song: their drums stay the original's levels, byte for byte.
+    pub drum_gain: bool,
 }
 
 impl Song {

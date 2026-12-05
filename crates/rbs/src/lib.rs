@@ -1347,6 +1347,15 @@ impl Rgen {
     /// The only version written and read so far.
     pub const VERSION: u16 = 1;
 
+    /// Whether the chunk carries the new-song drum gain (`drum_gain=1`, orb-ui's
+    /// `rgen`): the 808 and 909 play louder in a song created after the gain was
+    /// added. Absent: the original's levels.
+    pub fn drum_gain(&self) -> bool {
+        self.lines
+            .split(|&b| b == b'\n')
+            .any(|l| l.trim_ascii() == b"drum_gain=1")
+    }
+
     fn parse(c: &RawChunk) -> Result<Self, Error> {
         let body = c.body;
         if body.len() < 2 {

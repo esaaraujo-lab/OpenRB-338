@@ -77,6 +77,11 @@ enum Cmd {
         /// instead of failing; the original offers the same as "Standard".
         #[arg(long)]
         standard_kit: bool,
+        /// The original's sound, bit for bit: a song created after the new-song drum gain
+        /// was added renders without it (its 808 at +5 dB and 909 at +3.2 dB).
+        /// Without this, the gain the song carries applies.
+        #[arg(long)]
+        original: bool,
     },
     /// Play a song in the real-time player, for listening (no UI): runs the `orb-play` program
     /// from the folder of this `orb`, with every argument after `play` passed on unchanged,
@@ -403,6 +408,7 @@ fn main() -> ExitCode {
             mod_dir,
             mod_file,
             standard_kit,
+            original,
         } => render(
             &input,
             &output,
@@ -414,6 +420,7 @@ fn main() -> ExitCode {
                 mod_dir,
                 standard_kit,
             },
+            original,
         ),
         Cmd::Play { args } => return play(&args),
         Cmd::Info {
@@ -695,6 +702,7 @@ fn render(
     range: Option<&str>,
     idle_blocks: u32,
     mods: ModOpts,
+    original: bool,
 ) -> Result<(), Fail> {
     let format =
         Format::from_extension(output.extension().and_then(|e| e.to_str())).ok_or_else(|| {
@@ -721,7 +729,9 @@ fn render(
     }
     warn_unsupported(&song);
     let label = input.display().to_string();
-    Renderer::new(mods).render_to_file(&label, &song, idle_blocks, format, quality, output)
+    let mut renderer = Renderer::new(mods);
+    renderer.original = original;
+    renderer.render_to_file(&label, &song, idle_blocks, format, quality, output)
 }
 
 /// The `orb-play` executable of the running `orb`: in its folder, symlinks resolved, with the

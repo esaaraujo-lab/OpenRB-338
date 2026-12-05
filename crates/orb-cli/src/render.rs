@@ -156,6 +156,10 @@ pub struct Renderer {
     pub tables: Arc<Tables>,
     mods: ModOpts,
     mod_sets: HashMap<PathBuf, Arc<SampleSet>>,
+    /// The original's sound, bit for bit: a song's new-song drum gain is not
+    /// applied. `orb compare` always sets this (its references are the
+    /// original's); `orb render` sets it with `--original`.
+    pub original: bool,
 }
 
 impl Renderer {
@@ -164,6 +168,7 @@ impl Renderer {
             tables: Arc::new(Tables::new()),
             mods,
             mod_sets: HashMap::new(),
+            original: false,
         }
     }
 
@@ -172,6 +177,13 @@ impl Renderer {
     pub fn render(&mut self, label: &str, song: &Song, idle_blocks: u32) -> Result<Vec<i16>, Fail> {
         let samples = self.samples(label, song)?;
         let mut engine = Engine::new(self.tables.clone(), Devices::implemented(samples));
+        // a song created after the gain was added plays its drums louder,
+        // unless the original's sound was asked for
+        if song.drum_gain && !self.original {
+            let mut settings = Box::new(orb_engine::studio::Settings::default());
+            settings.drum_gain_db = orb_engine::studio::DRUM_GAIN_DB;
+            let _old = engine.frame.set_studio_settings(settings);
+        }
         let samples = export::export_song(&mut engine, song, idle_blocks)
             .map_err(|r| fail(1, format!("{label}: {r}")))?;
         // A render call that faults in the original (the PCF's divide by zero) writes nothing;
@@ -228,5 +240,59 @@ impl Renderer {
             .map_err(|e| fail(1, format!("encoding failed: {e}")))?;
         crate::fs::write(output, &bytes)
             .map_err(|e| fail(1, format!("{}: cannot write: {e}", output.display())))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A song with a bass drum on the beats of both drum machines, as the engine's
+    /// drum-gain test builds it (its 303 line keeps the mix from being drums only).
+    fn song(drum_gain: bool) -> Song {
+        let mut f = rbs::Song::empty();
+        f.mixer.master = 80;
+        for c in 0..4 {
+            f.mixer.channels[c].enabled = 1;
+            f.mixer.channels[c].level = 80;
+        }
+        let t = &mut f.tb303[0];
+        t.params[0] = 1;
+        t.params[3..].fill(64);
+        for (i, s) in t.patterns[0].steps.iter_mut().enumerate() {
+            s.note = 48 + (i % 8) as u8;
+            s.rest = 0;
+        }
+        for drums in [&mut f.tr808, &mut f.tr909] {
+            drums.params[0] = 1;
+            drums.params[2..].fill(64);
+            drums.patterns[0].length = 16;
+            for s in (0..16).step_by(4) {
+                drums.patterns[0].steps[s][1] = 1;
+            }
+        }
+        let mut s = orb_engine::load::convert(&f).unwrap();
+        s.drum_gain = drum_gain;
+        s
+    }
+
+    #[test]
+    fn original_renders_the_song_without_its_drum_gain() {
+        let mods = ModOpts {
+            mod_file: None,
+            mod_dir: None,
+            standard_kit: false,
+        };
+        let mut r = Renderer::new(mods);
+        let with_gain = r.render("gain", &song(true), 0).unwrap();
+        r.original = true;
+        let original = r.render("original", &song(true), 0).unwrap();
+        let plain = r.render("plain", &song(false), 0).unwrap();
+        // `--original` renders the gain song exactly as the song without the gain
+        assert_eq!(original, plain);
+        assert_ne!(with_gain, original, "the gain must change the render");
+        // and the plain song is unaffected by the flag either way
+        r.original = false;
+        assert_eq!(r.render("plain again", &song(false), 0).unwrap(), plain);
     }
 }

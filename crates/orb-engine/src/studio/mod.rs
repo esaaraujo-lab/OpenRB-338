@@ -46,6 +46,12 @@ fn clean(value: f64) -> f64 {
     if value.abs() < 1e-20 { 0.0 } else { value }
 }
 
+/// The new-song drum gain (the `drum_gain=1` line of the `RGEN` chunk): the
+/// 808 at +5 dB and the 909 at +3.2 dB — the ORB-338X fork's measured 1.79 and
+/// 1.44 as decibels (10^(5/20) = 1.78, 10^(3.2/20) = 1.45), applied by
+/// [`Studio::trim_drum`].
+pub const DRUM_GAIN_DB: [f64; 2] = [5.0, 3.2];
+
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Settings {
     /// Shared immutable banks; replacements retain the old bank until UI garbage collection.

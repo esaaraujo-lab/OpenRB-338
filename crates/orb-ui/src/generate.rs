@@ -442,6 +442,7 @@ impl App {
             sel: self.op_sel,
             done: self.op_done,
             generated: self.generated,
+            drum_gain: self.drum_gain,
         }
     }
 
@@ -452,6 +453,7 @@ impl App {
         self.op_sel = state.sel;
         self.op_done = state.done;
         self.generated = state.generated;
+        self.drum_gain = state.drum_gain;
         self.generate_list = None;
         self.gen_undo = Default::default();
         self.gen_redo = Default::default();

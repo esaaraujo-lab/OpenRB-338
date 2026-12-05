@@ -1,6 +1,7 @@
 //! The GENERATE menu's settings as the `RGEN` chunk (`rbs::Rgen`) keeps them: each 303's
 //! scale and key note, the buttons chosen in GENERATE, ALTER and SHIFT, which of those rows
-//! are green, and whether GENERATE has run. The undo steps stay in the session only.
+//! are green, and whether GENERATE has run — plus the new-song drum gain
+//! (`drum_gain=1`, written only when on). The undo steps stay in the session only.
 //!
 //! The chunk's body is text, one `name=value` per line (the ORB-338X fork's `rbsx::encode`
 //! format, restricted to this subset, with the same `baze{n}` key prefix). The chunk is
@@ -23,6 +24,11 @@ pub struct GenState {
     pub done: [[bool; 2]; 3],
     /// Whether GENERATE has run on each synth (ALTER and SHIFT wait for it).
     pub generated: [bool; 2],
+    /// The new-song drum gain: the 808 and 909 play at +5 dB and +3.2 dB. On
+    /// for a song created after the gain was added, off for every old song
+    /// (a song without the line). Lives in this chunk so a new song without a
+    /// GENERATE choice still keeps it (`rgen_of` writes the chunk for it).
+    pub drum_gain: bool,
 }
 
 impl GenState {
@@ -65,6 +71,11 @@ pub fn encode(state: &GenState) -> Vec<u8> {
             "baze{n}.generated={}",
             state.generated[synth] as u8
         ));
+    }
+    // only when on: an old song's chunk keeps its bytes, and a song without
+    // the line loads with the gain off
+    if state.drum_gain {
+        lines.push("drum_gain=1".to_string());
     }
     let mut body = lines.join("\n").into_bytes();
     body.push(b'\n');
@@ -115,6 +126,7 @@ pub fn decode(body: &[u8]) -> GenState {
         state.generated[synth] = get(&format!("baze{n}.generated")) == Some("1")
             || state.done[Op::Random as usize][synth];
     }
+    state.drum_gain = get("drum_gain") == Some("1");
     state
 }
 
@@ -149,6 +161,23 @@ mod tests {
         let s = GenState::default();
         assert!(s.is_empty());
         assert_eq!(decode(&encode(&s)), s);
+    }
+
+    #[test]
+    fn the_drum_gain_round_trips_and_keeps_an_empty_state_nonempty() {
+        // a new song's state has nothing but the gain on: it still writes the
+        // chunk (so the gain survives the save), and a state without the line
+        // loads with the gain off
+        let s = GenState {
+            drum_gain: true,
+            ..GenState::default()
+        };
+        assert!(!s.is_empty());
+        let text = String::from_utf8(encode(&s)).unwrap();
+        assert!(text.contains("drum_gain=1"), "{text}");
+        assert_eq!(decode(&encode(&s)), s);
+        assert!(!decode(b"").drum_gain);
+        assert!(!decode(&encode(&GenState::default())).drum_gain);
     }
 
     #[test]

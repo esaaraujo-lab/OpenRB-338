@@ -141,6 +141,11 @@ pub struct Doc {
     /// key `dedicated`: a channel at the default has every effect off and no rack,
     /// so an old state loads with no dedicated rack anywhere.
     pub dedicated: [orb_engine::studio::DedicatedFxSettings; 4],
+    /// The new-song drum gain (the `drum_gain=1` line of the song's `RGEN`
+    /// chunk), as the state key `drum_gain`: the 808 and 909 play at +5 dB and
+    /// +3.2 dB. True for a song created after the gain was added, false for
+    /// every old song and for an old state without the key.
+    pub drum_gain: bool,
 }
 
 impl Default for Doc {
@@ -157,6 +162,7 @@ impl Default for Doc {
             preview: None,
             routing: OutputRouting::default(),
             dedicated: Default::default(),
+            drum_gain: false,
         }
     }
 }
@@ -328,6 +334,9 @@ struct Saved {
     /// (303-1, 303-2, 808, 909); absent: every effect off, no rack anywhere.
     #[serde(default)]
     dedicated: [orb_engine::studio::DedicatedFxSettings; 4],
+    /// The new-song drum gain; absent (an old state): off.
+    #[serde(default)]
+    drum_gain: bool,
 }
 
 impl Doc {
@@ -337,6 +346,8 @@ impl Doc {
     pub fn new_song() -> Doc {
         Doc {
             patterns: template_patterns(),
+            // a new song plays its drums at the new-song gain
+            drum_gain: true,
             ..Doc::default()
         }
     }
@@ -367,6 +378,7 @@ impl Doc {
             preview: self.preview.clone(),
             routing: routing::to_saved(&self.routing),
             dedicated: self.dedicated,
+            drum_gain: self.drum_gain,
         };
         serde_json::to_string(&s).expect("the document serializes")
     }
@@ -420,6 +432,7 @@ impl Doc {
             preview: s.preview,
             routing: routing::from_saved(&s.routing),
             dedicated: s.dedicated,
+            drum_gain: s.drum_gain,
         })
     }
 }
@@ -523,19 +536,24 @@ fn apply_to(e: &mut Engine, c: Command) {
     }
 }
 
-/// The Studio settings box of `doc`'s dedicated racks, as the player's
-/// `Command::StudioSettings` carries it ([`crate::studio::Settings`]): one spec per
-/// channel whose settings differ from the default. None when no channel has a
-/// rack: the engine keeps no Studio then, exactly as before.
-fn studio_settings(
-    dedicated: &[orb_engine::studio::DedicatedFxSettings; 4],
-) -> Option<Box<orb_engine::studio::Settings>> {
-    let dedicated = orb_engine::studio::dedicated::fixed_specs(dedicated);
-    if dedicated.is_empty() {
+/// The Studio settings box of `doc`'s dedicated racks and drum gain, as the
+/// player's `Command::StudioSettings` carries it ([`crate::studio::Settings`]):
+/// one spec per channel whose settings differ from the default, and the
+/// new-song drum gain when on. None when no channel has a rack and the gain
+/// is off: the engine keeps no Studio then, exactly as before.
+fn studio_settings(doc: &Doc) -> Option<Box<orb_engine::studio::Settings>> {
+    let dedicated = orb_engine::studio::dedicated::fixed_specs(&doc.dedicated);
+    let drum_gain_db = if doc.drum_gain {
+        orb_engine::studio::DRUM_GAIN_DB
+    } else {
+        [0.0; 2]
+    };
+    if dedicated.is_empty() && drum_gain_db == [0.0; 2] {
         return None;
     }
     let mut settings = Box::new(orb_engine::studio::Settings::default());
     settings.dedicated = dedicated;
+    settings.drum_gain_db = drum_gain_db;
     settings.sanitize();
     Some(settings)
 }
@@ -553,6 +571,9 @@ pub fn build(
     let mut e = match &doc.song {
         Some(bytes) => {
             let song = parse_song(bytes)?;
+            // the song's own flag (its `RGEN` chunk) is the gain's source of
+            // truth; a song without the line plays the original's levels
+            doc.drum_gain = song.drum_gain;
             player
                 .build(&song, Some(samples.clone()))
                 .map_err(|r| r.to_string())?
@@ -581,9 +602,10 @@ pub fn build(
             set_value(&mut e, s, v);
         }
     }
-    if let Some(settings) = studio_settings(&doc.dedicated) {
+    if let Some(settings) = studio_settings(doc) {
         // the same box the player's `Command::StudioSettings` arm installs, applied
         // here so the engine the `Load` carries already has its dedicated racks
+        // and drum gain
         let _old = e.frame.set_studio_settings(settings);
     }
     doc.patterns = read_patterns(&mut e);
@@ -701,6 +723,7 @@ impl Main {
             preview: None,
             routing: self.doc.routing,
             dedicated: self.doc.dedicated,
+            drum_gain: self.doc.drum_gain,
         };
         let samples = self.samples();
         let e = match &self.player {
@@ -1354,5 +1377,19 @@ mod tests {
         value.as_object_mut().unwrap().remove("dedicated");
         let back = Doc::from_json(&value.to_string()).expect("an old state parses");
         assert_eq!(back.dedicated, [Default::default(); 4]);
+    }
+
+    #[test]
+    fn drum_gain_round_trips_through_the_state() {
+        // a new song has the gain on; a restored old state without the key off
+        let doc = Doc::new_song();
+        assert!(doc.drum_gain);
+        let back = Doc::from_json(&doc.to_json()).expect("the state parses");
+        assert_eq!(back, doc);
+        let mut value: serde_json::Value =
+            serde_json::from_str(&doc.to_json()).expect("the state is JSON");
+        value.as_object_mut().unwrap().remove("drum_gain");
+        let back = Doc::from_json(&value.to_string()).expect("an old state parses");
+        assert!(!back.drum_gain);
     }
 }

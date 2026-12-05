@@ -49,6 +49,9 @@ pub struct Args {
 /// Runs the comparison: `Ok(true)` when every song is equal to its reference.
 pub fn run(a: &Args) -> Result<bool, Fail> {
     let mut r = Renderer::new(a.mods.clone());
+    // the references are the original's renders: a song's new-song drum gain
+    // never applies here, whatever the song carries
+    r.original = true;
     match (&a.manifest, &a.reference) {
         (Some(m), None) => manifest(a, m, &mut r),
         (None, Some(reference)) => {

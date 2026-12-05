@@ -467,6 +467,7 @@ pub fn load(song: &rbs::Song) -> Result<Loaded, LoadError> {
         tr909: tr909(&song.tr909)?,
         tracks,
         batches: send_plan(&batches, &order),
+        drum_gain: song.rgen.as_ref().is_some_and(|r| r.drum_gain()),
     };
     Ok(Loaded {
         song: out,

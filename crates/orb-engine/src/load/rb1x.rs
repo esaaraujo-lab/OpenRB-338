@@ -364,6 +364,8 @@ pub fn load_1x(song: &Song1x) -> Result<Loaded, LoadError> {
         tr909: tr909_ctor(),
         tracks,
         batches: super::send_plan(&buf.batches, &buf.order),
+        // a 1.x song predates the gain: its drums stay the original's
+        drum_gain: false,
     };
     Ok(Loaded {
         song: out,
