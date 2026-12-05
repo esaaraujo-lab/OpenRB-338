@@ -796,7 +796,7 @@ impl App {
                 crate::rack_layout::Owner::Module(_) => None,
             };
             if let Some(prefix) = prefix {
-                self.panel.apply_dedicated(&prefix, &fx);
+                self.panel.apply_dedicated(prefix, &fx);
                 if let crate::rack_layout::Owner::Fixed(n) = owner
                     && n < 4
                 {

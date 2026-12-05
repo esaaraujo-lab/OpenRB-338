@@ -33,6 +33,7 @@ impl Embed for Fake {
                 vec![0; 32 * 194],
             ],
             snapshot: Default::default(),
+            dedicated: Default::default(),
         }
     }
     fn load_song(&mut self, _: Option<Vec<u8>>) -> Result<(), String> {
