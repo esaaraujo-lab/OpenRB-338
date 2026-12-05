@@ -42,7 +42,7 @@ use egui::{
 use crate::app::{App, View};
 use crate::palette::{INK, INK_DIM, SLATE_DARK};
 use crate::random;
-use crate::rgen::GenState;
+use crate::rgen::{GenState, LfoState};
 use crate::rng::Rng;
 use crate::scale::{self, KEYS, SCALES, ScaleKeys};
 use crate::skin::Layout;
@@ -224,16 +224,6 @@ fn primary_press(i: &egui::InputState) -> Option<Pos2> {
 }
 
 impl App {
-    /// A press of an RNDM button: opens its synth's menu, or closes it when it is open.
-    pub fn toggle_generate(&mut self, synth: usize) {
-        self.generate_open = if self.generate_open == Some(synth) {
-            None
-        } else {
-            Some(synth)
-        };
-        self.generate_list = None;
-    }
-
     /// Whether row `row` (0 is SCALE/KEY) of a synth's menu is done: the scale and key note
     /// chosen, or the row's action run with the buttons chosen now (its name green).
     pub fn row_done(&self, synth: usize, row: usize) -> bool {
@@ -435,7 +425,8 @@ impl App {
         &self.scale_keys
     }
 
-    /// The GENERATE menu's settings of both synths, as the `RGEN` chunk keeps them.
+    /// The GENERATE menu's settings of both synths, as the `RGEN` chunk keeps them:
+    /// the menu's choices and the panel's LFOs and mixer SOLO.
     pub fn gen_state(&self) -> GenState {
         GenState {
             scale_keys: self.scale_keys,
@@ -443,6 +434,25 @@ impl App {
             done: self.op_done,
             generated: self.generated,
             drum_gain: self.drum_gain,
+            lfo: std::array::from_fn(|k| {
+                std::array::from_fn(|p| {
+                    let name = crate::model::LFO_PARAMS[p];
+                    let rate = self
+                        .panel
+                        .value(&format!("tb303_{}.{name}_lfo", k + 1))
+                        .unwrap_or(64);
+                    let amount = self
+                        .panel
+                        .value(&format!("tb303_{}.{name}_amt", k + 1))
+                        .unwrap_or(0);
+                    LfoState {
+                        rate,
+                        amount,
+                        mode: self.panel.lfo_mode[k][p],
+                    }
+                })
+            }),
+            solo: self.panel.solo,
         }
     }
 
@@ -454,6 +464,25 @@ impl App {
         self.op_done = state.done;
         self.generated = state.generated;
         self.drum_gain = state.drum_gain;
+        // the LFOs and the mixer SOLO come with the song too: the panel holds them as
+        // UI state, so the song's values go back onto its knobs and mode buttons and
+        // its solo array (an LFO knob stores UI state only and sends nothing).
+        for k in 0..2 {
+            for p in 0..5 {
+                let l = state.lfo[k][p];
+                let name = crate::model::LFO_PARAMS[p];
+                self.panel.set_knob(
+                    &format!("tb303_{}.{name}_lfo", k + 1),
+                    crate::behavior::knob_from_engine(i32::from(l.rate)),
+                );
+                self.panel.set_knob(
+                    &format!("tb303_{}.{name}_amt", k + 1),
+                    crate::behavior::knob_from_engine(i32::from(l.amount)),
+                );
+                self.panel.lfo_mode[k][p] = l.mode;
+            }
+        }
+        self.panel.solo = state.solo;
         self.generate_list = None;
         self.gen_undo = Default::default();
         self.gen_redo = Default::default();
@@ -924,7 +953,7 @@ mod tests {
     use crate::model::Panel;
 
     fn ionian_c(app: &mut App) {
-        app.toggle_generate(0);
+        app.toggle_generate(Some(0));
         assert_eq!(app.generate_open(), Some(0));
         app.press_field(0, Field::Scale);
         assert_eq!(app.generate_list(), Some((0, Field::Scale)));
@@ -981,11 +1010,20 @@ mod tests {
     #[test]
     fn toggle_generate_opens_one_menu_at_a_time() {
         let mut app = App::new(Panel::new(), None);
-        app.toggle_generate(0);
+        app.toggle_generate(Some(0));
         assert_eq!(app.generate_open(), Some(0));
-        app.toggle_generate(1);
+        app.toggle_generate(Some(1));
         assert_eq!(app.generate_open(), Some(1));
-        app.toggle_generate(1);
+        app.toggle_generate(Some(1));
         assert_eq!(app.generate_open(), None);
+    }
+
+    #[test]
+    fn a_fresh_panel_writes_no_chunk() {
+        // the fresh panel's LFO knobs (rate 64, amount 0), mode buttons (no sync,
+        // sine) and solo (none) are the state's defaults, so a song that never
+        // touched them writes no RGEN/OGEN chunk
+        let app = App::new(Panel::new(), None);
+        assert!(app.gen_state().is_empty());
     }
 }

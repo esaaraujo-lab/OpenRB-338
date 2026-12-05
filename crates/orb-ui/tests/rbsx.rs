@@ -13,9 +13,9 @@ use orb_ui::generate::Op;
 use orb_ui::layout::{PANEL_H, PANEL_W};
 use orb_ui::link::Link;
 use orb_ui::menu::MENU_H;
-use orb_ui::model::Panel;
+use orb_ui::model::{LfoMode, LfoShape, Panel};
 use orb_ui::rbsx::{self, Ogen};
-use orb_ui::rgen::GenState;
+use orb_ui::rgen::{GenState, LfoState};
 
 struct Harness {
     ctx: egui::Context,
@@ -84,17 +84,22 @@ fn rbsx_bytes() -> (GenState, Ogen, Vec<u8>) {
     state.sel[Op::Random as usize][0] = [true, false, true, false, true];
     state.done[Op::Random as usize][0] = true;
     state.generated = [true, false];
+    // 303 2's cutoff LFO is owned (rgen.rs), not a kept line: rate 90, amount 40,
+    // tempo sync on, sample & hold
+    state.lfo[1][0] = LfoState {
+        rate: 90,
+        amount: 40,
+        mode: LfoMode {
+            sync: true,
+            shape: LfoShape::SampleHold,
+        },
+    };
     let ogen = Ogen {
         version: 2,
-        extra: [
-            "baze2.cutoff.lfo=90",
-            "baze2.cutoff.amount=40",
-            "tr909.flip=1",
-            "tr909.kit=PBE2",
-        ]
-        .iter()
-        .map(|s| s.to_string())
-        .collect(),
+        extra: ["tr909.flip=1", "tr909.kit=PBE2"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
     };
     let mut song = rbs::Song::empty();
     rbsx::attach(&mut song, &state, Some(&ogen));

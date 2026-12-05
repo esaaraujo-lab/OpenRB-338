@@ -145,13 +145,15 @@ pub struct KnobDesign {
     pub cy: f32,
 }
 
-pub const KNOBS: [KnobDesign; 6] = [
+pub const KNOBS: [KnobDesign; 9] = [
     KnobDesign {
+        // the ORB-338X 303's knob (27 px, a light cap on a dark rim, the pointer
+        // black): ported from the ORB clone, not the mockup's black machined knob
         name: "knob_303",
-        w: 30.0,
-        h: 30.0,
-        cx: 15.0,
-        cy: 15.0,
+        w: 27.0,
+        h: 27.0,
+        cx: 13.5,
+        cy: 13.5,
     },
     KnobDesign {
         name: "knob_808_red",
@@ -189,6 +191,29 @@ pub const KNOBS: [KnobDesign; 6] = [
         h: 19.0,
         cx: 9.5,
         cy: 9.5,
+    },
+    // The ORB-338X 303's LFO knobs (12 px) and the mixer's PAN (22 px) and small
+    // effect/EQ knobs (14 px): the clone's port, same sizes as the art generator.
+    KnobDesign {
+        name: "knob_lfo",
+        w: 12.0,
+        h: 12.0,
+        cx: 6.0,
+        cy: 6.0,
+    },
+    KnobDesign {
+        name: "knob_22",
+        w: 22.0,
+        h: 22.0,
+        cx: 11.0,
+        cy: 11.0,
+    },
+    KnobDesign {
+        name: "knob_small",
+        w: 14.0,
+        h: 14.0,
+        cx: 7.0,
+        cy: 7.0,
     },
 ];
 

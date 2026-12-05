@@ -401,6 +401,57 @@ pub fn defs() -> Vec<(String, String)> {
         &[st(0.0, "#a3a3a3"), st(1.0, "#929091")],
         down,
     ));
+    // the approved panel backgrounds (decisions 13-14): the 303's brushed metal and
+    // sheen, the 808's glossy black metal, the 909's cream, the modern panel's navy
+    v.push(lg(
+        "metal303",
+        &[
+            st(0.0, "#e3e5e9"),
+            st(0.45, "#c9cbd1"),
+            st(0.75, "#b3b6bc"),
+            st(1.0, "#c6c9ce"),
+        ],
+        down,
+    ));
+    v.push(lg(
+        "sheen303",
+        &[(0.0, "#fff", 0.16), (0.5, "#fff", 0.02), (1.0, "#fff", 0.0)],
+        [0.0, 0.0, 1.0, 1.0],
+    ));
+    v.push(lg(
+        "m808",
+        &[
+            st(0.0, "#2a2c30"),
+            st(0.4, "#0b0c0e"),
+            st(0.75, "#1e2023"),
+            st(1.0, "#101112"),
+        ],
+        down,
+    ));
+    v.push(lg(
+        "gloss808",
+        &[
+            (0.0, "#fff", 0.28),
+            (0.55, "#fff", 0.05),
+            (1.0, "#fff", 0.0),
+        ],
+        [0.0, 0.0, 0.7, 0.6],
+    ));
+    v.push(lg(
+        "m909",
+        &[st(0.0, "#ede9df"), st(0.5, "#dcd9d0"), st(1.0, "#c6c1b4")],
+        down,
+    ));
+    v.push(lg(
+        "sheen909",
+        &[(0.0, "#fff", 0.18), (0.5, "#fff", 0.02), (1.0, "#fff", 0.0)],
+        [0.0, 0.0, 1.0, 1.0],
+    ));
+    v.push(lg(
+        "mmod",
+        &[st(0.0, "#262a31"), st(0.5, "#1d2127"), st(1.0, "#14171b")],
+        down,
+    ));
     v.push(lg(
         "gKeyW",
         &[st(0.0, "#f2f2f2"), st(0.85, "#ffffff"), st(1.0, "#d9d9d9")],

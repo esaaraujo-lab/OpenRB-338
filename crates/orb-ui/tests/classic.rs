@@ -64,12 +64,28 @@ fn ctl<'a>(cs: &'a [Ctl], id: &str, kind: &str) -> &'a Ctl {
 /// The classic skin has every control of the modern skin but the sampler row's (the fork's
 /// 3-M4T1C row with its mixer strip and its own FX plates, `ondamoler.*`, `mixer5.*`,
 /// `s3m_pcf.*`, `s3m_delay.*`), the modular rack's (`rack.*`) and the dedicated racks'
-/// (`fx_*`, runtime-only bands — neither base table carries them); nothing else differs.
+/// (`fx_*`, runtime-only bands — neither base table carries them); the ORB-338X clone's
+/// 303 rows and MIX columns (`tb303_N.sub`, the `*_lfo`, `*_amt` and `*_lfo_mode` knobs
+/// and buttons, the `stepled*` LEDs, `generate` and the `mix303_*` column) are modern-only
+/// too, and the classic skin's own step editor (`tb303_N.edit_step`, `back`, `step`,
+/// `rest_led`) and its accent flag (`tb303_N.accent`, the modern skin's `accent_flag`)
+/// are classic-only; nothing else differs.
 #[test]
 fn the_classic_skin_has_the_modern_controls() {
     let modern = controls(&*orb_ui::skin::svg::modern());
     let classic = controls(&*orb_ui::skin::svg::classic());
     let key = |c: &Ctl| (c.id.clone(), c.kind.clone());
+    // A 303 control the clone added: the sub-oscillator's level, an LFO knob, an LFO
+    // amount knob, an LFO mode button or a step LED.
+    let clone_only = |id: &str| {
+        id.starts_with("mix303_")
+            || id.ends_with(".sub")
+            || id.ends_with(".generate")
+            || id.ends_with("_lfo")
+            || id.ends_with("_amt")
+            || id.ends_with("_lfo_mode")
+            || id.contains(".stepled")
+    };
     let m: std::collections::BTreeSet<_> = modern
         .iter()
         .filter(|c| {
@@ -82,10 +98,35 @@ fn the_classic_skin_has_the_modern_controls() {
                 && !c.id.starts_with("rack.")
                 && !c.id.starts_with("fx_")
                 && !c.id.ends_with(".fxindex")
+                && !clone_only(&c.id)
+        })
+        .map(|c| {
+            // The modern skin's accent flag is `accent_flag`; the classic skin's is
+            // `accent`, the knob's id.
+            if c.id.ends_with(".accent_flag") {
+                (c.id.replace(".accent_flag", ".accent"), c.kind.clone())
+            } else {
+                key(c)
+            }
+        })
+        .collect();
+    let k: std::collections::BTreeSet<_> = classic
+        .iter()
+        .filter(|c| {
+            !matches!(
+                c.id.as_str(),
+                "tb303_1.edit_step"
+                    | "tb303_2.edit_step"
+                    | "tb303_1.back"
+                    | "tb303_2.back"
+                    | "tb303_1.step"
+                    | "tb303_2.step"
+                    | "tb303_1.rest_led"
+                    | "tb303_2.rest_led"
+            )
         })
         .map(key)
         .collect();
-    let k: std::collections::BTreeSet<_> = classic.iter().map(key).collect();
     assert_eq!(m, k);
 }
 
@@ -466,7 +507,7 @@ fn the_same_input_gives_the_same_state_in_both_skins() {
         ("pattern1.shuffle", "toggle", Act::Click),
         ("tb303_1.wave", "hswitch", Act::Click),
         ("tb303_1.key4", "trigger", Act::Click),
-        ("tb303_1.accent", "trigger", Act::Click),
+        ("tb303_1.accent_flag", "trigger", Act::Click),
         ("tb303_1.cutoff", "knob", Act::DragUp(20.0)),
         ("tb303_2.accent", "knob", Act::DragUp(-10.0)),
         ("tr808.bd_tone", "knob", Act::DragUp(12.0)),
@@ -485,7 +526,10 @@ fn the_same_input_gives_the_same_state_in_both_skins() {
     for &(id, kind, a) in probes {
         let before = state(&m.app.panel);
         act(&mut m, ctl(&mc, id, kind), a);
-        act(&mut c, ctl(&cc, id, kind), a);
+        // The modern skin's accent flag is `accent_flag`; the classic skin's flag
+        // (and the knob) is `accent`.
+        let cid = id.replace("accent_flag", "accent");
+        act(&mut c, ctl(&cc, &cid, kind), a);
         assert_ne!(
             state(&m.app.panel),
             before,

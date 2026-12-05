@@ -142,6 +142,9 @@ pub struct App {
     /// chunk, empty for the fixed rack. The settings box carries it to the engine; the
     /// save writes it back through [`crate::document::compose`].
     pub modules: Vec<orb_engine::rack::ModuleSpec>,
+    /// The 303 whose GENERATE menu is open (the ORB-338X clone's RNDM button).
+    /// None: no menu open.
+    pub generate_open: Option<usize>,
     /// The rack the runtime skin was last built for (Module 5, Passo 1): when it
     /// differs from `modules`, the next frame rebuilds the skin.
     #[cfg(feature = "rack-modular")]
@@ -238,9 +241,8 @@ pub struct App {
     /// The 303 pattern editors' windows, by 303 (Edit > 303-1 and 303-2 Pattern Editor...,
     /// tasks 274 and 290).
     pub(crate) editors: [crate::pattern_editor::Editor; 2],
-    /// The GENERATE menu (RNDM, ORB-338X port): the synth whose menu is open, if any, and
-    /// its open scale/key list. Session-only; the settings persist in the `RGEN` chunk.
-    pub(crate) generate_open: Option<usize>,
+    /// The GENERATE menu (RNDM, ORB-338X port): its open scale/key list.
+    /// Session-only; the settings persist in the `RGEN` chunk.
     pub(crate) generate_list: Option<crate::generate::List>,
     /// The GENERATE menu's scale and key note of both 303s (303 2 only what fits 303 1).
     pub(crate) scale_keys: crate::scale::ScaleKeys,
@@ -431,6 +433,7 @@ impl App {
             browser: None,
             doc: Document::new(),
             modules: Vec::new(),
+            generate_open: None,
             #[cfg(feature = "rack-modular")]
             rack_layout: Vec::new(),
             #[cfg(feature = "rack-modular")]
@@ -477,7 +480,6 @@ impl App {
                 crate::pattern_editor::Editor::new(0),
                 crate::pattern_editor::Editor::new(1),
             ],
-            generate_open: None,
             generate_list: None,
             scale_keys: Default::default(),
             op_sel: Default::default(),
@@ -593,6 +595,21 @@ impl App {
     /// input (task-266).
     pub fn set_skin(&mut self, skin: Arc<dyn Skin>) {
         self.skin = skin;
+    }
+
+    /// Opens or closes a 303's GENERATE menu (the ORB-338X clone's RNDM button).
+    /// `synth`: the 303's index (0 or 1); anything else is ignored. The open
+    /// scale/key list goes with the menu.
+    pub fn toggle_generate(&mut self, synth: Option<usize>) {
+        let Some(k) = synth.filter(|&k| k < 2) else {
+            return;
+        };
+        self.generate_open = if self.generate_open == Some(k) {
+            None
+        } else {
+            Some(k)
+        };
+        self.generate_list = None;
     }
 
     /// Adds a module of `kind` to the rack (Module 5): the next free id, the standard

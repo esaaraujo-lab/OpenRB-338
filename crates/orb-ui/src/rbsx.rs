@@ -5,12 +5,12 @@
 //! master's limiter, the effects slots, the mixer SOLO/MUTE, the drum machines' FLIP
 //! faces, kits, step_own and the automation lanes.
 //!
-//! The Reborn owns only the GENERATE subset so far (the `RGEN` chunk, `rgen.rs`); the
-//! rest rides in [`Ogen::extra`] as the file's own lines, verbatim, so a song the
-//! ORB-338X wrote opens here, saves as `.rbsx` and reopens there with those settings
-//! intact. The chunk sits directly under `RB40`, after the song's own chunks, where
-//! `rbs` keeps any chunk it does not know; it is taken out of the song when it is read,
-//! whatever the file's name, and written only into an `.rbsx`: an `.rbs` the app saves
+//! The Reborn owns the GENERATE subset, the LFOs and the mixer SOLO so far (the
+//! `RGEN` chunk, `rgen.rs`); the rest rides in [`Ogen::extra`] as the file's own
+//! lines, verbatim, so a song the ORB-338X wrote opens here, saves as `.rbsx` and
+//! reopens there with those settings intact. The chunk sits directly under `RB40`, after the song's
+//! own chunks, where `rbs` keeps any chunk it does not know; it is taken out of the song when it is
+//! read, whatever the file's name, and written only into an `.rbsx`: an `.rbs` the app saves
 //! stays without it (its GENERATE settings ride in `RGEN` instead).
 //!
 //! The chunk's body is text, one `name=value` per line under a first line naming the
@@ -44,8 +44,8 @@ pub fn is_rbsx(path: &Path) -> bool {
 }
 
 /// The `.rbsx` settings the Reborn does not own yet: the chunk's version and its lines
-/// other than the GENERATE subset's, in file order, verbatim (LFO, sub, limit, the
-/// effects slots, SOLO/MUTE, FLIP, lanes...). A chunk with only these lines and no
+/// other than the GENERATE subset's, in file order, verbatim (sub, limit, the
+/// effects slots, MUTE, FLIP, lanes...). A chunk with only these lines and no
 /// GENERATE choice still round-trips.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ogen {
@@ -53,7 +53,8 @@ pub struct Ogen {
     pub extra: Vec<String>,
 }
 
-/// Whether `key` is one of the GENERATE subset's lines (`rgen::encode`'s).
+/// Whether `key` is one of the GENERATE subset's lines (`rgen::encode`'s): the
+/// menu's choices and the LFOs and mixer SOLO it owns too.
 fn is_gen_key(key: &str) -> bool {
     for n in [1, 2] {
         for tail in [
@@ -70,6 +71,18 @@ fn is_gen_key(key: &str) -> bool {
             if key == format!("baze{n}.{tail}") {
                 return true;
             }
+        }
+        for name in crate::model::LFO_PARAMS {
+            for tail in ["lfo", "amount", "sync", "shape"] {
+                if key == format!("baze{n}.{name}.{tail}") {
+                    return true;
+                }
+            }
+        }
+    }
+    for c in 1..=4 {
+        if key == format!("mixer{c}.solo") {
+            return true;
         }
     }
     false
@@ -148,6 +161,8 @@ pub fn attach(song: &mut rbs::Song, state: &GenState, ogen: Option<&Ogen>) {
 mod tests {
     use super::*;
     use crate::generate::Op;
+    use crate::model::{LfoMode, LfoShape};
+    use crate::rgen::LfoState;
 
     fn state() -> GenState {
         let mut s = GenState::default();
@@ -158,24 +173,29 @@ mod tests {
         s.sel[Op::Random as usize][0] = [true, false, true, false, true];
         s.done[Op::Random as usize][0] = true;
         s.generated = [true, false];
+        // 303 2's cutoff LFO and mixer channel 2's SOLO are owned too (rgen.rs)
+        s.lfo[1][0] = LfoState {
+            rate: 90,
+            amount: 40,
+            mode: LfoMode {
+                sync: true,
+                shape: LfoShape::SampleHold,
+            },
+        };
+        s.solo[1] = true;
         s
     }
 
-    /// Lines the Reborn does not own yet, as the ORB writes them (LFO, sub, limiter,
+    /// Lines the Reborn does not own yet, as the ORB writes them (sub, limiter,
     /// a mixer slot, a FLIP face, a lane).
     fn extra() -> Vec<String> {
         [
-            "baze2.cutoff.lfo=90",
-            "baze2.cutoff.amount=40",
-            "baze2.cutoff.sync=1",
-            "baze2.cutoff.shape=sh",
             "baze1.sub=0",
             "baze1.sub.track=",
             "master.limit=1",
             "master.limit.track=",
             "mixer.slot1=3",
             "mixer.slot1.track=",
-            "mixer2.solo=1",
             "tr909.flip=1",
             "tr909.pan=127,64,64,64,64,64,64,64,64,64,64",
             "tr909.kit=PBE2",
