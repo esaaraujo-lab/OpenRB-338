@@ -509,12 +509,9 @@ impl App {
         lit
     }
 
-    /// Whether the control `id` is hidden: the plugin's hidden set, and the rack's
-    /// `+` button while the modular rack is off (Module 5, Passo 2) — the stable
-    /// build shows no way to add instruments.
+    /// Whether the control `id` is hidden: the plugin's hidden set.
     pub fn hidden(&self, id: &str) -> bool {
         self.is_plugin() && PLUGIN_HIDDEN.contains(&id)
-            || (id == "rack.add" && !cfg!(feature = "rack-modular"))
     }
 
     /// The plugin's own parts of the panel, after the panel: the LEDs, the menus in the

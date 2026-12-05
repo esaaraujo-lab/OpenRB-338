@@ -4,9 +4,9 @@
 //! What each item does (docs/ui_spec.md section 18):
 //! - **File**: New (Ctrl/Cmd+N: the state of the app's start), Open (Ctrl/Cmd+O), Save (Ctrl/Cmd+S;
 //!   the texts come from [`crate::shortcuts`]; a song that was never saved goes to Save As), Save
-//!   As, Info ([`crate::info`]), Export loop as audio file. The browser (task-046) returns paths
-//!   only; the writes happen here and their errors are shown in the message box
-//!   ([`crate::error_box`]).
+//!   As, Info ([`crate::info`]), Export loop as audio file, Export Standard .rbs (the song as a
+//!   plain ReBirth file, every fork chunk stripped). The browser (task-046) returns paths only; the
+//!   writes happen here and their errors are shown in the message box ([`crate::error_box`]).
 //! - **Edit**: Undo (one level), Cut, Copy, Paste, Duplicate and Clear Pattern on the focused
 //!   pattern editor's pattern, else on the focused row's selected pattern ([`App::undo`],
 //!   [`App::copy_pattern`], [`App::paste_pattern`], [`App::duplicate_pattern`],
@@ -92,6 +92,9 @@ pub enum Cmd {
     Save,
     SaveAs,
     Export,
+    /// File > Export Standard .rbs: the song as a plain ReBirth file, every fork
+    /// chunk stripped (Step 5 of the 3-M4T1C's 909 rework).
+    ExportStandardRbs,
     /// File > Info: the current song's information window.
     Info,
     /// Help > Keyboard Shortcuts.
@@ -177,9 +180,6 @@ pub enum Cmd {
     /// Edit > Initialize Song from Pattern Mode, the original's command 307: asks first
     /// ([`App::init_song_ui`]).
     InitSong,
-    /// The modular rack (Module 5): adds an instrument of `kind` to the rack.
-    #[cfg(feature = "rack-modular")]
-    AddModule(orb_engine::rack::ModuleKind),
     /// The modular rack (Module 5): duplicates the module `id`, right after it.
     #[cfg(feature = "rack-modular")]
     DuplicateModule(u32),
@@ -791,6 +791,37 @@ impl App {
                 }
             }
         }
+        // the 3-M4T1C comes with the song too (its SMPL chunk): its patterns,
+        // parameters and samples land on the panel, each sample decoded into the
+        // player; a song without one loads the sampler empty. A lane over the
+        // 16 MiB cap, or a sample the hand decoder does not know, stays empty,
+        // with a warning — the load never fails for it.
+        let mut skipped: Vec<String> = Vec::new();
+        match &opened.source.smpl {
+            Some(smpl) => {
+                skipped.extend(self.panel.apply_smpl(smpl));
+                let samples: Vec<(usize, String, std::sync::Arc<Vec<u8>>)> = self
+                    .panel
+                    .sampler_samples
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, s)| s.as_ref().map(|s| (i, s.name.clone(), s.bytes.clone())))
+                    .collect();
+                for (lane, name, bytes) in samples {
+                    match orb_engine::studio::audio_file::Wave::decode(&bytes) {
+                        Ok(wave) => self.studio_wave_done(lane, wave),
+                        Err(_) => skipped.push(name),
+                    }
+                }
+            }
+            None => self.panel.clear_sampler(),
+        }
+        if !skipped.is_empty() {
+            self.status = Some(format!(
+                "Samples skipped (over the 16 MiB cap or undecodable): {}",
+                skipped.join(", ")
+            ));
+        }
         // the song document's constructor `sub_425C4D` opens the mod, then `sub_426C67`
         // (0x425FAB for a 1.x song, 0x426400 for an RBS song): the old song was closed first
         // (the unsaved prompt is the close's), so this song is its mod's only user
@@ -1036,6 +1067,7 @@ impl App {
             &self.modules,
             &dedicated,
             document::rgen_of(&gen_state),
+            document::smpl_of(&self.panel),
         );
         // the `.rbsx`'s OGEN chunk: only an `.rbsx` carries it (its GENERATE settings
         // and the lines the Reborn does not own yet); an `.rbs`/`.rbse` keeps the
@@ -1047,6 +1079,33 @@ impl App {
             song.unknown.retain(|u| u.tag != crate::rbsx::TAG);
         }
         Ok(song)
+    }
+
+    /// The song as a standard `.rbs`: the panel's state with every fork chunk
+    /// stripped ([`document::standard_rbs`]), so a plain ReBirth opens it.
+    pub fn song_for_standard_rbs(&mut self) -> Result<rbs::Song, String> {
+        Ok(document::standard_rbs(&self.song_for_save(false)?))
+    }
+
+    /// Exports the song as a standard `.rbs` to `path`: an export, so the
+    /// song's file and its modified flag do not change. An error is shown in
+    /// the message box and nothing else changes.
+    pub fn export_standard_rbs_to(&mut self, path: &Path) {
+        self.action(|s| s.export_standard_rbs_to_inner(path));
+    }
+
+    fn export_standard_rbs_to_inner(&mut self, path: &Path) {
+        let result = self.song_for_standard_rbs().and_then(|song| {
+            let bytes = song
+                .write()
+                .map_err(|e| format!("cannot write the song: {e}"))?;
+            session::write_file(path, &bytes)?;
+            Ok(())
+        });
+        match result {
+            Ok(()) => self.status = Some(format!("Exported {}", path.display())),
+            Err(e) => self.fail(e),
+        }
     }
 
     /// Save: to the song's file, or Save As for a song that has none. On the web: to where the
@@ -1273,6 +1332,35 @@ impl App {
         crate::web::pick_save(crate::web::SaveFor::Song, &name);
     }
 
+    /// File > Export Standard .rbs on the web: the browser's save picker for
+    /// `SONG.rbs`, else a download (`web_export_standard_rbs_to` once the
+    /// browser answers).
+    #[cfg(target_arch = "wasm32")]
+    fn web_export_standard_rbs(&mut self) {
+        let name = self.doc.name();
+        let stem = Path::new(&name)
+            .file_stem()
+            .map_or_else(|| "Untitled".into(), |s| s.to_string_lossy().into_owned());
+        crate::web::pick_save(crate::web::SaveFor::StandardRbs, &format!("{stem}.rbs"));
+    }
+
+    /// Exports the song as a standard `.rbs` to `target` (the browser's answer
+    /// to Export Standard .rbs).
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn web_export_standard_rbs_to(&mut self, target: crate::web::SaveTarget) {
+        let bytes = match self.song_for_standard_rbs().and_then(|song| {
+            song.write()
+                .map_err(|e| format!("cannot write the song: {e}"))
+        }) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.fail(e);
+                return;
+            }
+        };
+        crate::web::write_target(crate::web::SaveFor::StandardRbs, &target, bytes);
+    }
+
     /// File > Export on the web: the browser's save picker for `SONG.flac`, else a download
     /// (`web_export_to` once the browser answers).
     #[cfg(target_arch = "wasm32")]
@@ -1343,6 +1431,13 @@ impl App {
                 self.status = Some(format!("Exported {name}{how}"));
             }
             (crate::web::SaveFor::Export, Err(e)) => {
+                self.status = None;
+                self.fail(format!("{name}: cannot export: {e}"));
+            }
+            (crate::web::SaveFor::StandardRbs, Ok(())) => {
+                self.status = Some(format!("Exported {name}{how}"));
+            }
+            (crate::web::SaveFor::StandardRbs, Err(e)) => {
                 self.status = None;
                 self.fail(format!("{name}: cannot export: {e}"));
             }
@@ -1478,6 +1573,7 @@ impl App {
                 Cmd::Save
                     | Cmd::SaveAs
                     | Cmd::Export
+                    | Cmd::ExportStandardRbs
                     | Cmd::KeyHelp
                     | Cmd::AudioOutput
                     | Cmd::SetKeyMode(_)
@@ -1513,6 +1609,12 @@ impl App {
                          mode.",
                     );
                 }
+            }
+            Cmd::ExportStandardRbs => {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.open_browser(Mode::ExportStandardRbs);
+                #[cfg(target_arch = "wasm32")]
+                self.web_export_standard_rbs();
             }
             Cmd::Info => self.show_info(),
             Cmd::KeyHelp => self.show_key_help(),
@@ -1617,10 +1719,6 @@ impl App {
                 if self.can_init() {
                     self.confirm_init = true;
                 }
-            }
-            #[cfg(feature = "rack-modular")]
-            Cmd::AddModule(kind) => {
-                self.add_module(kind);
             }
             #[cfg(feature = "rack-modular")]
             Cmd::DuplicateModule(id) => {
@@ -2132,6 +2230,7 @@ impl App {
             Mode::OpenSong => self.web_open_song(&path),
             Mode::SaveSong => self.save_to(&path),
             Mode::Export => self.export_to(&path),
+            Mode::ExportStandardRbs => self.export_standard_rbs_to(&path),
             Mode::ChooseMod => self.choose_mod(path),
         }
     }
@@ -2508,6 +2607,10 @@ impl App {
             };
             if r.clicked() {
                 *cmd = Some(Cmd::Export);
+                ui.close();
+            }
+            if item(ui, "Export Standard .rbs...", None) {
+                *cmd = Some(Cmd::ExportStandardRbs);
                 ui.close();
             }
         });

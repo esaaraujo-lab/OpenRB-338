@@ -1,11 +1,13 @@
-//! The modular rack (Module 5, Passo 1): adding, duplicating and removing instruments,
-//! in both skins. Runs with the `rack-modular` flag; without it the rack is the fixed
-//! one and these commands do not exist.
+//! The modular rack (Module 5, Passo 1): duplicating and removing the modules a
+//! song already holds, and their dedicated racks, in both skins. Runs with the
+//! `rack-modular` flag; without it the rack is the fixed one and these commands
+//! do not exist. The rack is fixed: nothing adds a module any more, so the
+//! tests put a song's modules in place directly.
 
 #![cfg(feature = "rack-modular")]
 
 use eframe::egui::{self, Event, Modifiers, Pos2, RawInput, Rect, Vec2};
-use orb_engine::rack::ModuleKind;
+use orb_engine::rack::{ModuleKind, ModuleSpec};
 use orb_engine::studio::DedicatedOwner;
 use orb_ui::app::App;
 use orb_ui::layout::{PANEL_H, PANEL_W};
@@ -57,10 +59,22 @@ impl Harness {
     }
 }
 
+/// A module a song already holds: pushed straight into the rack, the way a song
+/// load leaves it (the rack is fixed: nothing adds modules any more).
+fn present_module(h: &mut Harness, kind: ModuleKind, id: u32) {
+    h.app.modules.push(ModuleSpec {
+        kind,
+        id,
+        kit: Default::default(),
+        plugin: None,
+    });
+    h.app.reset_next_module_id();
+}
+
 #[test]
-fn adding_a_303_adds_its_band() {
+fn a_303_a_song_holds_has_its_band() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    present_module(&mut h, ModuleKind::Tb303, 1);
     h.frame(vec![]);
     assert_eq!(h.app.modules.len(), 1);
     assert_eq!(h.panel_height(), PANEL_H + 115.0);
@@ -76,19 +90,20 @@ fn adding_a_303_adds_its_band() {
 }
 
 #[test]
-fn adding_an_808_adds_no_strip_select_or_mark() {
+fn an_808_a_song_holds_has_no_strip_select_or_mark() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    present_module(&mut h, ModuleKind::Tr808, 1);
     h.frame(vec![]);
     assert!(h.layout_has("tr808_2.step1"));
     assert!(h.layout_has("pattern5.pattern1"));
-    // the drum machines' strips, hit areas and marks stay the fixed machines' alone
+    // the drum machines' strips, hit areas and marks stay the fixed machines' alone:
+    // the 808's, the 909's and the sampler's own (a module adds none of its own)
     let layout = h.app.skin().layout();
     assert!(
         layout
             .strips
             .iter()
-            .all(|s| s.section == "tr808" || s.section == "tr909")
+            .all(|s| s.section == "tr808" || s.section == "tr909" || s.section == "ondamoler")
     );
     assert!(
         layout
@@ -105,7 +120,7 @@ fn adding_an_808_adds_no_strip_select_or_mark() {
 #[test]
 fn duplicating_a_module_puts_the_copy_after_it() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    present_module(&mut h, ModuleKind::Tr808, 1);
     h.app.command(Cmd::DuplicateModule(1));
     h.frame(vec![]);
     assert_eq!(h.app.modules.len(), 2);
@@ -121,8 +136,8 @@ fn duplicating_a_module_puts_the_copy_after_it() {
 #[test]
 fn removing_a_module_restores_the_base_rack() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
-    h.app.command(Cmd::AddModule(ModuleKind::Tr909));
+    present_module(&mut h, ModuleKind::Tb303, 1);
+    present_module(&mut h, ModuleKind::Tr909, 2);
     h.frame(vec![]);
     assert_eq!(h.panel_height(), PANEL_H + 230.0);
     h.app.command(Cmd::RemoveModule(1));
@@ -138,12 +153,12 @@ fn removing_a_module_restores_the_base_rack() {
 }
 
 #[test]
-fn adding_instruments_works_in_both_skins() {
+fn a_module_a_song_holds_shows_only_in_the_modern_skin() {
     let mut h = Harness::new();
     // the classic skin keeps the fixed rack: no module band
     h.app.command(Cmd::SetTheme(Theme::Classic));
     h.frame(vec![]);
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    present_module(&mut h, ModuleKind::Tb303, 1);
     h.frame(vec![]);
     assert_eq!(h.app.modules.len(), 1);
     assert!(!h.layout_has("tb303_3.cutoff"));
@@ -158,7 +173,7 @@ fn adding_instruments_works_in_both_skins() {
 #[test]
 fn adding_a_dedicated_rack_adds_its_band() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    present_module(&mut h, ModuleKind::Tb303, 1);
     h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
     h.frame(vec![]);
     assert_eq!(h.panel_height(), PANEL_H + 230.0);
@@ -178,7 +193,7 @@ fn adding_a_dedicated_rack_adds_its_band() {
 #[test]
 fn removing_a_dedicated_rack_removes_its_band() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    present_module(&mut h, ModuleKind::Tb303, 1);
     h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
     h.frame(vec![]);
     assert_eq!(h.panel_height(), PANEL_H + 230.0);
@@ -237,7 +252,7 @@ fn the_samplers_dedicated_rack_moves_its_plates_to_the_band() {
 #[test]
 fn duplicating_a_module_does_not_inherit_its_dedicated_rack() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    present_module(&mut h, ModuleKind::Tb303, 1);
     h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
     h.app.command(Cmd::DuplicateModule(1));
     h.frame(vec![]);
@@ -252,7 +267,7 @@ fn duplicating_a_module_does_not_inherit_its_dedicated_rack() {
 #[test]
 fn removing_a_module_removes_its_dedicated_rack() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tb303));
+    present_module(&mut h, ModuleKind::Tb303, 1);
     h.app.command(Cmd::ToggleDedicatedFx(Owner::Module(1)));
     h.frame(vec![]);
     assert_eq!(h.app.sampler_settings().dedicated.len(), 1);

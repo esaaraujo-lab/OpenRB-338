@@ -260,11 +260,51 @@ pub fn rgen_of(state: &crate::rgen::GenState) -> Option<rbs::Rgen> {
     })
 }
 
+/// The `SMPL` chunk of the panel's sampler state: `None` when the sampler is
+/// empty (the default patterns and parameters, no sample in any lane), so a
+/// song without a sampler writes no new chunk and stays byte-identical.
+pub fn smpl_of(panel: &Panel) -> Option<rbs::Smpl> {
+    let empty = *panel.sampler_patterns == *orb_engine::studio::sampler::default_patterns()
+        && panel.sampler_params() == orb_engine::tr909::DEFAULT_PARAMS
+        && panel.sampler_samples.iter().all(|s| s.is_none());
+    if empty {
+        return None;
+    }
+    Some(rbs::Smpl {
+        patterns: *panel.sampler_patterns,
+        params: panel.sampler_params(),
+        lanes: std::array::from_fn(|i| {
+            panel.sampler_samples[i].as_ref().map(|s| rbs::SmplLane {
+                name: s.name.clone(),
+                format: s.format.clone(),
+                bytes: (*s.bytes).clone(),
+            })
+        }),
+    })
+}
+
+/// A composed song as a standard `.rbs`: every fork chunk stripped (RKIT, RACK,
+/// RFXD, RGEN, SMPL and the `.rbsx`'s OGEN), so the four devices are
+/// byte-identical to the song as saved and a plain ReBirth opens it. Unknown
+/// chunks the fork does not own are kept, as a normal save keeps them.
+pub fn standard_rbs(song: &rbs::Song) -> rbs::Song {
+    let mut song = song.clone();
+    song.rkit = None;
+    song.rack = None;
+    song.rfxd = None;
+    song.rgen = None;
+    song.smpl = None;
+    song.unknown.retain(|u| u.tag != crate::rbsx::TAG);
+    song
+}
+
 /// The song to write: `base` with the panel's state (`link` has the patterns) over it.
 /// `modules` is the session's rack (the `RACK` chunk); `dedicated` is the session's
 /// dedicated racks (the `RACK` chunk for modules, the `RFXD` chunk for the fixed
 /// rack); `mod_name` is the song's mod; `rgen` is the GENERATE menu's settings (the
-/// `RGEN` chunk, `None` when nothing is set).
+/// `RGEN` chunk, `None` when nothing is set); `smpl` is the sampler's state (the
+/// `SMPL` chunk, `None` when the sampler is empty).
+#[allow(clippy::too_many_arguments)]
 pub fn compose(
     base: &rbs::Song,
     panel: &Panel,
@@ -273,6 +313,7 @@ pub fn compose(
     modules: &[orb_engine::rack::ModuleSpec],
     dedicated: &[(crate::rack_layout::Owner, rbs::DedicatedFx)],
     rgen: Option<rbs::Rgen>,
+    smpl: Option<rbs::Smpl>,
 ) -> rbs::Song {
     let mut s = base.clone();
     // What the load made of the file's bytes, for a file of the current version: a controller
@@ -443,6 +484,8 @@ pub fn compose(
     // The GENERATE menu's settings ride in the `RGEN` chunk; a song with none set writes
     // no new chunk, so an old song stays byte-identical apart from the panel's edits.
     s.rgen = rgen;
+    // The sampler's state rides in the `SMPL` chunk; an empty sampler writes no chunk.
+    s.smpl = smpl;
     s.rkit = if mod_name == base.glob.mod_name {
         base.rkit.clone()
     } else {
@@ -512,6 +555,49 @@ mod tests {
         let mut tracks: [Vec<TrackEvent>; 9] = Default::default();
         tracks[2] = vec![ev(48), ev(24)];
         set_engine_tracks(&mut s, &tracks);
+    }
+
+    #[test]
+    fn smpl_of_writes_only_a_non_empty_sampler_and_applies_back() {
+        // a new panel's sampler is empty: no chunk
+        let panel = Panel::new();
+        assert_eq!(smpl_of(&panel), None);
+        // a demo pattern, a knob and a sample make one
+        let mut panel = Panel::demo();
+        panel.sampler_samples[0] = Some(crate::model::SampleRef {
+            name: "kick.wav".into(),
+            format: "wav".into(),
+            bytes: std::sync::Arc::new(vec![1, 2, 3, 4]),
+        });
+        let smpl = smpl_of(&panel).expect("a non-empty sampler");
+        // pattern 0, step 0, BD (column 1): 2 + 12 * 0 + 1
+        assert_eq!(smpl.patterns[3], 2);
+        assert_eq!(smpl.params[orb_engine::tr909::BD_LEVEL], 100);
+        assert_eq!(smpl.lanes[0].as_ref().unwrap().name, "kick.wav");
+        // back onto a fresh panel: the same state, and clearing empties it again
+        let mut fresh = Panel::new();
+        assert!(fresh.apply_smpl(&smpl).is_empty());
+        assert_eq!(smpl_of(&fresh), Some(smpl));
+        fresh.clear_sampler();
+        assert_eq!(smpl_of(&fresh), None);
+    }
+
+    #[test]
+    fn apply_smpl_skips_a_lane_over_the_cap_instead_of_failing() {
+        let mut smpl = rbs::Smpl {
+            patterns: *orb_engine::studio::sampler::default_patterns(),
+            params: orb_engine::tr909::DEFAULT_PARAMS,
+            lanes: std::array::from_fn(|_| None),
+        };
+        smpl.lanes[0] = Some(rbs::SmplLane {
+            name: "huge.wav".into(),
+            format: "wav".into(),
+            bytes: vec![0; crate::model::SAMPLE_TOTAL_CAP + 1],
+        });
+        let mut panel = Panel::new();
+        assert_eq!(panel.apply_smpl(&smpl), vec!["huge.wav".to_string()]);
+        assert!(panel.sampler_samples[0].is_none());
+        assert_eq!(smpl_of(&panel), None);
     }
 
     #[test]

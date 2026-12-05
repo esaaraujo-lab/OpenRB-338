@@ -3,6 +3,117 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (3-M4T1C como 909 — Passos 2 a 6; branch sampler-909-engine)
+
+- **Passo 2 — painel novo + dono do estado** (`59a4547` + `e7f4d92`):
+  o tick embaralhado chega ao sampler (`frame` → `Studio` → `Sampler`,
+  teste novo; o limite conhecido do motor está corrigido, não é follow-up);
+  o painel é a geometria da 909 (366×115, 16 step keys, PATTERN 1–8/BANK/
+  SHUFFLE/STEPS, 2 fileiras de knobs) em dark + onda verde, nunca o
+  gunmetal+laranja industrial; wave screen mostra o sample inteiro da lane
+  seleccionada; LOAD por lane guarda os bytes originais (`SampleRef`) com
+  tecto de 16 MiB; o estado vive no documento/modelo
+  (`Panel::sampler_patterns`, `sampler_pattern`/`sampler_bank`,
+  `sampler_samples`, tabela `SAMPLER_KNOB_BYTES` + `Panel::sampler_params()`);
+  a clássica não muda. `frame_cost` subiu de 805 para 846 shapes (teto 680,
+  pré-existente, NÃO mexido); `part_textures` continua a falhar 1, com as
+  contagens 237 vs 238 (eram 188 vs 189 — o painel cresceu).
+- **Passo 3 — rack fixo** (`6161edf`): `rack.add`, o menu Add instrument,
+  `App::add_module` e `Cmd::AddModule` sumiram, para todos os kinds. Não
+  havia item "Add instrument" na barra de menu (só o menu de contexto do
+  espaço vazio + o botão `+`). Duplicar/remover/recolher ficam; duplicar
+  uma fileira fixa foi DESACTIVADO (a cópia seria uma máquina nova — o rack
+  é fixo), duplicar um módulo fica. Os testes põem os módulos presentes
+  directamente (`present_module` + `reset_next_module_id` agora público).
+  Contagem de controlos 588 → 587; arte `check` 384 parts × 3 scales, 0
+  problemas. Os 2 falhanços de `rack` com as features do CI
+  (`a_dedicated_rack_on_a_fixed_row...`, `adding_a_dedicated_rack...`) são
+  PRÉ-EXISTENTES (falam no `6f3b889` também: o label do rack tem kind `bg`,
+  geometria, por isso `layout().control()` nunca o encontra — bug de teste
+  antigo, fora deste trabalho). O falhanço das strips da 808 era regressão
+  do Passo 2 (`ondamoler.strip`) e foi corrigido no teste.
+- **Passo 4 — chunk SMPL** (`410e0db`): `rbs::Smpl` v1 (32 patterns em
+  forma 909 + 33 params + por lane nome/formato/bytes originais),
+  `Song.smpl`, parse tolerante, write só quando presente;
+  `document::smpl_of` (None com o sampler vazio, para a música antiga
+  escrever byte-idêntica), `Panel::apply_smpl`/`clear_sampler` (lane acima
+  de 16 MiB é saltada com aviso, nunca falha o load), `adopt_as` descodifica
+  cada lane para o player e a wave screen. rbs 40 passed + corpus 4 passed.
+- **Passo 5 — exportar `.rbs` padrão** (`6f57514`): File > Export Standard
+  .rbs (nativo + web) tira todos os fork chunks (RKIT, RACK, RFXD, RGEN,
+  SMPL, OGEN) depois do compose; os 4 dispositivos ficam byte-idênticos
+  (teste novo). A acção NÃO existia no código — o plano assumia que sim.
+  Também corrigido o typo `into_owned` do LOAD web, achado pelo check wasm.
+- **Passo 6 — docs:** `memory/t8-sampler.md` reescrito (motor/painel/
+  persistência/exportar); `docs/ui_spec.md` §18 (item de menu + os chunks
+  do fork); esta entrada.
+- **Gates:** lib orb-ui 234 passed; menu 79 passed (era 78); interaction
+  9/23/78 por suite; engine `studio` 44 passed; rbs 40 + corpus 4; fmt
+  nightly-2026-10-18 e clippy `-D warnings` verdes (orb-ui, orb-engine,
+  rbs); wasm lib check verde. A lista dos 9 conhecidos não cresceu (skin 2,
+  wired 6, part_textures 1). `scripts/qc.sh --ui` fica para o parent (VM).
+- **Decides para o Elton (plano §9, NÃO decidir por ele):**
+  1. **Compatibilidade — A (implementada) vs B.** A: o `.rbse` leva tudo do
+     sampler (patterns + samples no `SMPL`); fora do Reborn a parte dele
+     some e o resto toca byte-idêntico. B: o `.rbs` padrão dobraria os
+     patterns do sampler no slot da 909, sacrificando os patterns da 909
+     verdadeira. Recomendação: A. Se ele escolher B, só o Passo 5 muda.
+  2. **Tecto do `SMPL`: 16 MiB totais** (precedente T10). Acima disso, aviso
+     e a lane fica sem sample; nunca falhar o load.
+  3. **Lanes: 11 + AC** (a forma da 909), em vez das 8 actuais.
+- **Em aberto (follow-ups, não deste trabalho):** o pattern seleccionado
+  do sampler não persiste (o SMPL v1 não o carrega; um load começa no
+  pattern 0); o `adopt_as` do plugin retorna antes do apply do SMPL, por
+  isso uma música aberta no plugin não carrega ainda o estado do sampler;
+  o sampler ainda não tem `midi_event` (canal 5 descartado até à frente do
+  sampler, cf. frente MIDI 05/12 08:14).
+
+## 2026-12-05 (3-M4T1C como 909 — Passos 0 e 1; branch sampler-909-engine)
+
+- **Passo 0 — rebase do `sampler-formats`:** cherry-pick de `72c4c99` sobre o
+  branch (`2787e38`, só conflito em `memory/state.md`, resolvido mantendo as
+  duas entradas). Carregador FLAC/OGG/AIFF-C + WAV/AIFF/MP3 integrado;
+  `sampler_formats` 2/2 verde.
+- **Passo 1 — motor novo** (`c57086a` + `d63620c`): `studio/sampler.rs`
+  reescrito — 11 lanes (BD..RC) + AC, banco 32×194 bytes e params de 33 bytes
+  reutilizando `tr909.rs` (`PATTERN_LEN`, `PATTERNS`, colunas `AC..RC`,
+  `DEFAULT_PARAMS`); step engine espelhando `Tr909::step` (accent 0.8/2.0,
+  colunas em ordem decrescente, flam a re-disparar valores > 2 a 1.5, tick do
+  flam `(FLAM*tempo)/700000+1`); 1 `Wave` por coluna, 4 vozes por coluna;
+  LEVEL→ganho quadrático (100 = unidade), TUNE→pitch (64 = unidade),
+  DECAY→envelope (127 = sem decay); lane sem sample = silêncio, nunca
+  síntese. `Mode`/`slices`/`warp`/`gater`/sidechain por lane mortos
+  (`markers.rs` e `warp.rs` apagados); `Settings` carrega `sampler_patterns`,
+  `sampler_params` e `sampler_pattern` (serde como array de bytes, JSON antigo
+  carrega os defaults); caminho de áudio do `Studio` intacto (`sampler_bus`,
+  sends, meters, dedicated FX, `replace_settings`); sidechain global do
+  `Studio` fica, aplicado à fileira inteira. `app.rs sampler_settings` é só o
+  mínimo para compilar (pan do painel antigo; os steps do painel antigo NÃO
+  chegam ao motor até o Passo 2).
+- **Testes:** 10 testes novos em `studio/sampler/tests.rs`, incluindo a
+  igualdade accent/flam contra um `Tr909` vivo (8 casos AC×valor×coluna) e
+  lane sem sample = silêncio; `studio` 43/43; engine lib 313; `corpus_golden`
+  4/4 (músicas antigas byte-idênticas); `orb-player` verde (inclui o
+  round-trip do `Settings` no wire). `cargo clippy -p orb-engine
+  --all-targets -D warnings` verde (inclui 1 lint pré-existente corrigido em
+  `dedicated.rs`, de `1d0cfc5`); fmt `nightly-2026-10-18` verde.
+- **orb-ui:** 37 suites ok, 10 falhas — as 9 conhecidas (1 `part_textures`,
+  2 `skin`, 6 `wired`) + `frame_cost::a_frame_of_the_panel` (805 shapes, teto
+  680, comentário de 2026-10-30 com 559 shapes): pré-existente na base — o
+  único ficheiro de UI que mudou foi `app.rs:sampler_settings`, que o teste
+  nem chama (`App::new(Panel::demo())` + `show`); o painel cresceu com o
+  clone da 303 (`0d7d8ea`). O teto de 680 shapes está desatualizado; cabe a
+  quem tocar no painel rever o teto, não a este passo.
+- **Limites conhecidos deste passo:** o shuffle do pattern lê o tick cru
+  (o `Studio` não recebe o tick embaralhado — fica para o Passo 2 ou
+  follow-up); o painel antigo está mudo até o Passo 2 (patterns vazios por
+  defeito); `scripts/qc.sh --ui` completo e o clippy wasm não correram nesta
+  VM carregada (gates direccionados acima + relatório honesto). `cargo clippy
+  -p orb-ui --all-targets -D warnings` verde.
+- **Takeaway para o Passo 2:** o dono do estado (patterns + mapa lane→sample)
+  tem de migrar para o documento/modelo; o painel novo é 366×115 com a língua
+  do sampler (escuro + onda verde), nunca o gunmetal+laranja da 909.
+
 ## 2026-12-04 (Clone ORB-303 — Worker 2, fiação da UI; branch orb-303-clone)
 
 - **O que é:** a fiação dos controles da TB-303 clonada do ORB-338X (Worker 1
@@ -260,6 +371,50 @@ next agent's takeaway. Read this file at session start; do not re-derive what is
   tem um travessão). Instalação e primeiro uso no celular do dono ainda
   NÃO validados — sem emulador/dispositivo nesta VM; validar após o
   primeiro build (ver `android/README.md`).
+## 2026-12-04 (sampler: formatos de importação do 3-M4T1C)
+
+- **Ordem do dono** (04/12 08:14): testar o sampler carregando samples de WAV,
+  REX, AIFF, MP3 e outros. Branch `sampler-formats` (não empurrar ao main — o
+  principal integra; o hash fica no commit do branch).
+- **Matriz medida** (fixtures sintetizadas, seno 440 Hz, 0,25 s, em
+  `crates/orb-engine/tests/fixtures/sampler/`, 31 arquivos, 780 KB; teste
+  `crates/orb-engine/tests/sampler_formats.rs`, 2 testes): WAV PCM 8/16/24/32
+  bit + float 32/64, mono/estéreo, 8–192 kHz, com LIST e WAVE_FORMAT_EXTENSIBLE
+  — OK; AIFF 16/24 + float 32 — OK; MP3 CBR/VBR/mono/48k — OK; FLAC 16/24 e
+  OGG Vorbis — NÃO carregavam (feature symphonia ausente), agora OK; OGG traz
+  ~800 frames (~18 ms) de padding do encoder sem trim gapless — documentado,
+  não cortado. AIFF-C: `NONE`/`sowt`/`fl32` — NÃO carregavam (só `FORM`/`AIFF`
+  era aceito), agora OK. WAV µ-law/ADPCM recusado (`Compressed WAV is
+  unsupported`); AIFF-C comprimido recusado (`Compressed AIFF-C is
+  unsupported`); Opus/M4A/AAC recusados nativamente (o browser decodifica na
+  web); REX2 NÃO SUPORTADO (ver abaixo).
+- **O que mudou.** `crates/orb-engine/Cargo.toml`: symphonia ganha as features
+  `flac`, `ogg`, `vorbis` (o probe ignora o hint — `probe.rs` recebe `_hint` —
+  então a detecção é por magic/marcador e nada mais precisa mudar no probe).
+  `crates/orb-engine/src/studio/mp3.rs` renomeado para `symphonia.rs`
+  (doc + mensagens `MP3 ...` → `Audio ...`, prefixo do erro inclui os novos
+  formatos). `audio_file.rs`: `FORM`/`AIFC` aceito; COMM lê o tipo de compressão
+  (`NONE`/`twos`/`in24`/`in32` big-endian, `sowt` little-endian, `fl32`/`fl64`
+  float; outro → erro). `orb-ui/src/app.rs`: filtro do diálogo nativo ganha
+  `aifc`, `flac`, `ogg`, `oga`. `orb-ui/src/web.rs`: o drop da web tenta o
+  decoder nativo primeiro para `flac`/`ogg`/`oga`/`aifc` (fallback ao browser
+  se falhar); o browser continua decodificando m4a/aac/opus/webm.
+- **REX2 NÃO SUPORTADO — motivo.** Formato proprietário da Propellerhead/Reason
+  Studios; o áudio usa o codec proprietário DWOP (DPCM com bit stuffing,
+  preditor de 4 estados, estéreo como Left + Delta). A especificação foi
+  "aberta" em 2012 só via SDK sob licença, não há decoder aberto: libsndfile
+  tem só um stub não implementado (`src/rx2.c`, `SFE_UNIMPLEMENTED`); não há
+  crate Rust nem suporte no symphonia. O único decoder aberto conhecido é o
+  **chirashi** (Go, MIT, github.com/g-lok/chirashi, reverso do DWOP, bit-perfect
+  vs o SDK) — portar o DWOP para Rust é um projeto próprio de engenharia
+  reversa, fora do escopo. Caminho para o Elton: converter `.rx2` para WAV
+  antes (`chirashi loop.rx2 -o loop.wav`, ou ReCycle/Reason). Registrado em
+  `docs/ui_spec.md` (§19, "Sample import formats") e no teste (fixture
+  `rex2-fake.rx2` cobre só o caminho de recusa).
+- **Takeaway:** o decode do sampler é `Wave::decode` (WAV/AIFF à mão, resto via
+  symphonia) e o erro que o usuário vê é o prefixo `Choose a valid WAV, AIFF,
+  FLAC, OGG or MP3: ...` — qualquer formato novo entra por feature do
+  symphonia + fixture na matriz, nunca por aceitar extensão no diálogo.
 
 ## 2026-12-04 (Módulo 5 — rack modular UI, início)
 

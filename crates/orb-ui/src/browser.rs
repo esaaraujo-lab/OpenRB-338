@@ -57,6 +57,8 @@ pub enum Mode {
     SaveSong,
     /// The audio file to write: `.wav`, `.flac` or `.ogg`.
     Export,
+    /// A standard `.rbs` song to write: the song as a plain ReBirth file.
+    ExportStandardRbs,
     /// An existing `.rbm` mod.
     ChooseMod,
 }
@@ -67,6 +69,7 @@ impl Mode {
             Mode::OpenSong => "Open song",
             Mode::SaveSong => "Save song",
             Mode::Export => "Export audio",
+            Mode::ExportStandardRbs => "Export standard .rbs",
             Mode::ChooseMod => "Choose mod",
         }
     }
@@ -75,12 +78,15 @@ impl Mode {
         match self {
             Mode::OpenSong | Mode::ChooseMod => "Open",
             Mode::SaveSong => "Save",
-            Mode::Export => "Export",
+            Mode::Export | Mode::ExportStandardRbs => "Export",
         }
     }
 
     fn writes(self) -> bool {
-        matches!(self, Mode::SaveSong | Mode::Export)
+        matches!(
+            self,
+            Mode::SaveSong | Mode::Export | Mode::ExportStandardRbs
+        )
     }
 }
 
@@ -328,6 +334,7 @@ impl Browser {
     fn extensions(&self) -> Vec<&'static str> {
         match self.mode {
             Mode::OpenSong | Mode::SaveSong => vec!["rbs", "rbsx"],
+            Mode::ExportStandardRbs => vec!["rbs"],
             Mode::Export => vec![self.format.extension()],
             Mode::ChooseMod => vec!["rbm"],
         }

@@ -1,17 +1,16 @@
-//! The modular rack's menus (Module 5, Passo 2): the Add instrument menu from a
-//! right-click on the background and from the `+` button, the module menu from
-//! a right-click on a band, and the fixed rows' menu — the add tests in both
-//! skins (the classic has no `+` button and no bands, so its add comes from the
-//! background menu).
+//! The modular rack's menus (Module 5, Passo 2): the module menu from a
+//! right-click on a band, and the fixed rows' menu. The rack is fixed: a
+//! right-click on empty rack space opens no menu (no Add instrument menu, no
+//! `+` button), and a fixed row's Duplicate is disabled (its copy would be a
+//! new machine).
 
 #![cfg(feature = "rack-modular")]
 
 use eframe::egui::{self, Event, Modifiers, PointerButton, Pos2, RawInput, Rect};
-use orb_engine::rack::{KitSource, ModuleKind};
+use orb_engine::rack::{KitSource, ModuleKind, ModuleSpec};
 use orb_engine::studio::DedicatedOwner;
 use orb_ui::app::App;
 use orb_ui::browser::Mode;
-use orb_ui::layout;
 use orb_ui::layout::PANEL_H;
 use orb_ui::menu::Cmd;
 use orb_ui::model::Panel;
@@ -66,19 +65,6 @@ impl Harness {
         self.frame(vec![]);
     }
 
-    /// The center of a control of the base table, panel pixels = points.
-    fn center(id: &str) -> Pos2 {
-        let c = layout::controls().into_iter().find(|c| c.id == id).unwrap();
-        Pos2::new(c.x + c.w / 2.0, c.y + c.h / 2.0)
-    }
-
-    /// The center of a control of the skin showing now (the runtime layout, so
-    /// it follows the `+` button when the rack grows).
-    fn skin_center(&self, id: &str) -> Pos2 {
-        let r = self.app.skin_control_rect(id).unwrap();
-        r.center()
-    }
-
     fn move_to(&mut self, p: Pos2) {
         self.pos = p;
         self.frame(vec![Event::PointerMoved(p)]);
@@ -116,28 +102,11 @@ impl Harness {
         self.up(PointerButton::Secondary);
     }
 
-    /// The Add menu, opened by a right-click on empty rack space: the first
-    /// 303's free right margin (no control there; outside the row's focus area,
-    /// so the target is the rack itself). Not the 909 row's margin: the `+`
-    /// button sits there while the rack has no modules.
-    fn open_add_menu(&mut self) {
-        self.secondary_click_at(Pos2::new(567.0, 222.0));
-        self.frame(vec![]);
-    }
-
     /// A menu item's rect, where the menu drew it last.
     fn menu_hit(&self, label: &str) -> Rect {
         self.app
             .rack_menu_hit(label)
             .unwrap_or_else(|| panic!("no menu item {label}"))
-    }
-
-    /// The Add menu, open: a disabled click may or may not close it, so open it
-    /// only when it is not already open.
-    fn ensure_add_menu(&mut self) {
-        if self.app.rack_menu_hit("TB-303").is_none() {
-            self.open_add_menu();
-        }
     }
 
     fn click_menu_item(&mut self, label: &str) {
@@ -147,8 +116,17 @@ impl Harness {
     }
 }
 
-/// The five items of the Add menu.
-const ADD_ITEMS: [&str; 5] = ["TB-303", "TR-808", "TR-909", "3-M4T1C", "VSTi…"];
+/// A module a song already holds: pushed straight into the rack, the way a song
+/// load leaves it (the rack is fixed: nothing adds modules any more).
+fn present_module(h: &mut Harness, kind: ModuleKind, id: u32) {
+    h.app.modules.push(ModuleSpec {
+        kind,
+        id,
+        kit: Default::default(),
+        plugin: None,
+    });
+    h.app.reset_next_module_id();
+}
 
 /// The six items of a module's menu.
 const MODULE_ITEMS: [&str; 6] = [
@@ -160,83 +138,31 @@ const MODULE_ITEMS: [&str; 6] = [
     "Load mod/kit…",
 ];
 
-/// The Add menu opens from a right-click on the background, in both skins.
+/// A right-click on empty rack space opens no menu, in both skins: the rack is
+/// fixed, there is no Add instrument menu.
 #[test]
-fn right_click_on_the_background_opens_the_add_menu_in_both_skins() {
+fn right_click_on_empty_rack_space_opens_no_menu() {
     for theme in [Theme::Modern, Theme::Classic] {
         let mut h = Harness::new();
         h.set_theme(theme);
-        h.open_add_menu();
-        for item in ADD_ITEMS {
-            assert!(h.app.rack_menu_hit(item).is_some(), "{theme:?}: {item}");
+        // the first 303's free right margin: no control there, outside the row's
+        // focus area
+        h.secondary_click_at(Pos2::new(567.0, 222.0));
+        h.frame(vec![]);
+        for item in MODULE_ITEMS {
+            assert!(h.app.rack_menu_hit(item).is_none(), "{theme:?}: {item}");
         }
     }
-}
-
-/// The `+` button opens the same menu (modern only: the classic has no `+`).
-#[test]
-fn the_plus_button_opens_the_same_menu() {
-    let mut h = Harness::new();
-    h.click_at(Harness::center("rack.add"));
-    h.frame(vec![]);
-    for item in ADD_ITEMS {
-        assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
-    }
-}
-
-/// Choosing an 808 adds it, marks the song modified, in both skins.
-#[test]
-fn choosing_an_808_adds_it_in_both_skins() {
-    for theme in [Theme::Modern, Theme::Classic] {
-        let mut h = Harness::new();
-        h.set_theme(theme);
-        h.open_add_menu();
-        h.click_menu_item("TR-808");
-        assert_eq!(h.app.modules.len(), 1, "{theme:?}");
-        assert_eq!(h.app.modules[0].kind, ModuleKind::Tr808);
-        assert_eq!(h.app.modules[0].id, 1);
-        assert!(h.app.doc.modified, "{theme:?}");
-    }
-}
-
-/// A disabled item adds nothing: the second sampler and the VSTi (next phase).
-#[test]
-fn disabled_items_add_nothing() {
-    let mut h = Harness::new();
-    h.open_add_menu();
-    h.click_menu_item("3-M4T1C");
-    assert!(h.app.modules.is_empty());
-    h.ensure_add_menu();
-    h.click_menu_item("VSTi…");
-    assert!(h.app.modules.is_empty());
-}
-
-/// A full rack disables every Add item.
-#[test]
-fn a_full_rack_disables_every_add_item() {
-    let mut h = Harness::new();
-    for _ in 0..8 {
-        h.app.command(Cmd::AddModule(ModuleKind::Tb303));
-    }
-    h.frame(vec![]);
-    assert_eq!(h.app.modules.len(), 8);
-    h.open_add_menu();
-    for item in ADD_ITEMS {
-        assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
-    }
-    h.click_menu_item("TB-303");
-    assert_eq!(h.app.modules.len(), 8);
 }
 
 /// A right-click on a module band opens its menu with the six items.
 #[test]
 fn right_click_on_a_module_opens_its_menu_with_six_items() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    present_module(&mut h, ModuleKind::Tr808, 1);
     h.frame(vec![]);
     h.frame(vec![]);
-    // the band's empty space: right of its plate (456..526), clear of the `+`
-    // button, which moved to the band's free right margin
+    // the band's empty space: right of its plate (456..526)
     h.secondary_click_at(Pos2::new(490.0, 797.0));
     h.frame(vec![]);
     for item in MODULE_ITEMS {
@@ -248,7 +174,7 @@ fn right_click_on_a_module_opens_its_menu_with_six_items() {
 #[test]
 fn duplicate_copies_kind_and_kit_with_a_new_id() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    present_module(&mut h, ModuleKind::Tr808, 1);
     h.frame(vec![]);
     h.frame(vec![]);
     h.secondary_click_at(Pos2::new(490.0, 797.0));
@@ -267,8 +193,8 @@ fn duplicate_copies_kind_and_kit_with_a_new_id() {
 #[test]
 fn remove_takes_the_module() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
-    h.app.command(Cmd::AddModule(ModuleKind::Tr909));
+    present_module(&mut h, ModuleKind::Tr808, 1);
+    present_module(&mut h, ModuleKind::Tr909, 2);
     h.frame(vec![]);
     h.frame(vec![]);
     // the first band is the 808's
@@ -280,9 +206,10 @@ fn remove_takes_the_module() {
     assert!(h.app.doc.modified);
 }
 
-/// A fixed row's menu: Duplicate adds a module of its kind, Remove is disabled.
+/// A fixed row's menu: neither Duplicate nor Remove adds or takes anything —
+/// the row stays, and its copy would be a new machine (the rack is fixed).
 #[test]
-fn a_fixed_rows_menu_duplicates_but_does_not_remove() {
+fn a_fixed_rows_menu_neither_duplicates_nor_removes() {
     let mut h = Harness::new();
     // the 909 row's free right margin: no control there, inside its focus area
     h.secondary_click_at(Pos2::new(490.0, 567.0));
@@ -297,26 +224,8 @@ fn a_fixed_rows_menu_duplicates_but_does_not_remove() {
         h.frame(vec![]);
     }
     h.click_menu_item("Duplicate");
-    assert_eq!(h.app.modules.len(), 1);
-    assert_eq!(h.app.modules[0].kind, ModuleKind::Tr909);
-    assert!(h.app.doc.modified);
-}
-
-/// The `+` button follows the rack: after a module, it sits after the last band.
-#[test]
-fn the_plus_button_follows_the_rack() {
-    let mut h = Harness::new();
-    h.open_add_menu();
-    h.click_menu_item("TR-808");
-    h.frame(vec![]);
-    // the button moved to the first band's free right margin
-    let p = h.skin_center("rack.add");
-    assert_eq!(p, Pos2::new(567.0, 797.0));
-    h.click_at(p);
-    h.frame(vec![]);
-    for item in ADD_ITEMS {
-        assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
-    }
+    assert!(h.app.modules.is_empty());
+    assert!(!h.app.doc.modified);
 }
 
 /// The dedicated item adds the rack from a module's menu, in both skins.
@@ -325,7 +234,7 @@ fn the_dedicated_item_adds_the_rack_from_the_menu() {
     for theme in [Theme::Modern, Theme::Classic] {
         let mut h = Harness::new();
         h.set_theme(theme);
-        h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+        present_module(&mut h, ModuleKind::Tr808, 1);
         h.frame(vec![]);
         h.frame(vec![]);
         // the module's menu: its band's empty space in modern; in classic there
@@ -365,7 +274,7 @@ fn the_dedicated_item_adds_the_rack_from_the_menu() {
 #[test]
 fn the_dedicated_item_toggles_to_remove() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    present_module(&mut h, ModuleKind::Tr808, 1);
     h.frame(vec![]);
     h.frame(vec![]);
     h.secondary_click_at(Pos2::new(490.0, 797.0));
@@ -399,10 +308,10 @@ fn right_click_on_a_dedicated_band_opens_the_owners_menu() {
     ] {
         assert!(h.app.rack_menu_hit(item).is_some(), "{item}");
     }
-    // the menu targeted the 808 row: Duplicate adds a module of its kind
+    // the menu targeted the 808 row: Duplicate is disabled there (its copy
+    // would be a new machine), so it adds nothing
     h.click_menu_item("Duplicate");
-    assert_eq!(h.app.modules.len(), 1);
-    assert_eq!(h.app.modules[0].kind, ModuleKind::Tr808);
+    assert!(h.app.modules.is_empty());
 }
 
 /// A minimal `.rbm`: a CAT with one INFO chunk whose name is `name`.
@@ -424,7 +333,7 @@ fn fake_mod(name: &str) -> Vec<u8> {
 #[test]
 fn load_mod_kit_writes_the_spec_kit() {
     let mut h = Harness::new();
-    h.app.command(Cmd::AddModule(ModuleKind::Tr808));
+    present_module(&mut h, ModuleKind::Tr808, 1);
     h.frame(vec![]);
     h.frame(vec![]);
     let id = h.app.modules[0].id;

@@ -612,7 +612,7 @@ mod tests {
         );
         assert_eq!(
             at("ondamoler.load"),
-            (305.5, 165.0 + 230.0 * 4.0 + 4.0 * 2.0, 17.0, 20.0)
+            (396.0, 165.0 + 230.0 * 4.0 + 3.0 * 2.0, 17.0, 20.0)
         );
         // the backgrounds grow with their rows, and the wood cheeks grow
         let bg = |part: &str| {
@@ -684,7 +684,7 @@ mod tests {
             f3m.layout()
                 .control("ondamoler.load")
                 .map(|c| (c.x, c.y, c.w, c.h)),
-            Some((305.5 - 16.0, 629.0 - 625.0, 17.0, 10.0))
+            Some((396.0 - 16.0, 628.0 - 625.0, 17.0, 10.0))
         );
         // the trait path focuses the same skin
         assert!(skin.focused(2).is_some());

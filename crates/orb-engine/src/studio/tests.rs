@@ -4,90 +4,6 @@ use crate::tables::Tables;
 use std::sync::Arc;
 
 #[test]
-fn sampler_sidechain_uses_each_lanes_own_machine_and_voice_with_global_off() {
-    let mut studio = Studio::new(Box::new(Convolver::new(&[[0.0; 2]; 64]).unwrap()));
-    for (i, frame) in [[0.5, 0.0], [0.0, 0.5]].into_iter().enumerate() {
-        studio.sampler.replace(
-            i,
-            Some(Box::new(audio_file::Wave {
-                frames: vec![frame; 44100],
-            })),
-        );
-        let lane = &mut studio.settings.lanes[i];
-        lane.mode = sampler::Mode::Loop;
-        lane.gain = 1.0;
-        lane.sidechain = true;
-        lane.sidechain_source = i as u8 + 1;
-        lane.sidechain_instrument = if i == 0 { 2 } else { 1 };
-        // The gater is intentionally unrelated to the sidechain source.
-        lane.gater_source = 0;
-        studio.sampler.audition(i, 0);
-    }
-    let mut counts = [[0; 12]; 2];
-    let render = |studio: &mut Studio, counts| {
-        studio.modulation(Modulation {
-            gates: [false; 2],
-            drum_triggers: [[0; 12]; 2],
-            drum_counts: counts,
-            audible: [true; 2],
-            config: crate::sidechain::Config::default(),
-            ticks_per_frame: 0.01,
-        });
-        let mut output = [[0.0; 64]; 2];
-        studio.sampler.process(
-            &studio.settings.lanes,
-            0.0,
-            0.01,
-            false,
-            &mut output,
-            &mut [[0.0; 64]; 2],
-        );
-        output.map(|channel| channel.iter().sum::<f64>())
-    };
-    for _ in 0..20 {
-        render(&mut studio, counts);
-    }
-    // Wrong instrument must not trigger the TR-808 SD route.
-    counts[0][1] += 1;
-    let unchanged = render(&mut studio, counts);
-    assert!((unchanged[0] - unchanged[1]).abs() < 1e-6);
-    counts[0][2] += 1;
-    let ducked = render(&mut studio, counts);
-    assert!(
-        ducked[0] < ducked[1] * 0.8,
-        "TR-808 SD must duck only lane 1"
-    );
-    counts[1][1] += 1;
-    render(&mut studio, counts);
-    let both = render(&mut studio, counts);
-    assert!(both[1] < unchanged[1] * 0.5, "TR-909 BD must duck lane 2");
-}
-
-#[test]
-fn legacy_sampler_sidechain_routes_default_to_global() {
-    let lane = sampler::Lane {
-        sidechain: true,
-        sidechain_source: 2,
-        sidechain_instrument: 8,
-        ..sampler::Lane::default()
-    };
-    let mut saved = serde_json::to_value(&lane).unwrap();
-    let object = saved.as_object_mut().unwrap();
-    object.remove("sidechain_source");
-    object.remove("sidechain_instrument");
-    let restored: sampler::Lane = serde_json::from_value(saved).unwrap();
-    assert!(restored.sidechain);
-    assert_eq!(restored.sidechain_source, 0);
-    assert_eq!(restored.sidechain_instrument, 1);
-    let mut clamped = lane;
-    clamped.sidechain_source = 255;
-    clamped.sidechain_instrument = 255;
-    clamped.sanitize();
-    assert_eq!(clamped.sidechain_source, 2);
-    assert_eq!(clamped.sidechain_instrument, 11);
-}
-
-#[test]
 fn studio_meters_capture_all_channel_and_master_samples_without_touching_audio() {
     let mut studio = Studio::new(Box::new(Convolver::new(&[[0.0; 2]; 64]).unwrap()));
     let mut left = [0.0; 64];
@@ -151,7 +67,6 @@ fn sampler_engine(bus: SamplerBusSettings, lane_send: f64) -> Engine {
     studio.settings.sampler_bus = bus;
     studio.settings.predelay_ms = 0.0;
     studio.settings.lanes[0].send = lane_send;
-    studio.settings.lanes[0].mode = sampler::Mode::Loop;
     studio.sampler.replace(
         0,
         Some(Box::new(audio_file::Wave {
@@ -321,7 +236,7 @@ fn fading_states_reach_zero_instead_of_entering_subnormal_arithmetic() {
     studio.settings.predelay_ms = 0.0;
     studio.begin();
     studio.channel(0, 0, 0.0, 0.0);
-    studio.process(0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
+    studio.process(0.0, 0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
     assert_eq!(studio.smooth_sends[0], 0.0);
     assert_eq!(studio.smooth_return, 0.0);
     assert_eq!(studio.smooth_delay, 0.0);
@@ -341,7 +256,10 @@ fn release_long_running_sampler_and_silence_soak() {
         studio.sampler.waves[i] = Some(Box::new(audio_file::Wave {
             frames: vec![[0.1, -0.1]; 44100],
         }));
-        studio.settings.lanes[i].steps.fill(100);
+        // Every step of columns 1..=8 hits, so the row retriggers all through the soak.
+        for s in 0..16 {
+            studio.settings.sampler_patterns[2 + 12 * s + (i + 1)] = 1;
+        }
         studio.settings.lanes[i].send = 0.3;
     }
     let start = std::time::Instant::now();
@@ -350,7 +268,14 @@ fn release_long_running_sampler_and_silence_soak() {
         let playing = block < 60 * 44100 / 64;
         let mut left = [0.0; 64];
         let mut right = [0.0; 64];
-        studio.process(block as f64 * 0.64, 0.01, playing, &mut left, &mut right);
+        studio.process(
+            block as f64 * 0.64,
+            block as f64 * 0.64,
+            0.01,
+            playing,
+            &mut left,
+            &mut right,
+        );
         assert!(left.iter().chain(&right).all(|x| x.is_finite()));
     }
     eprintln!(
@@ -368,7 +293,6 @@ fn release_performance_with_six_second_ir_and_32_sampler_voices() {
     let mut studio = Studio::new(Box::new(Convolver::new(&ir).unwrap()));
     studio.settings.sends = [0.3; 4];
     for (i, lane) in studio.settings.lanes.iter_mut().enumerate() {
-        lane.gain = 0.1;
         lane.send = 0.2;
         studio.sampler.waves[i] = Some(Box::new(audio_file::Wave {
             frames: vec![[0.1; 2]; 100000],
@@ -379,7 +303,7 @@ fn release_performance_with_six_second_ir_and_32_sampler_voices() {
             studio.sampler.audition(i, 0);
         }
         studio.begin();
-        studio.process(0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
+        studio.process(0.0, 0.0, 0.01, false, &mut [0.0; 64], &mut [0.0; 64]);
     }
     let mut left = [0.0; 64];
     let mut right = [0.0; 64];
@@ -389,7 +313,7 @@ fn release_performance_with_six_second_ir_and_32_sampler_voices() {
         for i in 0..64 {
             studio.channel(0, i, 0.02, -0.01);
         }
-        studio.process(0.0, 0.01, false, &mut left, &mut right);
+        studio.process(0.0, 0.0, 0.01, false, &mut left, &mut right);
         assert!(left.iter().chain(&right).all(|x| x.is_finite()));
         left.fill(0.0);
         right.fill(0.0);

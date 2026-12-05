@@ -2649,7 +2649,6 @@ fn tr808_controls(out: &mut Vec<Part>) {
 pub const NAMES_909: [&str; 12] = [
     "AC", "BD", "SD", "LT", "MT", "HT", "RS", "CP", "CH", "OH", "CC", "RC",
 ];
-const INK_909: &str = "#e8e6e0";
 
 // the 909's old ink, kept for text on the pale instrument-name chips
 const INK_909_DARK: &str = "#3a3a37";
@@ -3013,47 +3012,47 @@ fn tr909_controls(out: &mut Vec<Part>) {
 // ---------------------------------------------------------------- the mixer and the master
 
 fn ondamoler_bg(out: &mut Vec<Part>) {
-    // the machines' plate (358 x 115, the tr909's grid), under the TR-909: centered
-    // between the row's own delay plate at the left bay and the mixer5 strip at the
+    // the 3-M4T1C's plate (366 x 115, the TR-909's grid), under the TR-909: the
+    // row's own delay plate sits at the left bay and the mixer5 strip at the
     // mixers' x; the PCF plate draws at the effects' x (the compose order puts
-    // bg_ondamoler before bg_mixer_5)
-    out.push(Part::new("bg_ondamoler", 358.0, 115.0, |s| {
-        rect(s, 0.0, 0.0, 358.0, 115.0, 0.0, SEAM, "");
-        rect(s, 0.5, 0.5, 357.0, 114.0, 1.4, "url(#g909)", "");
-        grain(s, (0.0, 0.0, 358.0, 115.0), 98.0, 625.0, &GRAIN_909);
-        stroke_path(s, "M1 114 V1 H357", "#fff", 0.8, r#"opacity="0.95""#);
-        stroke_path(s, "M357.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
+    // bg_ondamoler before bg_mixer_5). Its own language, never the 909's cream
+    // or its industrial gunmetal+orange: a dark slate face with the sampler's
+    // green wave (the mockup v2's tongue).
+    out.push(Part::new("bg_ondamoler", 366.0, 115.0, |s| {
+        rect(s, 0.0, 0.0, 366.0, 115.0, 0.0, SEAM, "");
+        rect(s, 0.5, 0.5, 365.0, 114.0, 1.4, "url(#mmod)", "");
+        grain(s, (0.0, 0.0, 366.0, 115.0), 90.0, 625.0, &GRAIN_909);
+        stroke_path(s, "M1 114 V1 H365", "#fff", 0.8, r#"opacity="0.3""#);
+        stroke_path(s, "M365.2 1.4 V114.2 H1.4", "#000", 0.7, r#"opacity="0.4""#);
         let frame = format!(r#"{} opacity="0.7""#, sk("#8f8f8a", 0.4));
-        rect(s, 2.4, 2.4, 353.2, 110.2, 1.0, "none", &frame);
-        // the name plate, the 909's chip language
-        header(s, 6.4, 2.6, 64.0, 9.2, "g909hdr", "3-M4T1C", 38.4, 7.2, 0.5);
-        // the lanes: the pads' numbers, in the 909's key ink, over the silver bar
-        for i in 0..8 {
-            let x = 64.0 + 18.0 * i as f32;
-            text(
-                s,
-                x + 8.2,
-                12.9,
-                &(i + 1).to_string(),
-                5.2,
-                St::plain("#3a3a38"),
-                "",
-            );
+        rect(s, 2.4, 2.4, 361.2, 110.2, 1.0, "none", &frame);
+        // the name plate, the 909's chip language in the sampler's green
+        header_tinted(
+            s, 6.4, 2.6, 56.0, 9.2, "g909hdr", "3-M4T1C", 33.0, 6.4, 0.5, "#49e03c",
+        );
+        // the lane pads' names, in the 909's key ink, over the silver keys
+        for (i, name) in NAMES_909.into_iter().enumerate() {
+            let x = 66.0 + 19.0 * i as f32;
+            text(s, x + 4.7, 12.9, name, 5.2, St::plain("#3a3a38"), "");
         }
         // the load pill's label, at its right
-        text(s, 228.0, 11.4, "LOAD", 4.6, St::plain(INK_909).ls(0.1), "");
-        // the bars counter's LCD and its arrows, the red displays' dark frame (the
-        // transport's pattern)
-        display_frame(s, 296.0, 3.0, 19.0, 16.0);
-        arrows_frame(s, 316.0, 2.0);
-        // the wave screen: a dark inset with the 909's screen bezel and its green center,
-        // at the plate's left, the mode and chop stacks beside it
+        text(
+            s,
+            328.0,
+            11.4,
+            "LOAD",
+            4.6,
+            St::plain("#49e03c").ls(0.1),
+            "",
+        );
+        // the wave screen: a dark inset with the sampler's green center line, at
+        // the plate's left; the app paints the selected lane's envelope into it
         rect(
             s,
             6.0,
-            20.0,
-            148.0,
-            54.0,
+            18.0,
+            134.0,
+            40.0,
             1.0,
             "#14181b",
             &sk("#1e1e1e", 0.6),
@@ -3061,19 +3060,19 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         rect(
             s,
             6.8,
-            20.8,
-            146.4,
-            52.4,
+            18.8,
+            132.4,
+            38.4,
             0.8,
             "none",
             r##"stroke="#777772" stroke-width="0.4" opacity="0.7""##,
         );
-        rect(s, 9.0, 30.0, 142.0, 41.0, 0.6, "#0b0b0b", "");
+        rect(s, 9.0, 22.0, 128.0, 32.0, 0.6, "#0b0b0b", "");
         rect(
             s,
             9.0,
-            50.4,
-            142.0,
+            38.0,
+            128.0,
             0.5,
             0.0,
             "#49e03c",
@@ -3082,71 +3081,57 @@ fn ondamoler_bg(out: &mut Vec<Part>) {
         text(
             s,
             16.0,
-            27.4,
+            29.4,
             "3-M4T1C",
             3.6,
             St::plain("#777772").ls(0.3),
             "",
         );
-        // the mode and chop stacks, beside the wave screen
-        let lab = St::plain(INK_909).ls(0.1);
-        text(
-            s,
-            162.0,
-            24.5,
-            "MODE",
-            4.6,
-            St::plain("#f0732a").ls(0.5),
-            "",
-        );
-        for (name, y) in [
-            ("ONE SHOT", 33.2),
-            ("AUTO CUT", 45.7),
-            ("GATE", 58.2),
-            ("LOOP", 70.7),
+        // the pattern block's titles, in the sampler's green, beside the wave screen
+        let lab = St::plain("#49e03c").ls(0.5);
+        text(s, 146.0, 18.5, "PATTERN", 4.6, lab, "");
+        text(s, 146.0, 36.5, "BANK", 4.6, lab, "");
+        text(s, 232.0, 36.5, "SHUFFLE", 4.6, lab, "");
+        text(s, 262.0, 36.5, "STEPS", 4.6, lab, "");
+        // the steps display's LCD and its arrows, the transport's pattern
+        display_frame(s, 258.0, 38.0, 19.0, 16.0);
+        arrows_frame(s, 278.0, 37.0);
+        // the knob rows' divider and the instruments' names over the level row
+        rect(s, 6.0, 59.5, 354.0, 0.5, 0.0, "#49e03c", r#"opacity="0.3""#);
+        for (x, name) in [
+            (12.0, "AC"),
+            (40.0, "BD"),
+            (68.0, "SD"),
+            (96.0, "LT"),
+            (124.0, "MT"),
+            (152.0, "HT"),
+            (180.0, "RS"),
+            (208.0, "CP"),
+            (250.0, "HH"),
+            (292.0, "CC"),
+            (320.0, "RC"),
         ] {
-            text(s, 197.5, y, name, 4.6, lab, "");
+            text(s, x, 62.5, name, 4.2, St::plain("#9aa7b8"), "");
         }
-        text(
-            s,
-            252.0,
-            24.5,
-            "CHOP",
-            4.6,
-            St::plain("#f0732a").ls(0.5),
-            "",
-        );
-        for (name, y) in [("8", 33.2), ("16", 45.7), ("32", 58.2), ("64", 70.7)] {
-            text(s, 287.5, y, name, 4.6, lab, "");
-        }
-        // the knob labels, in the 909's label row (the knobs sit at the grid under them)
-        for (name, x) in [
-            ("LEVEL", 6.0),
-            ("PAN", 28.0),
-            ("PITCH", 50.0),
-            ("ATTK", 72.0),
-            ("RLSE", 94.0),
-            ("GATE", 116.0),
-            ("BPM", 138.0),
-            ("BEAT", 160.0),
-        ] {
-            text(s, x + 6.0, 78.5, name, 4.2, lab, "");
-        }
-        // reverse and warp, at the knob row's right
-        text(s, 212.5, 89.0, "REV", 3.4, lab, "");
-        text(s, 246.5, 89.0, "WARP", 3.4, lab, "");
-        // the step keys' numbers, in the 909's key ink, over each key's light bar
-        for i in 0..16 {
-            let x = 6.0 + 18.6 * i as f32;
-            text(
-                s,
-                x + 7.5,
-                107.4,
-                &(i + 1).to_string(),
-                5.2,
-                St::plain("#3a3a38"),
-                "",
-            );
+        // the tune/decay row's titles, over each knob that has one
+        let titles: [(f32, &str); 14] = [
+            (12.0, "FLAM"),
+            (27.0, "TUNE"),
+            (41.0, "DEC"),
+            (62.0, "TUNE"),
+            (83.0, "TUNE"),
+            (97.0, "DEC"),
+            (111.0, "TUNE"),
+            (125.0, "DEC"),
+            (139.0, "TUNE"),
+            (153.0, "DEC"),
+            (230.0, "DEC"),
+            (258.0, "DEC"),
+            (286.0, "TUNE"),
+            (314.0, "TUNE"),
+        ];
+        for (x, name) in titles {
+            text(s, x, 82.5, name, 4.2, St::plain("#9aa7b8"), "");
         }
     }));
 }
@@ -3609,34 +3594,6 @@ fn app_icon(out: &mut Vec<Part>) {
     }));
 }
 
-/// The rack's `+` button (Module 5, Passo 2): an amber plus on the panel's dark
-/// background, at the end of the rack; a press opens the Add instrument menu.
-/// The plus is the wave's amber (`#f6a25c`); the 303's orange ticks are `#ff7a1c`.
-fn rack_add(out: &mut Vec<Part>) {
-    out.push(Part::with_bleed("plus", 32.0, 32.0, 1.0, |s| {
-        line(
-            s,
-            16.0,
-            9.0,
-            16.0,
-            23.0,
-            "#f6a25c",
-            3.0,
-            r#" stroke-linecap="round""#,
-        );
-        line(
-            s,
-            9.0,
-            16.0,
-            23.0,
-            16.0,
-            "#f6a25c",
-            3.0,
-            r#" stroke-linecap="round""#,
-        );
-    }));
-}
-
 /// A collapsed module's bar (Module 5, Passo 3): a 24 px glossy header bar, the
 /// full row wide, with the machine's name — the bar a collapsed row shows instead
 /// of its plate. The name starts after the bar's collapse button (x 20..36), so
@@ -3701,7 +3658,6 @@ pub fn all_parts() -> Vec<Part> {
     knob_909s(&mut v);
     fader(&mut v);
     transport_buttons(&mut v);
-    rack_add(&mut v);
     collapse_bar(&mut v);
     fx_label(&mut v);
     tb303_controls(&mut v);

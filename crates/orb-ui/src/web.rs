@@ -382,6 +382,8 @@ pub enum SaveFor {
     Song,
     /// File > Export audio: the loop as FLAC.
     Export,
+    /// File > Export Standard .rbs: the song as a plain ReBirth file.
+    StandardRbs,
 }
 
 /// Where the browser writes a saved file: the file handle the user chose in the browser's save
@@ -899,6 +901,7 @@ pub fn pick_save(what: SaveFor, suggested: &str) {
     let (description, mime, ext) = match what {
         SaveFor::Song => ("ReBirth song", "application/octet-stream", ".rbs"),
         SaveFor::Export => ("FLAC audio", "audio/flac", ".flac"),
+        SaveFor::StandardRbs => ("ReBirth song", "application/octet-stream", ".rbs"),
     };
     let accept = js_sys::Object::new();
     let set = |o: &JsValue, k: &str, v: &JsValue| {
@@ -1507,6 +1510,7 @@ impl crate::app::App {
             Picked::Dropped(name, bytes) => self.web_dropped(&name, &bytes),
             Picked::SaveTo(SaveFor::Song, t) => self.web_save_to(t),
             Picked::SaveTo(SaveFor::Export, t) => self.web_export_to(t),
+            Picked::SaveTo(SaveFor::StandardRbs, t) => self.web_export_standard_rbs_to(t),
             Picked::SaveCancelled(what) => self.web_save_cancelled(what),
             Picked::Written(what, name, how, r) => self.web_written(what, &name, how, r),
             Picked::Error(e) => self.fail(e),
@@ -1527,13 +1531,24 @@ impl crate::app::App {
             }
         };
         let name = file_name(path);
+        let format = path
+            .extension()
+            .map(|e| e.to_string_lossy().to_ascii_lowercase())
+            .unwrap_or_default();
+        self.sampler_import = Some((
+            lane,
+            name.clone(),
+            format,
+            std::sync::Arc::new(bytes.clone()),
+        ));
         match orb_engine::studio::audio_file::Wave::decode(&bytes) {
             Ok(wave) => {
                 self.studio_wave_done(lane, wave);
                 self.status = Some(format!("Lane {} loaded: {}", lane + 1, name));
             }
-            // not a wav/aiff/mp3 the hand decoder knows: the browser decodes it (m4a,
-            // aac, ogg, flac, opus, webm...), off this thread, back through the queue
+            // not a file the hand decoder knows (wav, aiff, aifc, mp3, flac, ogg): the
+            // browser decodes it (m4a, aac, opus, webm...), off this thread, back through
+            // the queue
             Err(e) => {
                 let bytes = bytes.clone();
                 wasm_bindgen_futures::spawn_local(async move {
@@ -1562,8 +1577,17 @@ impl crate::app::App {
                     Err(e) => self.fail(format!("{name}: {e}")),
                 }
             }
-            Some("wav" | "aiff" | "aif" | "mp3") => {
-                let lane = self.panel.sampler_lane;
+            Some("wav" | "aiff" | "aif" | "aifc" | "mp3" | "flac" | "ogg" | "oga") => {
+                let Some(lane) = self.panel.sampler_inst.checked_sub(1) else {
+                    self.status = Some("Select an instrument lane before dropping a sample".into());
+                    return;
+                };
+                self.sampler_import = Some((
+                    lane,
+                    name.to_string(),
+                    ext.as_deref().unwrap_or_default().to_string(),
+                    std::sync::Arc::new(bytes.to_vec()),
+                ));
                 match orb_engine::studio::audio_file::Wave::decode(bytes) {
                     Ok(wave) => {
                         self.studio_wave_done(lane, wave);
@@ -1581,8 +1605,17 @@ impl crate::app::App {
                     }
                 }
             }
-            Some("m4a" | "aac" | "ogg" | "oga" | "flac" | "opus" | "webm" | "mp4" | "wma") => {
-                let lane = self.panel.sampler_lane;
+            Some("m4a" | "aac" | "opus" | "webm" | "mp4" | "wma") => {
+                let Some(lane) = self.panel.sampler_inst.checked_sub(1) else {
+                    self.status = Some("Select an instrument lane before dropping a sample".into());
+                    return;
+                };
+                self.sampler_import = Some((
+                    lane,
+                    name.to_string(),
+                    ext.as_deref().unwrap_or_default().to_string(),
+                    std::sync::Arc::new(bytes.to_vec()),
+                ));
                 let bytes = bytes.to_vec();
                 let name = name.to_string();
                 wasm_bindgen_futures::spawn_local(async move {

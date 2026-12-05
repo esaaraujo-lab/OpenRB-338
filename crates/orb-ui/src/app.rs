@@ -159,9 +159,10 @@ pub struct App {
     #[cfg(feature = "rack-modular")]
     next_module_id: u32,
     /// The target of the rack menu open now (Module 5, Passo 2): which fixed row
-    /// the background was right-clicked on, or the rack itself.
+    /// or module the background was right-clicked on; None on empty rack space,
+    /// which opens no menu (the rack is fixed: no Add instrument menu).
     #[cfg(feature = "rack-modular")]
-    pub(crate) rack_menu_target: crate::rack_menu::MenuTarget,
+    pub(crate) rack_menu_target: Option<crate::rack_menu::MenuTarget>,
     /// The module a browser opened for Load mod/kit is choosing for (Module 5,
     /// Passo 2): None is the song's own kit (`use_kit`). Cleared when the browser
     /// answers or is cancelled.
@@ -396,7 +397,11 @@ pub struct App {
     #[cfg(target_arch = "wasm32")]
     pub(crate) web_nav: crate::web::WebNav,
     /// The 3-M4T1C lanes' peak envelopes (256 buckets, 0..=1), for the wave screen.
-    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 8],
+    pub(crate) sampler_waves: [Option<std::sync::Arc<Vec<f32>>>; 11],
+    /// The sample an import is carrying (lane, file name, format, original bytes):
+    /// set when a LOAD starts, taken when its wave lands, so the panel's lane→sample
+    /// map (the SMPL chunk's source) keeps the original bytes.
+    pub(crate) sampler_import: Option<(usize, String, String, std::sync::Arc<Vec<u8>>)>,
     /// The lane a LOAD dialog is open for, and its decode worker's answer.
     pub(crate) sampler_decode: Option<(
         usize,
@@ -437,7 +442,7 @@ impl App {
             #[cfg(feature = "rack-modular")]
             next_module_id: 1,
             #[cfg(feature = "rack-modular")]
-            rack_menu_target: crate::rack_menu::MenuTarget::Rack,
+            rack_menu_target: None,
             #[cfg(feature = "rack-modular")]
             kit_target: None,
             #[cfg(feature = "rack-modular")]
@@ -487,6 +492,7 @@ impl App {
             ogen: None,
             editor_focus: None,
             sampler_waves: std::array::from_fn(|_| None),
+            sampler_import: None,
             sampler_decode: None,
             #[cfg(target_arch = "wasm32")]
             sampler_pick_lane: None,
@@ -605,35 +611,6 @@ impl App {
             Some(k)
         };
         self.generate_list = None;
-    }
-
-    /// Adds a module of `kind` to the rack (Module 5): the next free id, the standard
-    /// kit for a drum machine; the skin is rebuilt on the next frame. Returns the id.
-    #[cfg(feature = "rack-modular")]
-    pub fn add_module(&mut self, kind: orb_engine::rack::ModuleKind) -> u32 {
-        // the next free id, never reused in the session (Module 5, Passo 2): a
-        // removed module's id stays taken, so no satellite state can leak into a
-        // re-added module with the same id
-        #[cfg(feature = "rack-modular")]
-        let id = {
-            let id = self.next_module_id;
-            self.next_module_id += 1;
-            id
-        };
-        #[cfg(not(feature = "rack-modular"))]
-        let id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
-        self.modules.push(orb_engine::rack::ModuleSpec {
-            kind,
-            id,
-            kit: Default::default(),
-            plugin: None,
-        });
-        #[cfg(feature = "rack-modular")]
-        {
-            self.doc.modified = true;
-            self.studio_start();
-        }
-        id
     }
 
     /// Duplicates the module `id` (Module 5): a copy with the next free id, right after
@@ -854,9 +831,10 @@ impl App {
     }
 
     /// The next module id after the rack changed (Module 5, Passo 2): one past the
-    /// highest id in the rack.
+    /// highest id in the rack. A song load calls it after the rack is set; a test
+    /// does the same after pushing the modules a song already holds.
     #[cfg(feature = "rack-modular")]
-    pub(crate) fn reset_next_module_id(&mut self) {
+    pub fn reset_next_module_id(&mut self) {
         self.next_module_id = self.modules.iter().map(|m| m.id).max().unwrap_or(0) + 1;
         // a reloaded rack starts expanded: the collapse is session-only
         self.collapsed.clear();
@@ -1224,7 +1202,10 @@ impl App {
     #[cfg(not(target_arch = "wasm32"))]
     fn studio_load_native(&mut self, lane: usize) {
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("Audio", &["wav", "aiff", "aif", "mp3"])
+            .add_filter(
+                "Audio",
+                &["wav", "aiff", "aif", "aifc", "mp3", "flac", "ogg", "oga"],
+            )
             .pick_file()
         else {
             return;
@@ -1235,6 +1216,12 @@ impl App {
                     .file_name()
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_default();
+                let format = path
+                    .extension()
+                    .map(|e| e.to_string_lossy().to_ascii_lowercase())
+                    .unwrap_or_default();
+                let bytes = std::sync::Arc::new(bytes);
+                self.sampler_import = Some((lane, name.clone(), format, bytes.clone()));
                 let (tx, rx) = std::sync::mpsc::channel();
                 self.sampler_decode = Some((lane, rx));
                 std::thread::spawn(move || {
@@ -1263,12 +1250,34 @@ impl App {
     }
 
     /// A decoded wave for the row, from the native decode worker or the web's picked or
-    /// dropped file: its envelope goes to the wave screen, the wave itself to the player.
+    /// dropped file: its envelope goes to the wave screen, the wave itself to the player,
+    /// and the import's original bytes to the panel's lane→sample map (the SMPL chunk's
+    /// source). A sample over the 16 MiB cap leaves the lane empty, with a warning.
     pub(crate) fn studio_wave_done(
         &mut self,
         lane: usize,
         wave: orb_engine::studio::audio_file::Wave,
     ) {
+        if lane >= orb_engine::studio::sampler::LANES {
+            return;
+        }
+        if let Some((ilane, name, format, bytes)) = self.sampler_import.take()
+            && ilane == lane
+        {
+            if self.panel.sampler_can_replace(lane, bytes.len()) {
+                self.panel.sampler_samples[lane] = Some(crate::model::SampleRef {
+                    name,
+                    format,
+                    bytes,
+                });
+            } else {
+                self.status = Some(format!(
+                    "{name}: the song's samples are over the 16 MiB cap; lane {} stays empty",
+                    lane + 1
+                ));
+                return;
+            }
+        }
         let envelope = envelope_of(&wave.frames);
         self.sampler_waves[lane] = Some(std::sync::Arc::new(envelope));
         if let Some(link) = &mut self.link {
@@ -1279,42 +1288,16 @@ impl App {
         }
     }
 
-    /// The whole settings box the row's state builds.
+    /// The whole settings box the row's state builds: the pattern bank, the per-instrument
+    /// parameters and the selected pattern come from the panel (the document's source of
+    /// truth); the bus and the rack come from the panel as before.
     pub fn sampler_settings(&self) -> orb_engine::studio::Settings {
-        use orb_engine::studio::sampler::{Lane, Mode, STEPS};
+        use orb_engine::studio::sampler::Lane;
         let p = &self.panel;
-        let mode_of = |m: u8| match m {
-            1 => Mode::AutoCut,
-            2 => Mode::Gate,
-            3 => Mode::Loop,
-            _ => Mode::OneShot,
-        };
-        let lanes = std::array::from_fn(|i| {
-            let mut steps = vec![0u8; STEPS];
-            steps[..512].copy_from_slice(&p.sampler_steps[i]);
-            Lane {
-                steps,
-                bars: 32,
-                mode: mode_of(p.sampler_modes[i]),
-                slices: p.sampler_slices[i],
-                pitch: ((p.sampler_lane_value(i, "pitch") as f64 / 1000.0 * 48.0 - 24.0).round()
-                    as i8)
-                    .clamp(-24, 24),
-                gain: p.sampler_lane_value(i, "level") as f64 / 1000.0 * 1.25,
-                pan: p.sampler_lane_value(i, "pan") as f64 / 500.0 - 1.0,
-                attack_ms: 0.1 + p.sampler_lane_value(i, "attack") as f64 * 0.999_9,
-                release_ms: 1.0 + p.sampler_lane_value(i, "release") as f64 * 0.499,
-                gate: p.sampler_lane_value(i, "gate") as f64 / 1000.0,
-                start: (p.sampler_lane_value(i, "start") as f64 / 1000.0).min(0.999),
-                end: (p.sampler_lane_value(i, "end") as f64 / 1000.0).max(0.001),
-                reverse: p.sampler_lane_flag(i, "reverse"),
-                warp: p.sampler_lane_flag(i, "warp"),
-                warp_bpm: 60.0 + p.sampler_lane_value(i, "warp_bpm") as f64 * 0.14,
-                warp_beats: 1 + (p.sampler_lane_value(i, "warp_beats") * 15 / 1000) as u16,
-                ..Lane::default()
-            }
-        });
         orb_engine::studio::Settings {
+            sampler_patterns: p.sampler_patterns.clone(),
+            sampler_params: p.sampler_params(),
+            sampler_pattern: p.sampler_pattern,
             sampler_bus: orb_engine::studio::SamplerBusSettings {
                 enabled: !p.toggle_on("mixer5.mute"),
                 // unset fader and pan keep the bus's unity defaults (800: 1.0, 500: center)
@@ -1367,7 +1350,7 @@ impl App {
                 },
                 ..orb_engine::studio::SamplerBusSettings::default()
             },
-            lanes,
+            lanes: std::array::from_fn(|_| Lane::default()),
             modules: self.modules.clone(),
             #[cfg(feature = "rack-modular")]
             dedicated: self.dedicated_specs(),
@@ -1375,12 +1358,10 @@ impl App {
         }
     }
 
-    /// The selected lane's envelope, for the skin's wave screen.
+    /// The selected lane's envelope, for the skin's wave screen (the AC pad has no lane).
     fn wave_for_paint(&self) -> Option<&[f32]> {
-        let wave = self
-            .sampler_waves
-            .get(self.panel.sampler_lane)
-            .and_then(|w| w.as_deref())?;
+        let lane = self.panel.sampler_inst.checked_sub(1)?;
+        let wave = self.sampler_waves.get(lane).and_then(|w| w.as_deref())?;
         Some(wave.as_slice())
     }
 
@@ -2245,8 +2226,9 @@ impl App {
                 mod_name: &self.doc.mod_name,
                 splash: splash.as_ref(),
                 wave: self.wave_for_paint(),
-                wave_slices: self.panel.sampler_wave_slices(),
-                wave_region: self.panel.sampler_wave_region(),
+                // the wave screen shows the whole sample: no slices, no trim region
+                wave_slices: 0,
+                wave_region: (0.0, 1.0),
             };
             if self.focus.is_none()
                 && let Some((alpha, classic)) = &fading
@@ -2518,7 +2500,9 @@ fn envelope_of(frames: &[[f32; 2]]) -> Vec<f32> {
     let per = frames.len().div_ceil(N);
     let mut peak = 0.0f32;
     for (i, bucket) in out.iter_mut().enumerate() {
-        let s = &frames[i * per..((i + 1) * per).min(frames.len())];
+        // a sample shorter than the 256 buckets leaves the tail buckets empty
+        // (a start past the end would panic on the slice)
+        let s = &frames[(i * per).min(frames.len())..((i + 1) * per).min(frames.len())];
         let m = s
             .iter()
             .fold(0.0f32, |a, f| a.max(f[0].abs().max(f[1].abs())));

@@ -1345,6 +1345,7 @@ the window, `App::menu`; the headless panel tests run without it) and the comman
 | File | Save As... | the browser for a `.rbs`; the file becomes the song's file |
 | File | Info... (Ctrl+I, Cmd+I on macOS) | opens the Song Information window below, or brings it to the front when it is open (`App::show_info`); disabled without a song, and the key does nothing then (task-310). The key is taken before the panel keys, so the plain I of the pattern-select keys is not triggered by it, and it works while a text field of the window has the focus, as Ctrl/Cmd+O does. A plugin's Info... item stays enabled and has no shortcut text (section 20) |
 | File | Export Loop as Audio File... | the browser for `.wav`, `.flac` or `.ogg`; enabled in song mode only (the original disables it in pattern mode, section 12) |
+| File | Export Standard .rbs... | the browser for a `.rbs`: the song as a plain ReBirth file, every fork chunk stripped (below); the song's file and its modified flag do not change; a plugin's File menu has no such item, like Save and Export |
 | Edit | Undo (Ctrl+Z, Cmd+Z on macOS) | puts back the pattern the last Cut, Paste or Duplicate Pattern wrote, or the tracks of the last Initialize Loop or Song (orb's addition, task-306), and after a Duplicate selects its source again unless a pattern was selected since; one level, no redo; the item names the command ("Undo Paste Pattern") and is disabled when there is nothing to undo (below) (a shortcut without Shift is not taken while Shift is held, natively too (task-324): Cmd+Shift+Z, which egui used to read as Undo, does nothing, as do Cmd+Shift+N, S, I, D, E, F, G and L) |
 | Edit | Cut Pattern (Ctrl+X, Cmd+X) | Copy Pattern, then the pattern's steps are emptied; the length and the shuffle flag stay, as with Clear Pattern |
 | Edit | Copy Pattern (Ctrl+C, Cmd+C) | the target pattern (below: the focused pattern editor's, else the focused row's selected pattern; steps, length, shuffle flag) to the system clipboard as JSON (section 16); the song is not modified |
@@ -1371,6 +1372,18 @@ the window, `App::menu`; the headless panel tests run without it) and the comman
 
 The Help menu is last in the bar. Its items are the list `HELP_ITEMS` in `menu.rs`, so a new item
 is one more entry.
+
+- **The song file's fork chunks.** Save writes the song's own state in chunks the original
+  does not know, directly under `RB40` after `TRKL`, each body little-endian starting with a
+  `u16` version (`crates/rbs/src/lib.rs`): `RKIT` (the fixed drum machines' kit assignment),
+  `RACK` (the modular rack's module list), `RFXD` (the fixed machines' dedicated FX racks),
+  `RGEN` (the GENERATE menu's settings as text lines) and `SMPL` (the 3-M4T1C's 32 patterns in
+  909 form, its 33 parameter bytes, and per lane the sample's name, format and original bytes;
+  v1, 16 MiB total cap — a lane over the cap loads empty, with a warning, never a failed load).
+  A song without a chunk loads with the defaults and writes back unchanged; a chunk that does
+  not parse is kept as an unknown chunk, so it survives a save byte for byte. File > Export
+  Standard .rbs strips them all (and the `.rbsx`'s OGEN), so the four devices are byte-identical
+  to the song as saved and a plain ReBirth opens the file.
 
 - **Options > Audio Output (task-191).** `crates/orb-ui/src/audio_window.rs`, over
   `orb_player::control::Controller`. A centered, closable window (Escape closes it) with four
@@ -2130,6 +2143,27 @@ change. The triplet is a real engine input: triplet steps are 4/3 of a sixteenth
 switches start at their musical defaults (PCF low-pass, delay sixteenths) and never reach the
 original's protocol. The strip is outside the rows' focus areas, so a mixer click changes
 neither skin's focus.
+
+**Sample import formats.** A lane's LOAD decodes the file on the import worker
+(`Wave::decode`, `crates/orb-engine/src/studio/audio_file.rs`): WAV PCM 8/16/24/
+32-bit integer and 32/64-bit float, mono or stereo, 8–192 kHz, including
+`WAVE_FORMAT_EXTENSIBLE` and files with LIST chunks; AIFF PCM 16/24-bit and
+float 32-bit, and AIFF-C `NONE`/`twos`/`in24`/`in32` (big-endian), `sowt`
+(little-endian) and `fl32`/`fl64`; MP3 CBR and VBR; FLAC 16/24-bit; OGG Vorbis.
+Everything is resampled to the song rate. The limits are a 256 MiB file and
+240 MiB of decoded audio. Refused, with the message the user sees: compressed
+WAV (µ-law, ADPCM) — `Compressed WAV is unsupported`; compressed AIFF-C —
+`Compressed AIFF-C is unsupported`; Opus, M4A/AAC and anything else — `Choose a
+valid WAV, AIFF, FLAC, OGG or MP3: ...`. OGG Vorbis has no gapless trim, so a
+decoded OGG carries ~800 frames (~18 ms) of encoder padding past the tone.
+REX2 (`.rx2`) is NOT supported: the format is proprietary (Propellerhead/Reason
+Studios), the DWOP codec has no open decoder — libsndfile carries only an
+unimplemented stub — and no Rust crate reads it; a `.rx2` is converted to WAV
+first (chirashi, `chirashi loop.rx2 -o loop.wav`, or ReCycle/Reason). On the
+web the formats above decode the same way, and the browser decodes the rest
+(M4A/AAC, Opus, WebM) through `decode_audio_data`. The matrix is pinned by
+`crates/orb-engine/tests/sampler_formats.rs` (31 fixtures in
+`crates/orb-engine/tests/fixtures/sampler/`, synthesized 440 Hz sines).
 
 ## 20. The panel as the plugin's editor (task-201)
 

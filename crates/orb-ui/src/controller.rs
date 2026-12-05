@@ -238,40 +238,15 @@ impl App {
         let c = p.c;
         match c.kind.as_str() {
             // display only; the 808's mod window takes no input of its own (its press gives the
-            // row the focus, as any press in a row does)
-            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" => false,
+            // row the focus, as any press in a row does); the 3-M4T1C's wave screen shows
+            // the sample whole, with no trim
+            "area" | "steps" | "display" | "led" | "meter" | "modview" | "label" | "wave" => false,
             "knob" | "lfoknob" => {
                 self.knob(ui, view, p);
                 false
             }
             "fader" => {
                 self.fader(ui, view, p);
-                false
-            }
-            // The 3-M4T1C's wave screen: a click or drag trims the lane's region (the
-            // pointer's nearer edge moves), a double click resets it to the sample.
-            "wave" => {
-                let r = hit(ui, p, view);
-                if r.double_clicked() {
-                    self.panel.wave_reset();
-                } else if (r.clicked() || r.drag_started() || r.dragged())
-                    && let Some(pos) = r.interact_pointer_pos()
-                {
-                    let frac = ((pos.x - r.rect.left()) / r.rect.width()).clamp(0.0, 1.0);
-                    self.panel.wave_drag(frac, r.clicked() || r.drag_started());
-                }
-                false
-            }
-            // The rack's `+` button (Module 5, Passo 2): a primary click opens the
-            // Add instrument menu, anchored to the button; the menu is the same
-            // code as the rack background's (`add_menu_contents`). Without the
-            // flag the button is hidden (`App::hidden`), so this never runs.
-            "rackadd" => {
-                #[cfg(feature = "rack-modular")]
-                {
-                    let r = hit(ui, p, view);
-                    egui::Popup::menu(&r).show(|ui| self.add_menu_contents(ui));
-                }
                 false
             }
             // A collapsed bar's button (Module 5, Passo 3): a primary click expands
@@ -457,11 +432,13 @@ impl App {
         ui.data_mut(|d| d.insert_temp(id, g));
     }
 
-    /// The step strips of the two drum machines: press sets the step to the opposite (808)
-    /// or the cycled value (909) and a drag paints every crossed step with that value.
+    /// The step strips of the two drum machines and the 3-M4T1C: press sets the step to
+    /// the opposite (808) or the cycled value (909, sampler) and a drag paints every
+    /// crossed step with that value.
     fn drum_strips(&mut self, ui: &mut Ui, view: &View, layout: &Layout) {
         for (n, s) in layout.strips.iter().enumerate() {
             let is808 = s.section == "tr808";
+            let is_sampler = s.section == "ondamoler";
             let rect = view.rect(s.x, s.y, s.w, s.h);
             // keyed by the place in the layout too, so that a skin may show a strip twice
             let r = ui.interact(
@@ -485,6 +462,10 @@ impl App {
                     if !g.down {
                         g.new_value = if is808 {
                             u8::from(!self.panel.steps808[self.panel.inst808][step as usize])
+                        } else if is_sampler {
+                            // Cmd and Option on macOS, Ctrl and Alt elsewhere (task-281)
+                            let m = ui.input(|i| behavior::step_mods(i.modifiers));
+                            self.panel.step_sampler_new_value(step as usize, m)
                         } else {
                             // Cmd and Option on macOS, Ctrl and Alt elsewhere (task-281)
                             let m = ui.input(|i| behavior::step_mods(i.modifiers));
@@ -497,6 +478,8 @@ impl App {
                     for s in a..=b {
                         if is808 {
                             self.panel.set_step808(s as usize, g.new_value != 0);
+                        } else if is_sampler {
+                            self.panel.set_step_sampler(s as usize, g.new_value);
                         } else {
                             self.panel.set_step909(s as usize, g.new_value);
                         }
