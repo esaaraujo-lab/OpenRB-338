@@ -3,6 +3,98 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (VST — painel clonado da 303 no editor: itens 7, 2, 1-UI, 4, 5)
+
+- **O que:** integração do painel 303 clonado do ORB-338X (`8e77c6c`) no editor
+  do plugin, um commit por item, branch `vst-plugin-4-canais`:
+  - **(7) LFO runner + audition — `707b140`:** porte de `lfo.rs` (constantes,
+    `Shape`/`Mode`, `Runner`, `modulate`/`free_hz`/`sync_beats`, `lfo_base`/
+    `lfo_sent`/`lfo_reset_knobs`/`lfo_knob_moved`/`lfo_arc`/`lfo_step`/
+    `lfo_step_hidden`) e `audition.rs` (só o caminho de nota da 303:
+    `play_mono`/`render_note`/`audition_song`/`audition_step`/`audition_note`);
+    arco do LFO no desenho do knob (polilinha verde, egui 0.37 não tem
+    `Painter::arc`); `Link::send_value`/`preview`; `Panel::audition`;
+    `hidden_tick` via `eframe::App::logic`. Testes: `lfo` 8 pass, `audition` 1.
+  - **(2) SOLO/MUTE — `7733ea2`:** `Panel.solo/mute` + `apply_channels` (o
+    mute lembrado sobrevive a um SOLO que silencia o canal) + `lamps_loaded`;
+    SOLO só no cabeçalho da coluna MIX dos canais 1–2; mute no top strip e no
+    LED de atividade escrevem o mesmo mute lembrado; Shift+clique limpa o
+    tipo; persistência `mixer{n}.solo/mute` no RGEN v2 e no OGEN (via
+    `GenState`). Testes: `solo` 3, `mute` 2, `shift_press` 1.
+  - **(1)-UI banda de FX dedicado por canal na coluna MIX — `3968d7d`:**
+    rótulos MIX ligam/desligam o efeito (`fx_tb303_N_<plate>.on`); o editor
+    manda a caixa de Studio quando o dedicado muda (`studio_frame` compara
+    com `last_dedicated`); o plugin guarda só os 4 canais fixos
+    (`set_studio_settings` descarta `Fixed(4)`/módulos) e `build_song` deriva
+    o dedicado do RFXD da song; abrir uma song semeia o painel (canal sem
+    rack tem as 4 placas forçadas off). `docs/plugin.md` §5. Testes:
+    `dedicated` 6 (orb-ui) + 2 (orb-plugin), `label` 3, `no_plate` 1.
+  - **(4) .rbsx no plugin — `b162262`:** `load_song`/`build_song` derivam o
+    `GenState` e o `Ogen.extra` da song (OGEN vence o RGEN; sem chunk, o
+    painel novo com o ganho de song nova on); `Embed` carrega `gen_state()`/
+    `ogen()`; `Doc::from_json` re-deriva dos bytes (sem song, a flag é o
+    ganho de song nova salvo); File > Open já aceitava `.rbsx`;
+    `docs/plugin.md` §5/§6. Testes: `gen_state` 1, `ogen` 1, `drum_gain` 2,
+    `rbsx` 8.
+  - **(5) fonte Inter — `54461f0`:** `crates/orb-ui/src/fonts.rs` (cópia do
+    ORB sobre o TTF que já existe em `orb-ui-art/fonts`, sem duplicar;
+    `egui` em vez de `eframe::egui`, porque o editor toma o orb-ui sem a
+    feature `app`); `install()` em `EditorApp::build` (o
+    `SystemFontProvider` continua registrado atrás de Inter: `set_fonts`
+    troca só as definições), em `main.rs` e na entrada web. Teste `fonts` 1.
+- **Adaptações e limites (para o próximo agente):** sem `Command::Modulate` /
+  lanes de automação (o Reborn não tem `automation.rs` nem `MixerParams.lfo` —
+  o LFO modula ao redor do valor do painel via `send_value`, gravado como
+  qualquer movimento de knob); sem `lfo_pause`/`lfo_around` (só existem no
+  arranger do ORB, que o Reborn não tem); SOLO/MUTE por som de bateria FORA —
+  não existe caminho `VoiceMix`/`silent` no engine; canais 3–4 (808/909) NÃO
+  têm controle de SOLO na UI (sem coluna MIX e sem espaço no top strip de
+  44 px — follow-up); dedicado é chave de estado, não parâmetro do host
+  (~14 valores/canal explodiriam o `COUNT`), não automatizável; OGEN vence o
+  RGEN por atacado e as linhas guardadas ficam verbatim.
+- **Dois bugs achados ao verificar o item 4 (ambos no `b162262`):**
+  (a) `rbsx::is_gen_key` não reconhecia `mixerN.mute` nem `drum_gain` —
+  desde o item 2 as linhas vazavam para `Ogen.extra` e duplicavam no
+  re-save; 4 testes de round-trip do `rbsx` estavam quebrados desde então
+  (os filtros do item 2 nunca os rodaram). (b) `Doc::from_json` deixava o
+  `gen_state` no default — um restore de song nova vinha com
+  `gen_state.drum_gain=false` contra `drum_gain=true` do `Doc::new_song`;
+  agora o `from_json` deriva dos bytes (ou da flag salva, sem song).
+- **Caveat de teste pré-existente:** `cargo test -p orb-plugin --lib`
+  sozinho NÃO compila (orb-ui sem a feature `app` não tem eframe,
+  `app.rs:1499`); rodar sempre unificado (`-p orb-plugin -p orb-ui`).
+  `cargo check -p orb-ui -p orb-plugin` limpo; fmt nightly
+  (`nightly-2026-10-18`) limpo em todos os itens.
+- **Aceite do plano (a conferir no editor do plugin):** RNDM abre o
+  GENERATE; RATE/AMT modulam de verdade; os 16 LEDs mostram o step tocando
+  e o edit step, e o clique escolhe o edit step; clicar nas imagens de
+  waveform troca serra/quadrada; com a música parada, clicar numa tecla em
+  pitch mode toca a nota (fora do pitch mode dispara a audition). NÃO
+  tocado: sampler (item 8, EM ESPERA — rework com motor da 909 em outra
+  frente), plugins separados + botão de MIDI (construção final, espera
+  clone/sampler + MIDI no main), nada de release.
+- **QC (`scripts/qc.sh --ui`, 05/12):** fmt ok, clippy_wasm ok, engine ok;
+  a suíte `orb-ui --no-fail-fast` falha nos MESMOS 10 testes da base
+  `38a7f76` (medido num worktree temporário, removido depois): 1
+  `a_frame_of_the_panel` + 1 `part_textures` + 2 `skin` + 6 `wired` — a
+  lista NÃO cresceu. `a_frame_of_the_panel` é pré-existente do merge do
+  clone: 805 shapes / 715 meshes na base E no head (idênticos — estes 5
+  itens não somam nenhuma shape), contra o teto 680/650 de quando o painel
+  tinha 559 shapes (2026-10-30); subir o teto é decisão do Elton/parente
+  (Decide), não deste agente. Dois achados do QC, corrigidos no commit de
+  fix: (a) clippy_wasm `needless_borrow` em `menu.rs:799`
+  (`apply_dedicated(&prefix, ...)`); (b) o teste de integração
+  `plugin_mode_cursor` não compilava (faltava o campo `dedicated` do
+  `SongView`, do item 1-UI). A suíte completa só foi rodada com
+  `--no-fail-fast` porque o `qc.sh` para no primeiro binário vermelho.
+- **Regressão achada pelo QC e corrigida (item 7, `wired.rs`):** o teste
+  `the_303_step_editor_edits_the_pattern_as_the_original` passou a falhar:
+  em pitch mode, a tecla num step de rest agora manda também `[0, 1, 5, 0]`
+  (o rest vira nota) e o pattern do engine fica com rest 0 no step 2 — é o
+  comportamento do ORB (o teste dele já espera os 3 eventos e rest 0); a
+  base deixava painel e engine com rest 1 e a nota nunca soava. O teste foi
+  atualizado para a expectativa do ORB.
+
 ## 2026-12-05 (VST 4 canais, item 6 — settings unificados pattern/song)
 
 - **O que:** porte do `FORK_SHARED_MODES` do ORB-338X: `Frame.shared_modes` (lido do
