@@ -3,6 +3,71 @@
 One entry per delivered change or diagnosed problem. Format: date, what, the commit, and the
 next agent's takeaway. Read this file at session start; do not re-derive what is here.
 
+## 2026-12-05 (3-M4T1C como 909 — Passos 2 a 6; branch sampler-909-engine)
+
+- **Passo 2 — painel novo + dono do estado** (`59a4547` + `e7f4d92`):
+  o tick embaralhado chega ao sampler (`frame` → `Studio` → `Sampler`,
+  teste novo; o limite conhecido do motor está corrigido, não é follow-up);
+  o painel é a geometria da 909 (366×115, 16 step keys, PATTERN 1–8/BANK/
+  SHUFFLE/STEPS, 2 fileiras de knobs) em dark + onda verde, nunca o
+  gunmetal+laranja industrial; wave screen mostra o sample inteiro da lane
+  seleccionada; LOAD por lane guarda os bytes originais (`SampleRef`) com
+  tecto de 16 MiB; o estado vive no documento/modelo
+  (`Panel::sampler_patterns`, `sampler_pattern`/`sampler_bank`,
+  `sampler_samples`, tabela `SAMPLER_KNOB_BYTES` + `Panel::sampler_params()`);
+  a clássica não muda. `frame_cost` subiu de 805 para 846 shapes (teto 680,
+  pré-existente, NÃO mexido); `part_textures` continua a falhar 1, com as
+  contagens 237 vs 238 (eram 188 vs 189 — o painel cresceu).
+- **Passo 3 — rack fixo** (`6161edf`): `rack.add`, o menu Add instrument,
+  `App::add_module` e `Cmd::AddModule` sumiram, para todos os kinds. Não
+  havia item "Add instrument" na barra de menu (só o menu de contexto do
+  espaço vazio + o botão `+`). Duplicar/remover/recolher ficam; duplicar
+  uma fileira fixa foi DESACTIVADO (a cópia seria uma máquina nova — o rack
+  é fixo), duplicar um módulo fica. Os testes põem os módulos presentes
+  directamente (`present_module` + `reset_next_module_id` agora público).
+  Contagem de controlos 588 → 587; arte `check` 384 parts × 3 scales, 0
+  problemas. Os 2 falhanços de `rack` com as features do CI
+  (`a_dedicated_rack_on_a_fixed_row...`, `adding_a_dedicated_rack...`) são
+  PRÉ-EXISTENTES (falam no `6f3b889` também: o label do rack tem kind `bg`,
+  geometria, por isso `layout().control()` nunca o encontra — bug de teste
+  antigo, fora deste trabalho). O falhanço das strips da 808 era regressão
+  do Passo 2 (`ondamoler.strip`) e foi corrigido no teste.
+- **Passo 4 — chunk SMPL** (`410e0db`): `rbs::Smpl` v1 (32 patterns em
+  forma 909 + 33 params + por lane nome/formato/bytes originais),
+  `Song.smpl`, parse tolerante, write só quando presente;
+  `document::smpl_of` (None com o sampler vazio, para a música antiga
+  escrever byte-idêntica), `Panel::apply_smpl`/`clear_sampler` (lane acima
+  de 16 MiB é saltada com aviso, nunca falha o load), `adopt_as` descodifica
+  cada lane para o player e a wave screen. rbs 40 passed + corpus 4 passed.
+- **Passo 5 — exportar `.rbs` padrão** (`6f57514`): File > Export Standard
+  .rbs (nativo + web) tira todos os fork chunks (RKIT, RACK, RFXD, RGEN,
+  SMPL, OGEN) depois do compose; os 4 dispositivos ficam byte-idênticos
+  (teste novo). A acção NÃO existia no código — o plano assumia que sim.
+  Também corrigido o typo `into_owned` do LOAD web, achado pelo check wasm.
+- **Passo 6 — docs:** `memory/t8-sampler.md` reescrito (motor/painel/
+  persistência/exportar); `docs/ui_spec.md` §18 (item de menu + os chunks
+  do fork); esta entrada.
+- **Gates:** lib orb-ui 234 passed; menu 79 passed (era 78); interaction
+  9/23/78 por suite; engine `studio` 44 passed; rbs 40 + corpus 4; fmt
+  nightly-2026-10-18 e clippy `-D warnings` verdes (orb-ui, orb-engine,
+  rbs); wasm lib check verde. A lista dos 9 conhecidos não cresceu (skin 2,
+  wired 6, part_textures 1). `scripts/qc.sh --ui` fica para o parent (VM).
+- **Decides para o Elton (plano §9, NÃO decidir por ele):**
+  1. **Compatibilidade — A (implementada) vs B.** A: o `.rbse` leva tudo do
+     sampler (patterns + samples no `SMPL`); fora do Reborn a parte dele
+     some e o resto toca byte-idêntico. B: o `.rbs` padrão dobraria os
+     patterns do sampler no slot da 909, sacrificando os patterns da 909
+     verdadeira. Recomendação: A. Se ele escolher B, só o Passo 5 muda.
+  2. **Tecto do `SMPL`: 16 MiB totais** (precedente T10). Acima disso, aviso
+     e a lane fica sem sample; nunca falhar o load.
+  3. **Lanes: 11 + AC** (a forma da 909), em vez das 8 actuais.
+- **Em aberto (follow-ups, não deste trabalho):** o pattern seleccionado
+  do sampler não persiste (o SMPL v1 não o carrega; um load começa no
+  pattern 0); o `adopt_as` do plugin retorna antes do apply do SMPL, por
+  isso uma música aberta no plugin não carrega ainda o estado do sampler;
+  o sampler ainda não tem `midi_event` (canal 5 descartado até à frente do
+  sampler, cf. frente MIDI 05/12 08:14).
+
 ## 2026-12-05 (3-M4T1C como 909 — Passos 0 e 1; branch sampler-909-engine)
 
 - **Passo 0 — rebase do `sampler-formats`:** cherry-pick de `72c4c99` sobre o

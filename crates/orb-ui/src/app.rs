@@ -2500,7 +2500,9 @@ fn envelope_of(frames: &[[f32; 2]]) -> Vec<f32> {
     let per = frames.len().div_ceil(N);
     let mut peak = 0.0f32;
     for (i, bucket) in out.iter_mut().enumerate() {
-        let s = &frames[i * per..((i + 1) * per).min(frames.len())];
+        // a sample shorter than the 256 buckets leaves the tail buckets empty
+        // (a start past the end would panic on the slice)
+        let s = &frames[(i * per).min(frames.len())..((i + 1) * per).min(frames.len())];
         let m = s
             .iter()
             .fold(0.0f32, |a, f| a.max(f[0].abs().max(f[1].abs())));

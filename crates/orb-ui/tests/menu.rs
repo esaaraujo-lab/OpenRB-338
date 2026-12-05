@@ -699,6 +699,72 @@ fn standard_rbs_strips_every_fork_chunk_but_keeps_the_devices() {
     assert_eq!(back.tb303, song.tb303);
 }
 
+/// A minimal mono 16-bit PCM WAV at 44100 Hz, for a lane's sample.
+fn tiny_wav(payload: &[u8]) -> Vec<u8> {
+    let mut out = b"RIFF".to_vec();
+    out.extend_from_slice(&(36 + payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt \x10\0\0\0");
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes());
+    out.extend_from_slice(&44100u32.to_le_bytes());
+    out.extend_from_slice(&88200u32.to_le_bytes());
+    out.extend_from_slice(&2u16.to_le_bytes());
+    out.extend_from_slice(&16u16.to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+    out.extend_from_slice(payload);
+    out
+}
+
+/// A song saved with SMPL reopens with its sampler state: the pattern, the
+/// sample and no skip warning.
+#[test]
+fn adopting_a_song_with_smpl_loads_its_patterns_and_samples() {
+    let path = root().join("tests/songs/shipped/Silent Default Song.rbs");
+    let opened = session::open_song(&path).unwrap();
+    let (mut link, audio) = Link::new(tables(), Some(samples()));
+    let mut panel = Panel::new();
+    link.load(&opened.engine, Some(samples()), &mut panel)
+        .unwrap();
+    panel.set_step_sampler(0, 2);
+    panel.sampler_samples[0] = Some(orb_ui::model::SampleRef {
+        name: "kick.wav".into(),
+        format: "wav".into(),
+        bytes: Arc::new(tiny_wav(&[0, 128, 255, 127, 0, 0, 0, 0])),
+    });
+    let song = compose(
+        &opened.source,
+        &panel,
+        &link,
+        &opened.engine.mod_name,
+        &[],
+        &[],
+        None,
+        orb_ui::document::smpl_of(&panel),
+    );
+    assert!(song.smpl.is_some());
+    let bytes = song.write().unwrap();
+    drop(audio);
+    let reopened = session::open_bytes(&bytes, "smpl-test.rbs").unwrap();
+    let mut app = App::new(Panel::new(), None);
+    let (link, audio) = Link::new(tables(), Some(samples()));
+    app.link = Some(link);
+    app.samples = Some(samples());
+    app.adopt(Path::new("smpl-test.rbs"), reopened);
+    // pattern 0, step 0, BD (column 1): 2 + 12 * 0 + 1
+    assert_eq!(app.panel.sampler_patterns[3], 2);
+    assert_eq!(
+        app.panel.sampler_samples[0].as_ref().unwrap().name,
+        "kick.wav"
+    );
+    assert!(
+        app.status.as_deref().is_none_or(|s| !s.contains("skipped")),
+        "status: {:?}",
+        app.status
+    );
+    drop(audio);
+}
+
 /// What differs between two songs, for the message of a failing test.
 fn first_difference(a: &rbs::Song, b: &rbs::Song) -> String {
     macro_rules! chk {
