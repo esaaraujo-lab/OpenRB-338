@@ -368,8 +368,14 @@ impl MidiRuntime {
 impl crate::app::App {
     /// Apply new MIDI settings (from the Options menu's toggles): store them, mark the file dirty,
     /// reconfigure the runtime, surface any port error once, and save. The runtime opens or
-    /// closes its ports and the router's sync/remote/channel as needed.
+    /// closes its ports and the router's sync/remote/channel as needed. The runtime owns the
+    /// learned map (Learn and Clear write it), so the settings take the runtime's map: a
+    /// settings change never clobbers a bind made since the last save.
     pub fn set_midi_settings(&mut self, midi: crate::settings::MidiSettings) {
+        let mut midi = midi;
+        if let Some(m) = self.midi.as_mut() {
+            midi.learn = crate::settings::LearnedSettings::from_map(m.learned_map());
+        }
         self.settings.set_midi(midi.clone());
         let mut err = None;
         if let Some(m) = self.midi.as_mut() {

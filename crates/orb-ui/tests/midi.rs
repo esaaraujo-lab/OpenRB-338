@@ -158,3 +158,49 @@ fn midi_runtime_translates_live_notes_to_commands() {
         "303-1 still plays"
     );
 }
+
+#[test]
+fn midi_window_opens_from_the_menu_command() {
+    use eframe::egui::{self, Modifiers, Pos2, RawInput, Rect, Vec2};
+    use orb_ui::app::App;
+    use orb_ui::layout::{PANEL_H, PANEL_W};
+    use orb_ui::menu::Cmd;
+    use orb_ui::midi::MidiRuntime;
+
+    let (link, _audio) = Link::new(
+        Arc::new(Tables::new()),
+        Some(rbm::standard::builtin_samples()),
+    );
+    let mut app = App::with_link(Panel::new(), link, None);
+    app.midi = Some(MidiRuntime::new());
+    app.command(Cmd::MidiSettings);
+    assert!(app.midi_is_open(), "the menu command opens the MIDI window");
+    // headless frames draw the window: its title and sections show as text shapes
+    let ctx = egui::Context::default();
+    egui_extras::install_image_loaders(&ctx);
+    let mut shown = Vec::new();
+    for _ in 0..2 {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(PANEL_W, PANEL_H))),
+            time: Some(0.016),
+            events: vec![egui::Event::ModifiersChanged(Modifiers::NONE)],
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| app.show(ui));
+        out.textures_delta.clear();
+        shown = out
+            .shapes
+            .iter()
+            .filter_map(|c| match &c.shape {
+                egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+                _ => None,
+            })
+            .collect();
+    }
+    for needle in ["MIDI", "Ports", "Sync", "Remote", "Learn"] {
+        assert!(
+            shown.iter().any(|t| t.contains(needle)),
+            "the window shows {needle}: {shown:?}"
+        );
+    }
+}

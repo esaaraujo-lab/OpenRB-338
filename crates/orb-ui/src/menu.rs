@@ -107,6 +107,8 @@ pub enum Cmd {
     /// Options > Send MIDI Clock (the standalone app only, task-184): the app is a MIDI Clock
     /// master, emitting 0xF8 pulses and Start/Stop so other instances follow this one's tempo.
     ToggleSendClock,
+    /// Options > MIDI... (the standalone app only, task-195): the MIDI settings window.
+    MidiSettings,
     /// Help > Plugin Usage (a plugin's editor only, task-221).
     PluginUsage,
     /// Options > Output Routing... (a plugin's editor only, task-300).
@@ -1538,6 +1540,10 @@ impl App {
                 m.send_clock = !m.send_clock;
                 self.set_midi_settings(m);
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            Cmd::MidiSettings => self.show_midi(),
+            #[cfg(target_arch = "wasm32")]
+            Cmd::MidiSettings => {}
             #[cfg(target_arch = "wasm32")]
             Cmd::ToggleMidiSync | Cmd::ToggleMidiRemote | Cmd::ToggleSendClock => {}
             Cmd::PluginUsage => {
@@ -2726,6 +2732,10 @@ impl App {
                 let mut send = self.settings.midi.send_clock;
                 if ui.checkbox(&mut send, "Send MIDI Clock").changed() {
                     *cmd = Some(Cmd::ToggleSendClock);
+                    ui.close();
+                }
+                if item(ui, "MIDI...", None) {
+                    *cmd = Some(Cmd::MidiSettings);
                     ui.close();
                 }
             }

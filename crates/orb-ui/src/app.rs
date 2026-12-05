@@ -328,6 +328,13 @@ pub struct App {
     pub(crate) audio_serial: u32,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) audio_ui: crate::audio_window::AudioUi,
+    /// The same for the Options > MIDI window (`App::midi_ui`, task-195).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) midi_open: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) midi_serial: u32,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) midi_ui: crate::midi_window::MidiUi,
     /// The same for the Help > Keyboard Shortcuts window (`App::key_help_ui`).
     pub(crate) key_help_open: bool,
     pub(crate) key_help_serial: u32,
@@ -523,6 +530,12 @@ impl App {
             audio_serial: 0,
             #[cfg(not(target_arch = "wasm32"))]
             audio_ui: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            midi_open: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            midi_serial: 0,
+            #[cfg(not(target_arch = "wasm32"))]
+            midi_ui: Default::default(),
             key_help_open: false,
             key_help_serial: 0,
             plugin_usage_open: false,
@@ -2321,6 +2334,21 @@ impl App {
                 if let Some(e) = midi.error.take() {
                     midi_err = Some(e);
                 }
+                // the sampler's live notes go to its module, once the sampler-909 front
+                // gives it one (D3): route by the rack's sampler module id, if any
+                let sampler = self
+                    .modules
+                    .iter()
+                    .find(|m| m.kind == orb_engine::rack::ModuleKind::Sampler)
+                    .map(|m| m.id);
+                midi.set_sampler_module(sampler);
+                // Learn changed the map (a bind or a Clear): persist it
+                if midi.take_learned_changed() {
+                    let mut s = self.settings.midi.clone();
+                    s.learn = crate::settings::LearnedSettings::from_map(midi.learned_map());
+                    self.settings.set_midi(s);
+                    let _ = self.settings.save();
+                }
             }
             link.sync(&mut self.panel);
             // a plugin's Play light is its preview, not the engine's play state: the host's
@@ -2373,6 +2401,8 @@ impl App {
         self.key_help_ui(&ctx);
         #[cfg(not(target_arch = "wasm32"))]
         self.audio_ui(&ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        self.midi_ui(&ctx);
         self.plugin_usage_ui(&ctx);
         self.routing_ui(&ctx);
         self.mod_info_ui(&ctx);
