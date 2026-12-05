@@ -485,6 +485,29 @@ tr808.slot4_switch	tr808	vswitch	switch_808_1	193	450	11	17
 tr808.slot5_switch	tr808	vswitch	switch_808_1	215	450	11	17
 tr808.slot6_switch	tr808	vswitch	switch_808_0	236	450	11	17
 tr808.slot7_switch	tr808	vswitch	switch_808_0	259	450	11	17
+tr808.flip	tr808	toggle	flip_off	102	425.5	17	14
+tr808.mute1	tr808	sololed	drum808mute_off	140.5	403	7	7
+tr808.solo1	tr808	sololed	drum808solo_off	140.5	410	7	7
+tr808.mute2	tr808	sololed	drum808mute_off	162.5	403	7	7
+tr808.solo2	tr808	sololed	drum808solo_off	162.5	410	7	7
+tr808.mute3	tr808	sololed	drum808mute_off	184.5	403	7	7
+tr808.solo3	tr808	sololed	drum808solo_off	184.5	410	7	7
+tr808.mute4	tr808	sololed	drum808mute_off	206.5	403	7	7
+tr808.solo4	tr808	sololed	drum808solo_off	206.5	410	7	7
+tr808.mute5	tr808	sololed	drum808mute_off	228.5	403	7	7
+tr808.solo5	tr808	sololed	drum808solo_off	228.5	410	7	7
+tr808.mute6	tr808	sololed	drum808mute_off	250.5	403	7	7
+tr808.solo6	tr808	sololed	drum808solo_off	250.5	410	7	7
+tr808.mute7	tr808	sololed	drum808mute_off	272.5	403	7	7
+tr808.solo7	tr808	sololed	drum808solo_off	272.5	410	7	7
+tr808.mute8	tr808	sololed	drum808mute_off	294.5	403	7	7
+tr808.solo8	tr808	sololed	drum808solo_off	294.5	410	7	7
+tr808.mute9	tr808	sololed	drum808mute_off	316.5	403	7	7
+tr808.solo9	tr808	sololed	drum808solo_off	316.5	410	7	7
+tr808.mute10	tr808	sololed	drum808mute_off	338.5	403	7	7
+tr808.solo10	tr808	sololed	drum808solo_off	338.5	410	7	7
+tr808.mute11	tr808	sololed	drum808mute_off	360.5	403	7	7
+tr808.solo11	tr808	sololed	drum808solo_off	360.5	410	7	7
 tr808.mod_view	tr808	modview	mod_view	367.2	399.2	84.4	106	glass=mod_view_glass picture=4.2,3.7,76,76 name=2,86,80.4,19 font=6.6 ink=e8e2c2
 tr808.select_bd	tr808	area	sel808_BD	123.6	467.6	17.8	9.2
 tr808.step1	tr808	steps	step808_red_on	106	485.2	12.6	19
@@ -503,6 +526,47 @@ tr808.step13	tr808	steps	step808_white_on	298	485.2	12.6	19
 tr808.step14	tr808	steps	step808_white_off	314	485.2	12.6	19
 tr808.step15	tr808	steps	step808_white_off	330	485.2	12.6	19
 tr808.step16	tr808	steps	step808_white_off	346	485.2	12.6	19
+mix808.activity	mix808	chanled	power_14x14_off	542	398	14	14
+mix808.solo	mix808	toggle	solo_14x14_off	553	398	14	14
+mix808.meter	mix808	meter	meter_8x12_8	596	399	8	12
+mix808.pan	mix808	knob	knob_22	546	421	22	22	span=64
+mix808.level	mix808	fader	fader_track	549.5	453	15	54	handle=11
+mix808.delay_label	mix808	label	mixlbl_delay	569.5	435	20	4
+mix808.delay	mix808	knob	knob_small	572.5	420	14	14	span=64
+mix808.dist_label	mix808	label	mixlbl_dist	569.5	457	20	4
+mix808.dist	mix808	knob	knob_small	572.5	442	14	14	span=64
+mix808.pcf_label	mix808	label	mixlbl_pcf	569.5	479	20	4
+mix808.pcf	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.comp_label	mix808	label	mixlbl_comp	569.5	501	20	4
+mix808.comp	mix808	knob	knob_small	572.5	486	14	14	span=64
+mix808.eq_hi	mix808	knob	knob_small	590.5	430.42	14	14	span=64
+mix808.eq_mid	mix808	knob	knob_small	590.5	452.42	14	14	span=64
+mix808.eq_lo	mix808	knob	knob_small	590.5	474.42	14	14	span=64
+mix808.rvrb_label	mix808	label	mixlbl_rvrb	569.5	435	20	4
+mix808.rvrb	mix808	knob	knob_small	572.5	420	14	14	span=64
+mix808.rvrb_b_label	mix808	label	mixlbl_rvrb	569.5	435	20	4
+mix808.rvrb_b	mix808	knob	knob_small	572.5	420	14	14	span=64
+mix808.cho_label	mix808	label	mixlbl_cho	569.5	479	20	4
+mix808.cho	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.fla_label	mix808	label	mixlbl_fla	569.5	479	20	4
+mix808.fla	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.pha_label	mix808	label	mixlbl_pha	569.5	479	20	4
+mix808.pha	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.cho_b_label	mix808	label	mixlbl_cho	569.5	479	20	4
+mix808.cho_b	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.fla_b_label	mix808	label	mixlbl_fla	569.5	479	20	4
+mix808.fla_b	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.pha_b_label	mix808	label	mixlbl_pha	569.5	479	20	4
+mix808.pha_b	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.c	mix808	ccompkey	mixc_off	592.5	495	10	12
+mix808.delay_b_label	mix808	label	mixlbl_delay	569.5	435	20	4
+mix808.delay_b	mix808	knob	knob_small	572.5	420	14	14	span=64
+mix808.dist_b_label	mix808	label	mixlbl_dist	569.5	457	20	4
+mix808.dist_b	mix808	knob	knob_small	572.5	442	14	14	span=64
+mix808.pcf_b_label	mix808	label	mixlbl_pcf	569.5	479	20	4
+mix808.pcf_b	mix808	knob	knob_small	572.5	464	14	14	span=64
+mix808.comp_b_label	mix808	label	mixlbl_comp	569.5	501	20	4
+mix808.comp_b	mix808	knob	knob_small	572.5	486	14	14	span=64
 tr909.ac_level	tr909	knob	knob_909	99	538	12	12	span=41
 tr909.bd_tune	tr909	knob	knob_909	120	538	12	12	span=41
 tr909.bd_level	tr909	knob	knob_909	140	538	12	12	span=41
@@ -532,6 +596,29 @@ tr909.cc_tune	tr909	knob	knob_909	414	564	12	12	span=41
 tr909.rc_tune	tr909	knob	knob_909	434	564	12	12	span=41
 tr909.flam	tr909	knob	knob_909	99	586	12	12	span=41
 tr909.flam_button	tr909	toggle	toggle_flam_on	97.6	602.6	14.8	14.8
+tr909.flip	tr909	toggle	flip909_off	97.5	565.5	17	14
+tr909.mute1	tr909	sololed	drum909mute_off	127	524.5	9	9
+tr909.solo1	tr909	sololed	drum909solo_off	136	524.5	9	9
+tr909.mute2	tr909	sololed	drum909mute_off	169	524.5	9	9
+tr909.solo2	tr909	sololed	drum909solo_off	178	524.5	9	9
+tr909.mute3	tr909	sololed	drum909mute_off	211	524.5	9	9
+tr909.solo3	tr909	sololed	drum909solo_off	220	524.5	9	9
+tr909.mute4	tr909	sololed	drum909mute_off	253	524.5	9	9
+tr909.solo4	tr909	sololed	drum909solo_off	262	524.5	9	9
+tr909.mute5	tr909	sololed	drum909mute_off	295	524.5	9	9
+tr909.solo5	tr909	sololed	drum909solo_off	304	524.5	9	9
+tr909.mute6	tr909	sololed	drum909mute_off	327	524.5	9	9
+tr909.solo6	tr909	sololed	drum909solo_off	336	524.5	9	9
+tr909.mute7	tr909	sololed	drum909mute_off	347	524.5	9	9
+tr909.solo7	tr909	sololed	drum909solo_off	356	524.5	9	9
+tr909.mute8	tr909	sololed	drum909mute_off	369	524.5	9	9
+tr909.solo8	tr909	sololed	drum909solo_off	378	524.5	9	9
+tr909.mute9	tr909	sololed	drum909mute_off	389	524.5	9	9
+tr909.solo9	tr909	sololed	drum909solo_off	398	524.5	9	9
+tr909.mute10	tr909	sololed	drum909mute_off	411	524.5	9	9
+tr909.solo10	tr909	sololed	drum909solo_off	420	524.5	9	9
+tr909.mute11	tr909	sololed	drum909mute_off	431	524.5	9	9
+tr909.solo11	tr909	sololed	drum909solo_off	440	524.5	9	9
 tr909.select_bd	tr909	area	sel909_BD	116.8	514.6	39.6	9.2
 tr909.step1	tr909	steps	step909_2	119	595.4	16.4	16.8
 tr909.step2	tr909	steps	step909_0	140	595.4	16.4	16.8
@@ -549,6 +636,47 @@ tr909.step13	tr909	steps	step909_2	371	595.4	16.4	16.8
 tr909.step14	tr909	steps	step909_0	392	595.4	16.4	16.8
 tr909.step15	tr909	steps	step909_1	413	595.4	16.4	16.8
 tr909.step16	tr909	steps	step909_0	434	595.4	16.4	16.8
+mix909.activity	mix909	chanled	power_14x14_off	542	513	14	14
+mix909.solo	mix909	toggle	solo_14x14_off	553	513	14	14
+mix909.meter	mix909	meter	meter_8x12_3	596	514	8	12
+mix909.pan	mix909	knob	knob_22	546	536	22	22	span=64
+mix909.level	mix909	fader	fader_track	549.5	568	15	54	handle=11
+mix909.delay_label	mix909	label	mixlbl_delay	569.5	550	20	4
+mix909.delay	mix909	knob	knob_small	572.5	535	14	14	span=64
+mix909.dist_label	mix909	label	mixlbl_dist	569.5	572	20	4
+mix909.dist	mix909	knob	knob_small	572.5	557	14	14	span=64
+mix909.pcf_label	mix909	label	mixlbl_pcf	569.5	594	20	4
+mix909.pcf	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.comp_label	mix909	label	mixlbl_comp	569.5	616	20	4
+mix909.comp	mix909	knob	knob_small	572.5	601	14	14	span=64
+mix909.eq_hi	mix909	knob	knob_small	590.5	545.42	14	14	span=64
+mix909.eq_mid	mix909	knob	knob_small	590.5	567.42	14	14	span=64
+mix909.eq_lo	mix909	knob	knob_small	590.5	589.42	14	14	span=64
+mix909.rvrb_label	mix909	label	mixlbl_rvrb	569.5	550	20	4
+mix909.rvrb	mix909	knob	knob_small	572.5	535	14	14	span=64
+mix909.rvrb_b_label	mix909	label	mixlbl_rvrb	569.5	550	20	4
+mix909.rvrb_b	mix909	knob	knob_small	572.5	535	14	14	span=64
+mix909.cho_label	mix909	label	mixlbl_cho	569.5	594	20	4
+mix909.cho	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.fla_label	mix909	label	mixlbl_fla	569.5	594	20	4
+mix909.fla	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.pha_label	mix909	label	mixlbl_pha	569.5	594	20	4
+mix909.pha	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.cho_b_label	mix909	label	mixlbl_cho	569.5	594	20	4
+mix909.cho_b	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.fla_b_label	mix909	label	mixlbl_fla	569.5	594	20	4
+mix909.fla_b	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.pha_b_label	mix909	label	mixlbl_pha	569.5	594	20	4
+mix909.pha_b	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.c	mix909	ccompkey	mixc_off	592.5	610	10	12
+mix909.delay_b_label	mix909	label	mixlbl_delay	569.5	550	20	4
+mix909.delay_b	mix909	knob	knob_small	572.5	535	14	14	span=64
+mix909.dist_b_label	mix909	label	mixlbl_dist	569.5	572	20	4
+mix909.dist_b	mix909	knob	knob_small	572.5	557	14	14	span=64
+mix909.pcf_b_label	mix909	label	mixlbl_pcf	569.5	594	20	4
+mix909.pcf_b	mix909	knob	knob_small	572.5	579	14	14	span=64
+mix909.comp_b_label	mix909	label	mixlbl_comp	569.5	616	20	4
+mix909.comp_b	mix909	knob	knob_small	572.5	601	14	14	span=64
 rack.add	rack	rackadd	plus	481	436	32	32
 ondamoler.lane1	ondamoler	toggle	step909_0	162	625.6	16.4	16.8	on=step909_1 off=step909_0
 ondamoler.lane2	ondamoler	toggle	step909_0	180	625.6	16.4	16.8	on=step909_1 off=step909_0

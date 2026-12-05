@@ -285,7 +285,9 @@ pub fn layout(parts: &[Part]) -> Layout {
     tb303(&mut b, 1);
     mix303(&mut b, 1);
     tr808(&mut b);
+    mix808(&mut b);
     tr909(&mut b);
+    mix909(&mut b);
     rack_add(&mut b);
     ondamoler(&mut b);
     // the sampler's channel stays in its row, between its plate and its own PCF
@@ -523,17 +525,20 @@ fn tb303(b: &mut Builder, r: usize) {
     }
 }
 
-/// A 303 row's MIX column (the ORB-338X mixer's channel at the row's right end,
+/// A row's MIX column (the ORB-338X mixer's channel at the row's right end,
 /// decision 11: vertical, inside each row): the channel's activity/solo LEDs and
 /// meter, PAN and the level fader, a small knob per effects slot under its label,
 /// then the EQ's HI, MID and LO knobs.
-fn mix303(b: &mut Builder, r: usize) {
-    b.section(
-        &format!("mix303_{}", r + 1),
-        "bg_mix303",
-        538.0,
-        165.0 + 115.0 * r as f32,
-    );
+fn mix_column(
+    b: &mut Builder,
+    section: &str,
+    bg: &str,
+    oy: f32,
+    meter: u8,
+    delay: f32,
+    pcf: f32,
+) {
+    b.section(section, bg, 538.0, oy);
     // The header: the green LED (green while the channel sounds; a click mutes the
     // channel), the amber SOLO LED, MIX and the meter.
     b.part("activity", "chanled", "power_14x14_off", 4.0, 3.0);
@@ -541,7 +546,7 @@ fn mix303(b: &mut Builder, r: usize) {
     b.part(
         "meter",
         "meter",
-        &format!("meter_8x12_{}", [6, 5][r]),
+        &format!("meter_8x12_{meter}"),
         58.0,
         4.0,
     );
@@ -550,9 +555,8 @@ fn mix303(b: &mut Builder, r: usize) {
     // and COMP: DELAY's knob is the send, DIST's, PCF's and COMP's are on above 0.
     b.knob("pan", KNOB_22, 8.0, 26.0, 0.5);
     b.fader("level", 11.5, 58.0, 0.7);
-    let pcf = if r == 1 { 1.0 } else { 0.0 };
     for (k, (id, v)) in [
-        ("delay", [0.0, 0.25][r]),
+        ("delay", delay),
         ("dist", 0.0),
         ("pcf", pcf),
         ("comp", 0.0),
@@ -617,6 +621,31 @@ fn mix303(b: &mut Builder, r: usize) {
     }
 }
 
+/// A 303 row's MIX column (the ORB-338X mixer's channel 1 or 2).
+fn mix303(b: &mut Builder, r: usize) {
+    mix_column(
+        b,
+        &format!("mix303_{}", r + 1),
+        "bg_mix303",
+        165.0 + 115.0 * r as f32,
+        [6, 5][r],
+        [0.0, 0.25][r],
+        if r == 1 { 1.0 } else { 0.0 },
+    );
+}
+
+/// The 808 row's MIX column (the ORB-338X mixer's channel 3, meter 8 like the
+/// ORB's mixer3; no slot engaged by default).
+fn mix808(b: &mut Builder) {
+    mix_column(b, "mix808", "bg_mix808", 395.0, 8, 0.0, 0.0);
+}
+
+/// The 909 row's MIX column (the ORB-338X mixer's channel 4, meter 3 like the
+/// ORB's mixer4; no slot engaged by default).
+fn mix909(b: &mut Builder) {
+    mix_column(b, "mix909", "bg_mix909", 510.0, 3, 0.0, 0.0);
+}
+
 /// (x, y, design, id) of the 808's knobs.
 const KNOBS_808: [(f32, f32, usize, &str); 22] = [
     (14.0, 9.0, KNOB_808_RED, "ac_level"),
@@ -671,6 +700,27 @@ fn tr808(b: &mut Builder) {
             55.0,
         );
     }
+    // FLIP in the AC column, in the second knobs' row (the ORB's place)
+    b.part("flip", "toggle", "flip_off", 12.0, 30.5);
+    // each sound's MUTE over its SOLO, right of its LEVEL knob (the ORB's place:
+    // the knob center + 8, at y 8 and 15)
+    for k in 1..12 {
+        let x = 20.5 + 22.0 * k as f32 + 8.0;
+        b.part(
+            &format!("mute{k}"),
+            "sololed",
+            "drum808mute_off",
+            x,
+            8.0,
+        );
+        b.part(
+            &format!("solo{k}"),
+            "sololed",
+            "drum808solo_off",
+            x,
+            15.0,
+        );
+    }
     let (fx, fy, _, _) = FG_TR808;
     b.layout
         .foregrounds
@@ -718,6 +768,12 @@ pub const STEP_X0_909: f32 = 29.0;
 pub const STEP_Y_909: f32 = 85.4;
 /// The 909's flam button.
 pub const FLAM_909: (f32, f32) = (7.6, 92.6);
+/// The 909's mute/solo pairs sit over each instrument's knobs: the centers of
+/// the eleven instruments' knob columns (the pairs of `KNOBS_909`, then the
+/// singles), the pair 9 + 9 wide around each center.
+const MUTE_X_909: [f32; 11] = [
+    46.0, 88.0, 130.0, 172.0, 214.0, 246.0, 266.0, 288.0, 308.0, 330.0, 350.0,
+];
 
 fn tr909(b: &mut Builder) {
     b.section("tr909", "bg_tr909", 90.0, 510.0);
@@ -741,6 +797,25 @@ fn tr909(b: &mut Builder) {
         FLAM_909.0,
         FLAM_909.1,
     );
+    // FLIP under the lower knobs (the ORB's place)
+    b.part("flip", "toggle", "flip909_off", 7.5, 55.5);
+    // each sound's MUTE left of its SOLO, over its LEVEL label (the ORB's place)
+    for (k, x) in MUTE_X_909.into_iter().enumerate() {
+        b.part(
+            &format!("mute{}", k + 1),
+            "sololed",
+            "drum909mute_off",
+            x - 9.0,
+            14.5,
+        );
+        b.part(
+            &format!("solo{}", k + 1),
+            "sololed",
+            "drum909solo_off",
+            x,
+            14.5,
+        );
+    }
     // BD selected: its chip's label lit and its name label's LED
     let (cx, _, _) = chip_909(1);
     b.part("select_bd", "area", "sel909_BD", cx, 4.6);
