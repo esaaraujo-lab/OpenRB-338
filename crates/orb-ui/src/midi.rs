@@ -29,9 +29,79 @@ use crate::settings::MidiSettings;
 pub const VIRTUAL_IN: &str = "Reborn 338 Virtual In";
 pub const VIRTUAL_OUT: &str = "Reborn 338 Virtual Out";
 
+/// Which input port is open: none, the virtual port, or a real port by name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum InputPort {
+    Closed,
+    Virtual,
+    Real(String),
+}
+
+/// What the input re-scan does (D7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum InputChoice {
+    /// Keep the open port.
+    Keep,
+    /// Open the virtual port.
+    Virtual,
+    /// Open the named real port.
+    Real(String),
+}
+
+/// The re-scan's decision (D7), from the open port, the chosen port (`None`: auto mode)
+/// and the port list. Pure, so the tests drive it without MIDI hardware:
+///
+/// - Closed: auto mode opens the first real port, else the virtual one; a chosen port is (re)tried
+///   by name.
+/// - Virtual: auto mode switches to the first real port when one appears; a chosen port that
+///   reappeared is retried.
+/// - Real: kept while it is listed; when it disappears, auto mode falls to the first real port
+///   still listed, else the virtual one (a chosen port falls to virtual and is retried from there
+///   when it reappears).
+fn rescan_decision(current: &InputPort, chosen: Option<&str>, ports: &[String]) -> InputChoice {
+    match current {
+        InputPort::Closed => match chosen {
+            None => match ports.first() {
+                Some(first) => InputChoice::Real(first.clone()),
+                None => InputChoice::Virtual,
+            },
+            Some(name) => InputChoice::Real(name.to_string()),
+        },
+        InputPort::Virtual => match chosen {
+            None => match ports.first() {
+                Some(first) => InputChoice::Real(first.clone()),
+                None => InputChoice::Keep,
+            },
+            Some(name) if ports.iter().any(|p| p == name) => InputChoice::Real(name.to_string()),
+            Some(_) => InputChoice::Keep,
+        },
+        InputPort::Real(name) => {
+            if ports.iter().any(|p| p == name) {
+                InputChoice::Keep
+            } else {
+                match chosen {
+                    None => match ports.first() {
+                        Some(first) => InputChoice::Real(first.clone()),
+                        None => InputChoice::Virtual,
+                    },
+                    Some(_) => InputChoice::Virtual,
+                }
+            }
+        }
+    }
+}
+
 /// The standalone app's MIDI subsystem: input port + output port (master clock) + router.
 pub struct MidiRuntime {
     input: Option<MidiInputPort>,
+    /// Which input port is open (what [`MidiRuntime::input_ports`] would call it).
+    input_port: InputPort,
+    /// Whether input is wanted at all (remote, sync, or a port chosen).
+    want_input: bool,
+    /// The chosen input port's name (`None`: auto mode — prefer a real port).
+    chosen_input: Option<String>,
+    /// Whether an input error was already reported (the App shows it once per event).
+    input_error_reported: bool,
     output: Option<MidiOutputPort>,
     router: MidiRouter,
     master: ClockMaster,
@@ -52,6 +122,10 @@ impl Default for MidiRuntime {
     fn default() -> Self {
         Self {
             input: None,
+            input_port: InputPort::Closed,
+            want_input: false,
+            chosen_input: None,
+            input_error_reported: false,
             output: None,
             router: MidiRouter::new(),
             master: ClockMaster::new(),
@@ -87,6 +161,64 @@ impl MidiRuntime {
     /// Whether the Standard Mapping is on.
     pub fn remote(&self) -> bool {
         self.router.remote()
+    }
+
+    /// Whether an input port is open.
+    pub fn input_open(&self) -> bool {
+        self.input.is_some()
+    }
+
+    /// The open input port's name, if it is a real port (`None`: virtual or closed).
+    pub fn active_input_port(&self) -> Option<&str> {
+        match &self.input_port {
+            InputPort::Real(name) => Some(name),
+            _ => None,
+        }
+    }
+
+    /// Open the input port: the named real port, or the virtual one when `name` is
+    /// `None`. A failure is reported once per event (the App shows it once).
+    fn open_input(&mut self, name: Option<&str>) {
+        match MidiInputPort::open(name, VIRTUAL_IN) {
+            Ok(p) => {
+                self.input = Some(p);
+                self.input_port = match name {
+                    Some(name) => InputPort::Real(name.to_string()),
+                    None => InputPort::Virtual,
+                };
+                self.input_error_reported = false;
+            }
+            Err(e) => {
+                if !self.input_error_reported {
+                    self.error = Some(format!("MIDI input: {e}"));
+                    self.input_error_reported = true;
+                }
+            }
+        }
+    }
+
+    /// Close the input port, if one is open.
+    fn close_input(&mut self) {
+        self.input = None;
+        self.input_port = InputPort::Closed;
+    }
+
+    /// The input re-scan (D7): re-list the ports and switch as [`rescan_decision`] says —
+    /// a real port that appears wins over the virtual one in auto mode, and a port that
+    /// disappears falls back without hanging.
+    fn rescan_input(&mut self) {
+        let ports = MidiInputPort::list();
+        match rescan_decision(&self.input_port, self.chosen_input.as_deref(), &ports) {
+            InputChoice::Keep => {}
+            InputChoice::Virtual => {
+                self.close_input();
+                self.open_input(None);
+            }
+            InputChoice::Real(name) => {
+                self.close_input();
+                self.open_input(Some(&name));
+            }
+        }
     }
 
     /// The sampler module's id the runtime routes channel-5 notes to (`None`: dropped).
@@ -136,18 +268,24 @@ impl MidiRuntime {
     /// the router. Port errors are kept in [`MidiRuntime::error`] for the App to show once.
     pub fn configure(&mut self, s: &MidiSettings) {
         self.error = None;
+        self.input_error_reported = false;
+        self.chosen_input = s.input_port.clone();
         // input port: open unless remote and sync are both off and no port is wanted
-        let want_input = s.remote_control || s.sync_to_clock || s.input_port.is_some();
-        let input_name = s.input_port.as_deref();
-        let desired = if want_input { Some(input_name) } else { None };
-        let have = self.input.is_some();
-        match (desired, have) {
-            (Some(name), false) => match MidiInputPort::open(name, VIRTUAL_IN) {
-                Ok(p) => self.input = Some(p),
-                Err(e) => self.error = Some(format!("MIDI input: {e}")),
-            },
-            (None, true) => self.input = None, // closes (drops the connection)
-            _ => {}
+        self.want_input = s.remote_control || s.sync_to_clock || s.input_port.is_some();
+        let want = if self.want_input {
+            Some(self.chosen_input.clone())
+        } else {
+            None
+        };
+        let have = self.input.is_some().then(|| match &self.input_port {
+            InputPort::Real(name) => Some(name.clone()),
+            _ => None,
+        });
+        if want != have {
+            self.close_input();
+            if let Some(name) = want {
+                self.open_input(name.as_deref());
+            }
         }
         // output port (master clock)
         self.send_clock = s.send_clock;
@@ -176,6 +314,10 @@ impl MidiRuntime {
     /// Drain the input, run the router against `snap`, send the master clock bytes if on, and
     /// return the [`Command`]s the App should send to the engine via the link.
     pub fn tick(&mut self, snap: &Snapshot) -> Vec<Command> {
+        // auto-detect (D7): re-scan the ports each tick while input is wanted
+        if self.want_input {
+            self.rescan_input();
+        }
         if let Some(input) = &self.input {
             let mut packets = Vec::new();
             input.drain(&mut packets);
@@ -224,5 +366,76 @@ impl crate::app::App {
             self.fail(e);
         }
         let _ = self.settings.save();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ports(names: &[&str]) -> Vec<String> {
+        names.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn rescan_prefers_a_real_port_when_closed() {
+        // auto mode, nothing open: the first real port wins, else the virtual one
+        assert_eq!(
+            rescan_decision(&InputPort::Closed, None, &ports(&["Keys", "Pad"])),
+            InputChoice::Real("Keys".to_string())
+        );
+        assert_eq!(
+            rescan_decision(&InputPort::Closed, None, &ports(&[])),
+            InputChoice::Virtual
+        );
+        // a chosen port is (re)tried by name
+        assert_eq!(
+            rescan_decision(&InputPort::Closed, Some("Keys"), &ports(&[])),
+            InputChoice::Real("Keys".to_string())
+        );
+    }
+
+    #[test]
+    fn rescan_switches_from_virtual_to_real() {
+        assert_eq!(
+            rescan_decision(&InputPort::Virtual, None, &ports(&["Keys"])),
+            InputChoice::Real("Keys".to_string())
+        );
+        assert_eq!(
+            rescan_decision(&InputPort::Virtual, None, &ports(&[])),
+            InputChoice::Keep
+        );
+        // a chosen port that reappeared is retried from the virtual fallback
+        assert_eq!(
+            rescan_decision(&InputPort::Virtual, Some("Keys"), &ports(&["Keys"])),
+            InputChoice::Real("Keys".to_string())
+        );
+        assert_eq!(
+            rescan_decision(&InputPort::Virtual, Some("Keys"), &ports(&[])),
+            InputChoice::Keep
+        );
+    }
+
+    #[test]
+    fn rescan_falls_back_when_the_open_port_disappears() {
+        let open = InputPort::Real("Keys".to_string());
+        assert_eq!(
+            rescan_decision(&open, None, &ports(&["Keys", "Pad"])),
+            InputChoice::Keep
+        );
+        // another real port is still listed: fall to it
+        assert_eq!(
+            rescan_decision(&open, None, &ports(&["Pad"])),
+            InputChoice::Real("Pad".to_string())
+        );
+        // nothing real left: fall to the virtual port, in auto and chosen mode alike
+        assert_eq!(
+            rescan_decision(&open, None, &ports(&[])),
+            InputChoice::Virtual
+        );
+        assert_eq!(
+            rescan_decision(&open, Some("Keys"), &ports(&[])),
+            InputChoice::Virtual
+        );
     }
 }
