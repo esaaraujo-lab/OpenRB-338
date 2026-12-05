@@ -22,7 +22,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use egui::{Color32, Image, Rect, Shape, Stroke, Ui, Vec2, pos2};
+use egui::{Color32, Image, Ui, Vec2, pos2};
 
 use super::{Ctl, Frame, Layout, Skin, table};
 use crate::app::{View, centered_in, paint_part_in};

@@ -2344,9 +2344,10 @@ botão/lane continua, cada sample no seu lugar).
   `KNOBS_909`, `FLIP_X_909`, `chip_909`, `led_909`, chips/nomes/faixas do
   `bg_909_face`, `STRIP_909` (31,8; 411,2 = 16 × 25,7), segmentos
   `tr909.legend`/`names`, `STEP_X0_909`/`STEP_DX_909` (29→35,5; 21→25,7),
-  `LEVEL_S3M`/`TUNE_S3M`, pads e LOAD do sampler. Alvos (a confirmar no
-  `layout.tsv` regenerado): último knob (RC) terminando em 523,1 abs; último
-  step em 527,4 abs; MIX em 538. Nenhum preenchimento avulso foi preciso: o
+  `LEVEL_S3M`/`TUNE_S3M`, pads e LOAD do sampler. Medido no `layout.tsv`
+  regenerado (commit 1a4f2c3): último knob (RC) termina em 523,1 abs; último
+  step em 527,4 abs; face FLIP em 530,4; MIX em 538; 840 controles. Nenhum
+  preenchimento avulso foi preciso: o
   espalhamento bastou nas duas fileiras (nenhum painel/controle de
   preenchimento adicionado). Testes de hit atualizados junto (`behavior.rs`
   `before::tr909_hit`/`tr909_step` com a mesma matemática float dos
