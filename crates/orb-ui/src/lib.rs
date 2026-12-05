@@ -64,5 +64,6 @@ pub mod shortcuts;
 pub mod skin;
 pub mod template;
 pub mod version;
+pub mod wave_editor;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

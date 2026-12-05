@@ -437,6 +437,9 @@ pub struct Panel {
     pub sampler_patterns: Box<orb_engine::studio::sampler::Patterns>,
     /// The loaded sample of each instrument lane, by lane 0..=10 (BD..RC).
     pub sampler_samples: [Option<SampleRef>; 11],
+    /// The per-lane trim (start/end in frames, non-destructive); the default
+    /// plays the whole sample.
+    pub sampler_trim: [(u32, u32); 11],
     /// The row's own PCF's pattern step (1..=25), the S·PCF plate's display.
     pub s3m_pcf_pattern: u8,
     /// The row's own delay's length in sixteenth steps (1..=16), the S·DLY plate's display.
@@ -741,6 +744,7 @@ impl Panel {
             sampler_enabled: true,
             sampler_patterns: orb_engine::studio::sampler::default_patterns(),
             sampler_samples: std::array::from_fn(|_| None),
+            sampler_trim: orb_engine::studio::sampler::default_trim(),
             s3m_pcf_pattern: 25,
             s3m_delay_steps: 3,
             meters: HashMap::new(),
@@ -889,7 +893,7 @@ impl Panel {
         p
     }
 
-    fn emit(&mut self, e: Event) {
+    pub(crate) fn emit(&mut self, e: Event) {
         self.events.push(e);
     }
 
@@ -1287,6 +1291,8 @@ impl Panel {
     /// load can warn instead of failing.
     pub fn apply_smpl(&mut self, smpl: &rbs::Smpl) -> Vec<String> {
         *self.sampler_patterns = smpl.patterns;
+        self.sampler_trim = smpl.trim;
+        self.sampler_enabled = smpl.enabled;
         self.sampler_pattern = 0;
         self.sampler_bank = 0;
         self.sampler_inst = 1;
@@ -1315,6 +1321,8 @@ impl Panel {
     /// go back to their defaults (a missing knob reads 0, not its default).
     pub fn clear_sampler(&mut self) {
         self.sampler_patterns = orb_engine::studio::sampler::default_patterns();
+        self.sampler_trim = orb_engine::studio::sampler::default_trim();
+        self.sampler_enabled = true;
         self.sampler_samples = std::array::from_fn(|_| None);
         self.sampler_pattern = 0;
         self.sampler_bank = 0;

@@ -266,7 +266,9 @@ pub fn rgen_of(state: &crate::rgen::GenState) -> Option<rbs::Rgen> {
 pub fn smpl_of(panel: &Panel) -> Option<rbs::Smpl> {
     let empty = *panel.sampler_patterns == *orb_engine::studio::sampler::default_patterns()
         && panel.sampler_params() == orb_engine::tr909::DEFAULT_PARAMS
-        && panel.sampler_samples.iter().all(|s| s.is_none());
+        && panel.sampler_samples.iter().all(|s| s.is_none())
+        && panel.sampler_trim == orb_engine::studio::sampler::default_trim()
+        && panel.sampler_enabled;
     if empty {
         return None;
     }
@@ -280,6 +282,8 @@ pub fn smpl_of(panel: &Panel) -> Option<rbs::Smpl> {
                 bytes: (*s.bytes).clone(),
             })
         }),
+        trim: panel.sampler_trim,
+        enabled: panel.sampler_enabled,
     })
 }
 
@@ -588,6 +592,8 @@ mod tests {
             patterns: *orb_engine::studio::sampler::default_patterns(),
             params: orb_engine::tr909::DEFAULT_PARAMS,
             lanes: std::array::from_fn(|_| None),
+            trim: [(0, u32::MAX); rbs::SMPL_LANES],
+            enabled: true,
         };
         smpl.lanes[0] = Some(rbs::SmplLane {
             name: "huge.wav".into(),

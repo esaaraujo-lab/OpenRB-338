@@ -2113,7 +2113,12 @@ o main nem deploya).
   D8: `solo` → 5 entradas. D9: o medidor da MIX fica escuro (0) — o player só
   reporta 4 channel meters; estender para 5 é outra frente. D10: identidade do
   sampler mantida (dark + onda verde). D11: `frame_cost` fora de escopo (o Elton
-  ainda não decidiu: subir o teto ou reduzir shapes).
+  ainda não decidiu: subir o teto ou reduzir shapes). D12: sem delay nem PCF no
+  sampler (Elton 05/12 13:39) — a MIX perde os knobs (só dist/comp) e as placas
+  próprias `s3m_pcf`/`s3m_delay` saíram da fileira; elas seguem como templates da
+  banda de FX dedicado (Módulo 5) — PROPOSTA, não decisão: tirar o delay e o PCF
+  também do rack dedicado do sampler é mudança no sistema de rack dedicado e fica
+  para o Elton confirmar (o agente não decide sozinho).
 
 - **Progresso (passos 2–4).** Arte refeita e verificada: `ondamoler` 366→518×115
   (wave 428 de largura, sem grade de pattern), `bg_mixs3m` e `bg_pattern_5`
@@ -2123,5 +2128,14 @@ o main nem deploya).
   `press_sampler_pattern`/`sampler_enabled` (on da coluna) + `sampler_settings`
   (bus mudo quando off); testes `interaction`/`classic` atualizados. `cargo check
   -p orb-ui` em andamento (VM carregada — o parent roda os gates do main em
-  paralelo). Falta: janela de wave + trim no motor + SMPL v2 (passo 5), LOAD por
-  lane (passo 6), gates + QC (passo 7), revisor independente.
+  paralelo). Commits c79bfe9 (arte) + 91ae113 (fiação), push do branch feito. Sem delay nem PCF na
+  MIX (D12, Elton 05/12 13:39).
+
+- **Progresso (passos 5-6).** Janela de wave (`wave_editor.rs`: lane BD..RC, envelope
+  grande, START/END em frames, LOAD/Clear; abre por duplo-clique no display de
+  wave e por Edit > 3-M4T1C Wave Editor...); trim nao-destrutivo no motor
+  (`Settings.sampler_trim`, voz com start/end, `default_trim`); SMPL v2 (trim +
+  enabled, v1 ainda parseia); `Frame.wave_region` escurece fora do trim no display;
+  LOAD por duplo-clique no pad da lane (`focus_toggle`). Testes novos: trim no motor,
+  SMPL v2 no `rbs`, `tests/wave_editor.rs` (abre/troca lane/menu/fecha). `docs/ui_spec.md`
+  paragrafo 19. Falta: gates + QC (passo 7), revisor independente.

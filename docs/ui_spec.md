@@ -2144,7 +2144,26 @@ switches start at their musical defaults (PCF low-pass, delay sixteenths) and ne
 original's protocol. The strip is outside the rows' focus areas, so a mixer click changes
 neither skin's focus.
 
-**Sample import formats.** A lane's LOAD decodes the file on the import worker
+**The sampler row as a 909 row.** The sampler's row is a cloned 909 row, 624 wide:
+the pattern column `pattern_s3m` (16, 625, 70, 115 — pattern, bank, shuffle, steps,
+the on switch, the 909's pattern control), the machine panel `ondamoler` (90, 625,
+518, 115 — dark, green wave) and the MIX column `mixs3m` (538, 625, 70, 115). The
+MIX column is the 303s' MIX face on the sampler's mixer channel: activity, solo,
+meter, PAN, the level fader, DIST and COMP knobs, the EQ's HI/MID/LO and the C key.
+It has no DELAY and no PCF — the sampler has neither (the 909's pattern). The
+panel's own PCF and delay plates (`s3m_pcf`, `s3m_delay`) left the row: they live
+only in the dedicated FX band.
+
+**The wave editor.** A double-click on the wave screen, or Edit > 3-M4T1C Wave
+Editor..., opens the wave editor on the selected lane (the AC pad shows BD): the
+lane's buttons (BD..RC), LOAD and Clear, the sample's name and frame count, the
+envelope large with the trim darkened outside it, and the START and END sliders in
+frames. The trim is non-destructive: the voice starts at the start and stops at
+the end (the end clamped to the wave's frame count); the whole sample stays in the
+song, and the SMPL chunk v2 carries the trim (11 x start/end) and the pattern
+column's on switch (v1 still parses, with the default trim and the switch on). A
+lane's LOAD is the panel's LOAD button (the selected lane) or a double-click on
+the lane's pad (that lane, directly).
 (`Wave::decode`, `crates/orb-engine/src/studio/audio_file.rs`): WAV PCM 8/16/24/
 32-bit integer and 32/64-bit float, mono or stereo, 8–192 kHz, including
 `WAVE_FORMAT_EXTENSIBLE` and files with LIST chunks; AIFF PCM 16/24-bit and

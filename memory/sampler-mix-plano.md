@@ -73,12 +73,12 @@ deploy ficam com o agente principal; esta frente NÃO empurra para o main nem de
 
 ## Passos
 
-1. **Plano** (este arquivo + `state.md`). Commit.
+1. **Plano** (este arquivo + `state.md`). Commit. FEITO (03f88fd).
 2. **Arte**: `bg_ondamoler` 366→518 (re-lay out, sem títulos de pattern);
    `bg_mixs3m` (na lista partilhada `mix_column_bg`); `bg_pattern_5`;
    emissores `ondamoler` (re-espalhar, sem grade de pattern), `pattern_s3m`
    (espelho de `pattern4`), `mixs3m` (espelho de `mix303`, só o primário);
-   `gen` + `check`.
+   `gen` + `check`. FEITO (c79bfe9; check 386 parts x 3 escalas, 0 problemas).
 3. **Fiação MIX + fileira**: `mix_channel`/`mix_target`/`is_mix_section` para
    `mixs3m` (pan/level → `mixer5.pan`/`mixer5.level`; dist/comp →
    `s3m_dist.amount` / `s3m_comp.ratio` — sem delay nem PCF, D6);
@@ -87,15 +87,18 @@ deploy ficam com o agente principal; esta frente NÃO empurra para o main nem de
    `solo` → 5 entradas.
 4. **Coluna de pattern**: `press`/`toggle_on`/`look` de `pattern_s3m` no estado do
    sampler; remover a grade in-panel do `ondamoler` (emissor + `press` +
-   `look` + `toggle_on`).
+   `look` + `toggle_on`). FEITO (91ae113, com o passo 3; check -p orb-ui + fmt pinado OK).
 5. **Janela de wave + trim**: módulo `wave_editor` (janela egui, padrão dos
    pattern editors); abre por duplo-clique no display de wave e por
    Edit > 3-M4T1C Wave Editor...; mostra o envelope da lane selecionada em
    grande + START/END (corte) + LOAD/Clear; `Panel.sampler_trim` +
    `Settings.sampler_trim` + voz com start/end no motor; SMPL v2 +
-   `document.rs` (`smpl_of`/`apply_smpl`); `docs/ui_spec.md` §19.
+   `document.rs` (`smpl_of`/`apply_smpl`); `docs/ui_spec.md` §19. EM CURSO (módulo
+   `wave_editor` + trim no motor + SMPL v2 escritos; gates rodando).
 6. **LOAD por lane**: duplo-clique no pad da lane → picker para aquela lane
-   (web `Pick::Sample` com a lane; nativo `rfd`).
+   (web `Pick::Sample` com a lane; nativo `rfd`). FEITO: `focus_toggle` abre o
+   picker da lane do pad (`studio_load`); o botão LOAD do painel continua
+   carregando na lane selecionada.
 7. **Gates + QC**: `orb-ui-art check`, fmt pinado, `cargo check -p orb-ui`,
    `cargo test -p orb-ui --lib` (alvos: model/menu/interaction/rbsx), testes
    novos (mixs3m, pattern_s3m, trim, SMPL v2), skill de QC, push do branch.
