@@ -1523,3 +1523,16 @@ implementing:
 - **Testes mortos pela VM, não por falha.** Suíte cheia `cargo test -p orb-ui --no-fail-fast` morta com SIGTERM duas vezes (drain do runtime, como a da 808); a corrida `--lib` também foi morta com SIGTERM após ~67 min, ainda compilando. As 9 falhas pré-existentes conhecidas (1 part_textures + 2 skin + 6 wired) não foram re-verificadas por uma corrida completa neste branch. Deploy da 303 autorizado pelo Elton em 04/12 13:08 com esta evidência.
 - **QC `qc-reborn-338`: PARCIAL.** Verdes com evidência: gen/check/fmt, moderna só, sem SVG esticado, rótulos certos, cores amostradas, um commit, sem push ao main, sem deploy. Pendente por morte da VM: suíte completa de testes e `corpus_golden` (engine intocado).
 - **Scratch.** `.qc-logs/` não commitado (a corrida `--lib` escreve lá) — apagar quando a corrida terminar.
+
+## Decide — persistência do estado GENERATE/LFO (orb-338x-features, 04/12/2026)
+
+- **Contexto:** Elton (20:59) mandou portar GENERATE/LFO do ORB-338X sem o formato `.rbsx`;
+  o ORB guarda `GenState` (escala/key, seleções, LFO) no `.rbsx`.
+- **Opções:** (a) novo chunk `RGEN` v1 no `.rbse`, corpo em linhas de texto como o
+  `rbsx::encode`, restrito ao subconjunto (escala/key, sel/done/generated, LFO
+  rate/amount/sync/shape); (b) estender o chunk `RACK` v2; (c) adotar `.rbsx`.
+- **Decisão:** (a) `RGEN` v1, no mesmo padrão dos chunks fork `RKIT`/`RACK`/`RFXD` em
+  `rbs/src/lib.rs` (tag 4 bytes, `u16` de versão, direto sob `RB40`). `gen_undo`/`gen_redo`
+  e o estado do `Runner` ficam só em sessão. Detalhes em `memory/orb-338x-features-plano.md`
+  §1.5/§2.5. Registrado pelo coordenador conforme o briefing da tarefa (fora do escopo:
+  `.rbsx`, SOLO/MUTE, volumes, settings unificados, Inter/logo).
